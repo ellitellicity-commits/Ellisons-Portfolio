@@ -2,3 +2,20 @@
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Secrets: never commit (project-wide rule)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Private source documents (resume contains phone number; transcribe facts into CONTENT.md instead)
+content/*.pdf
+
+# Separate repositories that live inside this folder but are not part of the site
+GraphTCR-Mamba-Manuscript/
+mcp-for-blender/
+
+# Blender autosave backups
+*.blend1
+*.blend2
