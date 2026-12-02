@@ -1,0 +1,94 @@
+# Content notes (owner-approved copy)
+
+Copy the owner has written or approved during Stage 1. It is used **word for word**. In Stage 2, CONTENT.md takes this over as the content file all three views read (2D house, plain view, 3D room); until then this file is the source.
+
+Rules: nothing here is rewritten, shortened, extended or "improved". Anything not on this page, in the resume or on public GitHub is not site content.
+
+## About intro
+
+Approved 2026-12-02 ([#5](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/5)). Use exactly:
+
+> Hi, I'm Ellison, and welcome to my cozy little home. Come on in, take a look around, and make yourself comfortable. I love good food, meeting new people, and a great laugh, so if you've got a story or a joke, I'm all ears. I hope you enjoy your stay!
+
+Where it appears:
+- **Wall sign** in the 2D house and the 3D room: on the linen welcome note pinned under the sign (name and role are on the sign itself).
+- **Plain view:** under the name, at the top of the first viewport.
+- **Nameplate index** (toy box lid): at the top of the index panel, above the list of sections.
+
+## Interests
+
+Approved 2026-12-02 ([#4](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/4)). Exactly these five, in this order, one per sheet in the Interests paper stack on the desk. Nothing else is added: no descriptions, no extra items.
+
+1. Soccer
+2. Volleyball
+3. HCI
+4. UI/UX Engineering
+5. Hanging out with friends
+
+## Event photos
+
+Final, approved 2026-12-02 ([#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)).
+
+Source folder: `~/Desktop/Portfolio Pictures/` (never committed). None of these files is in the repo yet; preparing them is asset work for a later stage. When they are prepared, each one is stripped of all EXIF and location data, kept **uncropped** (the whole frame, including the Bram-Hacks photo-booth border), redacted where listed below, resized without upscaling, and converted to AVIF + JPEG.
+
+### Captions
+
+**Only three photos have a visible caption.** Each is shown **in italics** and **never ends with a period**. The text between the quotes is used exactly:
+
+| Photo | Visible caption |
+|---|---|
+| ThunderHacks II 2 | "Demoing V.A.U.L.T at ThunderHacks II, 2026" |
+| Beach | "At White Beach, Boracay Island, Philippines (Summer 2026)" |
+| Research Assistant 1 | "With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison (Right)" |
+| ThunderHacks II 1 | none |
+| Bram-Hacks 2025 | none |
+
+Rendered as: *Demoing V.A.U.L.T at ThunderHacks II, 2026* · *At White Beach, Boracay Island, Philippines (Summer 2026)* · *With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison (Right)*
+
+### Alt text (all five keep it)
+
+| # | Source file | Orientation (as displayed) | Alt text |
+|---|---|---|---|
+| 1 | `Ellison_ThunderhacksII_1.JPG` | landscape 4:3 (2000 × 1500) | Three people smiling with their arms around each other in a bright hall with brick walls. One holds a paper plate of food; another wears a purple ThunderHacks II T-shirt and points at the person in the middle. |
+| 2 | `Ellison_ThunderhacksII_2.jpg` | landscape (1284 × 945) | A presenter holding a microphone points at a projected dashboard that lists flagged players, with alerts such as deposits kept just under the $10,000 reporting threshold. Two people stand to the right beside a colorful banner. |
+| 3 | `Ellison_OnThe_Beach.jpeg` | portrait 3:4 (3024 × 4032) | Ellison smiling on a sandy beach, both hands resting on a bamboo stick, with shallow waves and a cloudy sky behind. |
+| 4 | `Ellison_Bramhacks_2025.JPG` | portrait 2:3 (1200 × 1800) | A photo-booth print from Bram-Hacks 2025: three people holding takeout food containers, one giving a thumbs-up, inside a frame with the Bram-Hacks 2025 logo and the event sponsors' logos. |
+| 5 | `Ellison_ResearchAssistant_1.jpg` | landscape 4:3 (4096 × 3072) | Three people standing together in a seminar room in front of a screen showing a research slide: Dr. Ping Luo on the left, Dr. Sheng Huang in the middle and Ellison on the right. |
+
+People are never identified from their faces; Ellison is named only where the owner said so (photo 5) or where Ellison is the only person and the filename says so (photo 3).
+
+### Redactions (defaults for the photo build)
+
+Regions are given **by position**, normalized to the image **after** its EXIF orientation is applied (0 to 1 on each axis, origin top left), so they hold at every output size. Blur is applied to the full-size pixels before any resizing: Gaussian, radius at least 2% of the image width, with a feathered edge (about 1% of the width) so it doesn't read as a hard box. Every result is checked by eye at 200% zoom. The unblurred originals never enter the repo or the build.
+
+| Photo | Requires redaction | What | Region (starting values, checked 2026-12-02) |
+|---|---|---|---|
+| ThunderHacks II 1 | **yes** | the lanyard name badge on the person in the purple T-shirt, so no name is legible | rectangle `x 0.645, y 0.740, w 0.040, h 0.110` |
+| ThunderHacks II 2 | **yes** | the projected browser's tab strip, address bar and bookmarks bar, so no tab titles, usernames or local addresses are legible; the dashboard stays visible | polygon (the screen is slanted) `(0.000, 0.070) (0.470, 0.108) (0.470, 0.192) (0.000, 0.158)` |
+| Bram-Hacks 2025 | no | unchanged; the sponsor logos stay | none |
+| Beach | no | – | none |
+| Research Assistant 1 | no | – | none |
+
+**The build fails if a photo marked "requires redaction" has no region.** Config shape (for the build step, later):
+
+```ts
+type PhotoEntry = {
+  file: string;                       // source filename, must be on the allowlist
+  caption: string | null;             // shown in italics; null = no visible caption; never ends with "."
+  alt: string;                        // required for every photo
+  redact: {
+    required: boolean;                // build fails if true and regions is empty
+    regions: ({ kind: 'rect'; x: number; y: number; w: number; h: number }
+            | { kind: 'polygon'; points: [number, number][] })[];
+  };
+};
+```
+
+The build also fails if a caption ends with a period.
+
+### Held back (never online, never in the repo or build)
+
+- `Ellison_ThunderhacksII_Win.JPEG`
+- `Ellison_ResearchAssistant_2.HEIC`
+
+These two are listed in `.gitignore` by name pattern, and the photo build step works from an allowlist (the five files above) that fails the build if a held-back name appears. Only the owner can move a photo off this list.

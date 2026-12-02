@@ -2,3 +2,32 @@
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Secrets: never commit (project-wide rule)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Private source documents (resume contains phone number; transcribe facts into CONTENT.md instead)
+content/*.pdf
+
+# Separate repositories that live inside this folder but are not part of the site
+GraphTCR-Mamba-Manuscript/
+mcp-for-blender/
+
+# Blender autosave backups
+*.blend1
+*.blend2
+
+# Local tool caches (kept inside the repo, never committed)
+.cache/
+.claude/settings.local.json
+
+# Reference images: never committed (public repo; see REFERENCES.md)
+references/
+Portfolio Pictures/
+
+# Held-back photos (owner decision, issue #15): never in the repo or the build, in any format or size
+*[Tt][Hh][Uu][Nn][Dd][Ee][Rr][Hh][Aa][Cc][Kk][Ss]*[Ii][Ii][_-][Ww][Ii][Nn]*
+*[Rr][Ee][Ss][Ee][Aa][Rr][Cc][Hh]*[Aa][Ss][Ss][Ii][Ss][Tt][Aa][Nn][Tt][_-]2[._-]*

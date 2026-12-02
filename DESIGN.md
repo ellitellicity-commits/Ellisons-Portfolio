@@ -1,0 +1,1118 @@
+---
+name: Portfolio Forge
+description: Ellison Naz's portfolio as a house the visitor is welcomed into, a lamplit bedroom where a wooden toy box spills toys that open each section, drawn as a flat illustrated 2D house first and built as a Blender 3D room second, with a plain view for a 30-second skim.
+colors:
+  room-paneling: "#1E2B38"
+  room-paneling-deep: "#131C26"
+  room-plaid: "#34465A"
+  room-plaid-thread: "#9FB0BC"
+  room-linen: "#F1E9DC"
+  room-linen-shade: "#E2D6C3"
+  room-lamp: "#B3261E"
+  room-lamp-hover: "#C4382C"
+  room-lamp-glow: "#F2B36B"
+  room-brass: "#C9A45C"
+  room-rug-oat: "#D9CBB3"
+  room-rug-sand: "#BCA98D"
+  room-oak: "#B98A57"
+  room-walnut: "#5A3820"
+  room-chambray: "#8FB0C6"
+  room-olive: "#555A3E"
+  room-text-muted: "#B7C2CB"
+  room-ink-muted: "#4A5562"
+  pastel-cream: "#FFF4E0"
+  pastel-surface: "#FFFBF3"
+  pastel-ink: "#2B2A4C"
+  pastel-ink-muted: "#55537A"
+  pastel-orange: "#FF8A5B"
+  pastel-orange-deep: "#B8461C"
+  pastel-yellow: "#FFD166"
+  pastel-blue: "#5B8DEF"
+  pastel-blue-deep: "#2F5FC4"
+  pastel-mint: "#BFE8D0"
+  pastel-pink: "#F9C6D5"
+  folder-slate: "#4F6F8F"
+  folder-olive: "#7A8450"
+  folder-blush: "#E8C3B9"
+  folder-terracotta: "#B8664A"
+  folder-steel: "#5D7D9A"
+  folder-plum: "#7D4A63"
+  rr-obsidian: "#0B0914"
+  rr-indigo: "#1B158F"
+  rr-text: "#F4F3FA"
+  rr-text-2: "#BFBBD3"
+  rr-gold: "#FFC83D"
+  rr-gold-text: "#F2C46B"
+  rr-sail-amber: "#F7C13A"
+  rr-sail-orange: "#FE902E"
+  rr-sail-pink: "#F74B71"
+  rr-sail-magenta: "#D029AA"
+  rr-sail-purple: "#7F2EE2"
+  rr-sail-indigo: "#4A40DF"
+  rr-sail-deep: "#322BB5"
+  sticker-border: "#FFFFFF"
+  sign-panel: "#2F3A45"
+  sign-text: "#FFFFFF"
+  sign-green: "#7CC644"
+  sign-arrow: "#1F2A33"
+  brick-red: "#B8463A"
+  brick-mustard: "#D9A43A"
+  brick-chambray: "#6E93AE"
+  brick-olive: "#7A8450"
+  brick-cream: "#E9E2D3"
+  brick-navy: "#2F4458"
+  brick-charcoal: "#3A3F45"
+typography:
+  display:
+    fontFamily: "Bagel Fat One, Nunito, system-ui, sans-serif"
+    fontSize: "clamp(2.5rem, 4.5vw + 1rem, 4.25rem)"
+    fontWeight: 400
+    lineHeight: 1.08
+    letterSpacing: "0.01em"
+  headline:
+    fontFamily: "Bagel Fat One, Nunito, system-ui, sans-serif"
+    fontSize: "clamp(1.75rem, 2vw + 1rem, 2.5rem)"
+    fontWeight: 400
+    lineHeight: 1.15
+    letterSpacing: "0.01em"
+  title:
+    fontFamily: "Nunito, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 800
+    lineHeight: 1.3
+  pastel-title:
+    fontFamily: "Fredoka, Nunito, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: 1.3
+  body:
+    fontFamily: "Nunito, system-ui, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  label:
+    fontFamily: "Nunito, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 700
+    lineHeight: 1.3
+    letterSpacing: "0.02em"
+  mono:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "0.875rem"
+    fontWeight: 500
+    lineHeight: 1.5
+rounded:
+  sm: "6px"
+  md: "12px"
+  lg: "20px"
+  pill: "999px"
+spacing:
+  "1": "4px"
+  "2": "8px"
+  "3": "12px"
+  "4": "16px"
+  "5": "24px"
+  "6": "32px"
+  "7": "48px"
+  "8": "64px"
+  "9": "96px"
+---
+
+<!-- SEED: established with the owner before implementation; re-run /impeccable document once there's code to capture the actual tokens and components. -->
+
+# Design System: Portfolio Forge
+
+## The principle: the visitor is welcomed into a house
+
+**Neither version is a regular webpage.** Whoever arrives is welcomed into a house: Ellison's bedroom, with a toy box on the rug, a shelf, a desk, a mailbox and a folder box. Every view of the site is a way of being in that house, or of reading what is in it.
+
+| View | What it is | Who it is for | Build order |
+|---|---|---|---|
+| **2D house** | the **same house** drawn as a flat illustrated room: toy box, rug, shelf, desk, mailbox, bridge, folder box, the same toys, the same sounds, the same sections. Click the toy box and the toys spill onto the rug. **It is not a standard scrolling page.** | everyone by default, on any device that can show a picture | **first** |
+| **Plain view** | a conventional, readable layout of the same content | screen-reader and keyboard users, recruiters in a hurry, weak devices, search engines | **alongside** the 2D house |
+| **3D room** | the house built in Blender: a corner bedroom diorama. Click the toy box and the toys spill onto the rug with real physics | visitors on capable laptops, desktops and tablets who choose it; never phones | **second** |
+
+- **Plain view is always one action away.** An always-visible "Plain view" toggle sits in the top bar of the 2D house and the 3D room, and a "Skip to plain view" link is the first focusable element of both.
+- **One content file, real HTML underneath.** All three views read the same content file. The page is served as real, crawlable HTML (headings, paragraphs, lists, links): the plain view *is* that HTML, and the 2D house and the 3D room are layers drawn over it that open the same sections as panels. No section exists in one view and not the others.
+- **Same house, same objects.** The 2D house is drawn from the same floor plan, objects, materials and colors as the 3D room, so moving between them feels like the same place lit differently, not two different sites.
+
+Companion docs: [PRODUCT.md](PRODUCT.md) (who it is for and why), [REFERENCES.md](REFERENCES.md) (every reference image and its job), [assets/brand/README.md](assets/brand/README.md) (Runonrise logo files), [docs/content-notes.md](docs/content-notes.md) (owner-approved copy: About intro, Interests, photos). Coming in Stage 2: ARCHITECTURE.md, ASSETS.md, CONTENT.md, ENV.md. Status: **draft for owner review (Stage 1, revision 5)**. Decisions from issues #3 to #13 and #15, and the loading screen brief, are folded in; what is still open is in [Open questions](#open-questions).
+
+## Overview
+
+**Creative North Star: "The Lamplit Toy Box"**
+
+It's evening in a small bedroom, shown as a corner diorama: two walls, a floor, a window, a door. Navy plaid wallpaper runs above deep navy beadboard. Two red-shaded sconces throw warm light, cream linen curtains hang at the window, and the door stands slightly ajar. An oat-and-sand checkerboard rug covers the wooden floor, messy with loose bricks and small toys, and a cream toy box engraved "ELLISON'S TOYS" waits at its back edge. A floating wooden shelf holds four trophies; a desk holds stacks of paper. The visitor opens the box with a creak and the portfolio spills out as toys: wooden blocks for projects, crocheted flasks for research, a controller for hackathons, a pile of photo prints. A mailbox takes letters, a toy train leaves for LinkedIn, and a bamboo folder box holds the GitHub repos. Everything is handled, heard and put away again. The room should feel like a place someone made by hand, by an engineer who sweats the details.
+
+The world is **realistic materials with a Blender toy feel**: real wood grain, yarn, paper and plastic, but every edge softly bevelled, proportions slightly oversized, lighting warm and baked. **Every object is modelled in Blender for this project, including the room itself. Nothing is a stock model.** It is **playful in behavior, grown-up in palette**. The fun comes from physics, sound, puffy lettering and small mechanisms (a hinge, a flag, a folder lifting out of a box), never from cartoon styling, confetti, emoji or saturated candy color. The 2D house is the same room as a flat illustration, with the same objects in the same places, the same toys spilling and the same sounds. The plain view is the house's contents laid out for reading: navy paneling as the ground, linen index cards for content, puffy headings, lamp red for the single most important action.
+
+### Principles
+
+0. **Welcome them into a house.** No view is a regular webpage except the plain view, and the plain view exists so nobody is ever trapped in the house. See [the principle](#the-principle-the-visitor-is-welcomed-into-a-house).
+1. **Thirty-second rule.** In the 2D house, name and role are on the wall sign in the first view, and the "Plain view" toggle is visible on every screen. One click on it gives a skimmer name, role, best proof and contact in one viewport, with no illustration, sound or 3D required. The house is an invitation, not a gate.
+2. **Every toy is a real mechanism.** Lids hinge, doors creak in time, flags pivot, folders lift. If something moves, it moves the way the physical object would.
+3. **Sound is material.** Every sound comes from a material meeting another (wood, yarn, plastic, paper, brick, rug), scaled by how hard it happened. Sound is never decoration and never required.
+4. **One content truth.** All three views read the same content file and sit on the same real HTML; the 2D house panels, the 3D room panels and the plain view use the same text components.
+5. **Clickable things win.** Decoration (props, the toy pile) is smaller, quieter and less saturated than anything clickable, keeps clear of it, and never reacts to hover.
+6. **Credible over cute.** If a choice makes it feel younger without making it feel more crafted, don't do it.
+7. **Leave gently, wait patiently.** Leaving asks first and opens a new tab; the room freezes while the visitor is away and is exactly as they left it.
+
+**Key Characteristics:**
+- Deep navy field with warm lamplight and linen surfaces; lamp red used rarely and deliberately.
+- An original Blender diorama: soft-bevelled, slightly oversized wooden, textile and plastic toys under baked warm light.
+- A messy rug of loose bricks and small toys with clear space around every clickable toy.
+- Puffy 3D-looking headings with small per-letter bounces; calm, readable body text.
+- Physics and material-aware sound as the primary delight; no ornamental motion.
+- A flat illustrated 2D house that is the same room, and a plain view that reads like index cards pinned on paneling.
+- Skills as stickers on the GitHub folders, plus a sticker-covered laptop for coursework and extras.
+- Two themes through one token set: Lamplit Room (default) and Daylight Pastel, plus a scoped Runonrise theme for the hero folder.
+
+## Colors
+
+The palette is sampled from `References/Bedroom.jpg`: navy paneling and plaid, red lamp shades with brass, cream linen curtains, an oat/sand checkerboard rug, oak and walnut wood. A second theme, Daylight Pastel, uses the owner's specified pastel set. Both themes map to the same semantic CSS variables, so components never name a raw color.
+
+Source sampling note: the photo is exposed for daylight, so raw samples read dark (paneling sampled `#334247`, lamp shade `#B70B07`, rug `#91806C` in shade). Values above keep each material's hue and set lightness for screen use and contrast.
+
+### Theme A: Lamplit Room (recommended default)
+
+**Strategy: Committed.** Navy paneling owns most of every screen. Linen carries reading surfaces. Lamp red is the one action color.
+
+#### Primary
+- **Lamp-Shade Red** (`room-lamp`): primary action fill (the single most important button per view: "Open the toy box", "Seal & send"), active nav marker, and links on linen. Never a background field. Hover uses `room-lamp-hover`.
+- **Lamplight Amber** (`room-lamp-glow`): focus rings on navy, the 3D hover/focus outline, the box drop-zone rim, and accent text on navy (7.84:1). It is light, not paint: it appears where something is lit or selected.
+
+#### Secondary
+- **Brass Fitting** (`room-brass`): small metal details such as sconce arms, mailbox hinge, the nameplate, trophies, chip borders. Never text.
+- **Chambray** (`room-chambray`): the duvet blue; secondary chip fills and research-section accents.
+
+#### Tertiary
+- **Rug Oat / Rug Sand** (`room-rug-oat`, `room-rug-sand`): the checkerboard; tech-stack chips, section dividers.
+- **Oak / Walnut** (`room-oak`, `room-walnut`): wood accents (toy box lid, shelf, desk, bed frame); 2D only for small rules and illustration.
+- **Chair Olive** (`room-olive`): a rare secondary in illustrations only.
+
+#### Neutral
+- **Beadboard Navy** (`room-paneling`): page ground and 3D panel ground.
+- **Plaid Shadow** (`room-paneling-deep`): ink on linen, deep shadow, dialog scrim (at 70% opacity).
+- **Plaid Slate** (`room-plaid`) and **Plaid Thread** (`room-plaid-thread`): borders, dividers, the header plaid band, grooves.
+- **Curtain Linen** (`room-linen`): text on navy and the card surface; `room-linen-shade` for pressed cards and input wells.
+- **Lamplit Grey** (`room-text-muted`): secondary text on navy. **Ink Muted** (`room-ink-muted`): secondary text on linen.
+
+### Theme B: Daylight Pastel (switchable)
+
+**Strategy: Full palette.** Cream ground, ink text, and five pastel role colors used as fills, never as text.
+
+- **Cream** (`pastel-cream`) ground; **Surface** (`pastel-surface`) cards.
+- **Ink** (`pastel-ink`) all text; **Ink Muted** (`pastel-ink-muted`) secondary text.
+- **Orange** (`pastel-orange`): primary action fill with **ink** text (5.88:1). White on orange fails (2.32:1) and is banned.
+- **Yellow, Mint, Pink** (`pastel-yellow`, `pastel-mint`, `pastel-pink`): section and chip fills with ink text (9.1 to 10.2:1).
+- **Blue** (`pastel-blue`): decorative fills, large text (24px+ or 19px bold), and non-text UI only. Ink on blue is 4.23:1, which fails for body text.
+- **Derived text tones** (confirmed, [#11](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/11)): `pastel-orange-deep` (4.90:1 on cream) for links and `pastel-blue-deep` (5.42:1) for focus rings and secondary links. The owner's palette has no text-safe accent, so these two are added.
+
+### Scoped theme: Runonrise (hero folder only)
+
+The Runonrise hero folder (see the folder box) carries its own small theme, taken from the Runonrise app icons (`Runonrise_AppIcons.pdf`, decided in [#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3)). It applies **only** to the hero folder (2D art and 3D material) and to its panel, in both site themes, and never leaks into the rest of the site.
+
+- **Folder color:** `rr-indigo` (`#1B158F`), sampled from the indigo app tile in the PDF.
+- **Logo:** the three-sail mark, used exactly as supplied: [`assets/brand/runonrise-mark.png`](assets/brand/runonrise-mark.png) (transparent) and [`assets/brand/runonrise-app-tile-dark.png`](assets/brand/runonrise-app-tile-dark.png) (the dark tile, kept as a separate asset). It is never redrawn, recolored, outlined or restyled. The PDF holds only a raster, so these are high-res PNGs, not SVG (see the brand README).
+- **Sail gradient** (`rr-sail-*`, top to bottom: amber, orange, pink, magenta, purple, indigo, deep indigo) is recorded for reference only. It lives **inside the logo file** and is never rebuilt as a CSS or shader gradient anywhere else.
+- **Panel:** `rr-indigo` ground, `rr-text` body (12.28:1), `rr-text-2` secondary (7.26:1), `rr-gold-text` links (8.31:1), primary button `rr-gold` fill with `rr-obsidian` text (12.77:1), focus ring `rr-gold` (8.76:1). The gold echoes the amber tip of the tallest sail. The mark sits at the panel's top left, 48px tall, with the name "Runonrise" set as text beside it.
+- **Name:** "Runonrise (R.I.S.E CRM)" as text, approved for use.
+
+### Toy-pile palette (3D decoration only)
+
+Loose bricks use `brick-*`: the primaries of the reference pile (MixedToyPile.webp) pulled toward the room, about 20% less saturated and warmer. The pile should read as playful clutter, never as the brightest thing on screen. No pile color is used in 2D UI.
+
+### Semantic token map (both themes)
+
+Components use only these variables. The theme switch swaps the values.
+
+| Variable | Role | Lamplit Room | Daylight Pastel |
+|---|---|---|---|
+| `--bg` | page / 3D UI ground | `room-paneling` | `pastel-cream` |
+| `--bg-pattern` | grooves / plaid band lines | `room-plaid` | `pastel-pink` at 40% |
+| `--surface` | cards, panels, dialogs, hover labels | `room-linen` | `pastel-surface` |
+| `--surface-pressed` | inputs, pressed cards | `room-linen-shade` | `pastel-cream` |
+| `--text` | text on `--bg` | `room-linen` | `pastel-ink` |
+| `--text-muted` | secondary on `--bg` | `room-text-muted` | `pastel-ink-muted` |
+| `--ink` | text on `--surface` | `room-paneling-deep` | `pastel-ink` |
+| `--ink-muted` | secondary on `--surface` | `room-ink-muted` | `pastel-ink-muted` |
+| `--heading` | puffy heading face on `--bg` | `room-linen` | `pastel-ink` |
+| `--heading-extrude` | puffy heading extrusion | `room-paneling-deep` | `#E8B98F` |
+| `--accent` | primary action fill | `room-lamp` | `pastel-orange` |
+| `--accent-hover` | primary hover | `room-lamp-hover` | `#FF9C73` |
+| `--on-accent` | text on accent | `room-linen` | `pastel-ink` |
+| `--link` | links on `--surface` | `room-lamp` | `pastel-orange-deep` |
+| `--highlight` | accent text on `--bg` | `room-lamp-glow` | `pastel-orange-deep` |
+| `--focus` | focus ring on `--bg` | `room-lamp-glow` | `pastel-blue-deep` |
+| `--focus-on-surface` | focus ring on cards | `room-paneling-deep` | `pastel-blue-deep` |
+| `--rule` | borders, dividers | `room-plaid` | `#E9D9BC` |
+| `--chip` / `--on-chip` | tags | `room-rug-oat` / `room-paneling-deep` | `pastel-mint` / `pastel-ink` |
+| `--check-a` / `--check-b` | rug checker | `room-rug-oat` / `room-rug-sand` | `pastel-yellow` / `pastel-cream` |
+| `--danger` | error text on surface | `room-lamp` | `pastel-orange-deep` |
+| `--toy-projects` | section key | `room-oak` | `pastel-yellow` |
+| `--toy-research` | section key | `room-chambray` | `pastel-mint` |
+| `--toy-hackathons` | section key | `room-plaid-thread` | `pastel-blue` |
+| `--toy-achievements` | section key | `room-brass` | `pastel-yellow` |
+| `--toy-education` | section key | `room-linen-shade` | `pastel-mint` |
+| `--toy-interests` | section key | `room-olive` | `pastel-pink` |
+| `--toy-photos` | section key | `room-linen-shade` | `pastel-pink` |
+| `--toy-contact` | section key | `room-lamp` | `pastel-orange` |
+| `--toy-github` | section key | `room-brass` | `pastel-yellow` |
+| `--toy-linkedin` | section key | `room-rug-sand` | `pastel-blue` |
+| `--toy-skills` | section key (laptop, stickers) | `room-chambray` | `pastel-mint` |
+| `--sticker-lang` / `--on-sticker` | skill sticker: languages and databases | `room-rug-oat` / `room-paneling-deep` | `pastel-yellow` / `pastel-ink` |
+| `--sticker-tool` / `--on-sticker` | skill sticker: frameworks and tools | `room-chambray` / `room-paneling-deep` | `pastel-mint` / `pastel-ink` |
+| `--sticker-ml` / `--on-sticker` | skill sticker: ML and research | `room-brass` / `room-paneling-deep` | `pastel-pink` / `pastel-ink` |
+| `--sticker-edge` | die-cut border on every sticker | `sticker-border` | `sticker-border` |
+
+Section keys mark which object a section belongs to (a 6px edge on cards, a dot in nav). They never carry text, so they need no text contrast. Stickers on 3D objects are baked with the Lamplit values (the room keeps its colors in both themes).
+
+### Verified contrast (WCAG 2.x, computed 2026-12-02)
+
+| Pair | Ratio | Result |
+|---|---|---|
+| Linen on paneling (body, puffy headings) | 11.96:1 | AA pass |
+| Lamplit grey on paneling (muted) | 7.95:1 | AA pass |
+| Plaid shadow ink on linen (cards, hover labels) | 14.27:1 | AA pass |
+| Ink muted on linen | 6.30:1 | AA pass |
+| Linen on lamp red (button) | 5.43:1 | AA pass |
+| Lamp red link on linen | 5.43:1 | AA pass |
+| Lamplight amber on paneling | 7.84:1 | AA pass |
+| Ink on oat / chambray / brass chips | 10.76 / 7.52 / 7.32 | AA pass |
+| Pastel ink on cream (body, puffy headings) | 12.53:1 | AA pass |
+| Pastel ink on surface (hover labels) | 13.23:1 | AA pass |
+| Pastel ink muted on cream | 6.63:1 | AA pass |
+| Pastel ink on orange / yellow / mint / pink | 5.88 / 9.47 / 10.19 / 9.14 | AA pass |
+| Pastel ink on blue | 4.23:1 | **fail**: fill or large text only |
+| Signpost text on sign panel (`sign-text` on `sign-panel`) | 11.59:1 | AA pass |
+| Signpost arrow on green tab (`sign-arrow` on `sign-green`) | 6.97:1 | non-text pass (≥ 3:1) |
+| Loading label / progress line on linen | 14.27 / 11.98 | AA pass |
+| Orange text on cream | 2.13:1 | **fail**: banned |
+| White on orange | 2.32:1 | **fail**: banned |
+| Orange-deep / blue-deep on cream | 4.90 / 5.42 | AA pass |
+| Runonrise text / text-2 / gold link on indigo panel | 12.28 / 7.26 / 8.31 | AA pass |
+| Runonrise gold focus ring on indigo | 8.76:1 | AA pass |
+| Runonrise obsidian on gold (button) | 12.77:1 | AA pass |
+| Sticker ink on oat / chambray / brass (Lamplit) | 10.76 / 7.52 / 7.32 | AA pass |
+| Sticker ink on yellow / mint / pink (Daylight) | 9.47 / 10.19 / 9.14 | AA pass |
+
+Contrast is always measured between the letter face and the background, never the extrusion or shadow.
+
+### Default theme: Lamplit Room. Why
+
+1. **It is the room.** The 2D house and the 3D scene are drawn, lit and textured in these colors; the plain view and the panels in the same palette make every view feel like one place.
+2. **Credibility.** Navy, linen and lamp red read crafted and grown-up for recruiters and professors. Cream, orange and pastels read younger and sit close to the common generated-portfolio look.
+3. **Contrast margin.** Every Room text pair passes with room to spare. Pastel needs two added text tones, and its blue can't carry text.
+4. **Pastel still earns its place** as "Daylight": the same toys with the lamps off and the sun in. The switch is remembered (`localStorage: pf:theme`). First visits get the Room regardless of OS light/dark preference (confirmed, [#11](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/11)).
+
+### Theme scope in the house (2D and 3D)
+
+Confirmed ([#11](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/11)): the theme switch re-skins every UI surface (plain view, HUD, panels, dialogs, hover labels, stickers in panels) and changes the house's **lighting mood** only. The room itself keeps its colors in both themes.
+- **3D room:** Room = sconces on, warm exposure; Daylight = sconces off, cooler window key, +0.5 EV. Baked materials stay the same, because re-baking a second set of lightmaps doubles the texture budget. A full pastel re-bake can come later if the budget allows.
+- **2D house:** the same idea in the illustration. The art is drawn once in Room colors. Light is drawn on separate layers: the sconce glow pools and the warm window are shown in Room; in Daylight they are hidden, a pale window light patch on the rug and wall is shown, and a flat 8% linen overlay lifts the room. No second set of room art.
+
+### Named Rules
+
+**The One Lamp Rule.** Lamp red (or pastel orange) fills at most one primary action per view. If two things are red, one of them is wrong.
+
+**The Light-Not-Paint Rule.** Lamplight amber marks focus, hover and selection only. Nothing is permanently amber.
+
+**The Fills-Not-Text Rule (Pastel).** Pastel role colors are surfaces with ink text on top. They are never the text color.
+
+**The No-Wash Rule.** No gradient backgrounds, mesh blobs, glows or glass. Depth comes from bevel highlights, contact shadows and real material. Rendered scenes (the loading screen's daylight sky, real light in the 3D room) follow physical light, not this rule; every UI surface does. The one gradient on the site is the one inside the Runonrise logo file, which is a brand mark, not a surface treatment.
+
+**The Quiet Clutter Rule.** Pile and prop colors stay below clickable toys in saturation and size. If a brick draws the eye before a toy does, recolor or move the brick.
+
+## Typography
+
+**Display / Headline Font:** Bagel Fat One (confirmed, [#10](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/10)), with Nunito / system-ui fallbacks, in both themes
+**Body Font:** Nunito in both themes, with a system-ui fallback
+**Title Font:** Nunito 800 (Lamplit) / Fredoka 600 (Daylight)
+**Label/Mono Font:** Nunito 700 for labels; JetBrains Mono for repo names, file paths and code
+
+**Character:** headings are puffy, inflated letters that look like toys you could pick up, given a little depth by a solid extrusion. Everything you actually read (body, labels, card titles) stays in calm, rounded Nunito, so the playfulness lives in the headings and never in the reading.
+
+All fonts are SIL Open Font License (free for web use and self-hosting), served as WOFF2 subsets (Latin + Latin-ext only), `font-display: swap`, with the heading face preloaded. Bagel Fat One's source file is 1.5 MB because it includes Korean; the Latin subset is about 30–40 KB.
+
+### Heading font candidates (all free, SIL OFL, on Google Fonts)
+
+A rendered comparison on both themes is at [`docs/design/font-comparison.png`](docs/design/font-comparison.png) (sample: "Ellison's Toys", "Projects · Research 0123", "Hackathons & game jam").
+
+| | **Bagel Fat One** (chosen) | Modak | Rubik Bubbles |
+|---|---|---|---|
+| Designer | Kyungwon Kim, JAMO | Ek Type | NaN, Luke Prowse |
+| License | SIL OFL 1.1 | SIL OFL 1.1 | SIL OFL 1.1 |
+| Look | round, inflated, softly bulging letters; reads as a soft toy | the most inflated: fat balloon letters | bubbly outlined letters made of small bumps |
+| Readability at headline size (28–40px) | good: counters stay open, "e", "a", "s" distinct | weak: counters close up, "Research" blurs | fair at 48px+, fuzzy below 40px; bumpy edges fight the extrusion |
+| Puffy 3D feel | strong with a 4–6px extrusion | strongest on its own | built-in texture, extrusion looks noisy |
+| Niche / uncommon | yes (2023, little used on portfolios) | yes | moderately (Rubik family is common) |
+| Scripts | Latin, Latin-ext, Korean | Latin, Latin-ext, Devanagari | Latin, Latin-ext, Cyrillic, Hebrew |
+| Weights | 1 | 1 | 1 |
+
+**Decision: Bagel Fat One** (owner confirmed 2026-12-02, [#10](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/10)). It is the only candidate that stays puffy and clearly readable at section-title size, which matters for a 30-second skim. The loading screen uses no display word (its only text is the signpost, in Nunito). In Daylight, Fredoka (the owner's pastel font) moves to card titles so it stays in the system.
+
+### Hierarchy
+- **Display** (Bagel Fat One 400, `clamp(2.5rem, 4.5vw + 1rem, 4.25rem)`, 1.08): the name on the 2D house's wall sign and at the top of the plain view, the nameplate index title. Once per view.
+- **Headline** (Bagel Fat One 400, `clamp(1.75rem, 2vw + 1rem, 2.5rem)`, 1.15): section titles (Projects, Research, Achievements…) in the plain view and on house panels (2D and 3D).
+- **Title** (Nunito 800 / Fredoka 600 in Daylight, 1.25rem, 1.3): card titles such as project names, roles and repo names in 2D lists.
+- **Body** (Nunito 400, 1.0625rem, 1.6): all reading text, max 68ch. Bold is 700.
+- **Label** (Nunito 700, 0.8125rem, 0.02em, sentence case): chips, dates, metadata, HUD buttons, hover labels. Sticker text uses Nunito 800 at the same size (see Stickers).
+- **Mono** (JetBrains Mono 500, 0.875rem): repo and file names in the folder box, tech stack in the GitHub view only.
+
+The puffy face is never used below 24px, never for body, labels, buttons or form text, and never for anything longer than about six words.
+
+### Puffy depth
+
+The 3D look comes from a **solid stepped extrusion**: stacked `text-shadow` layers 1px apart down and to the right (4 layers at Headline, 6 at Display) in `--heading-extrude`, plus one 1px highlight above in `rgb(255 255 255 / .25)`. This is a solid offset, not a blur or a glow. Contrast is measured on the face color, which already passes (11.96:1 Lamplit, 12.53:1 Daylight).
+
+### Per-letter micro-interactions
+
+- **What:** hovering a heading makes its letters bounce in a quick ripple: each letter rises up to 3px and tilts up to ±4°, staggered 25ms, with a 280ms spring. Hovering a single letter gives that letter a small wobble (±6°, 300ms). Transforms only, so layout never shifts.
+- **Equivalents:** keyboard focus on a link or button containing a heading plays the ripple once; a tap on a heading plays it once. Nothing plays on scroll, on load, or in a loop.
+- **Throttle:** a heading replays no sooner than 600ms after its last ripple.
+- **Real text:** server HTML always has the plain heading text (crawlable, copyable, findable). Letter splitting happens only in the browser, and only when `(hover: hover)` and motion is allowed. After splitting, the heading keeps an accessible copy (`<span class="sr-only">Projects</span>`) and the letter spans are `aria-hidden="true"`, so screen readers read the word once, never letter by letter.
+- **Never blocking:** letter spans have `pointer-events: none` except while the heading itself is hovered. A ripple never moves a letter more than 3px, so nothing overlaps neighbouring text or controls. Links and buttons keep their full hit area, and clicks during a ripple work normally.
+- **Reduced motion:** with `prefers-reduced-motion: reduce`, letters are never split and nothing moves. Hover gives only the normal link underline or color change.
+
+### Named Rules
+
+**The Sentence-Case Rule.** No all-caps tracked labels and no small mono eyebrow labels. Labels are sentence case Nunito. (The engraved toy box lettering is an object, not UI.)
+
+**The One-Display Rule.** The display size appears once per page. Section titles use Headline.
+
+**The Puffy-Is-For-Shouting Rule.** Bagel Fat One is for headings of six words or fewer. Everything you read for more than a second is Nunito.
+
+## Layout
+
+The house comes in three views (see [the principle](#the-principle-the-visitor-is-welcomed-into-a-house)). This section covers how a visitor lands in one, how they switch, and how each is laid out. Build order: **2D house first, plain view alongside it, 3D room second.**
+
+### Views: landing and switching
+
+- **One URL, one document.** The server sends real HTML for every section (the plain view's markup). JavaScript then draws the 2D house over it, and the 3D room only when chosen. Each section is one `<section id="…">` element; the house views reuse those same elements as their panels, so there is no second copy of any text.
+- **Where a visitor lands:**
+
+| Situation | Lands in | Also offered |
+|---|---|---|
+| Default (JS on, any screen) | **2D house** | "Plain view" toggle; "See it in 3D" if the device qualifies |
+| Chose a view before (`localStorage: pf:view`) | that view | the other two |
+| Link with `?view=plain`, `?view=house` or `?view=3d` | that view (3D falls back to the 2D house if unsupported) | the other two |
+| No JavaScript, crawlers, reader modes | **plain view** (the HTML itself) | nothing; nothing needs JS |
+| Save-Data on, or `deviceMemory` ≤ 2 (weak devices) | **plain view** | "Visit the house anyway" |
+| Phones (see the phone rules below) | **2D house** in its portrait layout ([#12](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/12), confirmed) | "Plain view" only. **Never 3D.** |
+
+- **3D is opt-in, and never on phones.** The 3D room never loads on its own the first time. On laptops, desktops and tablets, "See it in 3D" appears in the house's top bar only with WebGL2 and GPU tier ≥ 1. Once a visitor chooses it, `pf:view` remembers it. On phones it is never offered, and `?view=3d` falls back to the 2D house.
+- **Phones (confirmed in [#12](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/12)).** A phone is any viewport under 768 CSS px wide, or a touch-first device (`pointer: coarse`) whose shorter screen side is under 500 CSS px, so a phone turned sideways still counts. Phones land in the 2D house, never 3D, with the Plain view toggle visible. They stay light:
+  - **No 3D at all:** no 3D JavaScript chunk, no GPU detection, no GLB, KTX2 or HDR files are ever requested.
+  - **The lighter loading screen:** the 2D / phone version only, ≤ 70 KB.
+  - **Compressed images:** phone-sized photo variants (1080px long edge, AVIF ≤ 120 KB with a JPEG ≤ 160 KB fallback) chosen through `srcset`/`sizes`, loaded only when the gallery opens.
+  - **Minimal audio, after the first tap:** nothing downloads before the first tap. Then one small phone sprite (≤ 150 KB: one variant of each hover sound, the lid creak and the landing sounds); mechanism sounds (mailbox, train, folders) are fetched only when that object is first opened. Mute is visible from the first frame.
+- **The toggle.** A "Plain view" button is always visible in the top bar of the 2D house and the 3D room (top left, never in a menu). In the plain view the same spot holds "Back to the house". Both are real buttons with `aria-pressed`, and switching is instant.
+- **Switching keeps your place.** The open section stays open (`#projects` and so on survive a switch), and focus moves to that section's heading in the new view. With no section open, focus goes to the new view's first heading.
+- **Skip link.** "Skip to plain view" is the first focusable element in the 2D house and the 3D room.
+- **Arriving.** Before a house view appears, the visitor sees the loading screen: a fixed, eye-level view of an island path leading to the house, which dissolves into the room when loading ends, and is skipped when everything is cached (see Components, Loading screen).
+
+### 2D house (built first)
+
+The same bedroom as the 3D room, drawn flat. Same floor plan, same objects in the same places, same toys, same sounds, same sections. It is a room you click around in, not a page you scroll.
+
+- **Composition.** A straight-on cutaway, like a stage set or a dollhouse with the front wall removed: the back wall faces the visitor; the left wall (window at the back, door ajar at the front) is a narrow angled panel; the floor and rug are drawn in a shallow oblique, so toys can sit "on" the rug in depth. The layout matches the 3D plan: bed against the back wall between the two red sconces, desk with the trophy shelf above it to the right, rug front center, toy box at the rug's back edge, mailbox at the rug's front left, bridge track along the rug's left edge toward the door, folder box on the floor between rug and desk.
+- **Art style.** Flat, original vector illustration (SVG), drawn for this project. No stock, clip art or icon sets. Shapes use the room tokens with flat fills; depth comes from a 1px lighter top edge and a 2px darker bottom edge (the bevel catching lamplight) and flat contact shadows under objects. Material is suggested with sparse line texture: a few grain lines on wood, stitch rows on the flasks, the rug's checker, folds on the curtains and duvet. No gradients, glows or blur (No-Wash Rule). Everything slightly oversized and softly rounded, matching the ×1.25 toy scale of the 3D room.
+- **Stage.** Desktop and tablet (768px and up): a 16:10 artboard scaled to fit the viewport (contain), centered; the beadboard paneling continues past its edges, so there is never empty browser chrome around the room. Phones (see the phone rules above): a **portrait artboard (9:16) of the same room**: shelf above the desk at the top right, bed cropped to its foot, toy box and rug in the middle, mailbox, bridge and folder box along the front. No horizontal panning; no pinch zoom needed to reach anything.
+- **Wall sign and welcome note (the thirty-second answer).** A painted wooden sign hangs on the back wall above the bed with the name in Display and the one-line role beneath it. Pinned under the sign is a linen **welcome note** carrying the **About intro**, word for word from [docs/content-notes.md](docs/content-notes.md) ("Hi, I'm Ellison, and welcome to my cozy little home. …"). All of it is real HTML text (`<h1>`, `<p>`) placed over the art, so it is readable, selectable and crawlable. On phones the note shows the first sentence with a "Read the welcome note" button that expands it in place to the full text; the full text is always in the DOM, and it is never edited or shortened.
+- **Top bar (DOM over the art):** left: **Plain view** (always visible), **All sections** (opens the nameplate index). Right: **See it in 3D** (when offered; never on phones), theme switch, mute toggle. On phones the right group collapses into one "Room settings" button; Plain view never collapses.
+- **Clickable objects.** Each is a real `<button>` positioned over its drawing, with a hit area of at least 44 × 44 px (larger invisible pads for the small trophies, stickers and paper stacks). Hover labels, keyboard order and focus behave exactly as in the 3D room (see the toy spec and Accessibility).
+- **The spill.** Clicking the toy box swings the lid open (a 2D rotation about the hinge, same 600ms, same creak). Toys leave the box on **choreographed arcs** to their landing pads on the rug, each with one or two damped bounces (spring keyframes, not a physics engine), and play their material's landing sound on each bounce. Spilled toys can be dragged and dropped back into the box (the rim lights up), or put away with "Tidy up".
+- **The pile.** The decorative toy pile is a static drawn layer. When a toy lands within 6 cm (drawn scale) of a piece, that piece nudges 2 to 6px and settles (transform only). The pile has no hit targets.
+- **Panels.** Same as the 3D room: from 1024px, a 440px `--surface` panel slides in from the right; 768 to 1023px, a bottom sheet at 60% height; on phones, a full-height sheet with a visible "Back to the room" button. The room behind stays visible and dims by 25%.
+- **Motion and performance.** Transforms and opacity only; nothing animates layout. Under reduced motion: no arcs or bounces (toys appear on their pads), the lid is simply open, panels fade in over 150ms.
+- **Sound.** The same sound system, sprite and files as the 3D room (see Sound system), including first-gesture unlock and the always-visible mute toggle. Physics collisions become "landing" events, so the same material table applies.
+- **First-visit hint** above the box: "Click the toy box (or press Enter)", dismissed after the first open.
+
+### Plain view (built alongside the 2D house)
+
+A conventional, readable layout of everything in the house, for screen readers, keyboard users, recruiters in a hurry, weak devices and search engines. It is the real HTML under the house views, styled for reading. It works fully without JavaScript and has no sound.
+
+- **Ground:** `--bg` with faint vertical beadboard grooves (a 1px `--bg-pattern` line every 48px at 35% opacity, desktop only). A 12px plaid band in the header (two-direction repeating stripes of `room-plaid`/`room-plaid-thread`; a pattern, not a wash).
+- **Container:** 1120px max, 24px gutters (16px under 480px). Reading column 68ch.
+- **First viewport (the 30-second skim):** name (Display); the About intro (final, [#5](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/5); exact text in [docs/content-notes.md](docs/content-notes.md)); one line of role (final copy in CONTENT.md); three proof lines taken only from the resume (publication, hackathon wins, co-founded product); actions: **Visit the house** (primary; shown only when JavaScript runs) plus quiet links to Projects, Research, Contact, GitHub, LinkedIn. Everything above the fold at 1280×720 and at 390×844.
+- **Section order** (follows the owner's Oct–Dec sketch, mapped to house objects): At a glance → Projects (blocks) → Skills (stickers: every skill as text, with the projects that use it) → Experience (Runonrise hero folder + research assistant role) → Research (flasks) → Hackathons & game jam (controller) → Achievements (shelf trophies) → Education (desk papers) → Photos (prints) → GitHub (folder box) → Contact (mailbox) → Interests (desk papers) → footer (LinkedIn, credits).
+- **Sticky top bar:** "Ellison Naz" (left), section links (desktop) / horizontal scrolling chip row (mobile), **Back to the house** (when JavaScript runs), theme switch. No hamburger. No sound and no mute control.
+- **Rhythm:** spacing scale 4px base. 96px between sections (64px mobile), 48px above a headline, 16px below.
+- **Cards:** 1 column under 720px, 2 columns from 720px, 3 for project cards from 1024px.
+
+### 3D room: the diorama (built second)
+
+- **Shell:** a corner of a small bedroom, about 3.2 × 3.0 m floor, 2.5 m walls. The back wall and the left wall stand; the front and right sides are open to the camera. Plaid wallpaper above, navy beadboard below, a picture rail between.
+- **Left wall:** the window (back half) with linen curtains and cool daylight, and the door (front half), ajar about 15° into a dim hallway.
+- **Back wall:** the bed with its headboard against the wall, flanked by the two red sconces, a poster above, and the same wooden wall sign and welcome note as the 2D house (name, role and About intro, duplicated as DOM text). To its right, the desk (paper stacks and the sticker-covered laptop) with the floating trophy shelf above it.
+- **Floor:** oak boards. The checkerboard rug (2.0 × 1.5 m) is centered toward the front, messy with the toy pile.
+- **Placement of clickable objects:** toy box at the rug's back edge, in front of the bed's foot. Spilled toys land on pads across the rug. Mailbox at the rug's front-left corner. The bridge track runs along the rug's left edge toward the door, so the engine leaves the room through it. Folder box on the floor between the rug and the desk. Trophies on the shelf, paper stacks and laptop on the desk.
+- **Camera:** fixed three-quarter view into the corner from about 1.3 m, looking down about 35°, FOV 35° (mild telephoto keeps toys chunky). Pointer parallax of ±2° only. No free orbit or zoom. Selecting an object dollies the camera to frame it (0.7s ease-in-out); Escape returns it.
+- **Clear patches:** every clickable object owns a keep-out pad on the rug (its footprint radius + 12 cm) where no pile piece rests. From the default camera, each clickable object's silhouette sits against bare rug, wall or floor on at least two sides.
+- **HUD (DOM over canvas):** the same top bar as the 2D house: **Plain view** (top left, always visible), **All sections**, then **Flat house** (back to the 2D house), theme switch and mute toggle (top right). Bottom-center "Tidy up" (appears after the spill). First-visit hint above the box: "Click the toy box (or press Enter)", dismissed after first open.
+- **Section panel:** desktop slides in from the right, 440px wide, `--surface` card, same components as the 2D house and the plain view. Tablet: bottom sheet at 60% height. The scene stays visible and dimmed by 25%.
+- **Responsive:** never on phones (see the phone rules above). Tablets and up only, by choice.
+
+## Elevation & Depth
+
+**2D:** a hybrid of tonal layers and toy-like bevels. Surfaces are lit from above like the room. Each card has a 1px top inner highlight (the bevel catching lamplight), a 2px bottom inner shade, and a soft contact shadow. There are no floating glows.
+
+### Shadow Vocabulary
+- **Resting** (`box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -2px 0 rgb(19 28 38 / .10), 0 6px 14px rgb(8 12 18 / .30)`): cards and buttons at rest on navy. Pastel uses `rgb(43 42 76 / .12)` for the outer shadow.
+- **Lifted** (`… 0 10px 22px rgb(8 12 18 / .38)` with `translateY(-1px)`): hover/focus on cards and buttons.
+- **Pressed** (`inset 0 2px 0 rgb(19 28 38 / .14)`, no outer shadow, `translateY(1px)`): active state.
+
+**The Sit-On-The-Rug Rule.** Things rest on surfaces. Shadows sit under objects, never around them.
+
+### 3D materials and lighting (Blender authoring targets)
+
+Conventions for units, naming, origins, colliders and export go in ASSETS.md (Stage 2). This section sets how the world must look.
+
+**Everything is original.** Every mesh (room shell, furniture, props, toys, pile pieces) is modelled in Blender for this project. No stock or downloaded models. Materials are built in Blender (procedural where possible) and baked to textures. CC0 photo textures (e.g. Poly Haven, ambientCG) may be used only as inputs to those materials, and are credited.
+
+**Scale and proportion.** Model in meters at real-world size, then scale toys **×1.25** for the oversized toy feel. The room and furniture stay real size. The rug is 2.0 × 1.5 m with 25 cm checks (8 × 6). Pile pieces are 1.5–3 cm before the ×1.25 scale, always clearly smaller than the smallest clickable toy.
+
+**Bevels.** Every hard edge is bevelled: width about 3% of the object's smallest dimension (a 5 cm block gets about 1.5 mm), 3 segments, profile 0.5, harden normals. No razor edges anywhere, including the room trim, door and window.
+
+**Materials (Principled BSDF targets):**
+
+| Object | Base color | Roughness | Notes |
+|---|---|---|---|
+| Toy box body | painted cream `#E9E2D3` | 0.45 | eggshell paint, faint brush normal, front engraved **"ELLISON'S TOYS"** (confirmed, [#7](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/7)) in a classic serif, plinth base and notched rim as in ToyBox.webp |
+| Toy box lid + nameplate | oak `#B98A57` grain; brass plate | 0.55 / 0.3 | quarter-sawn oak, clearcoat 0.1, two brass lid stays; a brass nameplate screwed to the lid top |
+| Building blocks | natural beech `#C9A274` grain | 0.55 | end grain darker, varied per block, engraved project initial on one face |
+| Crocheted flasks | yarn colors from the palette (lamp red, chambray, oat, olive, plum) + white neck | 0.9 | stitch normal map, sheen 0.5, tiny stitched eyes and mouth (two dots and a curve), visible stitch rows |
+| Controller | smoked translucent grey `#6E7378` | 0.3 | fake translucency (alpha 0.88 + darker inner shell), no real transmission; generic symmetric layout |
+| Mailbox | cedar `#A0674A` with lighter streaks | 0.7 | shingled roof, hinged front door, felt-red flag `#C8322A` with sheen 0.4, brass pivot |
+| Photo prints | photo satin, white border 6% | 0.35 | the event photo as texture, slightly curled (2–3° bend) |
+| Toy bridge and track | painted: navy `#2F4458`, rust trestles `#8E3B2E`, oat deck | 0.4 | generic track pieces, no logos, a simple faceless engine |
+| Folder box | bamboo `#D2A86A` with fine strand grain | 0.5 | clear acrylic front (alpha 0.25, roughness 0.05), handle cut-out, chrome screws |
+| Hanging folders | card stock in the six `folder-*` colors | 0.85 | white plastic tabs, matte |
+| Runonrise hero folder | deep indigo `rr-indigo` `#1B158F`, glossy leather-grain laminate | 0.18 (cover), 0.12 (clearcoat) | **Same hanging-folder shape, hooks and white plastic tabs as every other folder**, so it belongs to the set. It differs only in weight and finish: 3 mm board instead of 1 mm, and it holds about twice the papers, so it sits visibly fuller. Principled BSDF: base `#1B158F`, roughness 0.18, a faint fine leather-grain normal (strength 0.15), clearcoat 1.0 with clearcoat roughness 0.05, so it reads as thick glossy plastic over leather. **Foil-stamped emblem:** the sail mark from `assets/brand/runonrise-mark.png` (its alpha as the mask, its colors untouched as base color), metallic 0.9, roughness 0.15, debossed 0.4 mm (a shallow normal and displacement edge from the alpha), centered on the front cover at 40% of its height. Edges bevelled like everything else. |
+| Skill stickers | die-cut vinyl: category fill (`--sticker-*`, Lamplit values) with a white `sticker-border` edge | 0.35 | flat decals with a 0.3 mm raised edge so they catch light; slightly lifted corner on one sticker per folder; printed label text (Nunito 800) and a small original glyph; baked into an atlas, applied as decals on folder fronts, the folder box side and the laptop lid |
+| Desk laptop | closed laptop, aluminium `#9AA3AD` lid | 0.3 | generic: rounded rectangle lid, no logo, no brand cut-outs; lid covered edge to edge with the "Coursework and extras" stickers; a small linen label card taped on: "Coursework and extras" |
+| Wall sign | painted oak board, linen card | 0.5 | hung from two brass cup hooks; name and role printed for the render, plus a linen welcome note pinned below (About intro); all text always duplicated as DOM text |
+| Trophy shelf | oak, floating (hidden brackets) | 0.55 | 90 × 18 cm, bevelled front edge |
+| Trophies (4) | brass `#C9A45C`, walnut bases | 0.25 / 0.6 | generic shapes: two-handled cup, star on a block, wooden plaque with brass plate, medal on a stand; short engraved label each |
+| Desk | walnut `#5A3820` top, painted navy legs | 0.5 | simple writing desk, one drawer |
+| Paper stacks (2) | off-white paper `#F4EFE4`, a kraft folder under each | 0.8 | slightly fanned sheets, a binder clip; a handwritten-style tab label ("Education", "Interests") |
+| Bed | oak frame, chambray duvet `#8FB0C6`, ticking-stripe pillows | 0.6–0.9 | sculpted cloth folds, low detail behind the toy box |
+| Door | painted linen `#E9E2D3` panel door, brass knob | 0.45 | four-panel, ajar 15°, dim warm hallway behind (flat emissive card) |
+| Window + curtains | painted frame, glass; linen curtains `#E2D6C3` | 0.45 / 0.05 / 0.85 | cool daylight beyond (emissive card), curtain folds sculpted |
+| Rug | `--check-a`/`--check-b` wool | 0.95 | short pile normal, no sheen |
+| Walls | plaid wallpaper (custom texture from the reference colors) over beadboard `#1E2B38` | 0.6 / 0.4 | satin paint on beadboard, grooves every 9 cm |
+| Floor | oak boards `#9C7448` | 0.5 | satin finish, subtle board variation |
+| Pile bricks | `brick-*` colors, molded plastic | 0.35 | rounded studs, no lettering on studs, soft bevels |
+| Pile small toys | wood, painted plastic, glass (marbles) | per material | see the toy pile spec |
+
+**Lighting rig.**
+- Two sconces: warm 2700K point lights inside red shades (red bounce on the wall is required, as in the reference), plus emissive inner shade.
+- Window key: cool 6000K area light at low intensity, so the evening feels lamplit.
+- Hallway: a dim warm fill through the ajar door, enough to read the door edge.
+- Ceiling fixture: off or out of frame (Room theme).
+- World: dim warm HDRI or a flat `#1A2230` world for bounce only.
+
+**Baking.**
+- The static room (shell, floor, rug, furniture, static set pieces, shelf, trophies, desk, paper stacks) gets baked **lightmaps** (diffuse + indirect + AO, Cycles, 512 samples, denoised) into a second UV channel: one 2048² map for the shell and rug, one 1024² map for furniture and props.
+- The toy pile's **default resting layout** is baked into the rug lightmap as soft contact darkening, so the pile sits on the rug without realtime shadows.
+- Moving toys can't use baked light, so they get **baked AO only**, plus realtime shading from one matched warm directional light and an environment map rendered from the room's center.
+- A single blob/contact shadow per dynamic toy (soft decal) replaces realtime shadows on tier 1.
+
+**Color management.** Author in Blender with AgX. three.js renders with `AgXToneMapping` and sRGB output so the browser matches Blender renders. Exposure is set per theme (Room 1.0, Daylight 1.4).
+
+## Shapes
+
+- **Gently bevelled, not bubbly.** Radii: `sm` 6px (chips, inputs), `md` 12px (buttons, cards), `lg` 20px (panels, dialogs), `pill` for chips only. Radii sit closer to a routed wood edge than a pill-shaped app. The puffy headings are the only bubbly shapes.
+- **Index cards:** content cards carry a 6px section-key edge on the left (the object's color), like a colored folder tab.
+- **Checker and grooves** are the only patterns: checker for one divider per page, grooves for the page ground.
+- **Toy glyphs:** each section gets a small illustration of its object, cut from the 2D house art (96px, SVG), not an icon set. When the Blender models exist, an orthographic render may replace a glyph only if it still matches the 2D drawing. No emoji anywhere.
+
+## Components
+
+### Buttons
+- **Shape:** gently rounded (`md`, 12px), min height 44px, padding 12px 20px, Nunito 800 1rem.
+- **Primary:** `--accent` fill, `--on-accent` text, Resting shadow. One per view (One Lamp Rule).
+- **Hover / Focus:** Lifted shadow, `--accent-hover`; focus ring 3px `--focus`, offset 2px, always visible on keyboard focus (`:focus-visible`).
+- **Active:** Pressed state, 80ms.
+- **Secondary:** transparent with 2px `--rule` border, `--text`; on cards use `--ink` and `--focus-on-surface`.
+- **Quiet link:** underlined 1px, offset 3px, `--link` on surfaces / `--highlight` on ground.
+
+### Chips (dates, metadata, project stack)
+- `--chip` fill, `--on-chip` text, `pill` radius, Label type, 4px 10px. Static, never interactive. Used for dates, languages from GitHub, and project stack items that are not resume skills (e.g. FastAPI, XGBoost, Three.js, SHAP, Ollama, Leaflet).
+
+### Stickers (skills)
+
+Decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/8): **every skill on the resume is a sticker.**
+
+- **Look:** a simple rounded die-cut vinyl sticker. Shape: a rounded rectangle (`md` radius) for most, a circle for one-word skills of five letters or fewer. A 3px white die-cut edge (`--sticker-edge`), the category fill inside, the label in Nunito 800 at Label size (`--on-sticker`), and a small original glyph on the left (a curly brace for languages, a cylinder for databases, a gear for frameworks and tools, a node graph for ML and research). No technology logos (no Python snake, React atom, PyTorch flame or GitHub cat). One flat contact shadow; no gloss gradient.
+- **Categories and fills** (from the resume's own grouping): languages and databases `--sticker-lang`, frameworks and tools `--sticker-tool`, ML and research `--sticker-ml`. All pass AA (see the contrast table).
+- **Readable first:** sticker text is never rotated more than ±4°, never smaller than 13px on screen, and never covered by another sticker. Long names wrap to two lines rather than shrink.
+- **Where they go:** on the GitHub folders, only for skills genuinely used in that repo (evidence: the repo's languages and dependency files, or the resume for the private Runonrise work). A skill can be on many folders or one. **At most 4 stickers per folder.** Git and GitHub, which every repo uses, go once on the side of the folder box itself (the box is the GitHub account), not on every folder. Skills with no public repo go on the **desk laptop** (see the toy spec, "Coursework and extras").
+- **Interaction:** hovering, focusing or tapping a sticker shows its label ("scikit-learn · used in 3 projects") and **highlights every folder that uses it**: those folders lift 1.5 cm (2D: 6px) and get the lamplight outline, every other folder dims to 60%, and a polite live region says "scikit-learn: Runonrise, V.A.U.L.T, Golazo26". Moving away restores them after 150ms. Clicking a sticker pins the highlight until Escape or another click. Each sticker is a real `<button>` with the label as its accessible name. In panels and the plain view, stickers sit in a row, are keyboard focusable, and do the same highlight on the folder list.
+- **Sound:** a soft vinyl "tk" (a sticker pressed down), 60ms, 3 variants, on the UI bus, same throttle as hover sounds.
+- **Plain view:** a Skills section lists every skill as real text, grouped by category, each with the projects that use it as links (e.g. "scikit-learn: Runonrise, V.A.U.L.T, Golazo26"), and the coursework group labelled "Coursework and extras". Stickers there are styled list items, never images of text.
+
+### Cards / Index cards
+- `--surface`, `--ink`, `md` radius, Resting shadow, 24px padding (16px mobile), 6px section-key edge.
+- Project card: title, one-line summary, skill stickers (max 4) then stack chips, 2–3 bullets max, links ("Code", "Demo"; each leaving link goes through the leave dialog).
+
+### Inputs (contact letter)
+- The letter is a `--surface` sheet with faint ruled lines (1px `--rule` every 32px, 30% opacity). Fields are borderless wells (`--surface-pressed`, `sm` radius), labels above in Label type.
+- Focus: 2px `--focus-on-surface` ring. Error: `--danger` text below the field with a text prefix ("Error:"), never color alone.
+
+### Navigation
+- Plain view sticky bar as in Layout. Current section gets a 3px `--accent` underline and `aria-current="true"`.
+- House views (2D and 3D) navigate by objects and the nameplate index ("All sections"), not by a link bar.
+
+### View toggle (Plain view / Back to the house)
+- A secondary button (2px `--rule` border, `--text`), always visible at the top left of the 2D house and 3D room as **"Plain view"**, and in the plain view's top bar as **"Back to the house"**. Never hidden in a menu, never covered by a panel or dialog scrim (it stays above them at the same position).
+- `aria-pressed` reflects the plain view state; the choice is saved (`localStorage: pf:view`). The sound is a light paper tick when sound is on.
+
+### Hover labels (every clickable object in the 2D house and 3D room)
+- **What:** a small name tag anchored above the object: object name and section, e.g. "Building blocks · Projects", "Trophy shelf · Achievements", "Nameplate · All sections", "Laptop · Coursework and extras". Stickers use their own label ("Python · used in 2 projects"). `--surface` chip, `--ink` text, Label type (Nunito 800 for the name), `md` radius, Resting shadow, a 6px pointer toward the object.
+- **When:** after 80ms of hover; immediately on keyboard focus (with a hint line "Enter to open"); on tap (`pointerdown`), held until the tap finishes. One hover label at a time, plus the focused one.
+- **Placement:** projected from the object's bounding box top; flips below when it would leave the viewport or overlap the HUD or an open panel; never covers another clickable object's label.
+- **Motion:** fades and rises 4px over 120ms; in reduced motion it simply appears.
+- **Decoration has no labels.** Props and pile pieces never show a hover label, cursor change or outline.
+
+### Theme switch and mute toggle (HUD)
+- **Theme switch:** a two-option segmented control, "Lamplit" / "Daylight", `aria-pressed` on each, persisted. The click sound is a light chain tick when sound is on.
+- **Mute toggle:** a button with a drawn speaker glyph and visible text ("Sound on" / "Sound off"), `aria-pressed`, persisted (`localStorage: pf:muted`). Visible from the first frame, before audio is unlocked. Default: sound on, but nothing plays until the first click.
+
+### Leave dialog (GitHub, LinkedIn, any external link)
+- Native `<dialog>`, `lg` radius, `--surface`. Title: "Open Ellison's GitHub?" (adapted per destination). Body shows the full destination URL in Mono and "Opens in a new tab. The room will wait for you."
+- Actions: **Open in new tab** (primary) and **Stay here**. Escape = stay. Focus starts on "Stay here", so Enter can't leave by accident.
+- Opens with `window.open(url, '_blank', 'noopener,noreferrer')` from the confirm click (user gesture). No iframes, ever.
+- Without JS (plain view), external links are ordinary `<a target="_blank" rel="noopener noreferrer">` with a visible "(opens in new tab)" hint. Crawlers see real links.
+
+### Loading screen: the path to the house
+
+Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (the checkerboard-rug loader, percentages, "Unpacking the toy box", the 8-second message).
+
+**When it shows.** Whenever a house view is loading and its files are not already cached: arriving in the 2D house, and loading the 3D room (including switching to it from the flat house). Never for the plain view, which is plain HTML. **If everything is cached** (the service worker's precache holds the current build's files for that view, matched by build version), the loading screen is skipped and the visitor goes straight in. No minimum display time and no artificial delay: it lasts exactly as long as real loading.
+
+**Point of view.** First person at eye level (camera 1.65 m above the path, horizon at 45 to 50% of the frame height), a **fixed view**, as if standing on the path with the house ahead. **Never** an aerial, zoomed-out or sky view. No walking, no camera movement, no camera path, no parallax.
+
+**Scene.** Bright daylight on a small, isolated island.
+- A sandy path starts at the visitor's feet and leads straight ahead, rising gently, to the house in the distance at the vanishing point.
+- **The house:** a simple cottage exterior that matches the bedroom inside: navy painted siding (`room-paneling`), linen trim, an oak-shingle roof, and the bedroom's window (same mullions, linen curtains) facing the path. No detailed front door. It is the focal object, about 10% of the frame height.
+- **The signpost** stands in the right foreground beside the path (see below).
+- Trees line both sides of the path. Flowers and grass fill the verges and sway gently. Birds fly from tree to tree.
+- The sun shines high on the left; a few soft clouds; a big open sky over the top half.
+- The **sea shows only at the horizon** (a thin band) **and through gaps between the trees**, so it reads as an island without becoming a beach scene.
+- Palette (render only, not UI tokens): blue sky, teal sea, warm sand path, fresh greens. The flowers pick up the room's accents (lamp red, pastel yellow, pastel pink, chambray), so the walk and the room feel related. Always daylight, whatever the theme; the theme applies once inside.
+
+**Signpost.** The street-sign layout from `Sign_Reference.webp` (layout only): a grey pole with a green cap and one dark panel (`sign-panel`) with a green arrow tab (`sign-green`) at its right end, carrying a dark arrow (`sign-arrow`) pointing up the path toward the house. The panel reads **exactly "Ellison's House, 1.3KM Away"**: "Ellison's House," set left and "1.3KM Away" set right on the same line, white Nunito 800 (`sign-text`, 11.59:1 on the panel), never smaller than 16px on screen. It is **static**: no countdown, no changing distance. The text is **live HTML over the art** (one element whose text is exactly that string); the render itself has a blank panel.
+
+**Progress cue.** A **thin 2px progress line** along the bottom edge (`room-paneling-deep` on a `room-linen-shade` track) that grows with real loader progress, and a small **"Loading"** label (Label type on a `--surface` chip, bottom left) in a polite live region (`role="status"`). Nothing more: no percentage, no tips, no spinner. When loading completes, the live region says "Loaded".
+
+**Transition.** The moment real loading finishes, the scene **blurs and dissolves into the house**: the loading layer goes from `filter: blur(0)` to `blur(12px)` and from opacity 1 to 0 over 700ms while the room fades in beneath it. **No "Come in" button**; nothing to click. Focus then moves to the house's first heading (the wall sign), unless the visitor has focused the Plain view link, in which case focus stays there.
+
+**Sound.** The loading screen is **silent**. Clicks on it don't unlock audio: the audio-unlock listener is attached only once the house is showing, so **the first click inside the house** is the unlock gesture and starts sound.
+
+**Controls and accessibility.** "Skip to plain view" is the first focusable element. A visible **"Plain view"** link sits at the top left on a `--surface` chip (the same spot as the house's toggle). Both are keyboard reachable, and nothing else on the loading screen is interactive. The sign text is real text that screen readers can read; the art is decorative (`alt=""`, `aria-hidden` on the canvas or layers).
+
+**Failure state.** If a required file fails to load, or progress doesn't move for 15 seconds, the line and label are replaced by a `--surface` card announced with `role="alert"`: **"The house didn't load. Plain view has everything."** with a **Plain view** link (primary). When the 3D room fails, a second link, **Flat house**, goes to the 2D house.
+
+**Reduced motion.** A single **static still**: no birds, no sway. A simple **crossfade** (opacity only, 300ms, no blur) into the house.
+
+**Two versions, both tiny, both loaded first:**
+
+| Version | Used for | Made of | Budget (transferred, compressed) |
+|---|---|---|---|
+| **2D / phone** | arriving in the 2D house on every device; always on phones | **layered stills rendered from the same Blender scene and camera** (see the 2D art list) with light ambient motion: birds as sprites, gentle sway | desktop **≤ 120 KB** total (AVIF layers + bird sprite sheet); phones **≤ 70 KB**; motion in CSS, ≤ 3 KB JS |
+| **3D scene** | loading the 3D room (tablets and up only; never phones) | a tiny realtime version of the same scene and camera | **≤ 450 KB** (GLB + KTX2) on top of the renderer core (three + r3f, ≤ 220 KB gz, which the room needs anyway); ≤ 60k triangles, ≤ 30 draw calls |
+
+- **Seamless start for 3D:** the 3D version first shows the 2D layered still (same camera, same render, usually cached from arrival) and swaps to realtime when its few files arrive, with no visible jump.
+- **Motion:** 2D: 2 or 3 bird sprites (a 6-frame flap) glide between fixed tree positions every 6 to 10 seconds; the grass and flower layers sway with a ±1° skew on 4 to 7 second loops, out of phase. 3D: instanced grass and flowers sway in the vertex shader; birds are vertex-animated along fixed tree-to-tree curves.
+- **Phones** get the 2D version at phone sizes. The composition keeps the path, house and signpost inside a central 9:16 safe area, so phones use a portrait crop of the same render. Phones still land in the 2D house, never 3D.
+- **Load priority:** the loading scene's files are preloaded in the HTML head with `fetchpriority="high"`, before any house art, any JavaScript beyond the small loader, or any audio.
+
+### Section map: what opens what
+
+The same object opens the same section in the 2D house and the 3D room. In the plain view, each row is a section of the page.
+
+| Section | House object (2D and 3D) | Kind | Notes |
+|---|---|---|---|
+| Name, role and About intro | wooden wall sign and welcome note above the bed | fixed, not clickable | real `<h1>` and `<p>` text over the art |
+| All sections (index) + About intro | brass nameplate on the toy box lid | fixed, clickable | keyboard-accessible full index |
+| Projects | building blocks | spilled toy | one block per project; skill stickers on each card |
+| Skills | stickers on the GitHub folders and the folder box side | fixed, hoverable | highlight every folder that uses the skill |
+| Skills: Coursework and extras | sticker-covered laptop on the desk | fixed, clickable | skills with no public repo |
+| Research | crocheted flasks | spilled toy | one flask per research item |
+| Experience | Runonrise hero folder + flasks | folder in folder box; spilled toy | the research assistant role lives with the flasks |
+| Hackathons & game jam | controller | spilled toy | |
+| Photos | photo prints pile | spilled toy | gallery |
+| Achievements | floating shelf with four trophies | fixed, clickable | exact resume wording |
+| Education | paper stack on the desk | fixed, clickable | |
+| Interests | paper stack on the desk | fixed, clickable | five sheets, one per interest ([#4](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/4)) |
+| GitHub | bamboo hanging-folder box | fixed, clickable | real public repo data; Runonrise hero folder first |
+| LinkedIn | toy bridge and engine | fixed, clickable | leaves through the door |
+| Contact | mailbox | fixed, clickable | letter form |
+
+### Signature component: the toy-by-toy spec
+
+Each object below is specified once and appears in **both house views**. The 2D house uses the same states, sounds, timings, keyboard order and panels; only the motion source differs: where the 3D room uses physics, the 2D house uses choreographed arcs and spring keyframes (see Layout, 2D house), and "lift 1 cm" becomes a few pixels of upward motion. Physics numbers below apply to the 3D room only. The fixed vs spilled split below is confirmed ([#11](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/11)).
+
+Shared rules for all clickable objects:
+- **States:** idle → hover/focus (lamplight outline, 2px screen-space; hover label; hover sound) → active (section opens) → returned (inside box, spilled toys only).
+- **Keyboard:** every clickable object is an entry in one roving-tabindex object list (arrow keys move, Enter/Space opens, Escape closes and returns focus to the object). Focus plays the hover sound and shows the hover label. Order: nameplate → (spilled toys, once out) blocks → flasks → controller → photo prints → (fixed objects) trophy shelf → Education papers → Interests papers → laptop → folder box → bridge → mailbox. Stickers are reached inside the folder box and laptop panels, not in this list.
+- **Touch:** `pointerdown` plays the hover sound and shows the label, `pointerup` opens. A press-and-hold over 300ms starts a drag (spilled toys only).
+- **Drag (spilled toys only):** pointer movement over 6px turns a click into a drag. The toy becomes kinematic, follows the pointer on a plane 15 cm above the rug, and is thrown on release (velocity clamped to 3 m/s). Dropping it over the box opening (the rim glows lamplight while hovering) puts it away.
+- **Put back:** drag into the box, use the "Put it back" button in the toy's panel, or **Tidy up** (all toys arc back one by one, 120ms apart, each with a soft wood thunk). When the last toy is in, the lid closes with a slower creak and a soft thud. Tidy up does not touch the decorative pile.
+- **Reduced motion:** no spill, no throws, no camera dolly. Toys appear already on their pads, the lid is simply open, panels fade in over 150ms, and Tidy up removes toys with a short fade.
+
+#### 1. Toy box: entry, with the nameplate index
+- **Reference:** ToyBox.webp: cream painted body, engraved serif lettering, oak lid with stays, plinth base, notched rim. Front engraving reads **"ELLISON'S TOYS"** (confirmed, [#7](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/7)), duplicated in the DOM as the box's accessible name.
+- **Idle (closed):** sits at the back of the rug, lid closed. Hover: lid lifts 2° and settles; sound: a tiny lid rattle.
+- **Click (box body):** lid swings open 0°→105° over 600ms with ease-out and a 3° overshoot; the **creak** starts on the same frame and matches the swing length. At 250ms, toys leave the box with an upward and forward impulse in a **guided spill**: each toy has a landing pad (a clear patch on the rug), and a gentle horizontal spring that fades out after the first bounce steers it there, so spills look natural but toys end within about 10 cm of their pads and never inside the pile. Toys settle in ≤3s; anything still moving at 3s is put to sleep.
+- **Bounds:** invisible soft walls around the rug keep toys in frame.
+- **Nameplate (lid top):** a brass plate with "Index" engraved. It is a separate clickable object, available whether the lid is open or closed. Click, Enter or tap opens the **index panel**: the About intro (final, [#5](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/5)) and then a list of every section as real links (`<nav aria-label="All sections">`). Choosing one opens that section directly (and opens the box first if the section's toy is still inside). Hover sound: a light brass tick.
+- **Physics:** static compound collider (floor, four walls, rim); lid is kinematic and animated, not simulated.
+
+#### 2. Building blocks: project headlines
+- **Reference:** BuildingBlocks.webp, natural beech: cubes, bricks, arches, triangles, cylinders.
+- **Count:** one block per headline project (4–6), each a different shape, the project's initial engraved on one face. Blocks are bare wood and at least twice the size of any pile brick, so they never read as part of the pile.
+- **Hover/focus/tap:** **blocky wood clunk**, two hardwood blocks knocked, 80–150ms, 4 round-robin variants, ±5% pitch.
+- **Click:** opens Projects with that project's card expanded first. Skills appear as chips on each card.
+- **Physics:** dynamic; colliders are cuboid, cylinder or convex hull (triangle prism, arch as 2 cuboids); density 0.65 g/cm³; friction 0.6 (0.85 on rug); restitution 0.15.
+
+#### 3. Crocheted flasks: research (and research experience)
+- **Reference:** FlaskToys.jpg: Erlenmeyer-shaped amigurumi, colored bulb, white neck, stitched face.
+- **Count:** one flask per research item (the GraphTCR-Mamba paper, the GenTensor Lab research assistant role, and optionally one per pipeline story; exact list in CONTENT.md).
+- **Hover/focus/tap:** **cute bubbly sound**, a soft bubble "blup" with a short glug tail, 150–250ms, 4 variants, ±8% pitch. Quieter than the blocks.
+- **Click:** opens Research. A tiny squash (95% height for 120ms) on click.
+- **Physics:** dynamic; compound collider (sphere for bulb, capsule for neck); light (≈30 g); restitution 0.05; linear damping 0.6, angular damping 0.8, so it flops instead of bouncing. Collisions are nearly silent (soft yarn thump).
+
+#### 4. Controller: hackathons and game jam
+- **Reference:** GamecubeController.jpg, for **material only** (smoked translucent plastic). The shape must be generic: symmetric two-grip body, two identical round thumbsticks, a plus-shaped d-pad, four identical round face buttons with no letters or colors, two shoulder buttons. No asymmetric button cluster, no kidney buttons, no yellow stick, no logo.
+- **Hover/focus/tap:** **soft plastic click**, a single button press, 50–90ms, 3 variants, mixed 6 dB under the blocks.
+- **Click:** one face button depresses (60ms); opens Hackathons & game jam.
+- **Physics:** dynamic; 2-piece convex hull; ≈200 g; friction 0.5; restitution 0.2. Hard-plastic collision tier.
+
+#### 5. Mailbox with red flag: contact letter
+- **Reference:** Mailbox.jpg: cedar box with shingle roof, red felt flag on a pivot, on a short post.
+- **Placement:** fixed on the rug's front-left corner, with a clear patch.
+- **Hover/focus/tap:** a light wooden tap on the door, 60ms.
+- **Click:** the hinged **front door swings open** (0°→95°, 550ms) with a **creak synchronized** to it (sample trimmed so its onset is at 0ms and its length matches the swing). A letter slides out (300ms) and the camera frames it. Copy on the letter: "Would you like to send a note to the owner of this lovely home? Short and sweet." Fields: name, email, message (max 1,000 characters), hidden honeypot.
+- **Send:** "Seal & send" (primary). On success the letter folds into an envelope (400ms), slides into the box, the door closes (creak, shorter), and the **flag raises** 0°→90° with a felt-on-wood clack: mail is out. Text confirms: "Your letter is in the mailbox. Ellison will reply by email." On error the letter stays open with the message and nothing is lost. Rate-limit message: "The mailbox is full for now. Try again in a few minutes."
+- **Physics:** static; door and flag are animated, not simulated.
+
+#### 6. Photo prints pile: event photos
+- **Reference:** PhotoPrints.webp: white-bordered prints scattered on wood.
+- **Placement:** a stack of **5 prints** (the approved photos) spills as one compound body and fans out slightly on its pad. Each print is cut to its photo's own shape (three landscape, two portrait), so no photo is cropped to fit a print.
+- **Hover/focus/tap:** **subtle paper shuffle**, 200–300ms, 3 variants, quiet.
+- **Click:** opens the gallery, a 2D lightbox over the dimmed scene. Prints are laid out at ±2° rotation (0° in reduced motion). **Visible captions only on three photos** (final, [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)): ThunderHacks II 2, Beach and Research Assistant 1, word for word from [docs/content-notes.md](docs/content-notes.md), **in italics, never ending with a period** (a `<figcaption>` styled `font-style: italic`, Body size, `--ink-muted`). ThunderHacks II 1 and Bram-Hacks 2025 have **no visible caption**. All five keep their alt text. Arrow keys move, Escape closes, each image has written alt text. Opening plays a fan-out sound.
+- **Uncropped, everywhere:** the whole frame is always shown, in the prints, the lightbox (`object-fit: contain`, never `cover`, no zoom-to-fill) and the plain view's photo list (each image keeps its own aspect ratio). The Bram-Hacks photo keeps its photo-booth border.
+- **Which photos** (owner selection, [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)): ThunderHacks II 1, ThunderHacks II 2, Beach, Bram-Hacks 2025, Research Assistant 1. **Held back:** ThunderHacks II Win and Research Assistant 2. Held-back files are never copied into the repo or the build: `.gitignore` blocks their names in any format or size, and the photo build step reads an **allowlist** of the five approved files and fails if a held-back name appears. Captions and alt text are final in [docs/content-notes.md](docs/content-notes.md).
+- **Redactions (default in the photo build):** ThunderHacks II 1: the lanyard name badge is blurred so no name is legible. ThunderHacks II 2: the projected browser's tab strip, address bar and bookmarks bar are blurred so no tab titles, usernames or local addresses are legible; the dashboard stays visible. Bram-Hacks 2025: unchanged (the sponsor logos stay). Blur regions are defined **by position in the photo build config** (normalized to the oriented image, so they survive resizing), applied to the full-size pixels before any resize, with a Gaussian radius of at least 2% of the image width and a feathered edge (about 1% of the width) so it never reads as a hard box, and checked by eye at 200% zoom. Each photo entry says whether it **requires** redaction; **the build fails if a photo that requires a blur has no region.** The unblurred originals never enter the repo or the build. Starting regions are in [docs/content-notes.md](docs/content-notes.md).
+- **Images:** all EXIF and location data stripped at import (of the five, Beach and Research Assistant 1 carry GPS today); orientation is applied to the pixels first, so stripping can't rotate a photo. Desktop: 1600px long edge (never upscaled; ThunderHacks II 2 stays at its 1284px source), AVIF + JPEG fallback, ≤ 180 KB each. Phones: 1080px variants (see the phone rules). Loaded only when the gallery opens. Only photos where everyone shown is comfortable being online.
+- **Physics:** dynamic thin cuboid; ≈50 g; friction 0.9; restitution 0; paper collision tier (soft slap).
+
+#### 7. Toy bridge: LinkedIn
+- **Reference:** ToyBridges set, **shape language only**: elevated track on rust trestles, a tunnel hill. No Thomas characters, faces, logos or set-specific pieces.
+- **Placement:** fixed: a short elevated track along the rug's left edge running toward the ajar door, with a simple faceless toy engine parked on it.
+- **Hover/focus/tap:** wooden track click-clack (two quick ticks), 120ms.
+- **Click:** the engine starts rolling onto the bridge (soft chug loop) while the leave dialog opens ("Ride over to LinkedIn?"). **Confirm:** the new tab opens immediately (inside the click gesture) and the engine drives out through the door with a short toot. **Stay:** the engine rolls back and parks.
+- **Physics:** static; engine is animated along a spline.
+
+#### 8. Bamboo hanging-folder box: GitHub (and Runonrise experience)
+- **Reference:** Folder_Storage.jpg: bamboo sides with handle cut-outs, clear acrylic front, colored hanging folders, white tabs.
+- **Meaning:** box = the GitHub account; each hanging folder = a public repo; tabs sticking out of a folder = that repo's directories; papers inside = the repo's files. The **Runonrise hero folder** sits first and holds the Runonrise experience (see the data model below).
+- **Placement:** fixed on the floor between the rug and the desk. Up to 12 folders: the Runonrise hero, then repos cycling the six `folder-*` colors, with names printed on the white tabs. Skill stickers (max 4) on each folder's front; Git and GitHub stickers on the box's bamboo side.
+- **Hover/focus/tap:** paper rustle plus a light tab flick, 150ms. Hovering the hero folder's tab adds a slow specular glint across its glossy cover and foil emblem (3D: a light sweep in the scene; 2D: a narrow linen highlight band that crosses the cover once in 500ms, clipped to the folder and passing over the mark without changing it at rest) and a deeper card thump.
+- **Click (box):** camera frames the box front. Tabs become focusable (arrow keys move across folders), and each tab's label shows the name in Mono.
+- **Drill-in:** see "Folder box data model and interaction" below.
+- **Physics:** static; folders animate.
+
+#### 9. Floating shelf with four trophies: Achievements
+- **Placement:** a floating oak shelf on the back wall above the desk, holding four generic trophies, one per achievement. Clicking the shelf or any trophy opens Achievements with that trophy's entry highlighted.
+- **Content (exact wording from `content/Ellison_Naz_Resume_NEW.pdf`, Achievements section):**
+  1. **ThunderHacks 2026:** Gold Sponsor Challenge Winner (Project: RetainIQ).
+  2. **ThunderHacks II 2026:** Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).
+  3. **York University:** Provost's Award (merit-based transfer scholarship).
+  4. **Algoma University:** Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026).
+- **Trophy forms:** (1) two-handled brass cup; (2) brass star on a walnut block; (3) walnut plaque with a brass plate; (4) medal on a small stand. Each has a short engraved label ("ThunderHacks 2026", "ThunderHacks II 2026", "York University", "Algoma University"), duplicated in the DOM.
+- **Hover/focus/tap:** a soft brass "tink", 80ms, 3 variants. Each trophy is its own entry in the object list so keyboard users can step through them.
+- **Click:** the trophy lifts 1 cm and turns 15° toward the camera (300ms) while the panel opens.
+- **Physics:** static.
+
+#### 10. Paper stacks on the desk: Education and Interests
+- **Placement:** two stacks on the desk, each on a kraft folder with a tab label ("Education", "Interests"), to the left of the laptop.
+- **Education content (from the resume):** York University Lassonde School of Engineering, Bachelor of Science, Computer Science Honours, expected graduation Spring/Fall 2029; Algoma University Brampton Campus, Bachelor of Computer Science Honours, 2024 to 2026; cumulative GPA 3.70 / 4.00. Final copy in CONTENT.md.
+- **Interests content** (final, [#4](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/4)): exactly five, in this order, **one per sheet** in the stack: Soccer, Volleyball, HCI, UI/UX Engineering, Hanging out with friends. Nothing else is added (no descriptions). The panel and the plain view list the same five as a plain list. See [docs/content-notes.md](docs/content-notes.md).
+- **Hover/focus/tap:** paper rustle, 150ms, quieter than the photo shuffle.
+- **Click:** the top sheet slides 3 cm toward the camera (250ms) while the panel opens. In the Interests stack, each of the five sheets carries one interest as its handwritten-style heading (duplicated as DOM text).
+- **Physics:** static.
+
+#### 11. Sticker-covered laptop on the desk: Coursework and extras
+- **Why the laptop, not the toy box lid:** the lid already carries the nameplate (the index) and swings open, so stickers there would compete with the site's main entry and turn away from the camera whenever the box is open. A laptop lid covered in stickers is something engineers really have, so it reads as credible, not cute (Principle 6). It sits on the desk beside the Education papers, where coursework belongs, and it is fixed and visible whether the box is open or closed.
+- **Look:** a closed, generic laptop (no logo) on the desk, its lid covered with the Coursework and extras stickers, plus a small taped linen label "Coursework and extras". Stickers overlap slightly at their edges but every label stays fully readable.
+- **Content:** the skills with no public repo to sit on (see the sticker mapping in the folder box data model).
+- **Hover/focus/tap:** the vinyl sticker "tk" plus a soft plastic tap, 80ms.
+- **Click:** the laptop turns 10° toward the camera (250ms) and the panel opens: "Coursework and extras", the stickers as a focusable row, each with one line of context from the resume (no invented detail).
+- **Physics:** static.
+
+### The mixed toy pile (decoration)
+
+- **Reference:** MixedToyPile.webp: a dense scatter of small studded bricks in many colors, two minifigures. Used for **density and messiness only**.
+- **Contents (all original Blender models):** about 70% bricks (1×1, 1×2, 2×2, 1×4 bricks and plates with soft rounded studs, no lettering) and about 30% small toys: wooden peg dolls (instead of minifigures), marbles, dice, crayons, a spinning top, jacks, a small wooden car, a bouncy ball.
+- **Spread:** messy across the **whole** rug, denser at the edges and near the toy box (as if spilled before), thinning toward the camera. Max pile height 4 cm so it never hides a toy from the default camera.
+- **Clear patches:** none inside any keep-out pad (footprint radius + 12 cm) around every clickable object and every spilled toy's landing pad. Pads read as bare rug.
+- **Layout authoring:** scattered in Blender (Geometry Nodes, density painted on the rug, pads masked out), settled with a Blender rigid-body bake, then exported as instance transforms (JSON) plus the baked contact darkening in the rug lightmap.
+- **Rendering:** one `InstancedMesh` per piece type (about 12–16 types). Instance count by GPU tier: tier 3: 320, tier 2: 220, tier 1: 100 (largest pieces kept).
+- **Physics (capped bodies):**
+  - At rest, pile pieces are render-only instances with **no physics bodies**.
+  - When a moving toy (spill, throw, drag, tidy) comes within its radius + speed × 0.1 s of a piece, that piece is **promoted** to a dynamic body from a fixed pool. A 10 cm uniform grid makes the lookup cheap.
+  - **Pool cap:** tier 3: 64, tier 2: 40, tier 1: 16, reduced motion: 0. When the pool is full, the oldest sleeping body is demoted first. If none are asleep, extra pieces get a small kinematic nudge instead of simulation.
+  - Promoted pieces use simple colliders (cuboid for bricks, ball for marbles, capsule for crayons) and density 1.05 g/cm³ (plastic) or 0.65 (wood).
+  - Pieces auto-sleep after 0.5 s below threshold and are **demoted** back to instances with their new transform. The pile stays where it was pushed for the rest of the visit.
+  - Total dynamic bodies never exceed 16 toys + the pool (max 80).
+- **Interaction:** none. Pile pieces aren't raycast targets (pointer events pass through to the rug and toys), show no hover label, outline or cursor, and are hidden from assistive technology. Dragging a toy through the pile pushes pieces aside.
+- **Sound:** a separate "pile" bus (see Sound system), so spill landings sound like a clatter, not a hailstorm.
+- **Reduced motion:** the pile is fully static.
+
+### Room props
+
+Decoration never competes with clickable objects: props are lower-contrast, never outlined, never labelled, never hover-reactive, and kept out of keep-out pads. Triangle budgets are for the final in-game mesh (after decimation), not the Blender working mesh.
+
+| Prop | Purpose | Tris (approx.) | Clickable? |
+|---|---|---|---|
+| Room shell (2 walls, floor, picture rail, skirting, beadboard via normal map) | defines the diorama; navy and plaid set the palette | 4,000 | no |
+| Window + sash + glass + sill | cool daylight source, depth | 2,500 | no |
+| Curtains (2 panels + rod) | soft cream texture, frames the window | 4,000 | no |
+| Door + frame + knob + hinges (ajar) | "house" feel; exit path for the LinkedIn train | 2,500 | no (the train is) |
+| Hallway card behind door | dim warm depth | 50 | no |
+| Bed (frame, mattress, duvet, 3 pillows) | anchors the room; backdrop for the toy box | 12,000 | no |
+| Wall sconces ×2 (red shades, brass arms) | key warm light, red accent | 2,400 | no |
+| Poster / framed print ×2 | personality; generic art (e.g. a night-sky print, or a figure from the public GraphTCR-Mamba manuscript if the owner approves) | 600 | no |
+| Floating shelf | holds the trophies | 800 | yes (Achievements) |
+| Trophies ×4 | the achievements | 8,000 | yes (Achievements) |
+| Desk (+ one drawer) | holds the paper stacks and laptop | 3,000 | no (the papers and laptop are) |
+| Paper stacks ×2 + kraft folders | Education, Interests | 1,500 | yes |
+| Desk laptop (closed) | Coursework and extras sticker sheet | 1,200 | yes |
+| Skill stickers (decals, one atlas) | skills on folders, folder box side and laptop | ~20 quads + atlas 1024² | yes (hover/tap/focus) |
+| Wall sign + linen card | name and role in the room | 400 | no (DOM text) |
+| Desk chair | scale reference, fills the corner | 3,000 | no |
+| Rug (plane + bevelled edge) | stage for the toys; checker pattern | 500 | no |
+| Small clutter: books on the desk, pencil cup, cap hooks, a plant | lived-in detail, far from the rug | 6,000 total | no |
+| Toy pile (12–16 piece types, instanced) | messy, playful floor | 250–600 per type; ≤ 90,000 rendered at tier 3 | no |
+
+Section toys and set pieces (for comparison): toy box + nameplate 6,500; blocks 6 × 600; flasks 3 × 2,000; controller 5,000; mailbox 4,000; photo stack 500; bridge + engine 8,000; folder box with 12 folders (Runonrise hero included) 9,500.
+
+**Blender asset list** (everything above is modelled in Blender; this is the checklist): room shell, window and curtains, door and hallway card, bed, sconces ×2, posters ×2, wall sign, desk, desk chair, small clutter, floating shelf, trophies ×4, paper stacks ×2, **desk laptop**, rug, toy pile pieces (12–16 types), toy box with nameplate, building blocks, crocheted flasks, controller, photo prints, mailbox, bridge and engine, folder box, standard hanging folders, **Runonrise hero folder (glossy indigo, foil emblem)**, **skill sticker decals and atlas**.
+
+**Loading scene (a separate small Blender scene, same file conventions):** one **fixed eye-level camera** (1.65 m, horizon at 45 to 50%, a central 9:16 safe area for phones); the **island path**; the **sea at the horizon**; **trees** along both sides (gaps that show the sea); **flowers and grass** (instanced, with a sway attribute); **sun and clouds**; **animated birds** (2 or 3, tree-to-tree); a **signpost with arrow** (blank panel; the text is HTML); a **simple distant house exterior** that matches the bedroom (navy siding, linen trim, oak shingles, the bedroom window with curtains; no detailed front door). Rendered once to the 2D layered stills and exported as the tiny 3D scene version.
+
+### 2D house art list
+
+Every drawing is original flat SVG made for this project, in room tokens, following the art style in Layout. Each clickable item is its own group with an id, so it can animate and sit under its `<button>`.
+
+| Art | Layer | States to draw | Notes |
+|---|---|---|---|
+| Back wall (plaid above, beadboard below, picture rail) and left wall panel | background | Room / Daylight light layers | one SVG pattern for the plaid, one for the grooves |
+| Window + curtains, door ajar + hallway | background | Room / Daylight light layers | the door is where the train leaves |
+| Floor boards, rug (8 × 6 checker) | background | – | rug drawn in shallow oblique |
+| Bed, sconces ×2 with glow pools, posters ×2 | background | glow on (Room) / off (Daylight) | glow pools are flat shapes at low opacity, not blurs |
+| Wall sign + welcome note | background | note collapsed / expanded (phones) | name, role and About intro are DOM, not drawn |
+| Desk, chair, small clutter | background | – | |
+| Toy pile | pile layer | rest; nudge offsets for pieces near landing pads | static, no hit targets |
+| Toy box (body, lid, nameplate) | object | closed, lid hover lift, open, rim lit (drop target) | lid is its own group with the hinge as origin |
+| Building blocks (4–6 shapes) | toy | in box (hidden), arc, rest, hover, dragged | engraved initial per block |
+| Crocheted flasks (2–3) | toy | rest, hover, squash on click | stitch rows as line texture |
+| Controller | toy | rest, hover, button pressed | generic, symmetric |
+| Photo prints stack | toy | stacked, fanned | 5 prints, each in its photo's own aspect ratio (3 landscape, 2 portrait) |
+| Mailbox | object | closed, door open, flag up, letter out | |
+| Bridge, track, engine | object | parked, rolling, leaving through door | engine faceless |
+| Folder box + standard folders ×11 | object | rest, folder lifted, folder open, highlighted, dimmed | six `folder-*` colors, white tabs |
+| Runonrise hero folder | object | rest, lifted, open, glint pass | `rr-indigo`, same shape and white tabs, drawn thicker; `runonrise-mark.png` placed as is on the cover |
+| Floating shelf + trophies ×4 | object | rest, lifted + turned (per trophy) | labels duplicated in DOM |
+| Paper stacks ×2 | object | rest, top sheet slid | Interests: five sheets, one per interest |
+| Desk laptop | object | rest, turned toward the visitor | lid covered in Coursework and extras stickers |
+| Skill stickers (one per skill) | sticker | rest, hover/focus label, pressed | rounded die-cut, white edge, category fill, Nunito 800 label, original glyph; reused on folders, laptop, panels and plain view |
+| Toy glyphs (96px, one per section) | UI | – | cut from the art above |
+| **Loading scene: layered stills** (rendered from the Blender loading scene, same camera) | loading | static; reduced-motion still = all layers flattened | layers: sky + sun + clouds; sea band and far island; house and its rise; back trees; front trees left and right; path and verges; foreground grass and flowers (sway); signpost with a blank panel (text is HTML). AVIF with alpha, desktop and phone sizes |
+| **Loading scene: bird sprites** | loading | 6-frame flap, glide | 2 or 3 birds; one small sprite sheet |
+
+### Folder box data model and interaction
+
+**Source and freshness.** Real data, public only, fetched at **build time** and cached. ARCHITECTURE.md (Stage 2) will specify this. Proposal:
+
+1. A build script calls the GitHub REST API for `ellitellicity-commits`: `GET /users/{u}` (account), `GET /users/{u}/repos?type=owner&sort=pushed` (repos), and per included repo `GET /repos/{o}/{r}` (default branch), `GET /repos/{o}/{r}/git/trees/{branch}?recursive=1` (tree), `GET /repos/{o}/{r}/languages`, `GET /repos/{o}/{r}/readme` (excerpt).
+2. Output is written to a generated JSON file that all three views read. A committed snapshot is the fallback when the API is unreachable or rate-limited (60 requests/hour unauthenticated; an optional read-only `GITHUB_TOKEN` raises it).
+3. Refreshed on every deploy, and optionally by a scheduled redeploy (weekly) so the box stays current without client-side API calls.
+4. Never fetched from the visitor's browser: no rate limits, no token exposure, works offline once loaded.
+
+**Order and inclusion.**
+1. **Runonrise hero folder**, always first.
+2. **Featured repos**, in this order (confirmed, [#6](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/6)): **V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript**. The order lives in the content file's `featured` list.
+3. The remaining public repos by last push.
+- Public, non-fork, non-archived repos only. Private repos never appear (the token, if any, has public read only).
+- **Hidden:** only the profile README repo `ellitellicity-commits`. The content file keeps a `hidden` list (empty apart from that) so the owner can hide more later without a code change.
+- Max 12 folders including the hero. As of 2026-12-02 that is exactly the hero plus the 11 other public repos.
+
+**The Runonrise hero folder** (decided in [#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3)). All Runonrise repos (`Runonrise/R.I.S.E-CRM-*`) are private, so the hero is a **curated folder** built from the resume, not repo data. It holds the Runonrise experience: name "Runonrise (R.I.S.E CRM)", role ("Co-Founder and Lead Software Engineer"), dates ("March 2026 to Present"), stickers, and the Backend, Security and Frontend bullets. Tabs are Role, Backend, Security, Frontend; papers are the bullets.
+- **It blends in:** the same hanging-folder shape, hooks and white plastic tabs as every other folder, in the same box. What sets it apart is weight and finish: **thick** (3 mm board, about twice the papers, visibly fuller) and **shiny** (glossy indigo, `rr-indigo`, matching the indigo app tile in the PDF), and it always sits **first**.
+- **The emblem:** the Runonrise three-sail mark, **foil-stamped** on the front cover in its **original gradient** (amber, orange, pink, magenta, purple, indigo), from [`assets/brand/runonrise-mark.png`](assets/brand/runonrise-mark.png). Never redrawn, recolored or restyled.
+- **3D material:** see the materials table (glossy plastic over a faint leather grain, clearcoat 1.0, foil emblem at metallic 0.9 and debossed 0.4 mm, using the mark's own colors).
+- **2D equivalent:** a flat `rr-indigo` folder, drawn in the same shape as the others and thicker, with a 1px lighter top edge and a 2px darker bottom edge like all 2D art, and one fixed linen highlight stripe (12% opacity) along the top of the cover for the gloss. The mark PNG is placed on the cover unaltered; the foil reads through a 2px debossed rim drawn under it (a slightly darker indigo outline offset 1px down) and the hover glint pass. No filters on the mark.
+- **Panel:** the scoped Runonrise theme (indigo panel, mark top left, gold primary).
+- **Link:** **placeholder.** The owner has no public link yet. The content file holds `url: null` with the comment `TODO(owner): public Runonrise link, none yet. Do not invent one.`, and the panel shows no outbound link and no "Visit" button until it is set ([#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)).
+
+**Skill stickers on folders** (decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/8); mapping confirmed in [#13](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/13), checked against each public repo's languages and dependency files on 2026-12-02). Max 4 per folder. Sticker names are the resume's Skills wording.
+
+| Folder | Stickers | Evidence |
+|---|---|---|
+| Runonrise (hero) | Flask, React, scikit-learn, Groq API | resume, Runonrise line (repos are private) |
+| V.A.U.L.T | Python, JavaScript, scikit-learn | `.py` backend, `requirements.txt` (scikit-learn), `.js` |
+| Golazo26 | Python, JavaScript, React, scikit-learn | `requirements.txt` (scikit-learn), `frontend/package.json` (react), `.py`, `.jsx` |
+| GraphTCR-Mamba-Manuscript | Graph-Mamba, TCR-Epitope Binding Prediction | the manuscript text |
+| PomodoroCritter | Java, JavaScript | 8 `.java` files under `src/main/java`, `.js` |
+| Portfolio-Forge | JavaScript | current prototype in `legacy/`; revisit when the new build lands |
+| Folder box side (all repos) | Git, GitHub | every repo |
+| EECS-GeneralLabs, Quiltify, Ellisons-Old-Portfolio, Bug-Finder-Sheet, Ironhold, aws-clf-study-guide | none | README or HTML only; no resume skill shows in them |
+
+**Coursework and extras (the desk laptop):** RISC-V Assembly, MySQL, CUDA, Stanford CS224W (as the owner listed), plus PyTorch, PyTorch Geometric, Graph Attention Networks and Recharts, which are on the resume but not visible in any public repo. **Java** goes on the PomodoroCritter folder (it is written in Java), not the laptop. The laptop extras stay there until a public repo shows them. All confirmed in [#13](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/13).
+
+At build time, a check warns (never silently drops) when a sticker on a repo folder has no matching language or dependency in that repo.
+
+**Shape** (TypeScript, illustrative):
+
+```ts
+type GitHubBox = {
+  account: { login: string; profileUrl: string; publicRepoCount: number };
+  fetchedAt: string;                       // ISO date, shown as "Updated Dec 2026"
+  folders: Folder[];                       // ≤ 12; hero first, then featured, then by push
+};
+
+type Folder = HeroFolder | RepoFolder;
+
+type HeroFolder = {
+  kind: 'hero';
+  id: 'runonrise';
+  title: string;                           // "Runonrise (R.I.S.E CRM)"
+  role: string; dates: string;             // exact resume wording
+  stickers: SkillId[];                     // ≤ 4
+  theme: 'runonrise';                      // rr-indigo cover, foil emblem
+  emblem: { mark: 'assets/brand/runonrise-mark.png'; tile: 'assets/brand/runonrise-app-tile-dark.png' };
+  thickness: 'hero';                       // 3 mm board, about 2x the papers
+  url: null;                               // TODO(owner): public Runonrise link, none yet. Do not invent one.
+  tabs: { name: string; papers: { title: string; body: string }[] }[]; // Role, Backend, Security, Frontend
+};
+
+type RepoFolder = {
+  kind: 'repo';
+  name: string; url: string; description: string | null;
+  color: 'slate' | 'olive' | 'blush' | 'terracotta' | 'steel' | 'plum';
+  featured: boolean;
+  stickers: SkillId[];                     // ≤ 4, from the content file, checked against languages
+  thickness: 'standard';
+  defaultBranch: string; pushedAt: string; stars: number;
+  languages: { name: string; share: number }[];   // top 3
+  readmeExcerpt: string | null;            // plain text, ≤ 280 chars, markdown stripped
+  tabs: DirTab[];                          // top-level directories, ≤ 24
+  papers: FilePaper[];                     // top-level files, ≤ 40
+  truncated: boolean;                      // true if limits cut anything
+};
+
+type DirTab = {
+  name: string; path: string; url: string;
+  tabs: DirTab[];                          // depth limit 3 levels total
+  papers: FilePaper[];
+  truncated: boolean;
+};
+
+type FilePaper = { name: string; path: string; url: string; size: number; ext: string };
+
+type SkillId = string;                     // e.g. 'python', 'scikit-learn'
+type Skill = {
+  id: SkillId;
+  label: string;                           // resume wording, e.g. "PyTorch Geometric"
+  category: 'lang' | 'tool' | 'ml';        // sticker fill
+  glyph: 'brace' | 'cylinder' | 'gear' | 'graph';
+  placement: 'folders' | 'folderBox' | 'laptop'; // laptop = "Coursework and extras"
+  note: string | null;                     // laptop panel line, resume facts only
+};
+// "Used in" lists are derived from the folders' stickers, never typed by hand.
+```
+
+**Safety filters at build:** drop any path matching `.env*`, `*.pem`, `*.key`, `id_*`, `*secret*` even if public (defense in depth). File contents are never fetched or shown, only names, sizes and links. README text is stripped to plain text and rendered as text, never as HTML.
+
+**Drilling in (2D house and 3D room; 2D uses the same steps with drawn folders):**
+1. **Box:** click frames the box; arrow keys or hover move along tabs.
+2. **Folder:** select → the folder lifts 15 cm out of the box (400ms, paper slide sound; the hero folder lifts slower, 550ms, with a heavier card sound) and opens toward the camera. Its front shows name, description, languages and the README excerpt (the hero shows role, dates and stack). Its **tabs** stick up along the top edge; its **papers** fan inside.
+3. **Tab (directory):** select → that directory's contents slide forward as a new set of papers and sub-tabs. A breadcrumb in the panel shows `ellitellicity-commits / repo / dir / subdir`.
+4. **Paper (file):** select → a small card with name, path, size and **View on GitHub**. (Hero papers show the bullet text instead.)
+5. **Leaving:** "Open repo on GitHub" and "View on GitHub" both go through the leave dialog to a new tab.
+6. **Back:** Escape or the breadcrumb goes up one level. At the top, the folder drops back into the box (soft thump).
+
+**Plain view equivalent:** a GitHub section listing the folders as cards, the hero card first in its Runonrise theme with the mark. Each card shows its skill stickers as text items. Each repo expands into a nested `<details>` tree of directories and files with real links (crawlable, keyboard-native), plus "Updated <date>" from `fetchedAt`. The same Runonrise content also appears in the Experience section.
+
+### Sound system
+
+The 2D house and the 3D room share this whole system and the same files. In the 2D house, each choreographed bounce or landing raises the same material contact event, with a fixed impact speed per bounce (first bounce "medium", second "soft"). The plain view is silent.
+
+- **Unlock:** no audio context, no audio download, nothing plays until the first user gesture (click, tap or key press). The mute toggle is visible before that.
+- **Buses and defaults:** master 0.7; UI/hover bus 0.5; collisions 0.6; pile 0.25; mechanisms (lid, doors, train) 0.8. One global volume slider in the HUD popover beside mute.
+- **Voice cap:** at most 12 simultaneous voices total, 6 collision voices and 3 pile voices; when full, the quietest or oldest voice is cut.
+- **Hover throttle:** the same object re-triggers no sooner than 350ms; across all objects at most 4 hover sounds per second. Focus from keyboard follows the same rules.
+- **Collisions (material and impact speed):** each collider carries a material tag: `wood`, `yarn`, `hardPlastic`, `paper`, `brick`, `rug`, `boxInterior`. On contact start, take the relative normal speed *v*:
+  - below 0.25 m/s: silent;
+  - gain = clamp((v − 0.25) / 2.25, 0, 1)^0.8 × the pair's gain;
+  - sample tier soft / medium / hard at v < 0.8 / < 1.8 / ≥ 1.8 m/s;
+  - pitch ±6% random, +4% for bodies under 50 g;
+  - per-body cooldown 60ms (120ms for pile pieces).
+  - Pair table (louder material wins the sample, gains multiply): wood–wood knock 1.0, wood–rug muffled thud 0.6, wood–boxInterior hollow knock 0.9, hardPlastic–any clack 0.7, brick–any small tick 0.35, paper–any slap 0.3, yarn–any soft thump 0.15.
+  - **Pile clatter:** when more than 5 pile contacts start within 100ms, play one "clatter" sample (3 variants) scaled by the count instead of individual ticks.
+- **Formats:** Opus in WebM with an AAC `.m4a` fallback, mono, 44.1 kHz, peaks at −3 dBFS, loudness normalized across a family so variants match. Hover and collision sounds go in one sprite; mechanisms are separate files.
+- **Sources (CC0 first):** Kenney audio packs (Impact Sounds, Interface Sounds, UI Audio; CC0), Freesound.org filtered to **CC0 license only**, OpenGameArt CC0 filter, and the owner's own recordings (knocking real blocks, shuffling prints, a real brick pile). Every file is listed on the credits page with source URL and license even when CC0. Avoid "royalty-free" packs with custom licenses unless the license is saved in the repo.
+- **Visibility:** audio suspends when the tab is hidden and resumes on return.
+- **Never sound-only:** every sound pairs with a visual change.
+
+### Physics system
+
+3D room only. The 2D house uses choreographed motion (see Layout, 2D house) and loads no physics engine.
+
+- Engine: Rapier (via @react-three/rapier, subject to Stage 2). Units meters, gravity −9.81, fixed 60 Hz step, auto-sleep on.
+- **Section toys:** ≤ 16 dynamic bodies (expected about 12: 4–6 blocks, 2–3 flasks, 1 controller, 1 photo stack).
+- **Pile pool:** ≤ 64 promoted bodies (by tier, see the pile spec). Hard ceiling 80 dynamic bodies total.
+- Colliders are simple shapes authored separately in Blender (cuboid, ball, capsule, cylinder, convex hull ≤ 32 vertices). Never trimesh for dynamic bodies.
+- Spill and settle cap at 3s. After that all dynamic bodies sleep, pile pieces are demoted, and physics stops ticking until the next interaction.
+- Tier 1 GPUs keep physics but use a 30 Hz step with interpolation.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** treat the 2D house and the 3D room as the same house: same objects, same places, same toys, sounds and sections.
+- **Do** keep the "Plain view" toggle visible on every house screen, including panels, dialogs and the loading screen.
+- **Do** keep the loading screen a fixed, eye-level view of the path and the house: never aerial, never a moving camera, no countdown, no "Come in" button, no sound.
+- **Do** build the 2D house first, the plain view alongside it, and the 3D room second.
+- **Do** use `room-lamp` / `pastel-orange` for one primary action per view only.
+- **Do** model every object in Blender for this project, bevel every edge (about 3% of the smallest dimension, 3 segments), and scale toys ×1.25.
+- **Do** keep a clear patch of bare rug around every clickable object and landing pad.
+- **Do** give every clickable object and every sticker a hover label with focus and tap equivalents; give decoration none.
+- **Do** put a skill sticker only on folders whose repo really uses that skill, at most 4 per folder.
+- **Do** use the Runonrise mark files exactly as supplied.
+- **Do** keep heading text real in the DOM, and skip letter animation under reduced motion.
+- **Do** match every moving mechanism to a sound that starts on the same frame and lasts the same length.
+- **Do** scale collision sound by material and impact speed, with throttles and voice caps.
+- **Do** ask before leaving and open external links in a new tab with `noopener,noreferrer`.
+- **Do** freeze rendering and suspend audio while the tab is hidden; the room waits exactly as left.
+- **Do** strip EXIF and GPS from every photo before it enters the repo.
+- **Do** credit every texture input, sound and font on the credits page, CC0 included.
+- **Do** use the resume's exact wording for achievements and mark anything not traceable to the resume PDF or GitHub as unverified until the owner confirms it.
+
+### Don't:
+- **Don't** make the 2D house a scrolling page with illustrations. It is a room you click around in; the plain view is the only conventional layout.
+- **Don't** use stock or downloaded 3D models, or stock illustrations and icon sets in the 2D house.
+- **Don't** use gradient washes, mesh blobs, glassmorphism, neon glows or emoji. (The only gradient is inside the Runonrise logo file.)
+- **Don't** redraw, recolor, outline, filter or distort the Runonrise mark, or invent a Runonrise URL.
+- **Don't** put technology logos on skill stickers; use the skill name and an original glyph.
+- **Don't** use orange or blue pastel as text color, or white on orange.
+- **Don't** set body text, labels, buttons or form text in the puffy heading font.
+- **Don't** reproduce brand marks: no Thomas & Friends, Nintendo/GameCube, LEGO (no stud lettering, no minifigures), maker, retailer or platform logos, including GitHub and LinkedIn logos. Use their names as text. The one logo on the site is Runonrise's, approved by its co-founder (the owner).
+- **Don't** copy the GameCube's asymmetric face-button layout or yellow C-stick; the controller is generic.
+- **Don't** let pile pieces or props be brighter, bigger or more animated than the clickable toys, or let them react to hover.
+- **Don't** display a phone number or email address anywhere, including structured data and page metadata.
+- **Don't** embed external sites in iframes.
+- **Don't** play any sound before the first click, autoplay music, or loop ambience by default.
+- **Don't** put content in any view (2D house, 3D room) that isn't also in the plain view and the HTML.
+- **Don't** use all-caps tracked labels or small mono eyebrows.
+- **Don't** use realtime shadows or real transmission on tier 1 devices.
+- **Don't** invent metrics, awards, testimonials, employers or interests.
+
+## Accessibility
+
+- **Target:** WCAG 2.2 AA across all three views. Contrast table above; any new pair must be computed before use.
+- **The plain view is the guaranteed path**, but the house views must be fully usable by keyboard and screen reader too. Nobody is pushed out of the house; everyone can leave it in one action.
+- **Skip link:** the first focusable element in the 2D house and the 3D room is "Skip to plain view", visible on focus. The "Plain view" toggle is always visible as well.
+- **Keyboard map (2D house and 3D room):** Tab: skip link → top bar (Plain view, All sections, See it in 3D / Flat house, theme, mute) → toy box → object list (one tab stop, arrow keys inside, order given in the toy spec) → Tidy up. Enter/Space activates; Escape closes a panel or dialog and returns focus to the object that opened it. In the 2D house the objects are real buttons in the DOM in this order.
+- **Stickers:** every sticker is a button with its label as the accessible name; the folder highlight is announced in a polite live region and never relies on color or motion alone (highlighted folders also gain "uses Python" in their accessible description).
+- **Nameplate index:** reachable as the first entry of the object list, also from a HUD shortcut link "All sections". The index is a real `<nav>` list of links; every section is reachable from it in two key presses.
+- **Hover labels:** shown on hover, keyboard focus and tap. The same text is the object's accessible name.
+- **Screen readers:** in the 3D room, a visually hidden DOM list mirrors the clickable objects (in the 2D house the objects are already DOM buttons) (`role="list"`, each a button with name and section, e.g. "Building blocks, Projects, 5 projects"). Opening an object moves focus to the panel heading. A polite live region announces state ("Toy box open. 9 toys on the rug.", "All toys put away."). The decorative pile and props are not exposed.
+- **Headings:** real text in the server HTML; letter spans, when present, are `aria-hidden` with a screen-reader copy of the word.
+- **Loading screen:** "Skip to plain view" first, a visible Plain view link, a polite "Loading" status, the sign as real text, an `alert` on failure, nothing else focusable (see Components, Loading screen).
+- **Reduced motion** (`prefers-reduced-motion: reduce`): loading screen is a static still with a plain crossfade; spill skipped (toys on their pads), no throws, no camera dolly, no lid swing (lid simply open), static pile, no letter animation, panels fade 150ms, gallery prints unrotated. Sound still works after the first click.
+- **No sound dependency:** every audio cue has a visual counterpart; the plain view is silent.
+- **Touch targets:** at least 44 × 44 px for every control and every clickable object in the 2D house; clickable 3D objects get invisible hit volumes at least 44 px on screen (trophies, paper stacks and stickers included).
+- **Text:** works at 200% zoom and with user font-size changes; at 200% the 2D house artboard scales down and its text (wall sign, labels, panels) stays real text at full size. No text baked into images, except engravings, tab labels and sticker labels on objects, which are always duplicated in DOM labels.
+- **Images:** every photo has written alt text; decorative toy glyphs have empty alt.
+- **Motion safety:** camera moves under 0.8s, no rotation over 15°, no flashing.
+
+## Performance Budget
+
+The room, furniture, props and pile are now part of the scene, so the 3D assets are split into several GLBs, each under the 500 KB cap. The total stays under 5 MB, and the first interactive view loads under 3 MB.
+
+| GLB / asset | Contents | Budget |
+|---|---|---|
+| `room-shell.glb` | walls, floor, trim, window, door, hallway card, rug | ≤ 450 KB |
+| `furniture.glb` | bed, desk, chair, sconces, curtains, posters, small clutter | ≤ 450 KB |
+| `pile.glb` | all pile piece types (one texture atlas) + instance transforms | ≤ 250 KB |
+| `toybox.glb` | toy box, lid, nameplate | ≤ 350 KB |
+| `toy-blocks.glb`, `toy-flasks.glb`, `toy-controller.glb`, `toy-prints.glb` | spilled toys | ≤ 200 KB each |
+| `mailbox.glb`, `bridge.glb`, `folderbox.glb` | fixed clickable set pieces | ≤ 150 / 200 / 300 KB |
+| `extras.glb` | shelf, four trophies, paper stacks, desk laptop, wall sign, sticker decals + 1024² sticker atlas | ≤ 300 KB |
+| Lightmaps (KTX2) | shell + rug 2048² (≤ 900 KB), furniture + props 1024² (≤ 350 KB) | ≤ 1.25 MB |
+| Audio | sprite + mechanism files | ≤ 600 KB |
+| **Total 3D scene** | | **≤ 4.9 MB** (hard cap 5 MB) |
+
+- **Load order:** the loading scene first (see its budget), then the first interactive view (closed box) = room-shell, furniture, pile, toybox, lightmaps ≈ 2.8 MB. Toys, set pieces, extras and audio stream in behind it, before the visitor's first click is likely. Gallery photos load only when the gallery opens and don't count toward the scene.
+- **Compression:** Meshopt or Draco geometry, KTX2 textures (ETC1S for color, UASTC for normals). Toy textures ≤ 1024² (toy box), ≤ 512² (all others), pile atlas 1024².
+- **Triangles on screen:** tier 3 ≤ 250k, tier 2 ≤ 180k, tier 1 ≤ 100k (the pile instance count is the main lever).
+- **Draw calls:** ≤ 90 (static room merged by material; one call per pile piece type).
+- **Plain view:** works with no JavaScript at all; the view toggle and theme switch add ≤ 10 KB JS gzipped. LCP ≤ 2.0s on a mid-range phone over 4G. The heading font subset is preloaded (≈35 KB).
+- **2D house** (on top of the plain view's HTML): ≤ 80 KB JS gzipped (house layer, choreography, sound engine), inline SVG art ≤ 250 KB gzipped for the desktop and portrait artboards together, LCP ≤ 2.5s on a mid-range phone over 4G, 60 fps during the spill on a mid-range phone. Audio (≤ 600 KB) downloads only after the first gesture (phones: ≤ 150 KB sprite, rest on demand). No physics engine, no WebGL.
+- **3D JS chunk** (three, r3f, rapier wasm): lazy-loaded only after the visitor chooses 3D, about 1.2 MB gz, never on the 2D house or plain path.
+- **GPU tier detection** (e.g. `detect-gpu`) runs only on non-phones, only to decide whether to offer "See it in 3D", and again before downloading 3D assets:
+  - **Save-Data on, or `deviceMemory` ≤ 2:** plain view, with a "Visit the house anyway" link.
+  - **No WebGL2 or tier 0:** 2D house; "See it in 3D" not offered.
+  - **Tier 1:** DPR 1, no realtime shadows (blob shadows), 30 Hz physics, 100 pile instances, pile pool 16, no post-processing.
+  - **Tier 2:** DPR ≤ 1.5, 220 pile instances, pool 40. **Tier 3:** DPR ≤ 2, 320 pile instances, pool 64.
+- **Runtime guard:** if average frame rate stays under 45 fps for 3s, step down one tier automatically (drei `PerformanceMonitor`) and say so in a small HUD note. Below tier 1, offer the flat house: "The flat house will run smoother here."
+- **Idle cost:** render on demand once physics sleeps and nothing animates; pause entirely when the tab is hidden.
+- **Loading screen** (2D house and 3D room): loads before everything else. 2D / phone version ≤ 120 KB (phones ≤ 70 KB); 3D scene version ≤ 450 KB on top of the renderer core. Skipped entirely when everything is cached. See Components, Loading screen.
+
+## Honesty, Privacy and Credits
+
+- **Facts:** only from `content/Ellison_Naz_Resume_NEW.pdf` and public GitHub. CONTENT.md tags every claim with its source; anything else is marked `[UNVERIFIED]` and hidden in production builds until confirmed.
+- **Wording:** keep the resume's exact claims, e.g. "Accepted for poster presentation at the Pacific Symposium on Biocomputing (PSB 2027)" and the four achievements quoted in the trophy spec. No inflation.
+- **Personal data:** no phone number anywhere; no email address displayed (contact form only); the resume PDF is not served by the site and is not committed.
+- **Photos:** EXIF and location data stripped; uncropped; people shown must be comfortable being online. Five approved, two held back and blocked from the repo and build ([#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)). Captions are the owner's final wording (only three photos have one); alt text never identifies people from their faces, only from the owner's word. Badges and screen contents that show names, usernames or local addresses are blurred by default.
+- **Reference images:** never committed (the repo is public). They're listed in [REFERENCES.md](REFERENCES.md) and kept locally; a repo-local copy goes in the gitignored `references/` folder.
+- **Brands:** no logos or trade dress from the reference products (Thomas & Friends, GameCube, LEGO minifigures and stud marks, AJB Joinery, Stanley, etc.). References inform material, form and density only. Runonrise is the owner's own company: its name and logo are approved ([#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3)) and appear only on the hero folder, its panel and the Experience entry, from the files in `assets/brand/`. Its source PDF is not committed.
+- **Links:** no invented URLs. The Runonrise link stays a marked placeholder until the owner has a public one.
+- **Credits page** (`/credits`): every texture input, HDRI, sound, font and library with author, source URL and license, plus a line that every 3D model and every 2D house drawing is original, made for this site.
+
+## Site identity and hosting
+
+Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/9):
+- **Site title:** "Ellison Naz | Portfolio" (the `<title>` of the home page, the Open Graph title and the credits page header). Section deep links may extend it, e.g. "Projects · Ellison Naz | Portfolio". "Portfolio Forge" stays the repository and design-system name only.
+- **Domain:** no custom domain for now. The site lives on its default Vercel URL (`*.vercel.app`). A custom domain can be added later without design changes; the canonical URL comes from configuration, never hard-coded.
+- **Indexing:** **preview deployments are `noindex`**: the build adds `<meta name="robots" content="noindex">` and an `X-Robots-Tag: noindex` header whenever the deployment is not production (Vercel's own preview protection is a second layer, not the only one). **Production can be indexed**: real HTML, a `sitemap.xml`, a `robots.txt` that allows crawling, and `<link rel="canonical">` to the production URL.
+- **Metadata:** no phone number or email address in titles, descriptions, Open Graph tags or structured data.
+
+## Decisions log (Stage 1, 2026-12-02)
+
+| Issue | Decision |
+|---|---|
+| [#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3) | Runonrise hero folder from the resume; name and logo approved; mark extracted to `assets/brand/`; glossy indigo folder with a foil emblem, same shape and tabs as the rest; link is a placeholder |
+| [#6](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/6) | Featured: V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript; hidden: the profile README repo only |
+| [#7](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/7) | Toy box engraving "ELLISON'S TOYS" |
+| [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/8) | Skills become stickers on folders (max 4), plus a "Coursework and extras" laptop; plain view lists every skill with its projects |
+| [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/9) | "Ellison Naz \| Portfolio" on the default Vercel URL; previews noindex, production indexable |
+| [#10](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/10) | Bagel Fat One for headings in both themes; Fredoka for Daylight card titles; Nunito body |
+| [#11](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/11) | All remaining defaults confirmed: Lamplit default, lighting-only theme switch, derived pastel tones, fixed vs spilled objects, photo consent rule, North Star "The Lamplit Toy Box". Its line "phones get the plain version by default" is **superseded by #12**: phones land in the 2D house, never 3D |
+| [#12](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/12) | Phones land in the 2D house (portrait), never 3D, Plain view toggle visible; no 3D downloads, compressed images, minimal audio after the first tap |
+| [#13](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/13) | Sticker mapping confirmed: Java on PomodoroCritter; PyTorch, PyTorch Geometric, Graph Attention Networks and Recharts on the laptop for now; Git and GitHub once on the folder box side |
+| [#4](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/4) | Interests: Soccer, Volleyball, HCI, UI/UX Engineering, Hanging out with friends; one per sheet; nothing added |
+| [#5](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/5) | About intro approved word for word; on the wall sign's welcome note, the plain view's top and the nameplate index |
+| [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15) | Photos approved: ThunderHacks II 1 and 2, Beach, Bram-Hacks 2025, Research Assistant 1. Held back: ThunderHacks II Win, Research Assistant 2. Visible captions (italic, no trailing period) only on ThunderHacks II 2, Beach and Research Assistant 1; alt text on all five. Redaction defaults: blur the badge in ThunderHacks II 1 and the browser tabs/address/bookmarks in ThunderHacks II 2; the build fails if a required blur is missing |
+| owner brief (loading screen) | A fixed, first-person, eye-level view of an island path with the house ahead and a static sign reading "Ellison's House, 1.3KM Away"; birds and gentle sway; silent; thin progress line and "Loading" status; blurs and dissolves into the house when real loading ends; skipped when cached; 2D/phone version ≤ 120 KB (phones ≤ 70 KB), 3D version ≤ 450 KB |
+| owner brief | Neither version is a regular webpage: 2D house first, plain view alongside, 3D room second, one content file and real HTML under all three |
+
+## Open questions
+
+Each question has a GitHub issue in the "Ellison Portfolio Organization" project. Until answered, the assumption in bold is what the design uses.
+
+1. **Runonrise public link.** **None; marked placeholder, no outbound link.** [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)
