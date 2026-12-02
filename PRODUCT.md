@@ -4,6 +4,16 @@
 
 Captured 2026-12-02 with the impeccable `teach` (init) flow from the owner's written brief, two planning sketches (`Ellison_Portfolio_Ideas_1.JPG`, `Ellison_Portfolio_Ideas_2.JPG` in "Portfolio Pictures"), and one structured question round. Visual decisions live in [DESIGN.md](DESIGN.md), not here.
 
+## The principle: the visitor is welcomed into a house
+
+Neither version is a regular webpage. Whoever arrives is welcomed into a house.
+
+- **3D room:** a corner bedroom made in Blender. Click the toy box and the toys spill onto the rug.
+- **2D house:** the **same house** as a flat illustrated room (toy box, rug, shelf, desk), with the same toys, the same sounds and the same sections. It is not a standard scrolling page.
+- **Plain view:** an always-visible toggle and a skip link lead to a conventional readable layout, for screen readers, keyboard users, recruiters in a hurry, weak devices and search engines.
+- **One content file** feeds all three views, with real, crawlable HTML underneath.
+- **Build order:** 2D house first, plain view alongside it, 3D room second.
+
 ## Platform
 
 web
@@ -25,25 +35,26 @@ A personal portfolio for Ellison Naz, a Computer Science student (York Universit
 
 ## Positioning
 
-The portfolio is itself a crafted interactive piece: a small 3D bedroom diorama, modelled entirely in Blender for this site, where a wooden toy box opens, toys spill onto a messy rug with real physics and sound, and each toy or room object (shelf trophies, desk papers, mailbox, folder box) is a section of the portfolio. It demonstrates 3D, physics, audio and product care directly instead of claiming them. A fast, plain 2D version carries exactly the same content for skimmers, phones, weak devices, search engines and assistive technology.
+The portfolio is itself a crafted interactive piece: a house the visitor is welcomed into. In Ellison's bedroom a wooden toy box opens, toys spill onto a messy rug with sound, and each toy or room object (shelf trophies, desk papers, sticker-covered laptop, mailbox, folder box) is a section of the portfolio. The house comes first as a flat illustrated 2D room, then as a 3D diorama modelled entirely in Blender with real physics. It demonstrates illustration, interaction, audio, 3D and product care directly instead of claiming them. A plain view, one click away from every screen, carries exactly the same content in a conventional layout for skimmers, weak devices, search engines and assistive technology.
 
 ## Operating Context
 
 - Entry points: a link on the resume, LinkedIn or an outreach email.
-- The visitor either explores the 3D room or takes the quick plain version. Both must be one click from the first screen.
+- The visitor lands in the 2D house (or the plain view, without JavaScript or on weak devices). The plain view is always one click away; the 3D room is offered on capable devices and chosen, never forced.
 - Outbound destinations: GitHub (account and individual repos), LinkedIn. Leaving always asks first and opens a new tab.
 - Contact happens through a form (the "mailbox letter") sent by a serverless function. No email address or phone number is displayed.
 
 ## Capabilities and Constraints
 
-- Two renderings, one content source: the 3D experience and the plain version read the same content file.
-- The plain version is real, crawlable HTML.
+- Three views, one content source: the 2D house, the plain view and the 3D room read the same content file.
+- The page is real, crawlable HTML (the plain view); the house views are layers over it that open the same sections.
 - GitHub data is real and public only (account, public repos, their folders and files), fetched at build time and cached.
 - Sound and physics are core to the 3D experience, never required to read the content.
 - Every 3D object, including the room itself, is an original Blender model made for this project; no stock models. Until the models exist, primitives stand in.
-- Section mapping: Projects (blocks, skills as tags), Research (flasks), Experience (Runonrise hero folder + flasks), Hackathons (controller), Achievements (shelf trophies), Education and Interests (desk papers), Photos (prints), GitHub (folder box), LinkedIn (bridge), Contact (mailbox), a full index on the toy box nameplate.
-- Runonrise repos (`Runonrise` org) are all private, so the Runonrise hero folder is curated from resume facts, not repo data.
-- Undecided (tracked as GitHub issues #3 to #11): About intro and Interests copy (owner to write), featured repo order, toy box label, Skills presentation, site name and domain, Runonrise link and logo use, heading font, remaining design defaults. Final stack and copy come in Stage 2.
+- Section mapping: Projects (blocks), Skills (stickers on the GitHub folders, max 4 per folder, plus a "Coursework and extras" laptop on the desk), Research (flasks), Experience (Runonrise hero folder + flasks), Hackathons (controller), Achievements (shelf trophies), Education and Interests (desk papers), Photos (prints), GitHub (folder box), LinkedIn (bridge), Contact (mailbox), a full index on the toy box nameplate.
+- Runonrise repos (`Runonrise` org) are all private, so the Runonrise hero folder is curated from resume facts, not repo data. Its name and logo are approved (#3); it has no public link yet, so the link is a marked placeholder.
+- Site: "Ellison Naz | Portfolio" on the default Vercel URL (`*.vercel.app`), no custom domain for now; preview deployments are noindex, production is indexable (#9).
+- Still open (GitHub issues in Project 1): About intro (#5) and Interests (#4), both for the owner to write; phone default view (#12), skill sticker mapping (#13), Runonrise link (#14) and photo selection (#15). Final stack and copy come in Stage 2.
 
 ## Brand Commitments
 
@@ -51,13 +62,14 @@ The portfolio is itself a crafted interactive piece: a small 3D bedroom diorama,
 - Rejected: generic AI or SaaS look, gradient washes, emoji.
 - Visual references are binding and listed in [REFERENCES.md](REFERENCES.md) (Bedroom, ToyBox, BuildingBlocks, FlaskToys, GamecubeController, Mailbox, PhotoPrints, ToyBridges, Folder_Storage, MixedToyPile). The images are never committed. Toys must be generic: no Thomas, Nintendo/GameCube, LEGO, maker or retailer marks.
 - Headings use a puffy, toy-like display font with small per-letter hover bounces; body text stays plainly readable.
-- Runonrise (co-founded by Ellison) appears as the hero folder with its own dawn palette; its logo only with explicit approval.
+- Runonrise (co-founded by Ellison) appears as the hero folder: same shape as the other folders, but thick, glossy deep indigo, with its three-sail logo foil-stamped in the original gradient. The logo files in `assets/brand/` are used exactly as supplied.
 - Planning sketches (Aug 10 and Oct to Dec) are owner intent: the bridge's "drive away" exit to LinkedIn, the mailbox prompt "Would you like to send an email to the owner of this lovely home? (short and sweet)", the "Are you sure you would like to be redirected to Ellison's GitHub?" step, and freezing the scene while the visitor is away.
 
 ## Evidence on Hand
 
 - **Resume (sole source for resume facts):** `content/Ellison_Naz_Resume_NEW.pdf`, copied from `~/Downloads/Ellison_Naz_Resume_NEW.pdf` (sha256 `b440c6b5…6f53`). Kept out of git because it contains a phone number and personal email; facts get transcribed into CONTENT.md.
-- **GitHub:** account `ellitellicity-commits`, 12 public repos as of 2026-12-02 (private repos are never shown; the profile README repo is hidden).
+- **GitHub:** account `ellitellicity-commits`, 12 public repos as of 2026-12-02 (private repos are never shown; the profile README repo is hidden). Featured after Runonrise: V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript (#6).
+- **Runonrise logo:** `Runonrise_AppIcons.pdf` (owner's file, raster only, not committed); the mark and the dark app tile are extracted to `assets/brand/` without changes.
 - **Achievements (exact resume wording, the four shelf trophies):** "ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ)."; "ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table)."; "York University: Provost's Award (merit-based transfer scholarship)."; "Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026)."
 - **Event photos:** `~/Desktop/Portfolio Pictures/` (ThunderHacks II, Bram-Hacks 2025, research assistant, beach). Three carry GPS location data and must be stripped before use.
 - **Research figures:** `GraphTCR-Mamba-Manuscript/figures/` (separate repo, ignored here; usable as site images only with the owner's go-ahead).
@@ -65,12 +77,13 @@ The portfolio is itself a crafted interactive piece: a small 3D bedroom diorama,
 
 ## Product Principles
 
-1. **Thirty seconds is enough.** Every fact a skimmer needs is reachable in one click, in plain text, without loading 3D.
+0. **Welcome them into a house.** No view is a regular webpage except the plain view, which exists so nobody is ever trapped in the house.
+1. **Thirty seconds is enough.** Name and role are on the house's wall sign, and every fact a skimmer needs is one click away in the plain view, in plain text, without art, sound or 3D.
 2. **Play proves craft.** The toy room exists to demonstrate engineering and care. It never hides content or gates it behind a puzzle.
-3. **One truth, two renderings.** Content lives once and both versions read it; neither drifts.
+3. **One truth, three views.** Content lives once and the 2D house, the plain view and the 3D room all read it; none drifts.
 4. **Honest by default.** Only facts from the resume and GitHub. Anything unverified is marked until confirmed.
 5. **Leave gently.** Visitors are asked before leaving, and the room waits for them.
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA: 4.5:1 text contrast, full keyboard access to every toy, `prefers-reduced-motion` skips the spill, a skip link to the plain version, sound only after the first click with a persistent visible mute.
+WCAG 2.2 AA in all three views: 4.5:1 text contrast, full keyboard access to every toy and sticker, `prefers-reduced-motion` skips the spill, a "Skip to plain view" link and an always-visible Plain view toggle, sound only after the first click with a persistent visible mute.
