@@ -21,6 +21,15 @@ References inform material, form, proportion and density only. Every model is or
 | `Folder_Storage.jpg` | a bamboo hanging-file box with a clear acrylic front and colored hanging folders | the GitHub folder box: bamboo, acrylic front, folder colors (`folder-*` tokens), tabs | product branding |
 | `MixedToyPile.webp` | a dense pile of small studded plastic bricks in many colors with two minifigures | **density and messiness only** for the decorative toy pile on the rug | LEGO-style minifigures and stud lettering; the fully saturated colors (ours use the `brick-*` tokens) |
 
+## Loading screen references (`Portfolio Pictures/References/`, mood only)
+
+| File | Shows | Used for | Do not copy |
+|---|---|---|---|
+| `LoadingScreen_Reference.jpg` | a night illustration: star trails over mountains, a desert flat, a creature-like vehicle on the right, a warning sign in the left foreground | **composition only** for the loading screen: the open horizon, a big sky, a sign in the foreground and one focal object in the distance | the creature, the sign's wording, the night palette, the desert and mountains, the hatched drawing style |
+| `Sign_Reference.webp` | city wayfinding signs: dark grey panels with white text, a green arrow tab at the right end, a distance on each panel, a pole with a green cap | **layout only** for the "Ellison's House, 1.3KM Away" signpost: dark panel, name left and distance right, green arrow tab, green-capped pole | the destinations and Japanese text, the pictograms, any transit or city branding |
+
+(The owner's brief named the first file `LoadingScreen_Reference.jpeg`; on disk it is `LoadingScreen_Reference.jpg`.)
+
 ## Brand source (`Portfolio Pictures/References/`)
 
 | File | Shows | Used for | Committed? |

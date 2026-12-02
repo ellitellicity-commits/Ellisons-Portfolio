@@ -51,6 +51,10 @@ colors:
   rr-sail-indigo: "#4A40DF"
   rr-sail-deep: "#322BB5"
   sticker-border: "#FFFFFF"
+  sign-panel: "#2F3A45"
+  sign-text: "#FFFFFF"
+  sign-green: "#7CC644"
+  sign-arrow: "#1F2A33"
   brick-red: "#B8463A"
   brick-mustard: "#D9A43A"
   brick-chambray: "#6E93AE"
@@ -132,7 +136,7 @@ spacing:
 - **One content file, real HTML underneath.** All three views read the same content file. The page is served as real, crawlable HTML (headings, paragraphs, lists, links): the plain view *is* that HTML, and the 2D house and the 3D room are layers drawn over it that open the same sections as panels. No section exists in one view and not the others.
 - **Same house, same objects.** The 2D house is drawn from the same floor plan, objects, materials and colors as the 3D room, so moving between them feels like the same place lit differently, not two different sites.
 
-Companion docs: [PRODUCT.md](PRODUCT.md) (who it is for and why), [REFERENCES.md](REFERENCES.md) (every reference image and its job), [assets/brand/README.md](assets/brand/README.md) (Runonrise logo files), [docs/content-notes.md](docs/content-notes.md) (owner-approved copy: About intro, Interests, photos). Coming in Stage 2: ARCHITECTURE.md, ASSETS.md, CONTENT.md, ENV.md. Status: **draft for owner review (Stage 1, revision 4)**. Decisions from issues #3 to #13 and the photo selection from #15 are folded in; what is still open is in [Open questions](#open-questions).
+Companion docs: [PRODUCT.md](PRODUCT.md) (who it is for and why), [REFERENCES.md](REFERENCES.md) (every reference image and its job), [assets/brand/README.md](assets/brand/README.md) (Runonrise logo files), [docs/content-notes.md](docs/content-notes.md) (owner-approved copy: About intro, Interests, photos). Coming in Stage 2: ARCHITECTURE.md, ASSETS.md, CONTENT.md, ENV.md. Status: **draft for owner review (Stage 1, revision 5)**. Decisions from issues #3 to #13 and #15, and the loading screen brief, are folded in; what is still open is in [Open questions](#open-questions).
 
 ## Overview
 
@@ -182,7 +186,7 @@ Source sampling note: the photo is exposed for daylight, so raw samples read dar
 - **Chambray** (`room-chambray`): the duvet blue; secondary chip fills and research-section accents.
 
 #### Tertiary
-- **Rug Oat / Rug Sand** (`room-rug-oat`, `room-rug-sand`): the checkerboard; tech-stack chips, loading-screen progress squares, section dividers.
+- **Rug Oat / Rug Sand** (`room-rug-oat`, `room-rug-sand`): the checkerboard; tech-stack chips, section dividers.
 - **Oak / Walnut** (`room-oak`, `room-walnut`): wood accents (toy box lid, shelf, desk, bed frame); 2D only for small rules and illustration.
 - **Chair Olive** (`room-olive`): a rare secondary in illustrations only.
 
@@ -280,6 +284,9 @@ Section keys mark which object a section belongs to (a 6px edge on cards, a dot 
 | Pastel ink muted on cream | 6.63:1 | AA pass |
 | Pastel ink on orange / yellow / mint / pink | 5.88 / 9.47 / 10.19 / 9.14 | AA pass |
 | Pastel ink on blue | 4.23:1 | **fail**: fill or large text only |
+| Signpost text on sign panel (`sign-text` on `sign-panel`) | 11.59:1 | AA pass |
+| Signpost arrow on green tab (`sign-arrow` on `sign-green`) | 6.97:1 | non-text pass (≥ 3:1) |
+| Loading label / progress line on linen | 14.27 / 11.98 | AA pass |
 | Orange text on cream | 2.13:1 | **fail**: banned |
 | White on orange | 2.32:1 | **fail**: banned |
 | Orange-deep / blue-deep on cream | 4.90 / 5.42 | AA pass |
@@ -312,7 +319,7 @@ Confirmed ([#11](https://github.com/ellitellicity-commits/Portfolio-Forge/issues
 
 **The Fills-Not-Text Rule (Pastel).** Pastel role colors are surfaces with ink text on top. They are never the text color.
 
-**The No-Wash Rule.** No gradient backgrounds, mesh blobs, glows or glass. Depth comes from bevel highlights, contact shadows and real material. The one gradient on the site is the one inside the Runonrise logo file, which is a brand mark, not a surface treatment.
+**The No-Wash Rule.** No gradient backgrounds, mesh blobs, glows or glass. Depth comes from bevel highlights, contact shadows and real material. Rendered scenes (the loading screen's daylight sky, real light in the 3D room) follow physical light, not this rule; every UI surface does. The one gradient on the site is the one inside the Runonrise logo file, which is a brand mark, not a surface treatment.
 
 **The Quiet Clutter Rule.** Pile and prop colors stay below clickable toys in saturation and size. If a brick draws the eye before a toy does, recolor or move the brick.
 
@@ -342,10 +349,10 @@ A rendered comparison on both themes is at [`docs/design/font-comparison.png`](d
 | Scripts | Latin, Latin-ext, Korean | Latin, Latin-ext, Devanagari | Latin, Latin-ext, Cyrillic, Hebrew |
 | Weights | 1 | 1 | 1 |
 
-**Decision: Bagel Fat One** (owner confirmed 2026-12-02, [#10](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/10)). It is the only candidate that stays puffy and clearly readable at section-title size, which matters for a 30-second skim. Modak is a possible alternate for the single display word on the loading screen only. In Daylight, Fredoka (the owner's pastel font) moves to card titles so it stays in the system.
+**Decision: Bagel Fat One** (owner confirmed 2026-12-02, [#10](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/10)). It is the only candidate that stays puffy and clearly readable at section-title size, which matters for a 30-second skim. The loading screen uses no display word (its only text is the signpost, in Nunito). In Daylight, Fredoka (the owner's pastel font) moves to card titles so it stays in the system.
 
 ### Hierarchy
-- **Display** (Bagel Fat One 400, `clamp(2.5rem, 4.5vw + 1rem, 4.25rem)`, 1.08): the name on the 2D house's wall sign and at the top of the plain view, the 3D loading screen, the nameplate index title. Once per view.
+- **Display** (Bagel Fat One 400, `clamp(2.5rem, 4.5vw + 1rem, 4.25rem)`, 1.08): the name on the 2D house's wall sign and at the top of the plain view, the nameplate index title. Once per view.
 - **Headline** (Bagel Fat One 400, `clamp(1.75rem, 2vw + 1rem, 2.5rem)`, 1.15): section titles (Projects, Research, Achievements…) in the plain view and on house panels (2D and 3D).
 - **Title** (Nunito 800 / Fredoka 600 in Daylight, 1.25rem, 1.3): card titles such as project names, roles and repo names in 2D lists.
 - **Body** (Nunito 400, 1.0625rem, 1.6): all reading text, max 68ch. Bold is 700.
@@ -396,11 +403,13 @@ The house comes in three views (see [the principle](#the-principle-the-visitor-i
 - **3D is opt-in, and never on phones.** The 3D room never loads on its own the first time. On laptops, desktops and tablets, "See it in 3D" appears in the house's top bar only with WebGL2 and GPU tier ≥ 1. Once a visitor chooses it, `pf:view` remembers it. On phones it is never offered, and `?view=3d` falls back to the 2D house.
 - **Phones (confirmed in [#12](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/12)).** A phone is any viewport under 768 CSS px wide, or a touch-first device (`pointer: coarse`) whose shorter screen side is under 500 CSS px, so a phone turned sideways still counts. Phones land in the 2D house, never 3D, with the Plain view toggle visible. They stay light:
   - **No 3D at all:** no 3D JavaScript chunk, no GPU detection, no GLB, KTX2 or HDR files are ever requested.
+  - **The lighter loading screen:** the 2D / phone version only, ≤ 70 KB.
   - **Compressed images:** phone-sized photo variants (1080px long edge, AVIF ≤ 120 KB with a JPEG ≤ 160 KB fallback) chosen through `srcset`/`sizes`, loaded only when the gallery opens.
   - **Minimal audio, after the first tap:** nothing downloads before the first tap. Then one small phone sprite (≤ 150 KB: one variant of each hover sound, the lid creak and the landing sounds); mechanism sounds (mailbox, train, folders) are fetched only when that object is first opened. Mute is visible from the first frame.
 - **The toggle.** A "Plain view" button is always visible in the top bar of the 2D house and the 3D room (top left, never in a menu). In the plain view the same spot holds "Back to the house". Both are real buttons with `aria-pressed`, and switching is instant.
 - **Switching keeps your place.** The open section stays open (`#projects` and so on survive a switch), and focus moves to that section's heading in the new view. With no section open, focus goes to the new view's first heading.
 - **Skip link.** "Skip to plain view" is the first focusable element in the 2D house and the 3D room.
+- **Arriving.** Before a house view appears, the visitor sees the loading screen: a fixed, eye-level view of an island path leading to the house, which dissolves into the room when loading ends, and is skipped when everything is cached (see Components, Loading screen).
 
 ### 2D house (built first)
 
@@ -515,7 +524,7 @@ Conventions for units, naming, origins, colliders and export go in ASSETS.md (St
 
 - **Gently bevelled, not bubbly.** Radii: `sm` 6px (chips, inputs), `md` 12px (buttons, cards), `lg` 20px (panels, dialogs), `pill` for chips only. Radii sit closer to a routed wood edge than a pill-shaped app. The puffy headings are the only bubbly shapes.
 - **Index cards:** content cards carry a 6px section-key edge on the left (the object's color), like a colored folder tab.
-- **Checker and grooves** are the only patterns: checker for loading progress and one divider per page, grooves for the page ground.
+- **Checker and grooves** are the only patterns: checker for one divider per page, grooves for the page ground.
 - **Toy glyphs:** each section gets a small illustration of its object, cut from the 2D house art (96px, SVG), not an icon set. When the Blender models exist, an orthographic render may replace a glyph only if it still matches the 2D drawing. No emoji anywhere.
 
 ## Components
@@ -576,11 +585,48 @@ Decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 - Opens with `window.open(url, '_blank', 'noopener,noreferrer')` from the confirm click (user gesture). No iframes, ever.
 - Without JS (plain view), external links are ordinary `<a target="_blank" rel="noopener noreferrer">` with a visible "(opens in new tab)" hint. Crawlers see real links.
 
-### Loading screen (3D room only)
-- The 2D house stays on screen and usable underneath while the 3D room loads; the loader is a card over it, not a blank page.
-- `--surface` card; the checkerboard rug (8 × 6 squares) fills square by square with real loader progress (each square ≈ 2%), plus the percentage in text: "Unpacking the toy box… 42%". No fake progress.
-- "Stay in the flat house" and "Plain view" are visible from the first frame. After 8 seconds a second line says: "Taking a while. The flat house and the plain view have everything."
-- The 2D house needs no loading screen: its art is inline SVG and ships with the page.
+### Loading screen: the path to the house
+
+Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (the checkerboard-rug loader, percentages, "Unpacking the toy box", the 8-second message).
+
+**When it shows.** Whenever a house view is loading and its files are not already cached: arriving in the 2D house, and loading the 3D room (including switching to it from the flat house). Never for the plain view, which is plain HTML. **If everything is cached** (the service worker's precache holds the current build's files for that view, matched by build version), the loading screen is skipped and the visitor goes straight in. No minimum display time and no artificial delay: it lasts exactly as long as real loading.
+
+**Point of view.** First person at eye level (camera 1.65 m above the path, horizon at 45 to 50% of the frame height), a **fixed view**, as if standing on the path with the house ahead. **Never** an aerial, zoomed-out or sky view. No walking, no camera movement, no camera path, no parallax.
+
+**Scene.** Bright daylight on a small, isolated island.
+- A sandy path starts at the visitor's feet and leads straight ahead, rising gently, to the house in the distance at the vanishing point.
+- **The house:** a simple cottage exterior that matches the bedroom inside: navy painted siding (`room-paneling`), linen trim, an oak-shingle roof, and the bedroom's window (same mullions, linen curtains) facing the path. No detailed front door. It is the focal object, about 10% of the frame height.
+- **The signpost** stands in the right foreground beside the path (see below).
+- Trees line both sides of the path. Flowers and grass fill the verges and sway gently. Birds fly from tree to tree.
+- The sun shines high on the left; a few soft clouds; a big open sky over the top half.
+- The **sea shows only at the horizon** (a thin band) **and through gaps between the trees**, so it reads as an island without becoming a beach scene.
+- Palette (render only, not UI tokens): blue sky, teal sea, warm sand path, fresh greens. The flowers pick up the room's accents (lamp red, pastel yellow, pastel pink, chambray), so the walk and the room feel related. Always daylight, whatever the theme; the theme applies once inside.
+
+**Signpost.** The street-sign layout from `Sign_Reference.webp` (layout only): a grey pole with a green cap and one dark panel (`sign-panel`) with a green arrow tab (`sign-green`) at its right end, carrying a dark arrow (`sign-arrow`) pointing up the path toward the house. The panel reads **exactly "Ellison's House, 1.3KM Away"**: "Ellison's House," set left and "1.3KM Away" set right on the same line, white Nunito 800 (`sign-text`, 11.59:1 on the panel), never smaller than 16px on screen. It is **static**: no countdown, no changing distance. The text is **live HTML over the art** (one element whose text is exactly that string); the render itself has a blank panel.
+
+**Progress cue.** A **thin 2px progress line** along the bottom edge (`room-paneling-deep` on a `room-linen-shade` track) that grows with real loader progress, and a small **"Loading"** label (Label type on a `--surface` chip, bottom left) in a polite live region (`role="status"`). Nothing more: no percentage, no tips, no spinner. When loading completes, the live region says "Loaded".
+
+**Transition.** The moment real loading finishes, the scene **blurs and dissolves into the house**: the loading layer goes from `filter: blur(0)` to `blur(12px)` and from opacity 1 to 0 over 700ms while the room fades in beneath it. **No "Come in" button**; nothing to click. Focus then moves to the house's first heading (the wall sign), unless the visitor has focused the Plain view link, in which case focus stays there.
+
+**Sound.** The loading screen is **silent**. Clicks on it don't unlock audio: the audio-unlock listener is attached only once the house is showing, so **the first click inside the house** is the unlock gesture and starts sound.
+
+**Controls and accessibility.** "Skip to plain view" is the first focusable element. A visible **"Plain view"** link sits at the top left on a `--surface` chip (the same spot as the house's toggle). Both are keyboard reachable, and nothing else on the loading screen is interactive. The sign text is real text that screen readers can read; the art is decorative (`alt=""`, `aria-hidden` on the canvas or layers).
+
+**Failure state.** If a required file fails to load, or progress doesn't move for 15 seconds, the line and label are replaced by a `--surface` card announced with `role="alert"`: **"The house didn't load. Plain view has everything."** with a **Plain view** link (primary). When the 3D room fails, a second link, **Flat house**, goes to the 2D house.
+
+**Reduced motion.** A single **static still**: no birds, no sway. A simple **crossfade** (opacity only, 300ms, no blur) into the house.
+
+**Two versions, both tiny, both loaded first:**
+
+| Version | Used for | Made of | Budget (transferred, compressed) |
+|---|---|---|---|
+| **2D / phone** | arriving in the 2D house on every device; always on phones | **layered stills rendered from the same Blender scene and camera** (see the 2D art list) with light ambient motion: birds as sprites, gentle sway | desktop **≤ 120 KB** total (AVIF layers + bird sprite sheet); phones **≤ 70 KB**; motion in CSS, ≤ 3 KB JS |
+| **3D scene** | loading the 3D room (tablets and up only; never phones) | a tiny realtime version of the same scene and camera | **≤ 450 KB** (GLB + KTX2) on top of the renderer core (three + r3f, ≤ 220 KB gz, which the room needs anyway); ≤ 60k triangles, ≤ 30 draw calls |
+
+- **Seamless start for 3D:** the 3D version first shows the 2D layered still (same camera, same render, usually cached from arrival) and swaps to realtime when its few files arrive, with no visible jump.
+- **Motion:** 2D: 2 or 3 bird sprites (a 6-frame flap) glide between fixed tree positions every 6 to 10 seconds; the grass and flower layers sway with a ±1° skew on 4 to 7 second loops, out of phase. 3D: instanced grass and flowers sway in the vertex shader; birds are vertex-animated along fixed tree-to-tree curves.
+- **Phones** get the 2D version at phone sizes. The composition keeps the path, house and signpost inside a central 9:16 safe area, so phones use a portrait crop of the same render. Phones still land in the 2D house, never 3D.
+- **Load priority:** the loading scene's files are preloaded in the HTML head with `fetchpriority="high"`, before any house art, any JavaScript beyond the small loader, or any audio.
 
 ### Section map: what opens what
 
@@ -656,9 +702,10 @@ Shared rules for all clickable objects:
 - **Reference:** PhotoPrints.webp: white-bordered prints scattered on wood.
 - **Placement:** a stack of **5 prints** (the approved photos) spills as one compound body and fans out slightly on its pad. Each print is cut to its photo's own shape (three landscape, two portrait), so no photo is cropped to fit a print.
 - **Hover/focus/tap:** **subtle paper shuffle**, 200–300ms, 3 variants, quiet.
-- **Click:** opens the gallery, a 2D lightbox over the dimmed scene. Prints are laid out at ±2° rotation (0° in reduced motion) with captions (event and year, from [docs/content-notes.md](docs/content-notes.md)). Arrow keys move, Escape closes, each image has written alt text. Opening plays a fan-out sound.
+- **Click:** opens the gallery, a 2D lightbox over the dimmed scene. Prints are laid out at ±2° rotation (0° in reduced motion). **Visible captions only on three photos** (final, [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)): ThunderHacks II 2, Beach and Research Assistant 1, word for word from [docs/content-notes.md](docs/content-notes.md), **in italics, never ending with a period** (a `<figcaption>` styled `font-style: italic`, Body size, `--ink-muted`). ThunderHacks II 1 and Bram-Hacks 2025 have **no visible caption**. All five keep their alt text. Arrow keys move, Escape closes, each image has written alt text. Opening plays a fan-out sound.
 - **Uncropped, everywhere:** the whole frame is always shown, in the prints, the lightbox (`object-fit: contain`, never `cover`, no zoom-to-fill) and the plain view's photo list (each image keeps its own aspect ratio). The Bram-Hacks photo keeps its photo-booth border.
-- **Which photos** (owner selection, [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)): ThunderHacks II 1, ThunderHacks II 2, Beach, Bram-Hacks 2025, Research Assistant 1. **Held back:** ThunderHacks II Win and Research Assistant 2. Held-back files are never copied into the repo or the build: `.gitignore` blocks their names in any format or size, and the photo build step reads an **allowlist** of the five approved files and fails if a held-back name appears. Captions and alt text are drafts in [docs/content-notes.md](docs/content-notes.md) until the owner approves them in #15 (the Research Assistant 1 caption is the owner's).
+- **Which photos** (owner selection, [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)): ThunderHacks II 1, ThunderHacks II 2, Beach, Bram-Hacks 2025, Research Assistant 1. **Held back:** ThunderHacks II Win and Research Assistant 2. Held-back files are never copied into the repo or the build: `.gitignore` blocks their names in any format or size, and the photo build step reads an **allowlist** of the five approved files and fails if a held-back name appears. Captions and alt text are final in [docs/content-notes.md](docs/content-notes.md).
+- **Redactions (default in the photo build):** ThunderHacks II 1: the lanyard name badge is blurred so no name is legible. ThunderHacks II 2: the projected browser's tab strip, address bar and bookmarks bar are blurred so no tab titles, usernames or local addresses are legible; the dashboard stays visible. Bram-Hacks 2025: unchanged (the sponsor logos stay). Blur regions are defined **by position in the photo build config** (normalized to the oriented image, so they survive resizing), applied to the full-size pixels before any resize, with a Gaussian radius of at least 2% of the image width and a feathered edge (about 1% of the width) so it never reads as a hard box, and checked by eye at 200% zoom. Each photo entry says whether it **requires** redaction; **the build fails if a photo that requires a blur has no region.** The unblurred originals never enter the repo or the build. Starting regions are in [docs/content-notes.md](docs/content-notes.md).
 - **Images:** all EXIF and location data stripped at import (of the five, Beach and Research Assistant 1 carry GPS today); orientation is applied to the pixels first, so stripping can't rotate a photo. Desktop: 1600px long edge (never upscaled; ThunderHacks II 2 stays at its 1284px source), AVIF + JPEG fallback, ≤ 180 KB each. Phones: 1080px variants (see the phone rules). Loaded only when the gallery opens. Only photos where everyone shown is comfortable being online.
 - **Physics:** dynamic thin cuboid; ≈50 g; friction 0.9; restitution 0; paper collision tier (soft slap).
 
@@ -755,6 +802,8 @@ Section toys and set pieces (for comparison): toy box + nameplate 6,500; blocks 
 
 **Blender asset list** (everything above is modelled in Blender; this is the checklist): room shell, window and curtains, door and hallway card, bed, sconces ×2, posters ×2, wall sign, desk, desk chair, small clutter, floating shelf, trophies ×4, paper stacks ×2, **desk laptop**, rug, toy pile pieces (12–16 types), toy box with nameplate, building blocks, crocheted flasks, controller, photo prints, mailbox, bridge and engine, folder box, standard hanging folders, **Runonrise hero folder (glossy indigo, foil emblem)**, **skill sticker decals and atlas**.
 
+**Loading scene (a separate small Blender scene, same file conventions):** one **fixed eye-level camera** (1.65 m, horizon at 45 to 50%, a central 9:16 safe area for phones); the **island path**; the **sea at the horizon**; **trees** along both sides (gaps that show the sea); **flowers and grass** (instanced, with a sway attribute); **sun and clouds**; **animated birds** (2 or 3, tree-to-tree); a **signpost with arrow** (blank panel; the text is HTML); a **simple distant house exterior** that matches the bedroom (navy siding, linen trim, oak shingles, the bedroom window with curtains; no detailed front door). Rendered once to the 2D layered stills and exported as the tiny 3D scene version.
+
 ### 2D house art list
 
 Every drawing is original flat SVG made for this project, in room tokens, following the art style in Layout. Each clickable item is its own group with an id, so it can animate and sit under its `<button>`.
@@ -782,6 +831,8 @@ Every drawing is original flat SVG made for this project, in room tokens, follow
 | Desk laptop | object | rest, turned toward the visitor | lid covered in Coursework and extras stickers |
 | Skill stickers (one per skill) | sticker | rest, hover/focus label, pressed | rounded die-cut, white edge, category fill, Nunito 800 label, original glyph; reused on folders, laptop, panels and plain view |
 | Toy glyphs (96px, one per section) | UI | – | cut from the art above |
+| **Loading scene: layered stills** (rendered from the Blender loading scene, same camera) | loading | static; reduced-motion still = all layers flattened | layers: sky + sun + clouds; sea band and far island; house and its rise; back trees; front trees left and right; path and verges; foreground grass and flowers (sway); signpost with a blank panel (text is HTML). AVIF with alpha, desktop and phone sizes |
+| **Loading scene: bird sprites** | loading | 6-frame flap, glide | 2 or 3 birds; one small sprite sheet |
 
 ### Folder box data model and interaction
 
@@ -933,7 +984,8 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 
 ### Do:
 - **Do** treat the 2D house and the 3D room as the same house: same objects, same places, same toys, sounds and sections.
-- **Do** keep the "Plain view" toggle visible on every house screen, including panels, dialogs and the 3D loading screen.
+- **Do** keep the "Plain view" toggle visible on every house screen, including panels, dialogs and the loading screen.
+- **Do** keep the loading screen a fixed, eye-level view of the path and the house: never aerial, never a moving camera, no countdown, no "Come in" button, no sound.
 - **Do** build the 2D house first, the plain view alongside it, and the 3D room second.
 - **Do** use `room-lamp` / `pastel-orange` for one primary action per view only.
 - **Do** model every object in Blender for this project, bevel every edge (about 3% of the smallest dimension, 3 segments), and scale toys ×1.25.
@@ -980,7 +1032,8 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 - **Hover labels:** shown on hover, keyboard focus and tap. The same text is the object's accessible name.
 - **Screen readers:** in the 3D room, a visually hidden DOM list mirrors the clickable objects (in the 2D house the objects are already DOM buttons) (`role="list"`, each a button with name and section, e.g. "Building blocks, Projects, 5 projects"). Opening an object moves focus to the panel heading. A polite live region announces state ("Toy box open. 9 toys on the rug.", "All toys put away."). The decorative pile and props are not exposed.
 - **Headings:** real text in the server HTML; letter spans, when present, are `aria-hidden` with a screen-reader copy of the word.
-- **Reduced motion** (`prefers-reduced-motion: reduce`): spill skipped (toys on their pads), no throws, no camera dolly, no lid swing (lid simply open), static pile, no letter animation, panels fade 150ms, gallery prints unrotated. Sound still works after the first click.
+- **Loading screen:** "Skip to plain view" first, a visible Plain view link, a polite "Loading" status, the sign as real text, an `alert` on failure, nothing else focusable (see Components, Loading screen).
+- **Reduced motion** (`prefers-reduced-motion: reduce`): loading screen is a static still with a plain crossfade; spill skipped (toys on their pads), no throws, no camera dolly, no lid swing (lid simply open), static pile, no letter animation, panels fade 150ms, gallery prints unrotated. Sound still works after the first click.
 - **No sound dependency:** every audio cue has a visual counterpart; the plain view is silent.
 - **Touch targets:** at least 44 × 44 px for every control and every clickable object in the 2D house; clickable 3D objects get invisible hit volumes at least 44 px on screen (trophies, paper stacks and stickers included).
 - **Text:** works at 200% zoom and with user font-size changes; at 200% the 2D house artboard scales down and its text (wall sign, labels, panels) stays real text at full size. No text baked into images, except engravings, tab labels and sticker labels on objects, which are always duplicated in DOM labels.
@@ -1004,7 +1057,7 @@ The room, furniture, props and pile are now part of the scene, so the 3D assets 
 | Audio | sprite + mechanism files | ≤ 600 KB |
 | **Total 3D scene** | | **≤ 4.9 MB** (hard cap 5 MB) |
 
-- **Load order:** first interactive view (closed box) = room-shell, furniture, pile, toybox, lightmaps ≈ 2.8 MB. Toys, set pieces, extras and audio stream in behind it, before the visitor's first click is likely. Gallery photos load only when the gallery opens and don't count toward the scene.
+- **Load order:** the loading scene first (see its budget), then the first interactive view (closed box) = room-shell, furniture, pile, toybox, lightmaps ≈ 2.8 MB. Toys, set pieces, extras and audio stream in behind it, before the visitor's first click is likely. Gallery photos load only when the gallery opens and don't count toward the scene.
 - **Compression:** Meshopt or Draco geometry, KTX2 textures (ETC1S for color, UASTC for normals). Toy textures ≤ 1024² (toy box), ≤ 512² (all others), pile atlas 1024².
 - **Triangles on screen:** tier 3 ≤ 250k, tier 2 ≤ 180k, tier 1 ≤ 100k (the pile instance count is the main lever).
 - **Draw calls:** ≤ 90 (static room merged by material; one call per pile piece type).
@@ -1018,14 +1071,14 @@ The room, furniture, props and pile are now part of the scene, so the 3D assets 
   - **Tier 2:** DPR ≤ 1.5, 220 pile instances, pool 40. **Tier 3:** DPR ≤ 2, 320 pile instances, pool 64.
 - **Runtime guard:** if average frame rate stays under 45 fps for 3s, step down one tier automatically (drei `PerformanceMonitor`) and say so in a small HUD note. Below tier 1, offer the flat house: "The flat house will run smoother here."
 - **Idle cost:** render on demand once physics sleeps and nothing animates; pause entirely when the tab is hidden.
-- **Loading screen** (3D only) shows real progress over the still-usable 2D house (see Components), plus the Plain view toggle.
+- **Loading screen** (2D house and 3D room): loads before everything else. 2D / phone version ≤ 120 KB (phones ≤ 70 KB); 3D scene version ≤ 450 KB on top of the renderer core. Skipped entirely when everything is cached. See Components, Loading screen.
 
 ## Honesty, Privacy and Credits
 
 - **Facts:** only from `content/Ellison_Naz_Resume_NEW.pdf` and public GitHub. CONTENT.md tags every claim with its source; anything else is marked `[UNVERIFIED]` and hidden in production builds until confirmed.
 - **Wording:** keep the resume's exact claims, e.g. "Accepted for poster presentation at the Pacific Symposium on Biocomputing (PSB 2027)" and the four achievements quoted in the trophy spec. No inflation.
 - **Personal data:** no phone number anywhere; no email address displayed (contact form only); the resume PDF is not served by the site and is not committed.
-- **Photos:** EXIF and location data stripped; uncropped; people shown must be comfortable being online. Five approved, two held back and blocked from the repo and build ([#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)). Captions use only what is verifiable (filename, resume, what is visible); people are never identified from their faces, only from the owner's word.
+- **Photos:** EXIF and location data stripped; uncropped; people shown must be comfortable being online. Five approved, two held back and blocked from the repo and build ([#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)). Captions are the owner's final wording (only three photos have one); alt text never identifies people from their faces, only from the owner's word. Badges and screen contents that show names, usernames or local addresses are blurred by default.
 - **Reference images:** never committed (the repo is public). They're listed in [REFERENCES.md](REFERENCES.md) and kept locally; a repo-local copy goes in the gitignored `references/` folder.
 - **Brands:** no logos or trade dress from the reference products (Thomas & Friends, GameCube, LEGO minifigures and stud marks, AJB Joinery, Stanley, etc.). References inform material, form and density only. Runonrise is the owner's own company: its name and logo are approved ([#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3)) and appear only on the hero folder, its panel and the Experience entry, from the files in `assets/brand/`. Its source PDF is not committed.
 - **Links:** no invented URLs. The Runonrise link stays a marked placeholder until the owner has a public one.
@@ -1054,7 +1107,8 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 | [#13](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/13) | Sticker mapping confirmed: Java on PomodoroCritter; PyTorch, PyTorch Geometric, Graph Attention Networks and Recharts on the laptop for now; Git and GitHub once on the folder box side |
 | [#4](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/4) | Interests: Soccer, Volleyball, HCI, UI/UX Engineering, Hanging out with friends; one per sheet; nothing added |
 | [#5](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/5) | About intro approved word for word; on the wall sign's welcome note, the plain view's top and the nameplate index |
-| [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15) (part) | Photos approved: ThunderHacks II 1 and 2, Beach, Bram-Hacks 2025, Research Assistant 1. Held back: ThunderHacks II Win, Research Assistant 2. Captions still drafts |
+| [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15) | Photos approved: ThunderHacks II 1 and 2, Beach, Bram-Hacks 2025, Research Assistant 1. Held back: ThunderHacks II Win, Research Assistant 2. Visible captions (italic, no trailing period) only on ThunderHacks II 2, Beach and Research Assistant 1; alt text on all five. Redaction defaults: blur the badge in ThunderHacks II 1 and the browser tabs/address/bookmarks in ThunderHacks II 2; the build fails if a required blur is missing |
+| owner brief (loading screen) | A fixed, first-person, eye-level view of an island path with the house ahead and a static sign reading "Ellison's House, 1.3KM Away"; birds and gentle sway; silent; thin progress line and "Loading" status; blurs and dissolves into the house when real loading ends; skipped when cached; 2D/phone version ≤ 120 KB (phones ≤ 70 KB), 3D version ≤ 450 KB |
 | owner brief | Neither version is a regular webpage: 2D house first, plain view alongside, 3D room second, one content file and real HTML under all three |
 
 ## Open questions
@@ -1062,4 +1116,3 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 Each question has a GitHub issue in the "Ellison Portfolio Organization" project. Until answered, the assumption in bold is what the design uses.
 
 1. **Runonrise public link.** **None; marked placeholder, no outbound link.** [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)
-2. **Photo captions and alt text.** Drafts in [docs/content-notes.md](docs/content-notes.md), plus where Ellison is in photos 1, 2 and 4. **Drafts as written; nothing published until approved.** [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)
