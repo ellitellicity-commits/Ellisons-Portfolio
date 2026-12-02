@@ -19,3 +19,11 @@ mcp-for-blender/
 # Blender autosave backups
 *.blend1
 *.blend2
+
+# Local tool caches (kept inside the repo, never committed)
+.cache/
+.claude/settings.local.json
+
+# Reference images: never committed (public repo; see REFERENCES.md)
+references/
+Portfolio Pictures/
