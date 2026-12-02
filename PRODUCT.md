@@ -40,7 +40,7 @@ The portfolio is itself a crafted interactive piece: a house the visitor is welc
 ## Operating Context
 
 - Entry points: a link on the resume, LinkedIn or an outreach email.
-- The visitor lands in the 2D house (or the plain view, without JavaScript or on weak devices). The plain view is always one click away; the 3D room is offered on capable devices and chosen, never forced.
+- The visitor lands in the 2D house (or the plain view, without JavaScript or on weak devices). The plain view is always one click away; the 3D room is offered on capable laptops, desktops and tablets and chosen, never forced. Phones always land in the 2D house and never load 3D (#12).
 - Outbound destinations: GitHub (account and individual repos), LinkedIn. Leaving always asks first and opens a new tab.
 - Contact happens through a form (the "mailbox letter") sent by a serverless function. No email address or phone number is displayed.
 
@@ -54,7 +54,8 @@ The portfolio is itself a crafted interactive piece: a house the visitor is welc
 - Section mapping: Projects (blocks), Skills (stickers on the GitHub folders, max 4 per folder, plus a "Coursework and extras" laptop on the desk), Research (flasks), Experience (Runonrise hero folder + flasks), Hackathons (controller), Achievements (shelf trophies), Education and Interests (desk papers), Photos (prints), GitHub (folder box), LinkedIn (bridge), Contact (mailbox), a full index on the toy box nameplate.
 - Runonrise repos (`Runonrise` org) are all private, so the Runonrise hero folder is curated from resume facts, not repo data. Its name and logo are approved (#3); it has no public link yet, so the link is a marked placeholder.
 - Site: "Ellison Naz | Portfolio" on the default Vercel URL (`*.vercel.app`), no custom domain for now; preview deployments are noindex, production is indexable (#9).
-- Still open (GitHub issues in Project 1): About intro (#5) and Interests (#4), both for the owner to write; phone default view (#12), skill sticker mapping (#13), Runonrise link (#14) and photo selection (#15). Final stack and copy come in Stage 2.
+- Owner-approved copy (About intro, Interests, photo selection and caption drafts) is in [docs/content-notes.md](docs/content-notes.md) until CONTENT.md takes it over in Stage 2.
+- Still open (GitHub issues in Project 1): Runonrise link (#14) and photo captions (#15). Final stack and copy come in Stage 2.
 
 ## Brand Commitments
 
@@ -71,9 +72,10 @@ The portfolio is itself a crafted interactive piece: a house the visitor is welc
 - **GitHub:** account `ellitellicity-commits`, 12 public repos as of 2026-12-02 (private repos are never shown; the profile README repo is hidden). Featured after Runonrise: V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript (#6).
 - **Runonrise logo:** `Runonrise_AppIcons.pdf` (owner's file, raster only, not committed); the mark and the dark app tile are extracted to `assets/brand/` without changes.
 - **Achievements (exact resume wording, the four shelf trophies):** "ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ)."; "ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table)."; "York University: Provost's Award (merit-based transfer scholarship)."; "Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026)."
-- **Event photos:** `~/Desktop/Portfolio Pictures/` (ThunderHacks II, Bram-Hacks 2025, research assistant, beach). Three carry GPS location data and must be stripped before use.
+- **Event photos:** `~/Desktop/Portfolio Pictures/` (never committed). Approved for the site: ThunderHacks II 1 and 2, Beach, Bram-Hacks 2025, Research Assistant 1. Held back and blocked from the repo and build: ThunderHacks II Win, Research Assistant 2 (#15). All EXIF and location data is stripped before use (two of the approved five carry GPS).
+- **About intro and Interests:** written by the owner (#5, #4), used word for word from docs/content-notes.md.
 - **Research figures:** `GraphTCR-Mamba-Manuscript/figures/` (separate repo, ignored here; usable as site images only with the owner's go-ahead).
-- **Absent and never to be fabricated:** testimonials, employer names beyond the resume, metrics beyond the resume, awards not on the resume, interests, a phone number.
+- **Absent and never to be fabricated:** testimonials, employer names beyond the resume, metrics beyond the resume, awards not on the resume, interests beyond the owner's five, captions or names the owner hasn't confirmed, a phone number.
 
 ## Product Principles
 
