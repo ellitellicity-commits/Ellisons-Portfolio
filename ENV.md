@@ -1,0 +1,73 @@
+# Environment variables: Portfolio Forge
+
+Every variable the site needs, where it lives and what it is for. **No real values appear in this repo, ever.** [.env.example](.env.example) lists the names with empty values.
+
+Status: **Stage 2 proposal for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Nothing reads these yet; Stage 3 builds the code and the automation described below.
+
+## Where variables live
+
+| Place | What | In git? |
+|---|---|---|
+| `.env.local` (repo root) | local development values, created by `npm run setup-env` | **No.** `.env` and `.env.*` are gitignored (only `.env.example` is committed) |
+| Vercel project settings, per environment (Production, Preview, Development) | deployed values, pushed with `npm run env:push` or entered in the dashboard | No |
+| `.env.example` | names only, empty values | Yes |
+
+Rules:
+- **Secrets never reach the browser.** No variable is prefixed `VITE_` (Vite exposes those to client code). Only `api/mailbox.ts` and build scripts read these.
+- Never print, log, echo or commit a value. Never paste a secret into a chat or an issue. Claude Code sessions never read `.env.local` and never create accounts or keys.
+- `vercel env pull` writes `.env.local`; it stays gitignored. `.vercel/` (the local project link) is gitignored too.
+
+## Variables
+
+| Variable | Secret? | Used by | Local | Preview | Production | Purpose |
+|---|---|---|---|---|---|---|
+| `MAILBOX_TO` | private | `api/mailbox.ts` | yes | yes | **required** | the owner's inbox that receives letters. Never displayed on the site. |
+| `MAILBOX_FROM` | no | `api/mailbox.ts` | yes | yes | **required** | sender, e.g. `Portfolio Mailbox <onboarding@resend.dev>` until a domain is verified in Resend (the shared test sender can only deliver to the Resend account's own email, which is our case; [#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22)) |
+| `MAILBOX_MODE` | no | `api/mailbox.ts` | `log` | `log` | `send` | `send` delivers through Resend; `log` validates and logs a redacted line without sending |
+| `RESEND_API_KEY` | **yes** | `api/mailbox.ts` | optional | optional | **required** | sends the letter through the Resend API |
+| `RATE_LIMIT_MAX` | no | `api/mailbox.ts` | optional | optional | optional | letters per visitor per window (default `5`) |
+| `RATE_LIMIT_WINDOW_SECONDS` | no | `api/mailbox.ts` | optional | optional | optional | window length (default `600`) |
+| `RATE_LIMIT_DAILY_MAX` | no | `api/mailbox.ts` | optional | optional | optional | letters per day for the whole site (default `50`) |
+| `RATE_LIMIT_SALT` | **yes** | `api/mailbox.ts` | yes | yes | **required** | random string; visitor IPs are hashed with it, never stored raw |
+| `UPSTASH_REDIS_REST_URL` | no | `api/mailbox.ts` | optional | optional | recommended | rate-limit store shared across serverless instances; unset = in-memory, best effort ([#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22)) |
+| `UPSTASH_REDIS_REST_TOKEN` | **yes** | `api/mailbox.ts` | optional | optional | recommended | token for the store above |
+| `GITHUB_TOKEN` | **yes** | `scripts/fetch-github.ts` (build only) | optional | optional | recommended | raises the GitHub API limit for the build-time folder box fetch; without it the build uses up to ~46 of 60 unauthenticated requests an hour and falls back to the snapshot |
+| `SITE_URL` | no | `scripts/prerender.tsx`, sitemap, canonical | `http://localhost:5173` | the preview URL (or unset) | **required** | canonical production URL (the default `*.vercel.app` address); never hard-coded |
+| `PHOTOS_SOURCE_DIR` | no (but private path) | `scripts/build-photos.ts` | yes | no | no | folder with the original photos (`~/Desktop/Portfolio Pictures`); local only, the photo build never runs on Vercel |
+
+Set by Vercel, not by us: `VERCEL_ENV` (`production`, `preview`, `development`) decides noindex and the mailbox default; `VERCEL_URL` (the deployment host).
+
+## Minimum scopes
+
+| Credential | Minimum | Notes |
+|---|---|---|
+| `RESEND_API_KEY` | **Sending access** only (not Full access), restricted to one domain once a domain is verified | create a separate key per environment so one can be revoked alone |
+| `GITHUB_TOKEN` | **Fine-grained personal access token**, resource owner `ellitellicity-commits`, repository access **"Public repositories (read-only)"**, **no** repository or account permissions added; expiry ≤ 1 year | it can only read what is already public. Never a classic token with `repo` scope. Private repos must never appear in the folder box |
+| `UPSTASH_REDIS_REST_TOKEN` | the database's standard REST token, one database used only for this site | the read-only token is not enough (the limiter writes) |
+| Vercel CLI login (for `env:push`) | the owner's own `vercel login`, on the owner's machine | no Vercel token is stored in the repo or in `.env.local` |
+
+## Future automation (design only; Stage 3 builds it)
+
+### `npm run setup-env` (`scripts/setup-env.ts`)
+
+- Reads the list of names, purposes and required environments from a small manifest (`scripts/env.manifest.ts`, names and descriptions only, no values).
+- Refuses to run unless `git check-ignore .env.local` confirms the file is ignored.
+- Prompts for each variable with its purpose. **Secret prompts are hidden** (no echo, nothing in shell history, because values are read from the terminal, not passed as arguments). Enter keeps an existing value; values are never printed back, only "set" or "not set".
+- Light format checks (e.g. a Resend key starts with `re_`, a fine-grained GitHub token with `github_pat_`), without showing the value.
+- Generates `RATE_LIMIT_SALT` locally if empty.
+- Writes `.env.local` with file mode `600`.
+
+### `npm run env:push` (`scripts/env-push.ts`)
+
+- Pushes `.env.local` values to the linked Vercel project with the Vercel CLI (`vercel env add <NAME> <environment>`), **passing each value on stdin**, never as a command-line argument.
+- Uses the manifest to choose environments (for example `MAILBOX_MODE=send` only to Production; `PHOTOS_SOURCE_DIR` never pushed).
+- `--dry-run` lists the names and target environments only. Asks for confirmation before overwriting an existing Vercel value. Never prints values.
+- The owner runs it on their own machine after `vercel login` and `vercel link`.
+
+### Pre-commit secret scan (`scripts/secret-scan.ts`, a git pre-commit hook)
+
+- Installed by `npm install` through `simple-git-hooks`.
+- Uses `gitleaks protect --staged` when gitleaks is installed; otherwise a built-in scan of the staged diff.
+- Blocks the commit when it finds: any staged `.env*` file other than `.env.example`; a non-empty value in `.env.example`; key patterns (`re_…`, `github_pat_…`, `ghp_…`, `AKIA…`, `-----BEGIN … PRIVATE KEY-----`, Upstash tokens); a phone number or email address in site content; a held-back photo name; the resume PDF.
+- Reports the file and line only, never the matched value.
+- A GitHub Actions job runs the same scan on every PR, so a skipped hook is still caught.

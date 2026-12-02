@@ -1,5 +1,7 @@
 .playwright-cli/
 node_modules/
+dist/
+.vercel/
 .DS_Store
 Thumbs.db
 
@@ -16,9 +18,12 @@ content/*.pdf
 GraphTCR-Mamba-Manuscript/
 mcp-for-blender/
 
-# Blender autosave backups
+# Blender source (one file, ~/Portfolio-Forge/scene.blend): never committed, only its exports (ASSETS.md, issue #17)
+*.blend
 *.blend1
 *.blend2
+art/exports/
+art/textures/
 
 # Local tool caches (kept inside the repo, never committed)
 .cache/
