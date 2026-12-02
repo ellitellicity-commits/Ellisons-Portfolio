@@ -21,6 +21,12 @@ References inform material, form, proportion and density only. Every model is or
 | `Folder_Storage.jpg` | a bamboo hanging-file box with a clear acrylic front and colored hanging folders | the GitHub folder box: bamboo, acrylic front, folder colors (`folder-*` tokens), tabs | product branding |
 | `MixedToyPile.webp` | a dense pile of small studded plastic bricks in many colors with two minifigures | **density and messiness only** for the decorative toy pile on the rug | LEGO-style minifigures and stud lettering; the fully saturated colors (ours use the `brick-*` tokens) |
 
+## Brand source (`Portfolio Pictures/References/`)
+
+| File | Shows | Used for | Committed? |
+|---|---|---|---|
+| `Runonrise_AppIcons.pdf` | the Runonrise three-sail mark on dark, white and indigo app tiles, at several sizes (a single embedded raster, not vector) | the Runonrise hero folder: the mark (foil emblem), the dark app tile, and the indigo folder color `#1B158F` | **No.** Only the derived files are committed: `assets/brand/runonrise-mark.png` and `assets/brand/runonrise-app-tile-dark.png` (see [assets/brand/README.md](assets/brand/README.md)). Runonrise is the owner's co-founded company; use is approved in issue #3. |
+
 ## Planning sketches (`Portfolio Pictures/`)
 
 These are the owner's own drawings, so they could be shared, but they stay out of git by default along with the other pictures.
@@ -28,7 +34,7 @@ These are the owner's own drawings, so they could be shared, but they stay out o
 | File | Shows | Used for |
 |---|---|---|
 | `Ellison_Portfolio_Ideas_1.JPG` | Aug 10 "Portfolio Forge ideas": house theme, objects of use (LinkedIn → toy bridge, GitHub → folder storage, Gmail → mailbox), loading screen and pinned-repos ideas | the bridge "drive away" exit, the mailbox prompt copy, the "are you sure?" GitHub step, freezing the scene while away |
-| `Ellison_Portfolio_Ideas_2.JPG` | Oct to Dec section tree: Personal, Collaborations, Project Headlines, Summary; "Playful UI, 3D toymorphism, gamified UX" | the plain version's section structure and overall tone |
+| `Ellison_Portfolio_Ideas_2.JPG` | Oct to Dec section tree: Personal, Collaborations, Project Headlines, Summary; "Playful UI, 3D toymorphism, gamified UX" | the section structure of the house and the plain view, and the overall tone |
 
 ## Not references
 
