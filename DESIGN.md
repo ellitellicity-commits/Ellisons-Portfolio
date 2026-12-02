@@ -1,6 +1,6 @@
 ---
 name: Portfolio Forge
-description: Ellison Naz's portfolio as a house the visitor is welcomed into, a lamplit bedroom where a wooden toy box spills toys that open each section, drawn as a flat illustrated 2D house first and built as a Blender 3D room second, with a plain view for a 30-second skim.
+description: Ellison Naz's portfolio as a house the visitor is welcomed into, a lamplit bedroom where a wooden toy box spills toys that open each section, all of it modelled in Blender: rendered as stills for the 2D house first and viewed live as a 3D room second, with a plain view for a 30-second skim.
 colors:
   room-paneling: "#1E2B38"
   room-paneling-deep: "#131C26"
@@ -128,15 +128,15 @@ spacing:
 
 | View | What it is | Who it is for | Build order |
 |---|---|---|---|
-| **2D house** | the **same house** drawn as a flat illustrated room: toy box, rug, shelf, desk, mailbox, bridge, folder box, the same toys, the same sounds, the same sections. Click the toy box and the toys spill onto the rug. **It is not a standard scrolling page.** | everyone by default, on any device that can show a picture | **first** |
+| **2D house** | the **same house** as still renders from the Blender scene, shown as a flat room: toy box, rug, shelf, desk, mailbox, bridge, folder box, the same toys, the same sounds, the same sections. Click the toy box and the toys spill onto the rug. **It is not a standard scrolling page.** | everyone by default, on any device that can show a picture | **first** |
 | **Plain view** | a conventional, readable layout of the same content | screen-reader and keyboard users, recruiters in a hurry, weak devices, search engines | **alongside** the 2D house |
 | **3D room** | the house built in Blender: a corner bedroom diorama. Click the toy box and the toys spill onto the rug with real physics | visitors on capable laptops, desktops and tablets who choose it; never phones | **second** |
 
 - **Plain view is always one action away.** An always-visible "Plain view" toggle sits in the top bar of the 2D house and the 3D room, and a "Skip to plain view" link is the first focusable element of both.
 - **One content file, real HTML underneath.** All three views read the same content file. The page is served as real, crawlable HTML (headings, paragraphs, lists, links): the plain view *is* that HTML, and the 2D house and the 3D room are layers drawn over it that open the same sections as panels. No section exists in one view and not the others.
-- **Same house, same objects.** The 2D house is drawn from the same floor plan, objects, materials and colors as the 3D room, so moving between them feels like the same place lit differently, not two different sites.
+- **Same house, same objects.** The 2D house is rendered from the same Blender models, floor plan, materials and colors as the 3D room, so moving between them feels like the same place lit differently, not two different sites.
 
-Companion docs: [PRODUCT.md](PRODUCT.md) (who it is for and why), [REFERENCES.md](REFERENCES.md) (every reference image and its job), [assets/brand/README.md](assets/brand/README.md) (Runonrise logo files), [docs/content-notes.md](docs/content-notes.md) (owner-approved copy: About intro, Interests, photos). Coming in Stage 2: ARCHITECTURE.md, ASSETS.md, CONTENT.md, ENV.md. Status: **draft for owner review (Stage 1, revision 5)**. Decisions from issues #3 to #13 and #15, and the loading screen brief, are folded in; what is still open is in [Open questions](#open-questions).
+Companion docs: [PRODUCT.md](PRODUCT.md) (who it is for and why), [REFERENCES.md](REFERENCES.md) (every reference image and its job), [assets/brand/README.md](assets/brand/README.md) (Runonrise logo files), [docs/content-notes.md](docs/content-notes.md) (owner-approved copy: About intro, Interests, photos). Stage 2: [ARCHITECTURE.md](ARCHITECTURE.md) (stack, Blender pipeline, views, systems, build order), [ASSETS.md](ASSETS.md) (every asset, Blender rules, sounds, photos), [CONTENT.md](CONTENT.md) (the content file), [ENV.md](ENV.md) (environment variables), [CLAUDE.md](CLAUDE.md) (rules for Claude Code sessions). Status: **approved in Stage 1 (PR #2); amended in Stage 2 so that Blender is the source of truth for all art, including the 2D house**. Decisions from issues #3 to #13 and #15, and the loading screen brief, are folded in; what is still open is in [Open questions](#open-questions).
 
 ## Overview
 
@@ -144,7 +144,7 @@ Companion docs: [PRODUCT.md](PRODUCT.md) (who it is for and why), [REFERENCES.md
 
 It's evening in a small bedroom, shown as a corner diorama: two walls, a floor, a window, a door. Navy plaid wallpaper runs above deep navy beadboard. Two red-shaded sconces throw warm light, cream linen curtains hang at the window, and the door stands slightly ajar. An oat-and-sand checkerboard rug covers the wooden floor, messy with loose bricks and small toys, and a cream toy box engraved "ELLISON'S TOYS" waits at its back edge. A floating wooden shelf holds four trophies; a desk holds stacks of paper. The visitor opens the box with a creak and the portfolio spills out as toys: wooden blocks for projects, crocheted flasks for research, a controller for hackathons, a pile of photo prints. A mailbox takes letters, a toy train leaves for LinkedIn, and a bamboo folder box holds the GitHub repos. Everything is handled, heard and put away again. The room should feel like a place someone made by hand, by an engineer who sweats the details.
 
-The world is **realistic materials with a Blender toy feel**: real wood grain, yarn, paper and plastic, but every edge softly bevelled, proportions slightly oversized, lighting warm and baked. **Every object is modelled in Blender for this project, including the room itself. Nothing is a stock model.** It is **playful in behavior, grown-up in palette**. The fun comes from physics, sound, puffy lettering and small mechanisms (a hinge, a flag, a folder lifting out of a box), never from cartoon styling, confetti, emoji or saturated candy color. The 2D house is the same room as a flat illustration, with the same objects in the same places, the same toys spilling and the same sounds. The plain view is the house's contents laid out for reading: navy paneling as the ground, linen index cards for content, puffy headings, lamp red for the single most important action.
+The world is **realistic materials with a Blender toy feel**: real wood grain, yarn, paper and plastic, but every edge softly bevelled, proportions slightly oversized, lighting warm and baked. **Every object is modelled in Blender for this project, including the room itself. Nothing is a stock model.** It is **playful in behavior, grown-up in palette**. The fun comes from physics, sound, puffy lettering and small mechanisms (a hinge, a flag, a folder lifting out of a box), never from cartoon styling, confetti, emoji or saturated candy color. The 2D house is the same room as still renders from the Blender scene, with the same objects in the same places, the same toys spilling and the same sounds. The plain view is the house's contents laid out for reading: navy paneling as the ground, linen index cards for content, puffy headings, lamp red for the single most important action.
 
 ### Principles
 
@@ -163,7 +163,7 @@ The world is **realistic materials with a Blender toy feel**: real wood grain, y
 - A messy rug of loose bricks and small toys with clear space around every clickable toy.
 - Puffy 3D-looking headings with small per-letter bounces; calm, readable body text.
 - Physics and material-aware sound as the primary delight; no ornamental motion.
-- A flat illustrated 2D house that is the same room, and a plain view that reads like index cards pinned on paneling.
+- A 2D house rendered from the same Blender room, and a plain view that reads like index cards pinned on paneling.
 - Skills as stickers on the GitHub folders, plus a sticker-covered laptop for coursework and extras.
 - Two themes through one token set: Lamplit Room (default) and Daylight Pastel, plus a scoped Runonrise theme for the hero folder.
 
@@ -309,7 +309,7 @@ Contrast is always measured between the letter face and the background, never th
 
 Confirmed ([#11](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/11)): the theme switch re-skins every UI surface (plain view, HUD, panels, dialogs, hover labels, stickers in panels) and changes the house's **lighting mood** only. The room itself keeps its colors in both themes.
 - **3D room:** Room = sconces on, warm exposure; Daylight = sconces off, cooler window key, +0.5 EV. Baked materials stay the same, because re-baking a second set of lightmaps doubles the texture budget. A full pastel re-bake can come later if the budget allows.
-- **2D house:** the same idea in the illustration. The art is drawn once in Room colors. Light is drawn on separate layers: the sconce glow pools and the warm window are shown in Room; in Daylight they are hidden, a pale window light patch on the rug and wall is shown, and a flat 8% linen overlay lifts the room. No second set of room art.
+- **2D house:** the same idea in the renders. The models and materials are the same in both themes; only the Blender lighting changes. Each 2D layer is rendered once per lighting mood (Room: sconces on, warm; Daylight: sconces off, cooler window key, +0.5 EV), from the same camera. Only the active mood downloads; the other is fetched when the visitor switches theme. (Stage 2 change: separate drawn light layers only worked for flat vector art.)
 
 ### Named Rules
 
@@ -413,16 +413,16 @@ The house comes in three views (see [the principle](#the-principle-the-visitor-i
 
 ### 2D house (built first)
 
-The same bedroom as the 3D room, drawn flat. Same floor plan, same objects in the same places, same toys, same sounds, same sections. It is a room you click around in, not a page you scroll.
+The same bedroom as the 3D room, rendered from Blender as flat layers. Same floor plan, same objects in the same places, same toys, same sounds, same sections. It is a room you click around in, not a page you scroll.
 
 - **Composition.** A straight-on cutaway, like a stage set or a dollhouse with the front wall removed: the back wall faces the visitor; the left wall (window at the back, door ajar at the front) is a narrow angled panel; the floor and rug are drawn in a shallow oblique, so toys can sit "on" the rug in depth. The layout matches the 3D plan: bed against the back wall between the two red sconces, desk with the trophy shelf above it to the right, rug front center, toy box at the rug's back edge, mailbox at the rug's front left, bridge track along the rug's left edge toward the door, folder box on the floor between rug and desk.
-- **Art style.** Flat, original vector illustration (SVG), drawn for this project. No stock, clip art or icon sets. Shapes use the room tokens with flat fills; depth comes from a 1px lighter top edge and a 2px darker bottom edge (the bevel catching lamplight) and flat contact shadows under objects. Material is suggested with sparse line texture: a few grain lines on wood, stitch rows on the flasks, the rug's checker, folds on the curtains and duvet. No gradients, glows or blur (No-Wash Rule). Everything slightly oversized and softly rounded, matching the ×1.25 toy scale of the 3D room.
+- **Art style (Stage 2: Blender is the source of truth for all art).** Every piece of 2D house art is a **still render of the Blender scene** from a fixed straight-on cutaway camera, exported as layers (AVIF/WebP with alpha): a background plate, one layer per clickable object and toy, extra renders for each state (lid open, door open, flag up, folder lifted), and the pile. Nothing in the house is hand-drawn, stock, clip art or an icon set. The default look is the room's own Blender materials and light, so the 2D house and the 3D room are literally the same place; a flatter illustrated look (toon shading, line art) is an open question ([#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18)). Rendered light follows physical light; UI surfaces still follow the No-Wash Rule. Everything slightly oversized and softly rounded, matching the ×1.25 toy scale of the 3D room. Pipeline: [ARCHITECTURE.md](ARCHITECTURE.md#blender-pipeline) and [ASSETS.md](ASSETS.md).
 - **Stage.** Desktop and tablet (768px and up): a 16:10 artboard scaled to fit the viewport (contain), centered; the beadboard paneling continues past its edges, so there is never empty browser chrome around the room. Phones (see the phone rules above): a **portrait artboard (9:16) of the same room**: shelf above the desk at the top right, bed cropped to its foot, toy box and rug in the middle, mailbox, bridge and folder box along the front. No horizontal panning; no pinch zoom needed to reach anything.
 - **Wall sign and welcome note (the thirty-second answer).** A painted wooden sign hangs on the back wall above the bed with the name in Display and the one-line role beneath it. Pinned under the sign is a linen **welcome note** carrying the **About intro**, word for word from [docs/content-notes.md](docs/content-notes.md) ("Hi, I'm Ellison, and welcome to my cozy little home. …"). All of it is real HTML text (`<h1>`, `<p>`) placed over the art, so it is readable, selectable and crawlable. On phones the note shows the first sentence with a "Read the welcome note" button that expands it in place to the full text; the full text is always in the DOM, and it is never edited or shortened.
 - **Top bar (DOM over the art):** left: **Plain view** (always visible), **All sections** (opens the nameplate index). Right: **See it in 3D** (when offered; never on phones), theme switch, mute toggle. On phones the right group collapses into one "Room settings" button; Plain view never collapses.
 - **Clickable objects.** Each is a real `<button>` positioned over its drawing, with a hit area of at least 44 × 44 px (larger invisible pads for the small trophies, stickers and paper stacks). Hover labels, keyboard order and focus behave exactly as in the 3D room (see the toy spec and Accessibility).
 - **The spill.** Clicking the toy box swings the lid open (a 2D rotation about the hinge, same 600ms, same creak). Toys leave the box on **choreographed arcs** to their landing pads on the rug, each with one or two damped bounces (spring keyframes, not a physics engine), and play their material's landing sound on each bounce. Spilled toys can be dragged and dropped back into the box (the rim lights up), or put away with "Tidy up".
-- **The pile.** The decorative toy pile is a static drawn layer. When a toy lands within 6 cm (drawn scale) of a piece, that piece nudges 2 to 6px and settles (transform only). The pile has no hit targets.
+- **The pile.** The decorative toy pile is a static rendered layer, with the few pieces next to landing pads rendered as separate small sprites. When a toy lands within 6 cm (scene scale) of one of those pieces, that piece nudges 2 to 6px and settles (transform only). The pile has no hit targets.
 - **Panels.** Same as the 3D room: from 1024px, a 440px `--surface` panel slides in from the right; 768 to 1023px, a bottom sheet at 60% height; on phones, a full-height sheet with a visible "Back to the room" button. The room behind stays visible and dims by 25%.
 - **Motion and performance.** Transforms and opacity only; nothing animates layout. Under reduced motion: no arcs or bounces (toys appear on their pads), the lid is simply open, panels fade in over 150ms.
 - **Sound.** The same sound system, sprite and files as the 3D room (see Sound system), including first-gesture unlock and the always-visible mute toggle. Physics collisions become "landing" events, so the same material table applies.
@@ -525,7 +525,7 @@ Conventions for units, naming, origins, colliders and export go in ASSETS.md (St
 - **Gently bevelled, not bubbly.** Radii: `sm` 6px (chips, inputs), `md` 12px (buttons, cards), `lg` 20px (panels, dialogs), `pill` for chips only. Radii sit closer to a routed wood edge than a pill-shaped app. The puffy headings are the only bubbly shapes.
 - **Index cards:** content cards carry a 6px section-key edge on the left (the object's color), like a colored folder tab.
 - **Checker and grooves** are the only patterns: checker for one divider per page, grooves for the page ground.
-- **Toy glyphs:** each section gets a small illustration of its object, cut from the 2D house art (96px, SVG), not an icon set. When the Blender models exist, an orthographic render may replace a glyph only if it still matches the 2D drawing. No emoji anywhere.
+- **Toy glyphs:** each section gets a small picture of its object: an orthographic render of its Blender model (96px, AVIF/PNG with alpha), not an icon set. No emoji anywhere.
 
 ## Components
 
@@ -802,19 +802,19 @@ Section toys and set pieces (for comparison): toy box + nameplate 6,500; blocks 
 
 **Blender asset list** (everything above is modelled in Blender; this is the checklist): room shell, window and curtains, door and hallway card, bed, sconces ×2, posters ×2, wall sign, desk, desk chair, small clutter, floating shelf, trophies ×4, paper stacks ×2, **desk laptop**, rug, toy pile pieces (12–16 types), toy box with nameplate, building blocks, crocheted flasks, controller, photo prints, mailbox, bridge and engine, folder box, standard hanging folders, **Runonrise hero folder (glossy indigo, foil emblem)**, **skill sticker decals and atlas**.
 
-**Loading scene (a separate small Blender scene, same file conventions):** one **fixed eye-level camera** (1.65 m, horizon at 45 to 50%, a central 9:16 safe area for phones); the **island path**; the **sea at the horizon**; **trees** along both sides (gaps that show the sea); **flowers and grass** (instanced, with a sway attribute); **sun and clouds**; **animated birds** (2 or 3, tree-to-tree); a **signpost with arrow** (blank panel; the text is HTML); a **simple distant house exterior** that matches the bedroom (navy siding, linen trim, oak shingles, the bedroom window with curtains; no detailed front door). Rendered once to the 2D layered stills and exported as the tiny 3D scene version.
+**Loading scene (a second Scene, "Loading", inside the same `scene.blend`, same conventions; see [ASSETS.md](ASSETS.md)):** one **fixed eye-level camera** (1.65 m, horizon at 45 to 50%, a central 9:16 safe area for phones); the **island path**; the **sea at the horizon**; **trees** along both sides (gaps that show the sea); **flowers and grass** (instanced, with a sway attribute); **sun and clouds**; **animated birds** (2 or 3, tree-to-tree); a **signpost with arrow** (blank panel; the text is HTML); a **simple distant house exterior** that matches the bedroom (navy siding, linen trim, oak shingles, the bedroom window with curtains; no detailed front door). Rendered once to the 2D layered stills and exported as the tiny 3D scene version.
 
 ### 2D house art list
 
-Every drawing is original flat SVG made for this project, in room tokens, following the art style in Layout. Each clickable item is its own group with an id, so it can animate and sit under its `<button>`.
+Every item is a still render of the original Blender models (Stage 2: Blender is the source of truth for all art), following the art style in Layout. Each clickable item is its own render layer with an id and a position exported from Blender, so it can animate and sit under its `<button>`. "Draw" below means "render". Each layer is rendered per lighting mood (Room, Daylight) and per artboard (desktop 16:10, phone 9:16). The full per-asset list with budgets is in [ASSETS.md](ASSETS.md).
 
 | Art | Layer | States to draw | Notes |
 |---|---|---|---|
-| Back wall (plaid above, beadboard below, picture rail) and left wall panel | background | Room / Daylight light layers | one SVG pattern for the plaid, one for the grooves |
-| Window + curtains, door ajar + hallway | background | Room / Daylight light layers | the door is where the train leaves |
+| Back wall (plaid above, beadboard below, picture rail) and left wall panel | background | Room / Daylight renders | part of the background plate |
+| Window + curtains, door ajar + hallway | background | Room / Daylight renders | the door is where the train leaves |
 | Floor boards, rug (8 × 6 checker) | background | – | rug drawn in shallow oblique |
-| Bed, sconces ×2 with glow pools, posters ×2 | background | glow on (Room) / off (Daylight) | glow pools are flat shapes at low opacity, not blurs |
-| Wall sign + welcome note | background | note collapsed / expanded (phones) | name, role and About intro are DOM, not drawn |
+| Bed, sconces ×2 with glow pools, posters ×2 | background | glow on (Room) / off (Daylight) | glow comes from the Room lighting render |
+| Wall sign + welcome note | background | note collapsed / expanded (phones) | sign and note are rendered blank; name, role and About intro are DOM text; the note's paper is a rendered texture used as a stretchable CSS border image so it can grow |
 | Desk, chair, small clutter | background | – | |
 | Toy pile | pile layer | rest; nudge offsets for pieces near landing pads | static, no hit targets |
 | Toy box (body, lid, nameplate) | object | closed, lid hover lift, open, rim lit (drop target) | lid is its own group with the hinge as origin |
@@ -836,7 +836,7 @@ Every drawing is original flat SVG made for this project, in room tokens, follow
 
 ### Folder box data model and interaction
 
-**Source and freshness.** Real data, public only, fetched at **build time** and cached. ARCHITECTURE.md (Stage 2) will specify this. Proposal:
+**Source and freshness.** Real data, public only, fetched at **build time** and cached. Specified in [ARCHITECTURE.md](ARCHITECTURE.md#folder-box-data-github):
 
 1. A build script calls the GitHub REST API for `ellitellicity-commits`: `GET /users/{u}` (account), `GET /users/{u}/repos?type=owner&sort=pushed` (repos), and per included repo `GET /repos/{o}/{r}` (default branch), `GET /repos/{o}/{r}/git/trees/{branch}?recursive=1` (tree), `GET /repos/{o}/{r}/languages`, `GET /repos/{o}/{r}/readme` (excerpt).
 2. Output is written to a generated JSON file that all three views read. A committed snapshot is the fallback when the API is unreachable or rate-limited (60 requests/hour unauthenticated; an optional read-only `GITHUB_TOKEN` raises it).
@@ -855,7 +855,7 @@ Every drawing is original flat SVG made for this project, in room tokens, follow
 - **It blends in:** the same hanging-folder shape, hooks and white plastic tabs as every other folder, in the same box. What sets it apart is weight and finish: **thick** (3 mm board, about twice the papers, visibly fuller) and **shiny** (glossy indigo, `rr-indigo`, matching the indigo app tile in the PDF), and it always sits **first**.
 - **The emblem:** the Runonrise three-sail mark, **foil-stamped** on the front cover in its **original gradient** (amber, orange, pink, magenta, purple, indigo), from [`assets/brand/runonrise-mark.png`](assets/brand/runonrise-mark.png). Never redrawn, recolored or restyled.
 - **3D material:** see the materials table (glossy plastic over a faint leather grain, clearcoat 1.0, foil emblem at metallic 0.9 and debossed 0.4 mm, using the mark's own colors).
-- **2D equivalent:** a flat `rr-indigo` folder, drawn in the same shape as the others and thicker, with a 1px lighter top edge and a 2px darker bottom edge like all 2D art, and one fixed linen highlight stripe (12% opacity) along the top of the cover for the gloss. The mark PNG is placed on the cover unaltered; the foil reads through a 2px debossed rim drawn under it (a slightly darker indigo outline offset 1px down) and the hover glint pass. No filters on the mark.
+- **2D equivalent:** a still render of the same Blender hero folder (glossy indigo, foil emblem from the mark's own pixels), in the rest, lifted and open states. The hover glint pass is a narrow linen highlight band (CSS, clipped to the folder) that crosses the cover once in 500ms; nothing filters or alters the mark.
 - **Panel:** the scoped Runonrise theme (indigo panel, mark top left, gold primary).
 - **Link:** **placeholder.** The owner has no public link yet. The content file holds `url: null` with the comment `TODO(owner): public Runonrise link, none yet. Do not invent one.`, and the panel shows no outbound link and no "Visit" button until it is set ([#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)).
 
@@ -973,7 +973,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 
 3D room only. The 2D house uses choreographed motion (see Layout, 2D house) and loads no physics engine.
 
-- Engine: Rapier (via @react-three/rapier, subject to Stage 2). Units meters, gravity −9.81, fixed 60 Hz step, auto-sleep on.
+- Engine: Rapier (via @react-three/rapier, confirmed in [ARCHITECTURE.md](ARCHITECTURE.md)). Units meters, gravity −9.81, fixed 60 Hz step, auto-sleep on.
 - **Section toys:** ≤ 16 dynamic bodies (expected about 12: 4–6 blocks, 2–3 flasks, 1 controller, 1 photo stack).
 - **Pile pool:** ≤ 64 promoted bodies (by tier, see the pile spec). Hard ceiling 80 dynamic bodies total.
 - Colliders are simple shapes authored separately in Blender (cuboid, ball, capsule, cylinder, convex hull ≤ 32 vertices). Never trimesh for dynamic bodies.
@@ -1004,7 +1004,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 
 ### Don't:
 - **Don't** make the 2D house a scrolling page with illustrations. It is a room you click around in; the plain view is the only conventional layout.
-- **Don't** use stock or downloaded 3D models, or stock illustrations and icon sets in the 2D house.
+- **Don't** use stock, downloaded or AI-generated 3D models, or stock illustrations and icon sets in the 2D house. All art comes from the one Blender scene.
 - **Don't** use gradient washes, mesh blobs, glassmorphism, neon glows or emoji. (The only gradient is inside the Runonrise logo file.)
 - **Don't** redraw, recolor, outline, filter or distort the Runonrise mark, or invent a Runonrise URL.
 - **Don't** put technology logos on skill stickers; use the skill name and an original glyph.
@@ -1062,7 +1062,7 @@ The room, furniture, props and pile are now part of the scene, so the 3D assets 
 - **Triangles on screen:** tier 3 ≤ 250k, tier 2 ≤ 180k, tier 1 ≤ 100k (the pile instance count is the main lever).
 - **Draw calls:** ≤ 90 (static room merged by material; one call per pile piece type).
 - **Plain view:** works with no JavaScript at all; the view toggle and theme switch add ≤ 10 KB JS gzipped. LCP ≤ 2.0s on a mid-range phone over 4G. The heading font subset is preloaded (≈35 KB).
-- **2D house** (on top of the plain view's HTML): ≤ 80 KB JS gzipped (house layer, choreography, sound engine), inline SVG art ≤ 250 KB gzipped for the desktop and portrait artboards together, LCP ≤ 2.5s on a mid-range phone over 4G, 60 fps during the spill on a mid-range phone. Audio (≤ 600 KB) downloads only after the first gesture (phones: ≤ 150 KB sprite, rest on demand). No physics engine, no WebGL.
+- **2D house** (on top of the plain view's HTML): ≤ 80 KB JS gzipped (house layer, choreography, sound engine), rendered art layers (AVIF) ≤ 400 KB for the first view on desktop and ≤ 220 KB on phones (budgets in [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets); Stage 2 replaced the earlier inline SVG budget), LCP ≤ 2.5s on a mid-range phone over 4G, 60 fps during the spill on a mid-range phone. Audio (≤ 600 KB) downloads only after the first gesture (phones: ≤ 150 KB sprite, rest on demand). No physics engine, no WebGL.
 - **3D JS chunk** (three, r3f, rapier wasm): lazy-loaded only after the visitor chooses 3D, about 1.2 MB gz, never on the 2D house or plain path.
 - **GPU tier detection** (e.g. `detect-gpu`) runs only on non-phones, only to decide whether to offer "See it in 3D", and again before downloading 3D assets:
   - **Save-Data on, or `deviceMemory` ≤ 2:** plain view, with a "Visit the house anyway" link.
@@ -1082,7 +1082,7 @@ The room, furniture, props and pile are now part of the scene, so the 3D assets 
 - **Reference images:** never committed (the repo is public). They're listed in [REFERENCES.md](REFERENCES.md) and kept locally; a repo-local copy goes in the gitignored `references/` folder.
 - **Brands:** no logos or trade dress from the reference products (Thomas & Friends, GameCube, LEGO minifigures and stud marks, AJB Joinery, Stanley, etc.). References inform material, form and density only. Runonrise is the owner's own company: its name and logo are approved ([#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3)) and appear only on the hero folder, its panel and the Experience entry, from the files in `assets/brand/`. Its source PDF is not committed.
 - **Links:** no invented URLs. The Runonrise link stays a marked placeholder until the owner has a public one.
-- **Credits page** (`/credits`): every texture input, HDRI, sound, font and library with author, source URL and license, plus a line that every 3D model and every 2D house drawing is original, made for this site.
+- **Credits page** (`/credits`): every texture input, HDRI, sound, font and library with author, source URL and license, plus a line that every 3D model and every 2D house render is original, modelled in Blender for this site.
 
 ## Site identity and hosting
 

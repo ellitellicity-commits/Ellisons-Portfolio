@@ -9,7 +9,7 @@ Captured 2026-12-02 with the impeccable `teach` (init) flow from the owner's wri
 Neither version is a regular webpage. Whoever arrives is welcomed into a house.
 
 - **3D room:** a corner bedroom made in Blender. Click the toy box and the toys spill onto the rug.
-- **2D house:** the **same house** as a flat illustrated room (toy box, rug, shelf, desk), with the same toys, the same sounds and the same sections. It is not a standard scrolling page.
+- **2D house:** the **same house** as still renders from the same Blender scene, shown as a flat room (toy box, rug, shelf, desk), with the same toys, the same sounds and the same sections. It is not a standard scrolling page.
 - **Plain view:** an always-visible toggle and a skip link lead to a conventional readable layout, for screen readers, keyboard users, recruiters in a hurry, weak devices and search engines.
 - **One content file** feeds all three views, with real, crawlable HTML underneath.
 - **Build order:** 2D house first, plain view alongside it, 3D room second.
@@ -20,7 +20,7 @@ web
 
 ## Stack
 
-Proposed in Stage 2 (ARCHITECTURE.md) and decided by the owner there. The owner's suggested direction: Vite, React, TypeScript, three, @react-three/fiber, drei, @react-three/rapier, Howler or Web Audio, zustand, Vercel (serverless function for the contact form), Playwright smoke tests.
+Proposed in Stage 2 in [ARCHITECTURE.md](ARCHITECTURE.md), for the owner to approve: Vite, React, TypeScript (prerendered plain view), three.js with @react-three/fiber, drei and @react-three/rapier (3D room only), zustand, a small Web Audio engine, Vercel with a serverless mailbox function (Resend, rate limited), Playwright smoke tests. **Blender is the source of truth for all art**; three.js only views the 3D room.
 
 ## Users
 
@@ -35,7 +35,7 @@ A personal portfolio for Ellison Naz, a Computer Science student (York Universit
 
 ## Positioning
 
-The portfolio is itself a crafted interactive piece: a house the visitor is welcomed into. In Ellison's bedroom a wooden toy box opens, toys spill onto a messy rug with sound, and each toy or room object (shelf trophies, desk papers, sticker-covered laptop, mailbox, folder box) is a section of the portfolio. The house comes first as a flat illustrated 2D room, then as a 3D diorama modelled entirely in Blender with real physics. It demonstrates illustration, interaction, audio, 3D and product care directly instead of claiming them. A plain view, one click away from every screen, carries exactly the same content in a conventional layout for skimmers, weak devices, search engines and assistive technology.
+The portfolio is itself a crafted interactive piece: a house the visitor is welcomed into. In Ellison's bedroom a wooden toy box opens, toys spill onto a messy rug with sound, and each toy or room object (shelf trophies, desk papers, sticker-covered laptop, mailbox, folder box) is a section of the portfolio. Everything in the house is modelled in Blender: it comes first as a 2D room made of still renders, then as the same 3D diorama with real physics. It demonstrates illustration, interaction, audio, 3D and product care directly instead of claiming them. A plain view, one click away from every screen, carries exactly the same content in a conventional layout for skimmers, weak devices, search engines and assistive technology.
 
 ## Operating Context
 
@@ -54,8 +54,8 @@ The portfolio is itself a crafted interactive piece: a house the visitor is welc
 - Section mapping: Projects (blocks), Skills (stickers on the GitHub folders, max 4 per folder, plus a "Coursework and extras" laptop on the desk), Research (flasks), Experience (Runonrise hero folder + flasks), Hackathons (controller), Achievements (shelf trophies), Education and Interests (desk papers), Photos (prints), GitHub (folder box), LinkedIn (bridge), Contact (mailbox), a full index on the toy box nameplate.
 - Runonrise repos (`Runonrise` org) are all private, so the Runonrise hero folder is curated from resume facts, not repo data. Its name and logo are approved (#3); it has no public link yet, so the link is a marked placeholder.
 - Site: "Ellison Naz | Portfolio" on the default Vercel URL (`*.vercel.app`), no custom domain for now; preview deployments are noindex, production is indexable (#9).
-- Owner-approved copy (About intro, Interests, photo selection and caption drafts) is in [docs/content-notes.md](docs/content-notes.md) until CONTENT.md takes it over in Stage 2.
-- Still open (GitHub issues in Project 1): Runonrise link (#14) and photo captions (#15). Final stack and copy come in Stage 2.
+- Owner-approved copy (About intro, Interests, photos and captions) is in [docs/content-notes.md](docs/content-notes.md); [CONTENT.md](CONTENT.md) carries it into the content file with the resume facts.
+- Still open (GitHub issues in Project 1): Runonrise link (#14), and the Stage 2 questions #17 to #22 (Blender file storage, 2D render look, role and proof lines, project blocks, Sonniss, mailbox services).
 
 ## Brand Commitments
 
