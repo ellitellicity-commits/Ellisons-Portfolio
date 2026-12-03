@@ -1,0 +1,100 @@
+/* Semantic variables (DESIGN.md, Semantic token map). Components use only these.
+   Lamplit Room is the default for every first visit; Daylight is the switch. */
+:root,
+[data-theme='lamplit'] {
+  --bg: var(--room-paneling);
+  --bg-pattern: var(--room-plaid);
+  --surface: var(--room-linen);
+  --surface-pressed: var(--room-linen-shade);
+  --text: var(--room-linen);
+  --text-muted: var(--room-text-muted);
+  --ink: var(--room-paneling-deep);
+  --ink-muted: var(--room-ink-muted);
+  --heading: var(--room-linen);
+  --heading-extrude: var(--room-paneling-deep);
+  --accent: var(--room-lamp);
+  --accent-hover: var(--room-lamp-hover);
+  --on-accent: var(--room-linen);
+  --link: var(--room-lamp);
+  --highlight: var(--room-lamp-glow);
+  --focus: var(--room-lamp-glow);
+  --focus-on-surface: var(--room-paneling-deep);
+  --rule: var(--room-plaid);
+  --chip: var(--room-rug-oat);
+  --on-chip: var(--room-paneling-deep);
+  --check-a: var(--room-rug-oat);
+  --check-b: var(--room-rug-sand);
+  --danger: var(--room-lamp);
+  --toy-projects: var(--room-oak);
+  --toy-research: var(--room-chambray);
+  --toy-hackathons: var(--room-plaid-thread);
+  --toy-achievements: var(--room-brass);
+  --toy-education: var(--room-linen-shade);
+  --toy-interests: var(--room-olive);
+  --toy-photos: var(--room-linen-shade);
+  --toy-contact: var(--room-lamp);
+  --toy-github: var(--room-brass);
+  --toy-linkedin: var(--room-rug-sand);
+  --toy-skills: var(--room-chambray);
+  --sticker-lang: var(--room-rug-oat);
+  --sticker-tool: var(--room-chambray);
+  --sticker-ml: var(--room-brass);
+  --on-sticker: var(--room-paneling-deep);
+  --sticker-edge: var(--sticker-border);
+  --title-font: 'Nunito', system-ui, sans-serif;
+  --title-weight: 800;
+  color-scheme: dark;
+}
+
+[data-theme='daylight'] {
+  --bg: var(--pastel-cream);
+  --bg-pattern: color-mix(in srgb, var(--pastel-pink) 40%, transparent);
+  --surface: var(--pastel-surface);
+  --surface-pressed: var(--pastel-cream);
+  --text: var(--pastel-ink);
+  --text-muted: var(--pastel-ink-muted);
+  --ink: var(--pastel-ink);
+  --ink-muted: var(--pastel-ink-muted);
+  --heading: var(--pastel-ink);
+  --heading-extrude: #e8b98f;
+  --accent: var(--pastel-orange);
+  --accent-hover: #ff9c73;
+  --on-accent: var(--pastel-ink);
+  --link: var(--pastel-orange-deep);
+  --highlight: var(--pastel-orange-deep);
+  --focus: var(--pastel-blue-deep);
+  --focus-on-surface: var(--pastel-blue-deep);
+  --rule: #e9d9bc;
+  --chip: var(--pastel-mint);
+  --on-chip: var(--pastel-ink);
+  --check-a: var(--pastel-yellow);
+  --check-b: var(--pastel-cream);
+  --danger: var(--pastel-orange-deep);
+  --toy-projects: var(--pastel-yellow);
+  --toy-research: var(--pastel-mint);
+  --toy-hackathons: var(--pastel-blue);
+  --toy-achievements: var(--pastel-yellow);
+  --toy-education: var(--pastel-mint);
+  --toy-interests: var(--pastel-pink);
+  --toy-photos: var(--pastel-pink);
+  --toy-contact: var(--pastel-orange);
+  --toy-github: var(--pastel-yellow);
+  --toy-linkedin: var(--pastel-blue);
+  --toy-skills: var(--pastel-mint);
+  --sticker-lang: var(--pastel-yellow);
+  --sticker-tool: var(--pastel-mint);
+  --sticker-ml: var(--pastel-pink);
+  --on-sticker: var(--pastel-ink);
+  --title-font: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --title-weight: 600;
+  color-scheme: light;
+}
+
+/* Runonrise scope: the hero card only (DESIGN.md, Scoped theme). */
+[data-scope='runonrise'] {
+  --surface: var(--rr-indigo);
+  --ink: var(--rr-text);
+  --ink-muted: var(--rr-text-2);
+  --link: var(--rr-gold-text);
+  --focus-on-surface: var(--rr-gold);
+}
