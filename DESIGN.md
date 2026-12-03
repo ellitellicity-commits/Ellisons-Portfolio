@@ -1164,6 +1164,7 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 | GitHub text | README excerpts and repo descriptions turn em dashes into " - " and drop any text holding an email address or phone number |
 | Fonts | Not self-hosted yet; system fallbacks until the WOFF2 subsets land with the asset work |
 | Photos and thumbnails | The content entries exist; the images appear once the photo pipeline (redaction, AVIF/WebP) runs in a later step. The plain view shows no Photos section until then |
+| Phone first screen | To keep everything above the fold at 390×844, the phone top bar uses two rows in focus order (name with the scrolling section chips, then Back to the house with the theme switch), and the quick links scroll in one chip row beside **Visit the house**. Smoke tests measure the first screen at 1280×720 and 390×844 |
 | Secret scan | A pre-commit hook and a CI job run `scripts/secret-scan.ts` (gitleaks too when it is installed). It reports only the file, line and rule |
 
 ## Open questions
