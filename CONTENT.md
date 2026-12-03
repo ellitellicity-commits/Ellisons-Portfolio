@@ -8,8 +8,7 @@ Status: **Stage 2 proposal for owner review** ([#16](https://github.com/ellitell
 
 Markers used below:
 - **`[PLACEHOLDER #n]`**: missing; the owner supplies it in issue #n. Never filled in by guessing.
-- **`[PROPOSED #n]`**: drafted only from resume wording, waiting for owner approval in issue #n.
-- Placeholder and proposed items show in development and preview builds, and are **left out of production builds** until resolved.
+- Placeholder items show in development and preview builds, and are **left out of production builds** until resolved.
 
 ---
 
@@ -26,8 +25,8 @@ Markers used below:
 ### TypeScript types
 
 ```ts
-type Status = 'final' | 'proposed' | 'placeholder';      // proposed/placeholder: left out of production
-type Source = 'resume' | 'owner' | 'github' | 'design';  // where a fact comes from
+type Status = 'final' | 'placeholder';                   // placeholder: left out of production
+type Source = 'resume' | 'owner' | 'owner-devpost' | 'github' | 'design';  // where a fact comes from
 type Url = `https://${string}`;
 
 type Fact<T = string> = { value: T; source: Source; status?: Status; issue?: number };
@@ -35,21 +34,21 @@ type Fact<T = string> = { value: T; source: Source; status?: Status; issue?: num
 type SiteContent = {
   meta: {
     siteTitle: 'Ellison Naz | Portfolio';
-    description: Fact;                       // [PROPOSED #19]
+    description: Fact;                       // built from the approved lines (#19), ≤ 155 chars
     githubLogin: 'ellitellicity-commits';
   };
   person: {
     name: 'Ellison Naz';
-    roleLine: Fact;                          // wall sign + plain view; [PROPOSED #19]
+    roleLine: Fact;                          // wall sign + plain view first screen (#19)
     aboutIntro: Fact;                        // verbatim, owner (#5)
-    proofLines: Fact[];                      // exactly 3; [PROPOSED #19]
+    proofLines: [Fact, Fact, Fact];          // plain view first screen, as one block (#19)
     links: { github: Url; linkedin: Url };
   };
   projects: Project[];                       // building blocks, in order
   skills: Skill[];
   experience: { hero: HeroFolderContent; research: ResearchRole[] };
   research: Publication[];
-  hackathons: Hackathon[];
+  hackathons: Hackathon[];                  // controller panel
   achievements: Achievement[];               // exactly 4
   education: Education[];
   interests: [string, string, string, string, string];   // exactly 5, in order
@@ -61,13 +60,13 @@ type SiteContent = {
 };
 
 type Project = {
-  id: string; title: string; subtitle: string; context: string;   // e.g. "ThunderHacks II 2026"
+  id: string; title: string; subtitle: string; context: string | null;   // e.g. "ThunderHacks II 2026"
   blockShape: 'cube' | 'brick' | 'arch' | 'triangle' | 'cylinder';
   initial: string;                           // engraved on the block
   stickers: SkillId[];                       // resume skills in the project's stack line, ≤ 4
   chips: string[];                           // the rest of the stack line
-  bullets: string[];                         // verbatim, 2 or 3
-  links: { label: 'Code' | 'Demo'; url: Url }[];
+  bullets: string[];                         // verbatim (resume, or the repo README for GitHub-only projects), 2 or 3
+  links: { label: 'Code' | 'Demo' | 'Devpost'; url: Url }[];
   source: Source; status?: Status; issue?: number;
 };
 
@@ -89,7 +88,22 @@ type HeroFolderContent = {
 
 type ResearchRole = { title: string; org: string; supervisor: string; location: string; dates: string; bullets: string[] };
 type Publication = { title: string; authors: string; status: string; venue: string; links: { label: string; url: Url }[] };
-type Hackathon = { event: string; project: string | null; result: string | null; status?: Status; issue?: number };
+type Hackathon = {
+  event: string;                             // resume name, e.g. "ThunderHacks II 2026"
+  team: string | null;                       // e.g. "Bytes of the Round Table"
+  result: string | null;                     // resume wording, verbatim
+  entries: HackathonEntry[];
+};
+type HackathonEntry = {
+  id: string; title: string;                 // site title, e.g. "Forest You Forgot"
+  description: string;                       // only what the repo or Devpost shows
+  part: string | null;                       // which part of the result it won, e.g. "Game Jam"
+  team: string[] | null;                     // names as listed on Devpost (owner-confirmed)
+  projectId?: string;                        // links to a Project block (V.A.U.L.T., FloodNet Jamaica)
+  links: { label: 'Code' | 'Devpost'; url: Url; credit?: string }[];   // credit: "Team: Bytes of the Round Table"
+  url?: null;                                // a public link still to come (#24)
+  source: Source[];
+};
 type Achievement = { id: string; text: string; trophy: 'cup' | 'star' | 'plaque' | 'medal'; label: string };
 type Education = { school: string; degree: string; dates: string; gpa?: string };
 type CreditRow = { name: string; files: string; sourceUrl: Url; license: string; author: string; changes: string; added: string };
@@ -99,6 +113,8 @@ type CreditRow = { name: string; files: string; sourceUrl: Url; license: string;
 
 | Rule | Check |
 |---|---|
+| **Role and proof lines** | the role line and the three proof lines each **end with a closing bracket `)`** and **never with a period** |
+| **Meta description** | at most 155 characters; does not end with a bracket |
 | **Alt text required** | every photo and every content image has a non-empty `alt` (at least 10 characters) |
 | **Captions** | `null` or a string that **does not end with a period**; italics come from the component (`<figcaption>` styled italic), never from the string; exactly three photos have a caption |
 | **No held-back photo names** | the strings `ThunderhacksII_Win` and `ResearchAssistant_2` (any case, `_` or `-`) appear nowhere in the content file, the photo config, the generated files or the built HTML |
@@ -110,10 +126,10 @@ type CreditRow = { name: string; files: string; sourceUrl: Url; license: string;
 | **Achievements** | exactly four, text verbatim |
 | **Photos** | exactly the five allowlisted files; redaction regions present where required |
 | **Stickers** | every sticker id exists in `skills`; at most 4 per folder and per project card; every skill is placed (folders, folder box or laptop) |
-| **Links** | `https://` only; host on an allowlist (`github.com`, `linkedin.com`, `world-cup-2026-analytics-xi.vercel.app`); a new host needs a reviewed change to the allowlist |
-| **Runonrise link** | `url` stays `null` until #14 is resolved; no outbound link or "Visit" button while null |
+| **Links** | `https://` only; host on an allowlist (`github.com`, `linkedin.com`, `devpost.com`, `world-cup-2026-analytics-xi.vercel.app`); a new host needs a reviewed change to the allowlist |
+| **Runonrise and RetainIQ links** | `url` stays `null` until #14 (Runonrise) and #24 (RetainIQ) are resolved; no outbound link or "Visit" button while null |
 | **Puffy headings** | section titles are six words or fewer |
-| **Production** | `proposed` and `placeholder` items are excluded from production builds and listed as build warnings |
+| **Production** | `placeholder` items are excluded from production builds and listed as build warnings |
 
 ---
 
@@ -123,8 +139,8 @@ type CreditRow = { name: string; files: string; sourceUrl: Url; license: string;
 |---|---|---|---|
 | Name | Ellison Naz | design ([#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/9)); the resume says "Ellison James Naz" | final |
 | Site title | Ellison Naz \| Portfolio | design (#9) | final |
-| Role line (wall sign, plain view) | Computer Science student at York University, and Co-Founder and Lead Software Engineer at Runonrise | built from resume wording | **[PROPOSED #19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19)** |
-| Meta description | Ellison Naz: Computer Science student at York University, co-founder of Runonrise, and ML researcher. Projects, research, hackathons and contact. | built from resume wording | **[PROPOSED #19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19)** |
+| Role line (wall sign and plain view first screen) | Computer Science student at York University, Co-Founder and Lead Software Engineer at Runonrise (Since March 2026) | owner ([#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19)) | final |
+| Meta description (127 characters) | Ellison Naz: Computer Science student at York University, Co-Founder of Runonrise, PSB 2027 poster author and hackathon winner. | built from the approved role and proof lines ([#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19)) | final |
 | GitHub | https://github.com/ellitellicity-commits | resume, GitHub | final |
 | LinkedIn | https://linkedin.com/in/ellison-naz-8a2762388 | resume | final |
 
@@ -134,17 +150,21 @@ type CreditRow = { name: string; files: string; sourceUrl: Url; license: string;
 
 Appears on the wall sign's welcome note (2D house and 3D room), at the top of the plain view, and at the top of the nameplate index.
 
-### Proof lines (three, plain view first screen) **[PROPOSED #19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19)**
+### Proof lines (owner, [#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19))
+
+Shown as one block on the plain view's first screen, under the role line. Exact wording; each ends with a closing bracket, none with a period.
 
 1. GraphTCR-Mamba: accepted for poster presentation at the Pacific Symposium on Biocomputing (PSB 2027)
-2. Sponsor challenge winner at ThunderHacks 2026 and ThunderHacks II 2026
-3. Co-founded Runonrise (R.I.S.E CRM), a B2B churn-prediction CRM used in a real client engagement
+2. Gold Sponsor Challenge winner at ThunderHacks 2026, and Game Jam and CBN Note winner at ThunderHacks II 2026 (Project: RetainIQ, Team: Bytes of the Round Table)
+3. Co-founded Runonrise, a B2B churn-prediction CRM used in a real client engagement (R.I.S.E CRM)
+
+Line 3 matches the resume ("Co-founded a B2B churn-prediction CRM (Flask, React, scikit-learn, Groq API) used in a real client engagement."), so it is not softened.
 
 ---
 
 ## Projects (building blocks)
 
-Three projects are on the resume, so there are three blocks. DESIGN.md allows 4 to 6; more only if the owner picks them in **[#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)** (placeholder: `[PLACEHOLDER #20] additional blocks`). Bullets verbatim from the resume.
+Four headline projects, four blocks (owner, [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)): the three resume projects, with bullets verbatim from the resume, and PomodoroCritter, described only from its public repo. Ironhold and Quiltify are not blocks.
 
 ### 1. Golazo26 (block: cube, initial "G")
 - **Subtitle:** Live World Cup 2026 Analytics Platform
@@ -164,7 +184,7 @@ Three projects are on the resume, so there are three blocks. DESIGN.md allows 4 
   - Built an AML risk queue scoring players 0 to 100, with SHAP reasons and evidence behind every flag.
   - Surfaced the numbers and patterns behind each score, including structuring near $10,000 and linked accounts.
   - Added voice input for case concerns beside each alert and a local Ollama fallback that runs offline.
-- **Links:** Code https://github.com/ellitellicity-commits/V.A.U.L.T
+- **Links:** Code https://github.com/ellitellicity-commits/V.A.U.L.T · Devpost https://devpost.com/software/olg-anti-money-laundering-ai-assistant-tool
 
 ### 3. FloodNet Jamaica (block: arch, initial "F")
 - **Subtitle:** Satellite-Based Flood Monitoring System (Locally Hosted)
@@ -174,6 +194,17 @@ Three projects are on the resume, so there are three blocks. DESIGN.md allows 4 
   - Integrated ESA Sentinel-1 radar and Sentinel-2 optical imagery with NASA GPM rainfall data into a single interactive map, visualizing before/after flood conditions and precipitation intensity across Jamaica.
   - Built graceful fallback visualizations so the tool stays usable if a live satellite feed fails, delivering a working demo locally within the 24-hour Bram-Hacks 2025 competition window.
 - **Links:** none (locally hosted; no public repo)
+
+### 4. PomodoroCritter (block: triangle, initial "P")
+- **Subtitle (repo description):** PomodoroCritter, a tiny pastel companion that levels up its mood with every focus session you complete.
+- **Context:** null (the repo doesn't say; no label shown)
+- **Stickers:** Java, JavaScript (the repo's languages; Java also goes on its folder) · **Chips:** HTML, CSS, Playwright
+- **Bullets (verbatim from the repo README):**
+  - A pastel Pomodoro companion. A small ninja critter reacts to your focus sessions, sleepy when idle, brightening as sessions complete, glowing once momentum builds!
+  - Session count and mood reset each day, so you always start fresh.
+  - Backend: Java, `com.sun.net.httpserver.HttpServer`, no external dependencies
+- **Links:** Code https://github.com/ellitellicity-commits/PomodoroCritter
+- **Source:** github (repo description, README and languages, read 2026-12-02)
 
 The project title follows the resume ("V.A.U.L.T."); the GitHub folder shows the repo name ("V.A.U.L.T"); the photo caption is the owner's verbatim text.
 
@@ -286,14 +317,38 @@ See Experience above; the flask panel shows the same entry.
 
 ## Hackathons and game jam (controller)
 
-| Event | Project | Result (verbatim) | Status |
-|---|---|---|---|
-| Bram-Hacks 2025 | FloodNet Jamaica | none on the resume | final |
-| ThunderHacks 2026 | RetainIQ | Gold Sponsor Challenge Winner (Project: RetainIQ). | final; RetainIQ description and link **[PLACEHOLDER #20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)** |
-| ThunderHacks II 2026 | V.A.U.L.T. | none stated for this project | final |
-| ThunderHacks II 2026 (game jam) | **[PLACEHOLDER #20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)**: the game jam entry is not named on the resume | Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table). | result final, entry placeholder |
+Sources: the resume (event names and the prize wording, kept verbatim), the public repos (read 2026-12-02), and the Devpost pages as read by the owner (Devpost blocks automated reading, [#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)). Nothing else is stated. The site uses the resume's "ThunderHacks II 2026"; both teammate repo READMEs say "ThunderHacks 2026".
 
-The site never states which project won the ThunderHacks II challenge until the owner says so.
+### Bram-Hacks 2025
+- **Entry:** FloodNet Jamaica (the project block; see Projects). No prize on the resume.
+
+### ThunderHacks 2026
+- **Result (resume, verbatim):** Gold Sponsor Challenge Winner (Project: RetainIQ).
+- **Entry: RetainIQ**
+  - **Description (owner, exact):** The original (legacy) version of R.I.S.E CRM by Runonrise
+  - **Link:** `url: null`, `TODO(owner): public RetainIQ link, none yet. Do not invent one.` **[PLACEHOLDER [#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)]**
+
+### ThunderHacks II 2026 (Team: Bytes of the Round Table)
+- **Result (resume, verbatim):** Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).
+- All three Devpost pages below are titled "Bytes of the Round Table" (the team name).
+
+**Entry: Ascent** (wins the "CBN Note" part)
+- **Description (from the repo README):** Launch the rocket, watch the multiplier climb, and eject before it explodes. A provably fair, space-themed crash game played with play credits, built for the Canadian Bank Note sponsor challenge.
+- **Repo name:** CBNCrashGame ("Ascent: CBN Crash Game")
+- **Team (Devpost, owner-confirmed):** Ellison Naz (started the project), Sineru Mahamillage, Jacob McGuire. The repo's contributors match (three accounts).
+- **Prize on Devpost (owner-confirmed):** a winner of the Canadian Bank Note Track Prize. The site shows the resume wording above.
+- **Links:** Code https://github.com/JacobMMMcguire/CBNCrashGame (credit: "Team: Bytes of the Round Table"; the repo lives on teammate Jacob McGuire's account) · Devpost https://devpost.com/software/casino-style-crash-game-ascent
+
+**Entry: Forest You Forgot** (wins the "Game Jam" part)
+- **Description (from the repo README and the game's title screen):** A Godot game for the Algoma Game Jam, theme Four Seasons. You are a red squirrel in a city park: bury acorns to get through the winter, and every stash you forget sprouts into an oak next spring. The repo calls it "Forgotten Acorns".
+- **Prize on Devpost (owner-confirmed):** Algoma University Game Jam Prize. The site shows the resume wording above.
+- **Links:** Code https://github.com/Sidneneyyy/Game-Jam (credit: "Team: Bytes of the Round Table") · Devpost https://devpost.com/software/bytes-of-the-round-table
+
+**Entry: V.A.U.L.T.** (the project block; see Projects)
+- **Prize:** none listed on Devpost (owner-confirmed); the site states none for it.
+- **Links:** Devpost https://devpost.com/software/olg-anti-money-laundering-ai-assistant-tool (also on the V.A.U.L.T. project card)
+
+The panel order is: ThunderHacks II 2026, ThunderHacks 2026, Bram-Hacks 2025 (newest first). Teammates are named only as Devpost lists them. Screenshots of these projects are references only ([REFERENCES.md](REFERENCES.md)); whether any appear on the site as thumbnails needs the teammates' okay and is not decided.
 
 ---
 
@@ -412,5 +467,5 @@ Hover labels follow "Object · Section", e.g. "Building blocks · Projects", "Tr
 | What | Issue |
 |---|---|
 | Runonrise public link | [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14) |
-| Role line, meta description, three proof lines | [#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19) |
-| Extra project blocks, the game jam entry, RetainIQ details | [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20) |
+| RetainIQ public link | [#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24) |
+| Devpost facts taken from the owner's reading (automated reading blocked) | [#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25) |
