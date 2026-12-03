@@ -39,3 +39,8 @@ Portfolio Pictures/
 
 # Hackathon project screenshots (team originals): never committed; only the processed thumbnails in public/thumbs/ (ASSETS.md)
 Screenshot *
+src/generated/github.json
+
+# Test output
+test-results/
+playwright-report/
