@@ -159,4 +159,20 @@ describe('env scripts', () => {
     expect(calls.some((c) => c.includes('env add MAILBOX_MODE --environment production') && c.includes('STDIN_BYTES:4'))).toBe(true); // "send"
     expect(calls.some((c) => c.includes('PHOTOS_SOURCE_DIR'))).toBe(false);
   });
+
+  it('env:push never sends a localhost SITE_URL to production', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pf-push-'));
+    const envFile = join(dir, '.env.local');
+    writeFileSync(envFile, serializeEnv(new Map([['SITE_URL', 'http://localhost:5173'], ['RATE_LIMIT_SALT', 'f'.repeat(64)]])));
+    const dry = spawnSync(tsx, [join(root, 'scripts/env-push.ts'), '--dry-run'], { env: { ...process.env, PF_ENV_FILE: envFile }, encoding: 'utf8', cwd: root });
+    expect(dry.status).toBe(0);
+    expect(dry.stdout).not.toContain('SITE_URL -> production\n');
+    expect(dry.stdout).toContain('skipped SITE_URL -> production');
+    expect(dry.stdout).not.toContain('localhost:5173'); // the value itself is never printed
+
+    writeFileSync(envFile, serializeEnv(new Map([['SITE_URL', 'https://example.vercel.app'], ['RATE_LIMIT_SALT', 'f'.repeat(64)]])));
+    const real = spawnSync(tsx, [join(root, 'scripts/env-push.ts'), '--dry-run'], { env: { ...process.env, PF_ENV_FILE: envFile }, encoding: 'utf8', cwd: root });
+    expect(real.stdout).toContain('SITE_URL -> production');
+    expect(real.stdout).not.toContain('skipped');
+  });
 });

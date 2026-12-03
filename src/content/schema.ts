@@ -135,8 +135,8 @@ export const siteSchema = z.object({
   badges: z.object({
     linkedin: z.object({ label: z.string().min(1), file: z.string().startsWith('brand/'), sourceUrl: url, owner: z.string() }),
     github: z.object({ label: z.string().min(1), file: z.string().startsWith('brand/'), sourceUrl: url, owner: z.string() }),
-    gmail: z.object({ label: z.string().min(1), file: z.string().startsWith('brand/'), sourceUrl: url, owner: z.string() }),
   }),
+  mailboxIcon: z.object({ label: z.string().min(1), file: z.string().startsWith('brand/') }),
   ui: z.record(z.string(), z.string()),
   credits: z.object({
     statements: z.array(z.string()),

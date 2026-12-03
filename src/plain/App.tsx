@@ -11,7 +11,7 @@ export type GeneratedImage = { id: string; src: string; width: number; height: n
 
 export type PageProps = {
   github: GithubData;
-  badges: { linkedin: string | null; github: string | null; gmail: string | null };
+  badges: { linkedin: string | null; github: string | null; mailbox: string | null };
   photos: (GeneratedImage & { file: string })[];
   thumbs: GeneratedImage[];
   runonriseMark: string | null;
@@ -477,7 +477,7 @@ function Contact({ badges }: { badges: PageProps['badges'] }) {
   return (
     <section id="contact" className="section" data-key="contact" aria-labelledby="contact-title" tabIndex={-1}>
       <h2 id="contact-title" className="headline">
-        <Badge src={badges.gmail} />
+        <Badge src={badges.mailbox} />
         {title('contact')}
       </h2>
       <form className="letter" method="post" action="/api/mailbox" id="mailbox-form" noValidate={false}>

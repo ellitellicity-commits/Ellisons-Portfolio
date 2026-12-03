@@ -586,23 +586,23 @@ Decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 - Opens with `window.open(url, '_blank', 'noopener,noreferrer')` from the confirm click (user gesture). No iframes, ever.
 - Without JS (plain view), external links are ordinary `<a target="_blank" rel="noopener noreferrer">` with a visible "(opens in new tab)" hint. Crawlers see real links.
 
-### Brand badges (LinkedIn, GitHub, Gmail)
+### Brand badges (LinkedIn, GitHub, mailbox)
 
-Decided by the owner in Step 1 ([#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26)). Three objects carry a small **official** brand mark, so a visitor knows at a glance where each one leads. This replaces the Stage 1 rule that no GitHub or LinkedIn logo appears on the site. The marks are **badges on the objects**, never the objects themselves: each object stays an original Blender model in the house palette.
+Decided by the owner in Step 1 ([#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26)). Three objects carry a small badge, so a visitor knows at a glance where each one leads: the bridge and the folder box carry an **official** brand mark, and the mailbox carries the owner's own envelope icon. This replaces the Stage 1 rule that no GitHub or LinkedIn logo appears on the site. The marks are **badges on the objects**, never the objects themselves: each object stays an original Blender model in the house palette.
 
 | Object | Badge | Colors | Prominence |
 |---|---|---|---|
 | **Toy bridge and engine** (LinkedIn) | a small flag on the side of the bridge carrying the official LinkedIn **[in]** mark, unmodified | the mark in official LinkedIn blue and white, as supplied; the track accents (rails, the flag pole cap) in LinkedIn blue | small, on the side; the bridge reads as a toy first |
 | **Folder box** (GitHub) | the official **Invertocat** shape **carved into the front** of the box, unmodified in shape, the carved part filled solid black | the wood stays natural bamboo; only the carved part is colored (black) | **less prominent than the owner's name and the Runonrise hero folder**: smaller than the hero folder's emblem, never on the hero folder |
-| **Mailbox** (contact) | the red felt flag, plus a small, unaltered official **Gmail** icon as a supporting element (for example a small plate beside the door) | the mailbox body stays in the house palette (cedar, shingles, brass); the Gmail colors appear **only inside the icon**, never spread across the object | supporting only; the mailbox reads as a mailbox first |
+| **Mailbox** (contact) | the red felt flag, plus the owner's own **envelope icon** (`envelope-mail.svg`), unaltered, as a supporting element (for example a small plate beside the door). No Gmail or other company logo ([#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)) | the mailbox body stays in the house palette (cedar, shingles, brass); the icon's blue and pink appear **only inside the icon**, never spread across the object | supporting only; the mailbox reads as a mailbox first |
 
 Rules:
-- **Official files only.** Each mark is **downloaded from the company's brand page, unmodified**: [LinkedIn brand: the [in] logo](https://brand.linkedin.com/in-logo) ([downloads](https://brand.linkedin.com/downloads)), [GitHub logos](https://github.com/logos) ([brand site](https://brand.github.com/foundations/logo)), [Google Brand Resource Center](https://about.google/brand-resource-center/) (Gmail icon from Google's [Workspace branding kit](https://support.google.com/a/answer/9212588)). **Never redraw, recolor, outline, filter or distort a mark**; scale uniformly only. **No shadows, bevels, gradients or strokes are added to the mark itself** (the object around it is modelled and lit normally). Each download comes with terms the owner accepts, so the owner downloads the files ([#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)).
+- **Official files only.** Each mark is **downloaded from the company's brand page, unmodified**: [LinkedIn brand: the [in] logo](https://brand.linkedin.com/in-logo) ([downloads](https://brand.linkedin.com/downloads)), [GitHub logos](https://github.com/logos) ([brand site](https://brand.github.com/foundations/logo)). The mailbox uses the owner's own envelope icon, copied as supplied. **Never redraw, recolor, outline, filter or distort a mark**; scale uniformly only. **No shadows, bevels, gradients or strokes are added to the mark itself** (the object around it is modelled and lit normally). Each download comes with terms the owner accepts, so the owner downloads the files ([#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)).
 - **Labels still name each one.** Hover, focus and tap labels: "Toy bridge · LinkedIn", "Folder box · GitHub", "Mailbox · Contact". The mailbox is a contact form, so its label says **Contact**, never "Gmail". The label text is the object's accessible name.
 - **Color is never the only identifier.** Every badge sits beside text (the label, the section heading, the link text); the badge image has `alt=""` where the text beside it already names the destination.
-- **Same badges in every view.** The plain view and the 2D house show the same small badges (LinkedIn on the LinkedIn link, GitHub on the GitHub section and link, Gmail beside the Contact heading). The 3D room uses the same files as decals.
+- **Same badges in every view.** The plain view and the 2D house show the same small badges (LinkedIn on the LinkedIn link, GitHub on the GitHub section and link, the envelope icon beside the Contact heading). The 3D room uses the same files as decals.
 - **Leaving.** LinkedIn and GitHub links follow the leave-the-site rule (leave dialog, new tab, `noopener,noreferrer`, no iframes). The mailbox never leaves the site.
-- **Credits.** The credits page says that the LinkedIn, GitHub and Gmail logos belong to their owners and are used unmodified to mark links to those services.
+- **Credits.** The credits page says that the LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services.
 
 ### Loading screen: the path to the house
 
@@ -714,7 +714,7 @@ Shared rules for all clickable objects:
 #### 5. Mailbox with red flag: contact letter
 - **Reference:** Mailbox.jpg: cedar box with shingle roof, red felt flag on a pivot, on a short post.
 - **Placement:** fixed on the rug's front-left corner, with a clear patch.
-- **Badge:** the red felt flag plus a small, unaltered official Gmail icon as a supporting element; the body stays cedar and brass in the house palette. Hover label "Mailbox · Contact" (it is a contact form). See [Brand badges](#brand-badges-linkedin-github-gmail).
+- **Badge:** the red felt flag plus the owner's own envelope icon, unaltered, as a supporting element (no Gmail logo); the body stays cedar and brass in the house palette. Hover label "Mailbox · Contact" (it is a contact form). See [Brand badges](#brand-badges-linkedin-github-mailbox).
 - **Hover/focus/tap:** a light wooden tap on the door, 60ms.
 - **Click:** the hinged **front door swings open** (0°→95°, 550ms) with a **creak synchronized** to it (sample trimmed so its onset is at 0ms and its length matches the swing). A letter slides out (300ms) and the camera frames it. Copy on the letter: "Would you like to send a note to the owner of this lovely home? Short and sweet." Fields: name, email, message (max 1,000 characters), hidden honeypot.
 - **Send:** "Seal & send" (primary). On success the letter folds into an envelope (400ms), slides into the box, the door closes (creak, shorter), and the **flag raises** 0°→90° with a felt-on-wood clack: mail is out. Text confirms: "Your letter is in the mailbox. Ellison will reply by email." On error the letter stays open with the message and nothing is lost. Rate-limit message: "The mailbox is full for now. Try again in a few minutes."
@@ -734,7 +734,7 @@ Shared rules for all clickable objects:
 #### 7. Toy bridge: LinkedIn
 - **Reference:** ToyBridges set, **shape language only**: elevated track on rust trestles, a tunnel hill. No Thomas characters, faces, logos or set-specific pieces.
 - **Placement:** fixed: a short elevated track along the rug's left edge running toward the ajar door, with a simple faceless toy engine parked on it.
-- **Badge:** a small flag on the side of the bridge with the official LinkedIn [in] mark, unmodified, in official blue and white; track accents in LinkedIn blue. Hover label "Toy bridge · LinkedIn". See [Brand badges](#brand-badges-linkedin-github-gmail).
+- **Badge:** a small flag on the side of the bridge with the official LinkedIn [in] mark, unmodified, in official blue and white; track accents in LinkedIn blue. Hover label "Toy bridge · LinkedIn". See [Brand badges](#brand-badges-linkedin-github-mailbox).
 - **Hover/focus/tap:** wooden track click-clack (two quick ticks), 120ms.
 - **Click:** the engine starts rolling onto the bridge (soft chug loop) while the leave dialog opens ("Ride over to LinkedIn?"). **Confirm:** the new tab opens immediately (inside the click gesture) and the engine drives out through the door with a short toot. **Stay:** the engine rolls back and parks.
 - **Physics:** static; engine is animated along a spline.
@@ -743,7 +743,7 @@ Shared rules for all clickable objects:
 - **Reference:** Folder_Storage.jpg: bamboo sides with handle cut-outs, clear acrylic front, colored hanging folders, white tabs.
 - **Meaning:** box = the GitHub account; each hanging folder = a public repo; tabs sticking out of a folder = that repo's directories; papers inside = the repo's files. The **Runonrise hero folder** sits first and holds the Runonrise experience (see the data model below).
 - **Placement:** fixed on the floor between the rug and the desk. Up to 12 folders: the Runonrise hero, then repos cycling the six `folder-*` colors, with names printed on the white tabs. Skill stickers (max 4) on each folder's front; Git and GitHub stickers on the box's bamboo side.
-- **Badge:** the official Invertocat shape carved into the front of the box, unmodified, filled solid black; the bamboo stays natural. It stays less prominent than the owner's name and the Runonrise hero folder. Hover label "Folder box · GitHub". See [Brand badges](#brand-badges-linkedin-github-gmail).
+- **Badge:** the official Invertocat shape carved into the front of the box, unmodified, filled solid black; the bamboo stays natural. It stays less prominent than the owner's name and the Runonrise hero folder. Hover label "Folder box · GitHub". See [Brand badges](#brand-badges-linkedin-github-mailbox).
 - **Hover/focus/tap:** paper rustle plus a light tab flick, 150ms. Hovering the hero folder's tab adds a slow specular glint across its glossy cover and foil emblem (3D: a light sweep in the scene; 2D: a narrow linen highlight band that crosses the cover once in 500ms, clipped to the folder and passing over the mark without changing it at rest) and a deeper card thump.
 - **Click (box):** camera frames the box front. Tabs become focusable (arrow keys move across folders), and each tab's label shows the name in Mono.
 - **Drill-in:** see "Folder box data model and interaction" below.
@@ -1034,7 +1034,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 - **Don't** put technology logos on skill stickers; use the skill name and an original glyph.
 - **Don't** use orange or blue pastel as text color, or white on orange.
 - **Don't** set body text, labels, buttons or form text in the puffy heading font.
-- **Don't** reproduce brand marks: no Thomas & Friends, Nintendo/GameCube, LEGO (no stud lettering, no minifigures), maker or retailer logos. The only logos on the site are Runonrise's (approved by its co-founder, the owner) and the three official brand badges (LinkedIn [in], GitHub Invertocat, Gmail icon), used unmodified exactly as in [Brand badges](#brand-badges-linkedin-github-gmail). Never imitate a company's palette across a whole object.
+- **Don't** reproduce brand marks: no Thomas & Friends, Nintendo/GameCube, LEGO (no stud lettering, no minifigures), maker or retailer logos. The only logos on the site are Runonrise's (approved by its co-founder, the owner) and the two official brand badges (LinkedIn [in], GitHub Invertocat), used unmodified exactly as in [Brand badges](#brand-badges-linkedin-github-mailbox). Never imitate a company's palette across a whole object.
 - **Don't** copy the GameCube's asymmetric face-button layout or yellow C-stick; the controller is generic.
 - **Don't** let pile pieces or props be brighter, bigger or more animated than the clickable toys, or let them react to hover.
 - **Don't** display a phone number or email address anywhere, including structured data and page metadata.
@@ -1104,9 +1104,9 @@ The room, furniture, props and pile are now part of the scene, so the 3D assets 
 - **Personal data:** no phone number anywhere; no email address displayed (contact form only); the resume PDF is not served by the site and is not committed.
 - **Photos:** EXIF and location data stripped; uncropped; people shown must be comfortable being online. Five approved, two held back and blocked from the repo and build ([#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)). Captions are the owner's final wording (only three photos have one); alt text never identifies people from their faces, only from the owner's word. Badges and screen contents that show names, usernames or local addresses are blurred by default.
 - **Reference images:** never committed (the repo is public). They're listed in [REFERENCES.md](REFERENCES.md) and kept locally; a repo-local copy goes in the gitignored `references/` folder.
-- **Brands:** no logos or trade dress from the reference products (Thomas & Friends, GameCube, LEGO minifigures and stud marks, AJB Joinery, Stanley, etc.). References inform material, form and density only. Runonrise is the owner's own company: its name and logo are approved ([#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3)) and appear only on the hero folder, its panel and the Experience entry, from the files in `assets/brand/`. Its source PDF is not committed. The LinkedIn, GitHub and Gmail marks appear only as the small badges in [Brand badges](#brand-badges-linkedin-github-gmail), from the official files, unmodified ([#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26)).
+- **Brands:** no logos or trade dress from the reference products (Thomas & Friends, GameCube, LEGO minifigures and stud marks, AJB Joinery, Stanley, etc.). References inform material, form and density only. Runonrise is the owner's own company: its name and logo are approved ([#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3)) and appear only on the hero folder, its panel and the Experience entry, from the files in `assets/brand/`. Its source PDF is not committed. The LinkedIn and GitHub marks appear only as the small badges in [Brand badges](#brand-badges-linkedin-github-mailbox), from the official files, unmodified ([#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26)).
 - **Links:** no invented URLs. Every outbound link comes from the resume, public GitHub or the owner (Runonrise: https://runonrise.com/, [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)).
-- **Credits page** (`/credits`): every texture input, HDRI, sound, font and library with author, source URL and license, plus a line that every 3D model and every 2D house render is original, modelled in Blender for this site, and the line "LinkedIn, GitHub and Gmail logos belong to their owners and are used unmodified to mark links to those services."
+- **Credits page** (`/credits`): every texture input, HDRI, sound, font and library with author, source URL and license, plus a line that every 3D model and every 2D house render is original, modelled in Blender for this site, and the line "LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services."
 
 ## Site identity and hosting
 
@@ -1156,11 +1156,11 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 
 | Topic | Decision |
 |---|---|
-| Brand badges ([#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26), [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)) | LinkedIn on the bridge flag, the GitHub Invertocat carved into the folder box, a red flag plus a small Gmail icon on the mailbox ("Mailbox · Contact"). Official files only, used unmodified; the credits say the logos belong to their owners. Until the files are in `public/brand/`, the badges are simply left out |
+| Brand badges ([#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26), [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)) | LinkedIn on the bridge flag, the GitHub Invertocat carved into the folder box, a red flag plus the owner's own envelope icon on the mailbox ("Mailbox · Contact"; no Gmail logo, [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)). Official LinkedIn and GitHub files only, used unmodified; the credits say those logos belong to their owners. Until a file is in `public/brand/`, its badge is simply left out |
 | Landing view | `HOUSE_SHIPPED = false` (`src/boot/flags.ts`): visitors land in the plain view until the 2D house ships, then the house becomes the default. `?view=house` opens the placeholder; `?view=3d` always falls back to the house, and phones never get 3D |
 | Plain view without client React | The plain view is prerendered at build time and enhanced by a small script (3.1 KB gz). React loads only with the house. UI strings for the script come from an embedded JSON block, not the content file |
 | Noindex | Routing Middleware adds `X-Robots-Tag: noindex, nofollow` outside production; the prerendered pages carry a robots meta tag and a `Disallow` robots.txt outside production. Production has neither, plus a sitemap and canonical URL once `SITE_URL` is set |
-| New UI strings ([#30](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/30)) | Leave dialog default title, hover labels, mailbox errors and the house placeholder line were written for Step 1 and are waiting for owner review |
+| New UI strings ([#30](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/30)) | The owner approved all 12 new Step 1 strings as written (leave dialog default title, the three badge hover labels, credits, the send-failed message, the five mailbox field errors and the house placeholder line) |
 | GitHub text | README excerpts and repo descriptions turn em dashes into " - " and drop any text holding an email address or phone number |
 | Fonts | Not self-hosted yet; system fallbacks until the WOFF2 subsets land with the asset work |
 | Photos and thumbnails | The content entries exist; the images appear once the photo pipeline (redaction, AVIF/WebP) runs in a later step. The plain view shows no Photos section until then |
@@ -1169,9 +1169,8 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 
 ## Open questions
 
-- [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27): download the official logo files, and keep, drop or hold the Gmail icon on the mailbox (the mailbox sends through Resend, not Gmail). Assumption until answered: keep, shown only once the official file is in place.
+- [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27): the official LinkedIn and GitHub logo files (the Gmail icon is dropped; the mailbox uses the owner's envelope icon).
 - [#29](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/29): link the Vercel project, then set and push the environment variables (owner action).
-- [#30](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/30): approve or reword the new Step 1 UI strings. Assumption until answered: use them as written.
 
 Any new question gets a GitHub issue in the "Ellison Portfolio Organization" project, with the assumption the design uses until it is answered.
 

@@ -179,7 +179,9 @@ export type SiteContent = {
     full: string;
     failed: string;
   };
-  badges: Record<'linkedin' | 'github' | 'gmail', BrandBadge>;
+  badges: Record<'linkedin' | 'github', BrandBadge>;
+  /** The owner's own envelope icon (#27), not a brand logo. */
+  mailboxIcon: { label: string; file: `brand/${string}` };
   ui: Record<string, string>;
   credits: {
     statements: string[];

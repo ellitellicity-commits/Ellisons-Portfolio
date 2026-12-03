@@ -69,6 +69,7 @@ Set by Vercel, not by us: `VERCEL_ENV` (`production`, `preview`, `development`) 
 - Pushes `.env.local` values to the linked Vercel project with the Vercel CLI (`vercel env add <NAME> <environment>`), **passing each value on stdin**, never as a command-line argument.
 - Uses the manifest to choose environments (for example `MAILBOX_MODE=send` only to Production; `PHOTOS_SOURCE_DIR` never pushed).
 - `--dry-run` lists the names and target environments only. Asks for confirmation before overwriting an existing Vercel value. Never prints values.
+- Never sends a localhost `SITE_URL` (the local default) to Production: it skips it with a note, and the production URL is set in Vercel once it is known.
 - The owner runs it on their own machine after `vercel login` and `vercel link`.
 
 ### Pre-commit secret scan (`scripts/secret-scan.ts`, a git pre-commit hook)
@@ -83,5 +84,5 @@ Set by Vercel, not by us: `VERCEL_ENV` (`production`, `preview`, `development`) 
 ### Tests for the automation
 
 - `setup-env` runs against a throwaway file (`--file`), with answers piped in. The tests check mode `600`, that a generated salt and the suggested sender are written, that a second run keeps values, and that no value is ever printed.
-- `env:push` runs against a fake Vercel CLI (`PF_VERCEL_BIN`) in a throwaway linked folder (`PF_ROOT`). The tests check that each value arrives on stdin and never as an argument, and that `PHOTOS_SOURCE_DIR` is never pushed.
+- `env:push` runs against a fake Vercel CLI (`PF_VERCEL_BIN`) in a throwaway linked folder (`PF_ROOT`). The tests check that each value arrives on stdin and never as an argument, that `PHOTOS_SOURCE_DIR` is never pushed, and that a localhost `SITE_URL` never reaches Production.
 - The pre-commit scan is tested in a temporary git repository with a harmless fake key, and the test checks the value is not printed.

@@ -365,17 +365,19 @@ const siteData = {
     button: 'Seal & send',
     success: 'Your letter is in the mailbox. Ellison will reply by email.',
     full: 'The mailbox is full for now. Try again in a few minutes.',
-    // New in Step 1 (owner review, #26): shown when the server or network fails.
+    // New in Step 1, approved by the owner (#30): shown when the server or network fails.
     failed: 'Error: the letter could not be sent. Please try again.',
   },
 
   badges: {
     linkedin: { label: 'LinkedIn', file: 'brand/linkedin-in.svg', sourceUrl: 'https://brand.linkedin.com/in-logo', owner: 'LinkedIn Corporation' },
     github: { label: 'GitHub', file: 'brand/github-invertocat.svg', sourceUrl: 'https://github.com/logos', owner: 'GitHub, Inc.' },
-    gmail: { label: 'Contact', file: 'brand/gmail.svg', sourceUrl: 'https://about.google/brand-resource-center/', owner: 'Google LLC' },
   },
 
-  // Fixed UI strings (CONTENT.md, UI copy). Keys marked "Step 1" are new and listed for owner review.
+  // The owner's own envelope icon beside the Contact heading and on the mailbox (#27). Not a brand logo.
+  mailboxIcon: { label: 'Contact', file: 'brand/envelope-mail.svg' },
+
+  // Fixed UI strings (CONTENT.md, UI copy). Keys marked "Step 1" are new; the owner approved them as written (#30).
   ui: {
     skipLink: 'Skip to plain view',
     'toggle.toPlain': 'Plain view',
@@ -421,7 +423,7 @@ const siteData = {
     'label.folderBox': 'Folder box · GitHub',
     'label.mailbox': 'Mailbox · Contact',
     credits: 'Credits',
-    // Step 1 (owner review, #26): mailbox field errors. Each starts with "Error:" (never color alone).
+    // Step 1, approved by the owner (#30): mailbox field errors. Each starts with "Error:" (never color alone).
     'mailbox.error.name': 'Error: add your name (up to 100 characters).',
     'mailbox.error.email': 'Error: add a valid email address, so Ellison can reply.',
     'mailbox.error.message': 'Error: write a message of 1 to 1,000 characters.',
@@ -433,7 +435,7 @@ const siteData = {
   credits: {
     statements: [
       'Every 3D model and every 2D house render is original, modelled in Blender for this site.',
-      'LinkedIn, GitHub and Gmail logos belong to their owners and are used unmodified to mark links to those services.',
+      'LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services.',
     ],
     sounds: [],
     textures: [],

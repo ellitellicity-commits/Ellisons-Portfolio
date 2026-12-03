@@ -32,7 +32,7 @@ const github =
 const photos = readJson<PageProps['photos']>(resolve(root, 'src/generated/photos.json'), []);
 const thumbs = readJson<GeneratedImage[]>(resolve(root, 'src/generated/thumbnails.json'), []);
 
-/** A badge shows only when the owner has added the official file (#27): public/brand/<stem>.svg or .png. */
+/** A badge shows only when its file is in public/brand/<stem>.svg or .png (#27). */
 function badgeSrc(file: string): string | null {
   const stem = file.replace(/\.[a-z]+$/, '');
   for (const ext of ['.svg', '.png']) if (existsSync(resolve(root, 'public', `${stem}${ext}`))) return `/${stem}${ext}`;
@@ -41,7 +41,7 @@ function badgeSrc(file: string): string | null {
 const badges = {
   linkedin: badgeSrc(site.badges.linkedin.file),
   github: badgeSrc(site.badges.github.file),
-  gmail: badgeSrc(site.badges.gmail.file),
+  mailbox: badgeSrc(site.mailboxIcon.file),
 };
 
 // The Runonrise mark, exactly as supplied (assets/brand), copied into the build.
@@ -141,7 +141,7 @@ if (production && siteUrl) {
 const warnings: string[] = [];
 if (!photos.length) warnings.push('Photos section left out: no processed photos yet (photo pipeline, a later step).');
 if (!thumbs.length) warnings.push('Hackathon thumbnails left out: no processed thumbnails yet (photo pipeline, a later step).');
-for (const [k, v] of Object.entries(badges)) if (!v) warnings.push(`Brand badge "${k}" not shown: official file not added yet (#27).`);
+for (const [k, v] of Object.entries(badges)) if (!v) warnings.push(`Brand badge "${k}" not shown: file not added yet (#27).`);
 if (github.source === 'snapshot') warnings.push(`GitHub data from the snapshot (${github.fetchedAt}).`);
 for (const w of warnings) console.warn(`warning: ${w}`);
 console.log(`Prerendered / , /credits/ and 404 (${production ? 'production, indexable' : `${env}, noindex`}); boot script ${boot.length} bytes.`);

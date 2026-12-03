@@ -55,7 +55,8 @@ type SiteContent = {
   photos: PhotoEntry[];                      // exactly 5, from photos.config.ts
   github: { featured: string[]; hidden: string[]; maxFolders: 12; folderStickers: Record<string, SkillId[]> };
   contact: { prompt: string; fields: { name: string; email: string; message: string }; maxMessage: 1000 };
-  badges: Record<'linkedin' | 'github' | 'gmail', BrandBadge>;   // official marks, see "Brand badges" (#26)
+  badges: Record<'linkedin' | 'github', BrandBadge>;   // official marks, see "Brand badges" (#26)
+  mailboxIcon: { label: string; file: `brand/${string}` };   // the owner's own envelope icon (#27)
   ui: Record<string, string>;                // every fixed UI string (see "UI copy")
   credits: { sounds: CreditRow[]; textures: CreditRow[]; fonts: CreditRow[]; libraries: CreditRow[]; images: CreditRow[] };
 };
@@ -504,22 +505,22 @@ Hover labels follow "Object · Section", e.g. "Building blocks · Projects", "Tr
 
 ## Brand badges (owner, Step 1, [#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26))
 
-Three small official marks, used unmodified (look and rules in [DESIGN.md](DESIGN.md#brand-badges-linkedin-github-gmail), files in [ASSETS.md](ASSETS.md#brand-badges)). Each always sits beside text that names the destination, so color is never the only identifier and the image itself has `alt=""`.
+Two small official marks plus the owner's own envelope icon, all used unmodified (look and rules in [DESIGN.md](DESIGN.md#brand-badges-linkedin-github-mailbox), files in [ASSETS.md](ASSETS.md#brand-badges)). Each always sits beside text that names the destination, so color is never the only identifier and the image itself has `alt=""`.
 
 | Key | Label (text beside it) | File | Official source (download from the company's brand page, unmodified) | Owner |
 |---|---|---|---|---|
 | `linkedin` | LinkedIn | `brand/linkedin-in.svg` | https://brand.linkedin.com/in-logo | LinkedIn Corporation |
 | `github` | GitHub | `brand/github-invertocat.svg` | https://github.com/logos | GitHub, Inc. |
-| `gmail` | Contact | `brand/gmail.svg` | https://about.google/brand-resource-center/ | Google LLC |
+| `mailboxIcon` | Contact | `brand/envelope-mail.svg` | the owner's own icon (not a brand logo) | Ellison Naz |
 
-- **Plain view and 2D house:** the same small badges: LinkedIn beside the LinkedIn link, GitHub beside the GitHub heading and link, Gmail beside the Contact heading.
-- **Until the owner adds a file** ([#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)), the build renders the text label alone; it never draws a substitute.
+- **Plain view and 2D house:** the same small badges: LinkedIn beside the LinkedIn link, GitHub beside the GitHub heading and link, the envelope icon beside the Contact heading.
+- **Until a file is added** ([#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)), the build renders the text label alone; it never draws a substitute.
 - LinkedIn and GitHub links follow the leave-the-site rule. The mailbox never leaves the site.
-- The Gmail icon's use is an open owner decision in [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27).
+- No Gmail logo: the owner dropped it in [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27). The mailbox sends through Resend, so its label says Contact.
 
 ## Credits
 
-`credits.sounds`, `credits.textures`, `credits.fonts`, `credits.libraries` and `credits.images` follow the log template in [ASSETS.md](ASSETS.md#sounds-log-template-for-the-credits-page). Fonts at launch: Bagel Fat One, Nunito, Fredoka, JetBrains Mono (all SIL OFL 1.1). The credits page also says that every 3D model and every 2D house render is original, modelled in Blender for this site. `credits.images` lists the five hackathon thumbnails, each credited "Team: Bytes of the Round Table" (screenshots of the team's own projects), and the three brand badges. The credits page carries the line: "LinkedIn, GitHub and Gmail logos belong to their owners and are used unmodified to mark links to those services."
+`credits.sounds`, `credits.textures`, `credits.fonts`, `credits.libraries` and `credits.images` follow the log template in [ASSETS.md](ASSETS.md#sounds-log-template-for-the-credits-page). Fonts at launch: Bagel Fat One, Nunito, Fredoka, JetBrains Mono (all SIL OFL 1.1). The credits page also says that every 3D model and every 2D house render is original, modelled in Blender for this site. `credits.images` lists the five hackathon thumbnails, each credited "Team: Bytes of the Round Table" (screenshots of the team's own projects), and the two brand badges. The credits page carries the line: "LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services."
 
 ## Open placeholders
 

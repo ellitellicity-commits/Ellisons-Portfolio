@@ -188,6 +188,18 @@ test.describe('leave the site', () => {
   });
 });
 
+test.describe('mailbox icon', () => {
+  test("the owner's envelope icon sits beside the Contact heading, never a Gmail logo (#27)", async ({ page }) => {
+    await page.goto('/#contact');
+    const icon = page.locator('#contact-title img.badge');
+    await expect(icon).toHaveCount(1);
+    await expect(icon).toHaveAttribute('src', '/brand/envelope-mail.svg');
+    await expect(icon).toHaveAttribute('alt', '');
+    await expect(page.locator('img[src*="gmail" i]')).toHaveCount(0);
+    expect((await page.request.get('/brand/envelope-mail.svg')).ok()).toBe(true);
+  });
+});
+
 test.describe('mailbox (mocked mail client)', () => {
   test('field errors start with "Error:", focus the first problem, and keep the text', async ({ page }) => {
     await reset(page);
@@ -301,7 +313,7 @@ test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
 test.describe('credits', () => {
   test('lists the logos line and the originality line', async ({ page }) => {
     await page.goto('/credits/');
-    await expect(page.getByText('LinkedIn, GitHub and Gmail logos belong to their owners and are used unmodified to mark links to those services.')).toBeVisible();
+    await expect(page.getByText('LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services.')).toBeVisible();
     await expect(page.getByText('Every 3D model and every 2D house render is original, modelled in Blender for this site.')).toBeVisible();
   });
 });
