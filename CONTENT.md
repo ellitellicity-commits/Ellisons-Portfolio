@@ -55,6 +55,7 @@ type SiteContent = {
   photos: PhotoEntry[];                      // exactly 5, from photos.config.ts
   github: { featured: string[]; hidden: string[]; maxFolders: 12; folderStickers: Record<string, SkillId[]> };
   contact: { prompt: string; fields: { name: string; email: string; message: string }; maxMessage: 1000 };
+  badges: Record<'linkedin' | 'github' | 'gmail', BrandBadge>;   // official marks, see "Brand badges" (#26)
   ui: Record<string, string>;                // every fixed UI string (see "UI copy")
   credits: { sounds: CreditRow[]; textures: CreditRow[]; fonts: CreditRow[]; libraries: CreditRow[]; images: CreditRow[] };
 };
@@ -108,6 +109,12 @@ type HackathonEntry = {
 type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card';   // content/thumbnails.config.ts
 type Achievement = { id: string; text: string; trophy: 'cup' | 'star' | 'plaque' | 'medal'; label: string };
 type Education = { school: string; degree: string; dates: string; gpa?: string };
+type BrandBadge = {
+  label: string;                             // the text that always sits beside the badge ("LinkedIn", "GitHub", "Contact")
+  file: `brand/${string}`;                   // under public/; rendered only when the owner has added the official file (#27)
+  sourceUrl: Url;                            // the company's brand page the file came from
+  owner: string;                             // "LinkedIn Corporation", "GitHub, Inc.", "Google LLC"
+};
 type CreditRow = { name: string; files: string; sourceUrl: Url; license: string; author: string; changes: string; added: string };
 ```
 
@@ -491,13 +498,28 @@ No email address or phone number is shown anywhere.
 | `live.allAway` | All toys put away. |
 | `updated` | Updated {Month Year} |
 
-Hover labels follow "Object · Section", e.g. "Building blocks · Projects", "Trophy shelf · Achievements", "Nameplate · All sections", "Laptop · Coursework and extras"; stickers "Python · used in 2 projects".
+Hover labels follow "Object · Section", e.g. "Building blocks · Projects", "Trophy shelf · Achievements", "Nameplate · All sections", "Laptop · Coursework and extras"; stickers "Python · used in 2 projects". The three badged objects: "Toy bridge · LinkedIn", "Folder box · GitHub", "Mailbox · Contact" (the mailbox is a contact form, so its label says Contact, never Gmail).
 
 ---
 
+## Brand badges (owner, Step 1, [#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26))
+
+Three small official marks, used unmodified (look and rules in [DESIGN.md](DESIGN.md#brand-badges-linkedin-github-gmail), files in [ASSETS.md](ASSETS.md#brand-badges)). Each always sits beside text that names the destination, so color is never the only identifier and the image itself has `alt=""`.
+
+| Key | Label (text beside it) | File | Official source (download from the company's brand page, unmodified) | Owner |
+|---|---|---|---|---|
+| `linkedin` | LinkedIn | `brand/linkedin-in.svg` | https://brand.linkedin.com/in-logo | LinkedIn Corporation |
+| `github` | GitHub | `brand/github-invertocat.svg` | https://github.com/logos | GitHub, Inc. |
+| `gmail` | Contact | `brand/gmail.svg` | https://about.google/brand-resource-center/ | Google LLC |
+
+- **Plain view and 2D house:** the same small badges: LinkedIn beside the LinkedIn link, GitHub beside the GitHub heading and link, Gmail beside the Contact heading.
+- **Until the owner adds a file** ([#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)), the build renders the text label alone; it never draws a substitute.
+- LinkedIn and GitHub links follow the leave-the-site rule. The mailbox never leaves the site.
+- The Gmail icon's use is an open owner decision in [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27).
+
 ## Credits
 
-`credits.sounds`, `credits.textures`, `credits.fonts`, `credits.libraries` and `credits.images` follow the log template in [ASSETS.md](ASSETS.md#sounds-log-template-for-the-credits-page). Fonts at launch: Bagel Fat One, Nunito, Fredoka, JetBrains Mono (all SIL OFL 1.1). The credits page also says that every 3D model and every 2D house render is original, modelled in Blender for this site. `credits.images` lists the five hackathon thumbnails, each credited "Team: Bytes of the Round Table" (screenshots of the team's own projects).
+`credits.sounds`, `credits.textures`, `credits.fonts`, `credits.libraries` and `credits.images` follow the log template in [ASSETS.md](ASSETS.md#sounds-log-template-for-the-credits-page). Fonts at launch: Bagel Fat One, Nunito, Fredoka, JetBrains Mono (all SIL OFL 1.1). The credits page also says that every 3D model and every 2D house render is original, modelled in Blender for this site. `credits.images` lists the five hackathon thumbnails, each credited "Team: Bytes of the Round Table" (screenshots of the team's own projects), and the three brand badges. The credits page carries the line: "LinkedIn, GitHub and Gmail logos belong to their owners and are used unmodified to mark links to those services."
 
 ## Open placeholders
 
