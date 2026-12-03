@@ -8,10 +8,11 @@ import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { manifest, parseEnv, type VercelEnv } from './env.manifest';
 
-const root = resolve(import.meta.dirname, '..');
+const repo = resolve(import.meta.dirname, '..');
+const root = process.env.PF_ROOT ?? repo; // the tests use a throwaway linked folder
 const dryRun = process.argv.includes('--dry-run');
 const yes = process.argv.includes('--yes');
-const envFile = resolve(root, process.env.PF_ENV_FILE ?? '.env.local');
+const envFile = resolve(repo, process.env.PF_ENV_FILE ?? '.env.local');
 const vercelBin = process.env.PF_VERCEL_BIN ?? 'vercel'; // the tests point this at a fake CLI
 
 type Job = { name: string; env: VercelEnv; value: string; sensitive: boolean };

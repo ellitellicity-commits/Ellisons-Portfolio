@@ -287,6 +287,7 @@ Section keys mark which object a section belongs to (a 6px edge on cards, a dot 
 | Signpost text on sign panel (`sign-text` on `sign-panel`) | 11.59:1 | AA pass |
 | Signpost arrow on green tab (`sign-arrow` on `sign-green`) | 6.97:1 | non-text pass (≥ 3:1) |
 | Loading label / progress line on linen | 14.27 / 11.98 | AA pass |
+| Ink / ink muted on linen shade (input wells, pressed cards; computed 2026-12-03) | 11.98 / 5.29 | AA pass |
 | Orange text on cream | 2.13:1 | **fail**: banned |
 | White on orange | 2.32:1 | **fail**: banned |
 | Orange-deep / blue-deep on cream | 4.90 / 5.42 | AA pass |
@@ -1151,8 +1152,26 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 | owner (Game-Jam README) | The pasted prompt in the Game-Jam repo README is not acted on; the owner asks the teammates to remove it before launch (CONTENT.md, "Before launch"); the repo link stays |
 | [#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22) | Mailbox: Resend free plan, sender `onboarding@resend.dev`, recipient the owner's Resend account email, visitor in Reply-To, rate limited far below 100 a day / 3,000 a month; custom domain later |
 
+## Decisions log (Step 1 scaffolding, 2026-12-03)
+
+| Topic | Decision |
+|---|---|
+| Brand badges ([#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26), [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)) | LinkedIn on the bridge flag, the GitHub Invertocat carved into the folder box, a red flag plus a small Gmail icon on the mailbox ("Mailbox · Contact"). Official files only, used unmodified; the credits say the logos belong to their owners. Until the files are in `public/brand/`, the badges are simply left out |
+| Landing view | `HOUSE_SHIPPED = false` (`src/boot/flags.ts`): visitors land in the plain view until the 2D house ships, then the house becomes the default. `?view=house` opens the placeholder; `?view=3d` always falls back to the house, and phones never get 3D |
+| Plain view without client React | The plain view is prerendered at build time and enhanced by a small script (3.1 KB gz). React loads only with the house. UI strings for the script come from an embedded JSON block, not the content file |
+| Noindex | Routing Middleware adds `X-Robots-Tag: noindex, nofollow` outside production; the prerendered pages carry a robots meta tag and a `Disallow` robots.txt outside production. Production has neither, plus a sitemap and canonical URL once `SITE_URL` is set |
+| New UI strings ([#30](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/30)) | Leave dialog default title, hover labels, mailbox errors and the house placeholder line were written for Step 1 and are waiting for owner review |
+| GitHub text | README excerpts and repo descriptions turn em dashes into " - " and drop any text holding an email address or phone number |
+| Fonts | Not self-hosted yet; system fallbacks until the WOFF2 subsets land with the asset work |
+| Photos and thumbnails | The content entries exist; the images appear once the photo pipeline (redaction, AVIF/WebP) runs in a later step. The plain view shows no Photos section until then |
+| Secret scan | A pre-commit hook and a CI job run `scripts/secret-scan.ts` (gitleaks too when it is installed). It reports only the file, line and rule |
+
 ## Open questions
 
-None open. Any new question gets a GitHub issue in the "Ellison Portfolio Organization" project, with the assumption the design uses until it is answered.
+- [#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27): download the official logo files, and keep, drop or hold the Gmail icon on the mailbox (the mailbox sends through Resend, not Gmail). Assumption until answered: keep, shown only once the official file is in place.
+- [#29](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/29): link the Vercel project, then set and push the environment variables (owner action).
+- [#30](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/30): approve or reword the new Step 1 UI strings. Assumption until answered: use them as written.
+
+Any new question gets a GitHub issue in the "Ellison Portfolio Organization" project, with the assumption the design uses until it is answered.
 
 Resolved in Stage 2: the Runonrise link ([#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)), the RetainIQ link ([#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)) and the Devpost facts ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)); see the decisions log.

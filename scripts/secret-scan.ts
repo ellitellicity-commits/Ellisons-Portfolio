@@ -21,7 +21,7 @@ export const KEY_PATTERNS: [string, RegExp][] = [
   ['private-key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ['upstash-token', /UPSTASH_REDIS_REST_TOKEN\s*[=:]\s*['"]?[A-Za-z0-9_\-=]{16,}/],
   // NAME=value (env files, shell) or NAME: "literal" (JSON, YAML, code). Reading a variable is fine.
-  ['assigned-secret', /\b(RESEND_API_KEY|GITHUB_TOKEN|RATE_LIMIT_SALT|UPSTASH_REDIS_REST_TOKEN|MAILBOX_TO)\s*=\s*['"]?[^\s'"`$]{6,}|\b(RESEND_API_KEY|GITHUB_TOKEN|RATE_LIMIT_SALT|UPSTASH_REDIS_REST_TOKEN|MAILBOX_TO)['"]?\s*:\s*['"][^'"]{6,}['"]/],
+  ['assigned-secret', /\b(RESEND_API_KEY|GITHUB_TOKEN|RATE_LIMIT_SALT|UPSTASH_REDIS_REST_TOKEN|MAILBOX_TO)\s*=\s*(?:'[^'\s]{6,}'|"[^"\s]{6,}"|[^\s'"`$(){}]{6,})|\b(RESEND_API_KEY|GITHUB_TOKEN|RATE_LIMIT_SALT|UPSTASH_REDIS_REST_TOKEN|MAILBOX_TO)['"]?\s*:\s*['"][^'"]{6,}['"]/],
 ];
 
 /** Site content: where phone numbers and email addresses must never appear. */

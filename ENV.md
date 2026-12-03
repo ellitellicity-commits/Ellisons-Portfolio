@@ -2,7 +2,7 @@
 
 Every variable the site needs, where it lives and what it is for. **No real values appear in this repo, ever.** [.env.example](.env.example) lists the names with empty values.
 
-Status: **Stage 2, decisions folded in, for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Nothing reads these yet; Stage 3 builds the code and the automation described below.
+Status: **Stage 2, decisions folded in, for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Step 1 ([#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26)) built the code and the automation described below; linking the Vercel project and entering values is the owner's step ([#29](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/29)).
 
 ## Where variables live
 
@@ -53,7 +53,7 @@ Set by Vercel, not by us: `VERCEL_ENV` (`production`, `preview`, `development`) 
 | `UPSTASH_REDIS_REST_TOKEN` (only if added later) | the database's standard REST token, one database used only for this site | the read-only token is not enough (the limiter writes) |
 | Vercel CLI login (for `env:push`) | the owner's own `vercel login`, on the owner's machine | no Vercel token is stored in the repo or in `.env.local` |
 
-## Future automation (design only; Stage 3 builds it)
+## Automation (built in Step 1)
 
 ### `npm run setup-env` (`scripts/setup-env.ts`)
 
@@ -77,4 +77,11 @@ Set by Vercel, not by us: `VERCEL_ENV` (`production`, `preview`, `development`) 
 - Uses `gitleaks protect --staged` when gitleaks is installed; otherwise a built-in scan of the staged diff.
 - Blocks the commit when it finds: any staged `.env*` file other than `.env.example`; a non-empty value in `.env.example`; key patterns (`re_…`, `github_pat_…`, `ghp_…`, `AKIA…`, `-----BEGIN … PRIVATE KEY-----`, Upstash tokens); a phone number or email address in site content; a held-back photo name; the resume PDF.
 - Reports the file and line only, never the matched value.
-- A GitHub Actions job runs the same scan on every PR, so a skipped hook is still caught.
+- A GitHub Actions job (`.github/workflows/checks.yml`) runs the same scan over every tracked file (`--all`) on every PR, so a skipped hook is still caught. The same workflow runs the build, the unit tests and the Playwright smoke tests, with no secrets.
+- Besides the list above, it also blocks a `.blend` file, `references/` and `Portfolio Pictures/` files, original `Screenshot …` files, `.pem`/`.key`/`.p12` files, and a secret variable assigned a literal value (`RESEND_API_KEY=…`). Code that only reads a variable is fine.
+
+### Tests for the automation
+
+- `setup-env` runs against a throwaway file (`--file`), with answers piped in. The tests check mode `600`, that a generated salt and the suggested sender are written, that a second run keeps values, and that no value is ever printed.
+- `env:push` runs against a fake Vercel CLI (`PF_VERCEL_BIN`) in a throwaway linked folder (`PF_ROOT`). The tests check that each value arrives on stdin and never as an argument, and that `PHOTOS_SOURCE_DIR` is never pushed.
+- The pre-commit scan is tested in a temporary git repository with a harmless fake key, and the test checks the value is not printed.
