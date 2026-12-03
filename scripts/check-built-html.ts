@@ -1,0 +1,64 @@
+// Runs after prerender. Fails the build when the built pages break a content rule or a budget.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { checkHtml } from '../src/content/html-checks';
+
+const dist = resolve(import.meta.dirname, '../dist');
+const production = process.env.VERCEL_ENV === 'production';
+const problems: string[] = [];
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+}
+const files = walk(dist);
+
+// ---------- Content rules on every page ----------
+for (const f of files.filter((f) => f.endsWith('.html'))) {
+  for (const i of checkHtml(readFileSync(f, 'utf8'), { production })) problems.push(`[${i.rule}] ${f.slice(dist.length + 1)}: ${i.detail}`);
+}
+
+// ---------- No 3D in the 2D bundle ----------
+for (const f of files.filter((f) => f.endsWith('.js'))) {
+  const src = readFileSync(f, 'utf8');
+  if (/\bTHREE\.|three\/|@react-three|rapier/i.test(src)) problems.push(`[no-3d] ${f.slice(dist.length + 1)} contains 3D code`);
+}
+
+// ---------- Budgets (gzip, as transferred) ----------
+type Chunk = { file: string; imports?: string[]; dynamicImports?: string[]; isEntry?: boolean; isDynamicEntry?: boolean; css?: string[] };
+const manifest = JSON.parse(readFileSync(join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;
+const gz = (file: string) => gzipSync(readFileSync(join(dist, file))).length;
+function closure(key: string, seen = new Set<string>()): Set<string> {
+  if (seen.has(key)) return seen;
+  seen.add(key);
+  for (const i of manifest[key]?.imports ?? []) closure(i, seen);
+  return seen;
+}
+const entryKey = Object.keys(manifest).find((k) => manifest[k]!.isEntry)!;
+const plainKeys = closure(entryKey);
+const plainJs = [...plainKeys].reduce((n, k) => n + gz(manifest[k]!.file), 0);
+const houseKey = Object.keys(manifest).find((k) => k.includes('house/main'));
+const houseJs = houseKey ? [...closure(houseKey)].filter((k) => !plainKeys.has(k)).reduce((n, k) => n + gz(manifest[k]!.file), 0) : 0;
+const index = readFileSync(join(dist, 'index.html'), 'utf8');
+const boot = /<script>([\s\S]*?)<\/script>/.exec(index)?.[1] ?? '';
+
+const budgets: [string, number, number][] = [
+  ['plain view JS (gz)', plainJs, 10 * 1024],
+  ['2D house JS (gz, on top of the plain view)', houseJs, 80 * 1024],
+  ['inline boot script (raw)', Buffer.byteLength(boot), 2 * 1024],
+];
+for (const [name, size, max] of budgets) {
+  const line = `${name}: ${(size / 1024).toFixed(1)} KB of ${(max / 1024).toFixed(0)} KB`;
+  if (size > max) problems.push(`[budget] ${line}`);
+  else console.log(`budget ok, ${line}`);
+}
+
+if (problems.length) {
+  for (const p of problems) console.error(p);
+  console.error(`\nBuilt HTML check failed: ${problems.length} problem(s).`);
+  process.exit(1);
+}
+console.log(`Built HTML OK (${files.filter((f) => f.endsWith('.html')).length} pages, ${production ? 'production' : 'preview/dev'}).`);

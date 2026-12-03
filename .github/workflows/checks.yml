@@ -1,0 +1,43 @@
+# Runs on every pull request and on main. Uses no secrets: the GitHub fetch falls back to the
+# committed snapshot, and the mailbox tests use a mocked mail client.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Secret scan (same rules as the pre-commit hook)
+        run: npx tsx scripts/secret-scan.ts --all
+
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ENV: preview
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Build (content validation, budgets, built-HTML checks)
+        run: npm run build
+      - name: Unit tests
+        run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke tests (Playwright, mocked mail client)
+        run: npm run test:e2e

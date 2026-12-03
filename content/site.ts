@@ -1,0 +1,454 @@
+// THE content file. The plain view, the 2D house and the 3D room all read this, and nothing else.
+// Transcribed from CONTENT.md (Stage 2, owner-approved). Facts come only from the resume, public
+// GitHub and owner-approved copy. Text marked "verbatim" in CONTENT.md is copied exactly.
+// scripts/validate-content.ts checks this file before every build.
+import type { SiteContent } from '../src/content/types';
+import { photos } from './photos.config';
+import { thumbnails } from './thumbnails.config';
+
+const TEAM = 'Team: Bytes of the Round Table';
+
+const siteData = {
+  meta: {
+    siteTitle: 'Ellison Naz | Portfolio',
+    description: {
+      value:
+        'Ellison Naz: Computer Science student at York University, Co-Founder of Runonrise, PSB 2027 poster author and hackathon winner.',
+      source: 'owner',
+      issue: 19,
+    },
+    githubLogin: 'ellitellicity-commits',
+  },
+
+  person: {
+    name: 'Ellison Naz',
+    roleLine: {
+      value:
+        'Computer Science student at York University, Co-Founder and Lead Software Engineer at Runonrise (Since March 2026)',
+      source: 'owner',
+      issue: 19,
+    },
+    aboutIntro: {
+      value:
+        "Hi, I'm Ellison, and welcome to my cozy little home. Come on in, take a look around, and make yourself comfortable. I love good food, meeting new people, and a great laugh, so if you've got a story or a joke, I'm all ears. I hope you enjoy your stay!",
+      source: 'owner',
+      issue: 5,
+    },
+    proofLines: [
+      {
+        value:
+          'GraphTCR-Mamba: accepted for poster presentation at the Pacific Symposium on Biocomputing (PSB 2027)',
+        source: 'owner',
+        issue: 19,
+      },
+      {
+        value:
+          'Gold Sponsor Challenge winner at ThunderHacks 2026, and Game Jam and CBN Note winner at ThunderHacks II 2026 (Project: RetainIQ, Team: Bytes of the Round Table)',
+        source: 'owner',
+        issue: 19,
+      },
+      {
+        value:
+          'Co-founded Runonrise, a B2B churn-prediction CRM used in a real client engagement (R.I.S.E CRM)',
+        source: 'owner',
+        issue: 19,
+      },
+    ],
+    links: {
+      github: 'https://github.com/ellitellicity-commits',
+      linkedin: 'https://linkedin.com/in/ellison-naz-8a2762388',
+    },
+  },
+
+  // Plain view section order (DESIGN.md, Layout, Plain view).
+  sections: [
+    { id: 'projects', title: 'Projects' },
+    { id: 'skills', title: 'Skills' },
+    { id: 'experience', title: 'Experience' },
+    { id: 'research', title: 'Research' },
+    { id: 'hackathons', title: 'Hackathons & game jam' },
+    { id: 'achievements', title: 'Achievements' },
+    { id: 'education', title: 'Education' },
+    { id: 'photos', title: 'Photos' },
+    { id: 'github', title: 'GitHub' },
+    { id: 'contact', title: 'Contact' },
+    { id: 'interests', title: 'Interests' },
+  ],
+
+  projects: [
+    {
+      id: 'golazo26',
+      title: 'Golazo26',
+      subtitle: 'Live World Cup 2026 Analytics Platform',
+      context: 'Personal Project',
+      blockShape: 'cube',
+      initial: 'G',
+      stickers: ['python', 'react'],
+      chips: ['Three.js', 'XGBoost', 'Monte Carlo Simulation'],
+      bullets: [
+        'Architected and maintained a live World Cup 2026 analytics platform with scores, predictions, and a bracket simulator.',
+        'Engineered features from multi-season historical match data and trained an XGBoost win/draw/loss predictor achieving 46.2% accuracy, well above the 33% random baseline, using a date-based split to prevent lookahead leakage.',
+        'Built a Monte Carlo simulator projecting full-tournament outcomes across all 48 nations from 10,000 simulated brackets, wired to live match data during the actual 2026 FIFA World Cup.',
+      ],
+      links: [
+        { label: 'Code', url: 'https://github.com/ellitellicity-commits/Golazo26' },
+        { label: 'Demo', url: 'https://world-cup-2026-analytics-xi.vercel.app' },
+      ],
+      source: 'resume',
+    },
+    {
+      id: 'vault',
+      title: 'V.A.U.L.T.',
+      subtitle: 'AML Risk-Review Tool for Sports Betting (Synthetic Data)',
+      context: 'ThunderHacks II 2026',
+      blockShape: 'brick',
+      initial: 'V',
+      stickers: ['python', 'scikit-learn', 'javascript'],
+      chips: ['FastAPI', 'SHAP', 'Ollama'],
+      bullets: [
+        'Built an AML risk queue scoring players 0 to 100, with SHAP reasons and evidence behind every flag.',
+        'Surfaced the numbers and patterns behind each score, including structuring near $10,000 and linked accounts.',
+        'Added voice input for case concerns beside each alert and a local Ollama fallback that runs offline.',
+      ],
+      links: [
+        { label: 'Code', url: 'https://github.com/ellitellicity-commits/V.A.U.L.T' },
+        { label: 'Devpost', url: 'https://devpost.com/software/olg-anti-money-laundering-ai-assistant-tool' },
+      ],
+      source: 'resume',
+    },
+    {
+      id: 'floodnet',
+      title: 'FloodNet Jamaica',
+      subtitle: 'Satellite-Based Flood Monitoring System (Locally Hosted)',
+      context: 'Bram-Hacks 2025',
+      blockShape: 'arch',
+      initial: 'F',
+      stickers: ['javascript'],
+      chips: ['Leaflet', 'ESA Sentinel Imagery', 'NASA GPM'],
+      bullets: [
+        'Integrated ESA Sentinel-1 radar and Sentinel-2 optical imagery with NASA GPM rainfall data into a single interactive map, visualizing before/after flood conditions and precipitation intensity across Jamaica.',
+        'Built graceful fallback visualizations so the tool stays usable if a live satellite feed fails, delivering a working demo locally within the 24-hour Bram-Hacks 2025 competition window.',
+      ],
+      links: [],
+      source: 'resume',
+    },
+    {
+      id: 'pomodorocritter',
+      title: 'PomodoroCritter',
+      subtitle:
+        'PomodoroCritter, a tiny pastel companion that levels up its mood with every focus session you complete.',
+      context: null,
+      blockShape: 'triangle',
+      initial: 'P',
+      stickers: ['java', 'javascript'],
+      chips: ['HTML', 'CSS', 'Playwright'],
+      bullets: [
+        'A pastel Pomodoro companion. A small ninja critter reacts to your focus sessions, sleepy when idle, brightening as sessions complete, glowing once momentum builds!',
+        'Session count and mood reset each day, so you always start fresh.',
+        'Backend: Java, com.sun.net.httpserver.HttpServer, no external dependencies',
+      ],
+      links: [{ label: 'Code', url: 'https://github.com/ellitellicity-commits/PomodoroCritter' }],
+      source: 'github',
+    },
+  ],
+
+  // Every skill on the resume, in its wording (CONTENT.md, Skills).
+  skills: [
+    { id: 'python', label: 'Python', category: 'lang', glyph: 'brace', placement: 'folders', note: null },
+    { id: 'java', label: 'Java', category: 'lang', glyph: 'brace', placement: 'folders', note: null },
+    { id: 'javascript', label: 'JavaScript', category: 'lang', glyph: 'brace', placement: 'folders', note: null },
+    { id: 'risc-v', label: 'RISC-V Assembly', category: 'lang', glyph: 'brace', placement: 'laptop', note: 'Listed under Languages & Databases on the resume' },
+    { id: 'mysql', label: 'MySQL', category: 'lang', glyph: 'cylinder', placement: 'laptop', note: 'JOINs, Subqueries, Normalization' },
+    { id: 'flask', label: 'Flask', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
+    { id: 'react', label: 'React', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
+    { id: 'recharts', label: 'Recharts', category: 'tool', glyph: 'gear', placement: 'laptop', note: 'Listed under Frameworks & Tools on the resume' },
+    { id: 'scikit-learn', label: 'scikit-learn', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
+    { id: 'pytorch', label: 'PyTorch', category: 'tool', glyph: 'gear', placement: 'laptop', note: 'Listed under Frameworks & Tools on the resume' },
+    { id: 'pytorch-geometric', label: 'PyTorch Geometric', category: 'tool', glyph: 'gear', placement: 'laptop', note: 'Listed under Frameworks & Tools on the resume' },
+    { id: 'groq-api', label: 'Groq API', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
+    { id: 'git', label: 'Git', category: 'tool', glyph: 'gear', placement: 'folderBox', note: null },
+    { id: 'github', label: 'GitHub', category: 'tool', glyph: 'gear', placement: 'folderBox', note: null },
+    { id: 'cuda', label: 'CUDA', category: 'tool', glyph: 'gear', placement: 'laptop', note: 'Listed under Frameworks & Tools on the resume' },
+    { id: 'gat', label: 'Graph Attention Networks', category: 'ml', glyph: 'graph', placement: 'laptop', note: 'Listed under ML & Research on the resume' },
+    { id: 'graph-mamba', label: 'Graph-Mamba', category: 'ml', glyph: 'graph', placement: 'folders', note: null },
+    { id: 'tcr-epitope', label: 'TCR-Epitope Binding Prediction', category: 'ml', glyph: 'graph', placement: 'folders', note: null },
+    { id: 'cs224w', label: 'Stanford CS224W', category: 'ml', glyph: 'graph', placement: 'laptop', note: 'Listed under ML & Research on the resume' },
+  ],
+
+  experience: {
+    hero: {
+      title: 'Runonrise (R.I.S.E CRM)',
+      role: 'Co-Founder and Lead Software Engineer',
+      dates: 'March 2026 to Present',
+      location: 'Brampton, ON',
+      stickers: ['flask', 'react', 'scikit-learn', 'groq-api'],
+      url: 'https://runonrise.com/',
+      tabs: [
+        {
+          name: 'Role',
+          papers: [
+            'Co-founded a B2B churn-prediction CRM (Flask, React, scikit-learn, Groq API) used in a real client engagement.',
+          ],
+        },
+        {
+          name: 'Backend',
+          papers: [
+            'built a 0 to 100 Health engagement score (90 days of email, call, meeting and task activity, with trend) that drives the engagement-below-40% automation rule and returns null, not 0, when data is missing.',
+          ],
+        },
+        {
+          name: 'Security',
+          papers: [
+            'tested a CSV-import PR against live Groq, found and patched a leak sending company names to the LLM as headers; 470 backend tests pass. Capped Listener at 30 calls per user per day.',
+          ],
+        },
+        {
+          name: 'Frontend',
+          papers: ['fixed a blank first-load Analytics page, led UI/UX, shipped a 75-second, 60 fps demo video.'],
+        },
+      ],
+    },
+    research: [
+      {
+        title: 'Research Assistant',
+        org: 'Algoma University, GenTensor Lab',
+        supervisor: 'Dr. Ping Luo',
+        location: 'Brampton, ON',
+        dates: 'May 2026 to Aug 2026',
+        bullets: [
+          'Diagnosed and resolved a data leakage bug that had inflated an earlier evaluation to 0.996 AUROC, restoring valid results, by auditing the full train/test split pipeline in Python for information leakage across TCR-epitope pairs.',
+          'Engineered a shared Python preprocessing pipeline with BertTCR and ESM-2 sequence embeddings, unifying data across three public benchmarks (IEDB, VDJdb, McPAS-TCR) spanning nearly two orders of magnitude in scale.',
+          'Co-developed GraphTCR-Mamba, a heterogeneous graph model for TCR-epitope binding prediction, achieving up to 0.993 AUROC and 0.992 AUPR across three independent benchmarks, by integrating sequence-similarity graphs and a Mamba state-space branch for global information propagation.',
+        ],
+      },
+    ],
+  },
+
+  research: [
+    {
+      status: 'To Appear',
+      title: 'GraphTCR-Mamba: Heterogeneous Graph Learning with Mamba for TCR-Epitope Binding Prediction',
+      authors: 'Naz, E., Fan, A., Lin, W., Luo, P.',
+      venue: 'Accepted for poster presentation at the Pacific Symposium on Biocomputing (PSB 2027).',
+      links: [{ label: 'Manuscript repo', url: 'https://github.com/ellitellicity-commits/GraphTCR-Mamba-Manuscript' }],
+    },
+  ],
+
+  // Newest first (CONTENT.md, Hackathons).
+  hackathons: [
+    {
+      event: 'ThunderHacks II 2026',
+      team: 'Bytes of the Round Table',
+      result: 'Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).',
+      entries: [
+        {
+          id: 'ascent',
+          title: 'Ascent',
+          description:
+            'Launch the rocket, watch the multiplier climb, and eject before it explodes. A provably fair, space-themed crash game played with play credits, built for the Canadian Bank Note sponsor challenge.',
+          part: 'CBN Note',
+          team: ['Ellison Naz', 'Sineru Mahamillage', 'Jacob McGuire'],
+          links: [
+            { label: 'Code', url: 'https://github.com/JacobMMMcguire/CBNCrashGame', credit: TEAM },
+            { label: 'Devpost', url: 'https://devpost.com/software/casino-style-crash-game-ascent' },
+          ],
+          thumbnails: { primary: 'ascent-title', extra: ['ascent-play'] },
+          source: ['github', 'devpost'],
+        },
+        {
+          id: 'forest-you-forgot',
+          title: 'Forest You Forgot',
+          description:
+            'A Godot game for the Algoma Game Jam, theme Four Seasons. You are a red squirrel in a city park: bury acorns to get through the winter, and every stash you forget sprouts into an oak next spring. The repo calls it "Forgotten Acorns".',
+          part: 'Game Jam',
+          team: null,
+          links: [
+            { label: 'Code', url: 'https://github.com/Sidneneyyy/Game-Jam', credit: TEAM },
+            { label: 'Devpost', url: 'https://devpost.com/software/bytes-of-the-round-table' },
+          ],
+          thumbnails: { primary: 'forest-play', extra: ['forest-menu'] },
+          source: ['github', 'devpost'],
+        },
+        {
+          id: 'vault-entry',
+          title: 'V.A.U.L.T.',
+          description:
+            'V.A.U.L.T. ranks unusual betting behaviour in one queue and explains every flag, with an audit trail for each decision. Synthetic data, built for ThunderHacks II 2026.',
+          part: null,
+          team: null,
+          projectId: 'vault',
+          links: [{ label: 'Devpost', url: 'https://devpost.com/software/olg-anti-money-laundering-ai-assistant-tool' }],
+          thumbnails: { primary: 'vault-card', extra: [] },
+          source: ['github', 'devpost'],
+        },
+      ],
+    },
+    {
+      event: 'ThunderHacks 2026',
+      team: null,
+      result: 'Gold Sponsor Challenge Winner (Project: RetainIQ).',
+      entries: [
+        {
+          id: 'retainiq',
+          title: 'RetainIQ',
+          description: 'The original (legacy) version of R.I.S.E CRM by Runonrise',
+          part: null,
+          team: null,
+          links: [
+            {
+              // Labelled "sign-in only": the sign-in page loads, but the CRM behind it is no longer
+              // accessible (#24). No script or test ever signs in.
+              label: 'Original deployment (sign-in only)',
+              url: 'https://retainiq-thunderhacks-2026.vercel.app/',
+            },
+          ],
+          linkNote: 'The CRM behind the sign-in is not available.',
+          source: ['owner'],
+        },
+      ],
+    },
+    {
+      event: 'Bram-Hacks 2025',
+      team: null,
+      result: null,
+      entries: [
+        {
+          id: 'floodnet-entry',
+          title: 'FloodNet Jamaica',
+          description: 'Satellite-Based Flood Monitoring System (Locally Hosted)',
+          part: null,
+          team: null,
+          projectId: 'floodnet',
+          links: [],
+          source: ['resume'],
+        },
+      ],
+    },
+  ],
+
+  // Verbatim from the resume, Achievements section.
+  achievements: [
+    { id: 'thunderhacks-2026', trophy: 'cup', label: 'ThunderHacks 2026', text: 'ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ).' },
+    { id: 'thunderhacks-ii-2026', trophy: 'star', label: 'ThunderHacks II 2026', text: 'ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).' },
+    { id: 'york', trophy: 'plaque', label: 'York University', text: "York University: Provost's Award (merit-based transfer scholarship)." },
+    { id: 'algoma', trophy: 'medal', label: 'Algoma University', text: 'Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026).' },
+  ],
+
+  education: [
+    { school: 'York University Lassonde School of Engineering', degree: 'Bachelor of Science, Computer Science Honours.', dates: 'Expected Graduation: Spring/Fall 2029.' },
+    { school: 'Algoma University Brampton Campus', degree: 'Bachelor of Computer Science Honours, 2024 to 2026.', dates: '', gpa: 'Cumulative GPA: 3.70 / 4.00.' },
+  ],
+
+  interests: ['Soccer', 'Volleyball', 'HCI', 'UI/UX Engineering', 'Hanging out with friends'],
+
+  photos,
+  thumbnails,
+
+  github: {
+    featured: ['V.A.U.L.T', 'Golazo26', 'GraphTCR-Mamba-Manuscript'],
+    hidden: ['ellitellicity-commits'],
+    maxFolders: 12,
+    folderStickers: {
+      'V.A.U.L.T': ['python', 'javascript', 'scikit-learn'],
+      Golazo26: ['python', 'javascript', 'react', 'scikit-learn'],
+      'GraphTCR-Mamba-Manuscript': ['graph-mamba', 'tcr-epitope'],
+      PomodoroCritter: ['java', 'javascript'],
+      'Portfolio-Forge': ['javascript'],
+    },
+    folderBoxStickers: ['git', 'github'],
+  },
+
+  contact: {
+    prompt: 'Would you like to send a note to the owner of this lovely home? Short and sweet.',
+    fields: { name: 'Name', email: 'Email', message: 'Message' },
+    maxMessage: 1000,
+    button: 'Seal & send',
+    success: 'Your letter is in the mailbox. Ellison will reply by email.',
+    full: 'The mailbox is full for now. Try again in a few minutes.',
+    // New in Step 1, approved by the owner (#30): shown when the server or network fails.
+    failed: 'Error: the letter could not be sent. Please try again.',
+  },
+
+  badges: {
+    linkedin: { label: 'LinkedIn', file: 'brand/linkedin-in.png', sourceUrl: 'https://brand.linkedin.com/in-logo', owner: 'LinkedIn Corporation' },
+    github: { label: 'GitHub', file: 'brand/github-invertocat.svg', sourceUrl: 'https://brand.github.com/foundations/logo', owner: 'GitHub, Inc.' },
+  },
+
+  // The owner's own envelope icon beside the Contact heading and on the mailbox (#27). Not a brand logo.
+  mailboxIcon: { label: 'Contact', file: 'brand/envelope-mail.svg' },
+
+  // Fixed UI strings (CONTENT.md, UI copy). Keys marked "Step 1" are new; the owner approved them as written (#30).
+  ui: {
+    skipLink: 'Skip to plain view',
+    'toggle.toPlain': 'Plain view',
+    'toggle.toHouse': 'Back to the house',
+    allSections: 'All sections',
+    see3d: 'See it in 3D',
+    flatHouse: 'Flat house',
+    'theme.lamplit': 'Lamplit',
+    'theme.daylight': 'Daylight',
+    'sound.on': 'Sound on',
+    'sound.off': 'Sound off',
+    roomSettings: 'Room settings',
+    visitHouse: 'Visit the house',
+    visitAnyway: 'Visit the house anyway',
+    hintBox: 'Click the toy box (or press Enter)',
+    tidyUp: 'Tidy up',
+    putBack: 'Put it back',
+    backToRoom: 'Back to the room',
+    readNote: 'Read the welcome note',
+    sign: "Ellison's House, 1.3KM Away",
+    loading: 'Loading',
+    loaded: 'Loaded',
+    loadFailed: "The house didn't load. Plain view has everything.",
+    smoother: 'The flat house will run smoother here.',
+    'leave.title.github': "Open Ellison's GitHub?",
+    'leave.title.linkedin': 'Ride over to LinkedIn?',
+    'leave.title.retainiq': "Open RetainIQ's original deployment?",
+    'leave.title.runonrise': 'Open the Runonrise website?',
+    'leave.title.default': 'Open {host}?', // Step 1: for links with no title of their own
+    visitRunonrise: 'Visit Runonrise',
+    'leave.body': 'Opens in a new tab. The room will wait for you.',
+    'leave.confirm': 'Open in new tab',
+    'leave.stay': 'Stay here',
+    newTabHint: '(opens in new tab)',
+    coursework: 'Coursework and extras',
+    thumbCredit: TEAM,
+    nameplate: 'Index',
+    boxEngraving: "ELLISON'S TOYS",
+    'live.boxOpen': 'Toy box open. {n} toys on the rug.',
+    'live.allAway': 'All toys put away.',
+    updated: 'Updated {Month Year}',
+    'label.bridge': 'Toy bridge · LinkedIn',
+    'label.folderBox': 'Folder box · GitHub',
+    'label.mailbox': 'Mailbox · Contact',
+    credits: 'Credits',
+    // Step 1, approved by the owner (#30): mailbox field errors. Each starts with "Error:" (never color alone).
+    'mailbox.error.name': 'Error: add your name (up to 100 characters).',
+    'mailbox.error.email': 'Error: add a valid email address, so Ellison can reply.',
+    'mailbox.error.message': 'Error: write a message of 1 to 1,000 characters.',
+    'mailbox.error.automated': 'Error: this letter looked automated, so it was not sent.',
+    'mailbox.error.tooFast': 'Error: that was very quick. Wait a moment, then send again.',
+    'house.placeholder': 'The 2D house is being built. Plain view has everything.', // Step 1 placeholder, never final copy
+  },
+
+  credits: {
+    statements: [
+      'Every 3D model and every 2D house render is original, modelled in Blender for this site.',
+      'LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services.',
+    ],
+    sounds: [],
+    textures: [],
+    fonts: [],
+    libraries: [
+      { name: 'React and React DOM', files: 'prerendering and the house view', sourceUrl: 'https://github.com/facebook/react', license: 'MIT', author: 'Meta Platforms, Inc. and affiliates', changes: 'none', added: '2026-12-03' },
+      { name: 'zustand', files: 'view, theme and sound state', sourceUrl: 'https://github.com/pmndrs/zustand', license: 'MIT', author: 'Paul Henschel', changes: 'none', added: '2026-12-03' },
+      { name: 'Zod', files: 'content and mailbox validation', sourceUrl: 'https://github.com/colinhacks/zod', license: 'MIT', author: 'Colin McDonnell', changes: 'none', added: '2026-12-03' },
+      { name: 'Vite', files: 'build tool', sourceUrl: 'https://github.com/vitejs/vite', license: 'MIT', author: 'Vite contributors', changes: 'none', added: '2026-12-03' },
+    ],
+    images: [],
+  },
+} satisfies SiteContent;
+
+/** The content, typed by the shared schema (the literal checks above are kept by `satisfies`). */
+export const site: SiteContent = siteData;

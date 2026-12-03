@@ -1,0 +1,49 @@
+{
+  "name": "portfolio-forge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepare": "simple-git-hooks",
+    "dev": "vite",
+    "github:fetch": "tsx scripts/fetch-github.ts",
+    "github:snapshot": "tsx scripts/fetch-github.ts --snapshot",
+    "validate": "tsx scripts/validate-content.ts",
+    "prebuild": "npm run github:fetch && npm run validate",
+    "build": "tsc --noEmit && vite build && tsx scripts/prerender.tsx && tsx scripts/check-built-html.ts",
+    "serve": "tsx scripts/serve.ts",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run build && npm test && npm run test:e2e",
+    "setup-env": "tsx scripts/setup-env.ts",
+    "env:push": "tsx scripts/env-push.ts",
+    "secret-scan": "tsx scripts/secret-scan.ts"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "npx --no-install tsx scripts/secret-scan.ts --staged"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.12.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "simple-git-hooks": "^2.14.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,49 @@
+// Photo allowlist, captions, alt text and redactions. Word for word from docs/content-notes.md (#15).
+// Captions are plain text: the component sets the italics. A caption never ends with a period.
+// The two held-back photos are never listed here; the validator blocks their names.
+import type { PhotoEntry } from '../src/content/types';
+
+export const photos: PhotoEntry[] = [
+  {
+    file: 'Ellison_ThunderhacksII_1.JPG',
+    caption: null,
+    alt: 'Three people smiling with their arms around each other in a bright hall with brick walls. One holds a paper plate of food; another wears a purple ThunderHacks II T-shirt and points at the person in the middle.',
+    redact: { required: true, regions: [{ kind: 'rect', x: 0.645, y: 0.74, w: 0.04, h: 0.11 }] },
+  },
+  {
+    file: 'Ellison_ThunderhacksII_2.jpg',
+    caption: 'Demoing V.A.U.L.T at ThunderHacks II, 2026',
+    alt: 'A presenter holding a microphone points at a projected dashboard that lists flagged players, with alerts such as deposits kept just under the $10,000 reporting threshold. Two people stand to the right beside a colorful banner.',
+    redact: {
+      required: true,
+      regions: [{ kind: 'polygon', points: [[0, 0.07], [0.47, 0.108], [0.47, 0.192], [0, 0.158]] }],
+    },
+  },
+  {
+    file: 'Ellison_OnThe_Beach.jpeg',
+    caption: 'At White Beach, Boracay Island, Philippines (Summer 2026)',
+    alt: 'Ellison smiling on a sandy beach, both hands resting on a bamboo stick, with shallow waves and a cloudy sky behind.',
+    redact: { required: false, regions: [] },
+  },
+  {
+    file: 'Ellison_Bramhacks_2025.JPG',
+    caption: null,
+    alt: "A photo-booth print from Bram-Hacks 2025: three people holding takeout food containers, one giving a thumbs-up, inside a frame with the Bram-Hacks 2025 logo and the event sponsors' logos.",
+    redact: { required: false, regions: [] },
+  },
+  {
+    file: 'Ellison_ResearchAssistant_1.jpg',
+    caption: 'With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison (Right)',
+    alt: 'Three people standing together in a seminar room in front of a screen showing a research slide: Dr. Ping Luo on the left, Dr. Sheng Huang in the middle and Ellison on the right.',
+    redact: { required: false, regions: [] },
+  },
+];
+
+// The allowlist the photo build reads (ASSETS.md, Photo pipeline).
+export const photoAllowlist = [
+  'Ellison_ThunderhacksII_1.JPG',
+  'Ellison_ThunderhacksII_2.jpg',
+  'Ellison_OnThe_Beach.jpeg',
+  'Ellison_Bramhacks_2025.JPG',
+  'Ellison_ResearchAssistant_1.jpg',
+] as const;

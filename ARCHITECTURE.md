@@ -236,7 +236,7 @@ Target WCAG 2.2 AA in all three views. The checklist (also in [CLAUDE.md](CLAUDE
 - `<title>` "Ellison Naz | Portfolio"; section deep links extend it ("Projects · Ellison Naz | Portfolio"). Meta description and Open Graph from the content file. A static Open Graph image is a Blender render of the room (1200 × 630).
 - JSON-LD `Person` with name, `sameAs` (GitHub, LinkedIn) and `alumniOf`. **No phone number or email address** anywhere in metadata.
 - `<link rel="canonical">` from `SITE_URL` (never hard-coded), `sitemap.xml` (`/`, `/credits`), `robots.txt`.
-- **Preview deployments are noindex**, in three layers: (1) the build writes `<meta name="robots" content="noindex">` and a `Disallow: /` robots.txt when `VERCEL_ENV !== "production"`; (2) `vercel.json` adds `X-Robots-Tag: noindex` on every request whose host is not the production host (a `missing: [{ type: "host" }]` header rule); (3) Vercel's own preview protection. **Production is indexable.**
+- **Preview deployments are noindex**, in three layers: (1) the build writes `<meta name="robots" content="noindex">` and a `Disallow: /` robots.txt when `VERCEL_ENV !== "production"`; (2) Routing Middleware (`middleware.ts`) adds `X-Robots-Tag: noindex, nofollow` to every response when `VERCEL_ENV !== "production"` (Step 1 chose this over a `vercel.json` host rule because the production host is not fixed yet); (3) Vercel's own preview protection. **Production is indexable.**
 
 ## Mailbox (contact)
 

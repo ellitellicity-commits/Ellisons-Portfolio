@@ -1,0 +1,1147 @@
+{
+  "login": "ellitellicity-commits",
+  "profileUrl": "https://github.com/ellitellicity-commits",
+  "fetchedAt": "2026-12-03T18:42:04.081Z",
+  "source": "snapshot",
+  "folders": [
+    {
+      "name": "V.A.U.L.T",
+      "url": "https://github.com/ellitellicity-commits/V.A.U.L.T",
+      "description": "V.A.U.L.T. ranks unusual betting behaviour in one queue and explains every flag, with an audit trail for each decision. Synthetic data, built for ThunderHacks II 2026.",
+      "languages": [
+        "Python",
+        "HTML",
+        "JavaScript",
+        "CSS",
+        "Vue",
+        "PowerShell",
+        "Shell",
+        "TypeScript"
+      ],
+      "readmeExcerpt": "OLG Anti-Money Laundering A sports-betting risk-review tool that finds unusual player behaviour, compares it with the player's own history and with similar players, ranks it, and explains every flag in plain language. Built for ThunderHacks 2026, OLG sponsor challenge:…",
+      "pushedAt": "2026-10-16T22:56:47Z",
+      "stickers": [
+        "python",
+        "javascript",
+        "scikit-learn"
+      ],
+      "tree": {
+        "name": "V.A.U.L.T",
+        "tabs": [
+          {
+            "name": "backend",
+            "tabs": [
+              {
+                "name": "app",
+                "tabs": [],
+                "papers": [
+                  "__init__.py",
+                  "ai.py",
+                  "chat.py",
+                  "main.py",
+                  "report.py",
+                  "schemas.py"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "integrations",
+                "tabs": [],
+                "papers": [
+                  "__init__.py",
+                  "jube_mock.py",
+                  "jube_router.py",
+                  "jube.py"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "pipeline",
+                "tabs": [],
+                "papers": [
+                  "__init__.py",
+                  "build_features.py",
+                  "check_data.py",
+                  "common.py",
+                  "cross_seed.py",
+                  "detect.py",
+                  "generate_data.py",
+                  "train_model.py",
+                  "validate.py"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [
+              "__init__.py"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "deck",
+            "tabs": [
+              {
+                "name": "components",
+                "tabs": [],
+                "papers": [
+                  "Pipeline.vue",
+                  "ProjectName.vue",
+                  "Results.vue",
+                  "TitleArt.vue"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "export",
+                "tabs": [],
+                "papers": [
+                  "pitch-deck.pdf",
+                  "pitch-deck.pptx"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "public",
+                "tabs": [
+                  {
+                    "name": "img",
+                    "tabs": [],
+                    "papers": [
+                      "dashboard-alert.png",
+                      "dashboard-queue.png"
+                    ],
+                    "truncated": false
+                  }
+                ],
+                "papers": [
+                  "favicon.svg"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "screenshots",
+                "tabs": [
+                  {
+                    "name": "1280x720",
+                    "tabs": [],
+                    "papers": [
+                      "slide-1.png",
+                      "slide-2.png",
+                      "slide-3.png",
+                      "slide-4.png",
+                      "slide-5.png"
+                    ],
+                    "truncated": false
+                  },
+                  {
+                    "name": "1920x1080",
+                    "tabs": [],
+                    "papers": [
+                      "slide-1.png",
+                      "slide-2.png",
+                      "slide-3.png",
+                      "slide-4.png",
+                      "slide-5.png"
+                    ],
+                    "truncated": false
+                  }
+                ],
+                "papers": [],
+                "truncated": false
+              },
+              {
+                "name": "scripts",
+                "tabs": [],
+                "papers": [
+                  "check-slides.mjs",
+                  "shoot-dashboard.mjs"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "styles",
+                "tabs": [],
+                "papers": [
+                  "index.ts",
+                  "main.css"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [
+              "package-lock.json",
+              "package.json",
+              "README.md",
+              "slides.md",
+              "SOURCES.md"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "design-reference",
+            "tabs": [],
+            "papers": [
+              "API_MATCH.md",
+              "DESIGN.md",
+              "mock_frontend.html",
+              "PRODUCT.md"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "docs",
+            "tabs": [],
+            "papers": [
+              "API_CONTRACT.md",
+              "cbn-input-contract.md",
+              "CHAT_CONTRACT.md",
+              "CHAT_FRONTEND_OUTLINE.md",
+              "CHAT_HANDOFF.md",
+              "CHAT_PANEL_PLAN.md",
+              "DATA_INTEGRATION.md",
+              "DEMO.md",
+              "DESIGN_RESTYLE.md",
+              "DESIGN_SENTINEL.md",
+              "FRONTEND_OUTLINE.md",
+              "HANDOFF.md",
+              "JUBE.md",
+              "PROMPTS.md",
+              "SCOPE.md",
+              "VALIDATION.md",
+              "WORKFLOW.md"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "frontend",
+            "tabs": [
+              {
+                "name": "mock",
+                "tabs": [],
+                "papers": [
+                  "alerts.json"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [
+              "app.js",
+              "index.html",
+              "mock_frontend.html",
+              "styles.css"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "tests",
+            "tabs": [
+              {
+                "name": "fixtures",
+                "tabs": [],
+                "papers": [
+                  "cbn_export_audit_sample.csv",
+                  "cbn_export_sample.csv"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [
+              "conftest.py",
+              "test_api.py",
+              "test_chat.py",
+              "test_jube_app.py",
+              "test_jube.py",
+              "test_notes.py",
+              "test_pipeline.py"
+            ],
+            "truncated": false
+          }
+        ],
+        "papers": [
+          ".gitignore",
+          "DESIGN.md",
+          "PRODUCT.md",
+          "README.md",
+          "requirements.txt",
+          "run_demo.ps1",
+          "run_demo.sh"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "Golazo26",
+      "url": "https://github.com/ellitellicity-commits/Golazo26",
+      "description": "Follow every match, every upset, and every champion with a real-time World Cup Analytics Platform built for the 2026 FIFA World Cup. Live data, match predictions, and a full bracket simulator, all in one place!",
+      "languages": [
+        "JavaScript",
+        "Jupyter Notebook",
+        "CSS",
+        "Python",
+        "HTML"
+      ],
+      "readmeExcerpt": "FIRE IT UP → --- Overview (What This Is) Golazo26 is a broadcast-grade analytics ecosystem for the 2026 FIFA World Cup, built and deployed live during the actual tournament. It combines a machine-learning match predictor, a Monte Carlo tournament simulator, an interactive 3D…",
+      "pushedAt": "2026-08-22T04:20:13Z",
+      "stickers": [
+        "python",
+        "javascript",
+        "react",
+        "scikit-learn"
+      ],
+      "tree": {
+        "name": "Golazo26",
+        "tabs": [
+          {
+            "name": ".impeccable",
+            "tabs": [],
+            "papers": [
+              "design.json"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "api",
+            "tabs": [],
+            "papers": [
+              "index.js",
+              "photo.js"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "assets",
+            "tabs": [
+              {
+                "name": "logos",
+                "tabs": [],
+                "papers": [
+                  "canada-shield.svg",
+                  "mexico-shield.svg",
+                  "usa-shield.svg",
+                  "WC_26_Animations.gif"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [
+              "GOLAZO26_Banner.png",
+              "matchup-sandbox-demo.mp4",
+              "predictor-live-bronze-final.png"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "data",
+            "tabs": [
+              {
+                "name": "processed",
+                "tabs": [],
+                "papers": [
+                  "model_ready.csv"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "raw",
+                "tabs": [
+                  {
+                    "name": "historical",
+                    "tabs": [],
+                    "papers": [
+                      "goalscorers.csv",
+                      "results.csv",
+                      "shootouts.csv"
+                    ],
+                    "truncated": false
+                  },
+                  {
+                    "name": "wc2026",
+                    "tabs": [],
+                    "papers": [
+                      "elo_ratings_wc2026.csv",
+                      "match_events.csv",
+                      "match_team_stats.csv",
+                      "matches_detailed.csv",
+                      "squads_and_players.csv"
+                    ],
+                    "truncated": false
+                  }
+                ],
+                "papers": [],
+                "truncated": false
+              }
+            ],
+            "papers": [],
+            "truncated": false
+          },
+          {
+            "name": "design",
+            "tabs": [],
+            "papers": [
+              "banner.svg",
+              "bracket-connector-reference.webp",
+              "WC2026_ArtStyle.png",
+              "WC2026_Scoreboard_EvenBetter.png",
+              "WorldCup2026_Bracket.webp"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "frontend",
+            "tabs": [
+              {
+                "name": "assets",
+                "tabs": [],
+                "papers": [
+                  "WC_2026_Animation_Better.gif"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "public",
+                "tabs": [],
+                "papers": [
+                  "favicon.svg",
+                  "icons.svg",
+                  "trophy.png"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "scripts",
+                "tabs": [],
+                "papers": [
+                  "generate_country_shapes.mjs",
+                  "generate_cutscene_borders.mjs",
+                  "generate_host_subdivisions.mjs"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "src",
+                "tabs": [
+                  {
+                    "name": "assets",
+                    "tabs": [],
+                    "papers": [
+                      "hero.png",
+                      "react.svg",
+                      "vite.svg",
+                      "WC_26_Animations.gif",
+                      "WC_26_Mark.gif"
+                    ],
+                    "truncated": false
+                  },
+                  {
+                    "name": "components",
+                    "tabs": [],
+                    "papers": [
+                      ".gitkeep",
+                      "AppNav.css",
+                      "AppNav.jsx",
+                      "Bracket.css",
+                      "Bracket.jsx",
+                      "BracketMatchPreview.css",
+                      "BracketMatchPreview.jsx",
+                      "BrandMarks.css",
+                      "BrandMarks.jsx",
+                      "ChampionshipOdds.css",
+                      "ChampionshipOdds.jsx",
+                      "Confetti.jsx",
+                      "CountryEmblem.css",
+                      "CountryEmblem.jsx",
+                      "Cutscene.css",
+                      "Cutscene.jsx",
+                      "FixturesRail.css",
+                      "FixturesRail.jsx",
+                      "FloatingShapes.css",
+                      "FloatingShapes.jsx",
+                      "GlobeHero.css",
+                      "GlobeHero.jsx",
+                      "GoalBurst.css",
+                      "GoalBurst.jsx",
+                      "HostMascot.css",
+                      "HostMascot.jsx",
+                      "KnockoutCard.css",
+                      "KnockoutCard.jsx",
+                      "LoadingScreen.css",
+                      "LoadingScreen.jsx",
+                      "MatchCard.css",
+                      "MatchCard.jsx",
+                      "MatchStatsPanel.css",
+                      "MatchStatsPanel.jsx",
+                      "ProbabilityBar.css",
+                      "ProbabilityBar.jsx",
+                      "ProvinceStateSubMap.css",
+                      "ProvinceStateSubMap.jsx",
+                      "RefereeMascot.css",
+                      "RefereeMascot.jsx"
+                    ],
+                    "truncated": true
+                  },
+                  {
+                    "name": "data",
+                    "tabs": [],
+                    "papers": [
+                      "bracket.json",
+                      "countryCoaches.json",
+                      "countryFunFacts.json",
+                      "countryHistory.json",
+                      "countryIntros.json",
+                      "countryProfiles.json",
+                      "countryShapes.json",
+                      "countrySquads.json",
+                      "fifa_rankings.json",
+                      "fixtures.json",
+                      "hostSubdivisions.json",
+                      "matches.json",
+                      "odds.json",
+                      "subdivisionAbbr.js",
+                      "worldLines.json"
+                    ],
+                    "truncated": false
+                  },
+                  {
+                    "name": "lib",
+                    "tabs": [],
+                    "papers": [
+                      ".gitkeep",
+                      "bracket.js",
+                      "countryData.js",
+                      "countryHitTest.js",
+                      "cutsceneMap.js",
+                      "cutsceneMapBorders.js",
+                      "data.js",
+                      "espn.js",
+                      "geo.js",
+                      "hypeLines.js",
+                      "live.js",
+                      "matchStats.js",
+                      "playerPhotoCache.js",
+                      "simulation.js",
+                      "stadiumData.js",
+                      "stadiumImages.js",
+                      "stadiumInfo.js",
+                      "standings.js",
+                      "teamNames.js",
+                      "teams.js",
+                      "tournamentData.jsx",
+                      "useDragHint.js"
+                    ],
+                    "truncated": false
+                  },
+                  {
+                    "name": "pages",
+                    "tabs": [],
+                    "papers": [
+                      "BracketView.jsx",
+                      "Encyclopedia.css",
+                      "Encyclopedia.jsx",
+                      "Groups.css",
+                      "Groups.jsx",
+                      "Home.css",
+                      "Home.jsx",
+                      "Odds.jsx",
+                      "Predictor.css",
+                      "Predictor.jsx",
+                      "Simulator.css",
+                      "Simulator.jsx"
+                    ],
+                    "truncated": false
+                  },
+                  {
+                    "name": "styles",
+                    "tabs": [],
+                    "papers": [
+                      ".gitkeep",
+                      "tokens.css"
+                    ],
+                    "truncated": false
+                  }
+                ],
+                "papers": [
+                  "App.css",
+                  "App.jsx",
+                  "index.css",
+                  "main.jsx"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "tests",
+                "tabs": [],
+                "papers": [
+                  "api-proxy.mjs",
+                  "atlas-data.mjs",
+                  "cloud-background.mjs",
+                  "cutscene-paper-map.mjs",
+                  "data-fallback.mjs",
+                  "emblems.mjs",
+                  "encyclopedia.mjs",
+                  "fifa-rankings.mjs",
+                  "globe-raf-gating.mjs",
+                  "globe.mjs",
+                  "home-current-round.mjs",
+                  "host-subdivision-islands.mjs",
+                  "maple-host-cities.mjs",
+                  "referee-centered.mjs",
+                  "referee-whistle.mjs",
+                  "shootout-score.mjs",
+                  "vite-proxy-config.mjs"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [
+              ".gitignore",
+              ".oxlintrc.json",
+              "index.html",
+              "jsconfig.json",
+              "package-lock.json",
+              "package.json",
+              "README.md",
+              "tailwind.config.js",
+              "vite.config.js"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "models",
+            "tabs": [],
+            "papers": [
+              "wc2026_xgb_model.pkl"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "notebooks",
+            "tabs": [],
+            "papers": [
+              "01_eda.ipynb",
+              "02_feature_engineering.ipynb",
+              "03_model_training.ipynb",
+              "04_monte_carlo_simulation.ipynb"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "scripts",
+            "tabs": [],
+            "papers": [
+              "fetch_coaches.mjs",
+              "generate_fixtures.py",
+              "generate_squads.py"
+            ],
+            "truncated": false
+          }
+        ],
+        "papers": [
+          ".gitignore",
+          ".vercelignore",
+          "02_feature_engineering.ipynb",
+          "CLAUDE.md",
+          "DESIGN.md",
+          "LICENSE",
+          "PRODUCT.md",
+          "README.md",
+          "RELEASE_NOTES.md",
+          "requirements.txt",
+          "vercel.json"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "GraphTCR-Mamba-Manuscript",
+      "url": "https://github.com/ellitellicity-commits/GraphTCR-Mamba-Manuscript",
+      "description": "Heterogeneous Graph Learning with Mamba for TCR-Epitope Binding Prediction. Manuscript submitted to PSB, Summer 2026.",
+      "languages": [
+        "TeX"
+      ],
+      "readmeExcerpt": "GraphTCR-Mamba Heterogeneous Graph Learning with Mamba for TCR-Epitope Binding Prediction This repository holds the manuscript, results, and supporting materials for GraphTCR-Mamba , a heterogeneous graph framework for predicting T-cell receptor (TCR) to epitope binding. The…",
+      "pushedAt": "2026-08-08T22:52:28Z",
+      "stickers": [
+        "graph-mamba",
+        "tcr-epitope"
+      ],
+      "tree": {
+        "name": "GraphTCR-Mamba-Manuscript",
+        "tabs": [
+          {
+            "name": "figures",
+            "tabs": [],
+            "papers": [
+              "GraphTCR-Mamba_Fig2_IEDB.png",
+              "GraphTCR-Mamba_Fig3_VDJdb.png",
+              "GraphTCR-Mamba_Fig4_McPAS.png",
+              "GraphTCR-Mamba_FinalArchitecture.png"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "manuscript",
+            "tabs": [],
+            "papers": [
+              "GraphTCR-Mamba-Final-ResearchPaper.docx"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "references",
+            "tabs": [],
+            "papers": [
+              "references.bib"
+            ],
+            "truncated": false
+          }
+        ],
+        "papers": [
+          "README.md"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "Portfolio-Forge",
+      "url": "https://github.com/ellitellicity-commits/Portfolio-Forge",
+      "description": "Ellison's Portfolio Website! (WORK IN PROGRESS)",
+      "languages": [
+        "JavaScript",
+        "Batchfile",
+        "Shell",
+        "CSS",
+        "HTML"
+      ],
+      "readmeExcerpt": "A lightweight, single-page personal portfolio built with semantic HTML, vanilla CSS design tokens, and clean JavaScript. python3 -m http.server 5173",
+      "pushedAt": "2026-12-03T18:35:17Z",
+      "stickers": [
+        "javascript"
+      ],
+      "tree": {
+        "name": "Portfolio-Forge",
+        "tabs": [
+          {
+            "name": ".claude",
+            "tabs": [
+              {
+                "name": "agents",
+                "tabs": [],
+                "papers": [
+                  "impeccable-asset-producer.md",
+                  "impeccable-documenter.md",
+                  "impeccable-finish-reviewer.md",
+                  "impeccable-manual-edit-applier.md",
+                  "impeccable-motion-reviewer.md"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "skills",
+                "tabs": [
+                  {
+                    "name": "impeccable",
+                    "tabs": [],
+                    "papers": [
+                      "SKILL.md"
+                    ],
+                    "truncated": false
+                  }
+                ],
+                "papers": [],
+                "truncated": false
+              }
+            ],
+            "papers": [],
+            "truncated": false
+          },
+          {
+            "name": "assets",
+            "tabs": [
+              {
+                "name": "brand",
+                "tabs": [],
+                "papers": [
+                  "README.md",
+                  "runonrise-app-tile-dark.png",
+                  "runonrise-mark.png"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [],
+            "truncated": false
+          },
+          {
+            "name": "docs",
+            "tabs": [
+              {
+                "name": "design",
+                "tabs": [],
+                "papers": [
+                  "font-comparison.png"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [
+              "content-notes.md"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "legacy",
+            "tabs": [
+              {
+                "name": "css",
+                "tabs": [],
+                "papers": [
+                  "base.css",
+                  "components.css",
+                  "tokens.css"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "js",
+                "tabs": [],
+                "papers": [
+                  "nav.js",
+                  "theme.js"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [
+              "index.html"
+            ],
+            "truncated": false
+          }
+        ],
+        "papers": [
+          ".gitignore",
+          "ARCHITECTURE.md",
+          "ASSETS.md",
+          "CLAUDE.md",
+          "CONTENT.md",
+          "DESIGN.md",
+          "ENV.md",
+          "PRODUCT.md",
+          "README.md",
+          "REFERENCES.md"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "EECS-GeneralLabs",
+      "url": "https://github.com/ellitellicity-commits/EECS-GeneralLabs",
+      "description": "A Repository to organize all my Lab Attempts and Lab Notes, and to reference, just in case!",
+      "languages": [],
+      "readmeExcerpt": "EECS-GeneralLabs A Repository to organize all my Lab Attempts and Lab Notes, and to reference, just in case!",
+      "pushedAt": "2026-10-27T18:46:18Z",
+      "stickers": [],
+      "tree": {
+        "name": "EECS-GeneralLabs",
+        "tabs": [],
+        "papers": [
+          "README.md"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "Quiltify",
+      "url": "https://github.com/ellitellicity-commits/Quiltify",
+      "description": "A Personal FinTech App! (IN PROGRESS)",
+      "languages": [],
+      "readmeExcerpt": "Quiltify A Personal FinTech App! (IN PROGRESS)",
+      "pushedAt": "2026-09-15T19:20:53Z",
+      "stickers": [],
+      "tree": {
+        "name": "Quiltify",
+        "tabs": [],
+        "papers": [
+          "LICENSE",
+          "README.md"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "PomodoroCritter",
+      "url": "https://github.com/ellitellicity-commits/PomodoroCritter",
+      "description": "PomodoroCritter, a tiny pastel companion that levels up its mood with every focus session you complete. Turn your Pomodoro grind into something genuinely fun to watch grow!",
+      "languages": [
+        "CSS",
+        "Java",
+        "HTML",
+        "JavaScript"
+      ],
+      "readmeExcerpt": "A pastel Pomodoro companion. A small ninja critter reacts to your focus sessions, sleepy when idle, brightening as sessions complete, glowing once momentum builds! How it works Pick a session length, hit Start, and watch the timer count down. Complete a full session and the…",
+      "pushedAt": "2026-08-26T11:34:02Z",
+      "stickers": [
+        "java",
+        "javascript"
+      ],
+      "tree": {
+        "name": "PomodoroCritter",
+        "tabs": [
+          {
+            "name": ".claude",
+            "tabs": [],
+            "papers": [
+              "settings.json"
+            ],
+            "truncated": false
+          },
+          {
+            "name": ".impeccable",
+            "tabs": [],
+            "papers": [
+              "config.json",
+              "design.json"
+            ],
+            "truncated": false
+          },
+          {
+            "name": ".vscode",
+            "tabs": [],
+            "papers": [
+              "settings.json"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "animation-previews",
+            "tabs": [],
+            "papers": [
+              "glowing.html",
+              "happy.html",
+              "neutral.html",
+              "sleepy.html"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "exports",
+            "tabs": [],
+            "papers": [
+              "critter-break.png",
+              "critter-glowing.png",
+              "critter-happy.png",
+              "critter-neutral.png",
+              "critter-sleepy.png",
+              "readme-header.png",
+              "typography-reference.png"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "src",
+            "tabs": [
+              {
+                "name": "main",
+                "tabs": [
+                  {
+                    "name": "java",
+                    "tabs": [],
+                    "papers": [],
+                    "truncated": false
+                  }
+                ],
+                "papers": [],
+                "truncated": false
+              }
+            ],
+            "papers": [],
+            "truncated": false
+          },
+          {
+            "name": "web",
+            "tabs": [
+              {
+                "name": "assets",
+                "tabs": [],
+                "papers": [
+                  "apple-touch-icon.png",
+                  "critter-break.png",
+                  "critter-glowing.png",
+                  "critter-happy.png",
+                  "critter-neutral.png",
+                  "critter-sleepy.png",
+                  "favicon-32x32.png",
+                  "favicon.ico"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [
+              "animations.css",
+              "app.js",
+              "index.html",
+              "style.css"
+            ],
+            "truncated": false
+          }
+        ],
+        "papers": [
+          ".gitignore",
+          "DESIGN.md",
+          "PRODUCT.md",
+          "README.md"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "Bug-Finder-Sheet",
+      "url": "https://github.com/ellitellicity-commits/Bug-Finder-Sheet",
+      "description": "Not really an app, just a cool sheet to keep track of all the bugs I've found in my code to help me in my learning journey!",
+      "languages": [
+        "HTML"
+      ],
+      "readmeExcerpt": "Bug Finder Sheet A personal field log of bugs found, diagnosed, and fixed while learning Java through... This isn't a tool or an app. It's a record: fifteen real bugs hit while working through lists, search logic, and loops, each one written down in plain words, with the…",
+      "pushedAt": "2026-08-18T13:15:20Z",
+      "stickers": [],
+      "tree": {
+        "name": "Bug-Finder-Sheet",
+        "tabs": [
+          {
+            "name": "site",
+            "tabs": [],
+            "papers": [
+              "Ellison-TheBugFinder.html"
+            ],
+            "truncated": false
+          }
+        ],
+        "papers": [
+          "README.md"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "Ironhold",
+      "url": "https://github.com/ellitellicity-commits/Ironhold",
+      "description": "Hold the keep! A Java-built Tower Defense (TD) game, one besieged keep, one last stand.",
+      "languages": [
+        "HTML"
+      ],
+      "readmeExcerpt": "Ironhold Hold the keep! A Java-built Tower Defense (TD) game, one besieged keep, one last stand.",
+      "pushedAt": "2026-07-30T02:55:21Z",
+      "stickers": [],
+      "tree": {
+        "name": "Ironhold",
+        "tabs": [
+          {
+            "name": ".claude",
+            "tabs": [],
+            "papers": [
+              "settings.json"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "Backend",
+            "tabs": [],
+            "papers": [
+              "README.md"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "Characters",
+            "tabs": [],
+            "papers": [
+              "README.md"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "diagrams",
+            "tabs": [],
+            "papers": [
+              "ironhold_layout.html",
+              "project_pipelines_v2.html",
+              "project_pipelines.html",
+              "summer_timeline.html",
+              "tower_defense_architecture.html"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "Frontend",
+            "tabs": [],
+            "papers": [
+              "README.md"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "Plans",
+            "tabs": [],
+            "papers": [
+              "backlog.md",
+              "decisions.md",
+              "learning-log.md",
+              "README.md"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "UI",
+            "tabs": [],
+            "papers": [
+              "README.md"
+            ],
+            "truncated": false
+          }
+        ],
+        "papers": [
+          "LICENSE",
+          "README.md"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "Ellisons-Old-Portfolio",
+      "url": "https://github.com/ellitellicity-commits/Ellisons-Old-Portfolio",
+      "description": "Undergraduate ML researcher and hackathon builder, cancer diagnostics, NASA flood prediction, and real-time churn detection.",
+      "languages": [],
+      "readmeExcerpt": "Ellison Naz Machine Learning Researcher · Full-Stack Engineer · Founding Engineer @ RetainIQ Building systems at the intersection of AI, healthcare, and infrastructure. --- About Me I'm a second-year CS student and undergraduate ML researcher at Algoma University (transferring…",
+      "pushedAt": "2026-07-02T17:27:39Z",
+      "stickers": [],
+      "tree": {
+        "name": "Ellisons-Old-Portfolio",
+        "tabs": [],
+        "papers": [
+          "README.md"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "aws-clf-study-guide",
+      "url": "https://github.com/ellitellicity-commits/aws-clf-study-guide",
+      "description": "Welcome to my \"Cloud Summer!\" I'm documenting every step of my journey toward becoming an AWS Certified Cloud Practitioner! This isn't just about passing an exam, it's a living, breathing portfolio of practical cloud knowledge and hands-on infrastructure building! Join me as I master the tools and technology that drive the modern web.",
+      "languages": [
+        "HTML"
+      ],
+      "readmeExcerpt": "AWS Study OS (Interactive CLF-C02 Environment) A comprehensive, single-file \"Operating System\" designed to facilitate active recall for the AWS Cloud Practitioner (CLF-C02) exam. This project moves beyond static documentation by providing a dynamic, stateful workspace for…",
+      "pushedAt": "2026-05-05T20:30:52Z",
+      "stickers": [],
+      "tree": {
+        "name": "aws-clf-study-guide",
+        "tabs": [],
+        "papers": [
+          "aws-study-os-v5.html",
+          "index.html",
+          "README.md"
+        ],
+        "truncated": false
+      }
+    }
+  ]
+}
