@@ -248,13 +248,16 @@ a {
   flex: 1;
   min-width: 0;
   overflow-x: auto;
+  /* A soft fade at the right edge says there are more sections to scroll to. */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 .topbar-nav ul {
   display: flex;
   gap: 4px;
   list-style: none;
   margin: 0;
-  padding: 4px;
+  padding: 4px 32px 4px 4px;
 }
 .topbar-nav a {
   display: inline-flex;
@@ -281,7 +284,7 @@ a {
   overflow: hidden;
 }
 .seg {
-  min-height: 40px;
+  min-height: 44px;
   min-width: 44px;
   padding: 0 12px;
   background: transparent;

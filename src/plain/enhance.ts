@@ -80,14 +80,15 @@ function fail(loading: HTMLElement) {
   loading.append(card);
 }
 
-function switchView(view: View) {
+function switchView(view: View, focusTarget?: HTMLElement | null) {
   store.getState().setView(view);
   if (view === 'house') {
     void enterHouse();
   } else {
     $('#loading')!.hidden = true;
     $('#house-root')!.hidden = true;
-    focusAfterSwitch('plain');
+    if (focusTarget) focusTarget.focus();
+    else focusAfterSwitch('plain');
   }
 }
 
@@ -97,7 +98,8 @@ document.addEventListener('click', (e) => {
   const want: View = el.dataset.viewToggle === 'house' ? 'house' : 'plain';
   if (el.hasAttribute('data-skip-to-plain') && store.getState().view === 'plain') return; // plain skip link
   e.preventDefault();
-  switchView(want);
+  // The skip link lands on the plain view's content, as its href says.
+  switchView(want, el.hasAttribute('data-skip-to-plain') ? $('#main') : null);
 });
 
 if (store.getState().view === 'house' && $('#loading')) void enterHouse();
