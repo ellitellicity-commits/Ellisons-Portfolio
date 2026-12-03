@@ -6,6 +6,14 @@ const ROLE = 'Computer Science student at York University, Co-Founder and Lead S
 const DESCRIPTION = 'Ellison Naz: Computer Science student at York University, Co-Founder of Runonrise, PSB 2027 poster author and hackathon winner.';
 const VISITOR = ['visitor', 'example.com'].join('@');
 
+/** Name, About intro, role line, the three proof lines and the action row all end above the fold. */
+async function expectAboveFold(page: Page, fold: number) {
+  for (const sel of ['.display', '.about-intro', '.role-line', '.proof-lines', '.first-actions']) {
+    const box = (await page.locator(`.first-screen ${sel}`).first().boundingBox())!;
+    expect(Math.round(box.y + box.height), `bottom of ${sel}`).toBeLessThanOrEqual(fold);
+  }
+}
+
 async function reset(page: Page, q = '') {
   await page.request.post(`/__test/reset${q}`);
 }
@@ -21,27 +29,20 @@ test.describe('plain view', () => {
     await expect(page.locator('.role-line')).toHaveText(ROLE);
     const proofs = page.locator('.proof-lines li');
     await expect(proofs).toHaveCount(3);
-    // The role line and the three proof lines sit on the first screen at 1280 × 720.
-    for (const el of [page.locator('.role-line'), proofs.nth(2)]) {
-      const box = (await el.boundingBox())!;
-      expect(box.y + box.height).toBeLessThanOrEqual(720);
-    }
+    // DESIGN.md, Plain view: everything on the first screen fits above the fold at 1280 × 720.
+    await expectAboveFold(page, 720);
     // One h1; a real h2 per section, in the plain view order.
     await expect(page.locator('h1')).toHaveCount(1);
     const h2 = await page.locator('main h2').allTextContents();
     expect(h2).toEqual(['Projects', 'Skills', 'Experience', 'Research', 'Hackathons & game jam', 'Achievements', 'Education', 'GitHub', 'Contact', 'Interests']);
   });
 
-  test('role and proof lines are on the first screen on a phone too @phone', async ({ page }) => {
+  test('everything on the first screen fits above the fold at 390 × 844 on a phone @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 }); // the phone size DESIGN.md names
     await page.goto('/');
-    const proofs = page.locator('.proof-lines li');
-    await expect(proofs).toHaveCount(3);
     await expect(page.locator('html')).toHaveAttribute('data-phone', 'true');
-    const viewport = page.viewportSize()!;
-    for (const el of [page.locator('.role-line'), proofs.nth(2)]) {
-      const box = (await el.boundingBox())!;
-      expect(box.y + box.height, `bottom of ${await el.textContent()}`).toBeLessThanOrEqual(viewport.height);
-    }
+    await expect(page.locator('.proof-lines li')).toHaveCount(3);
+    await expectAboveFold(page, 844);
   });
 
   test('previews are noindex: meta tag, robots.txt and X-Robots-Tag header', async ({ page, request }) => {
