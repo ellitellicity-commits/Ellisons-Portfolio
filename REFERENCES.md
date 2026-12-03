@@ -45,6 +45,24 @@ These are the owner's own drawings, so they could be shared, but they stay out o
 | `Ellison_Portfolio_Ideas_1.JPG` | Aug 10 "Portfolio Forge ideas": house theme, objects of use (LinkedIn → toy bridge, GitHub → folder storage, Gmail → mailbox), loading screen and pinned-repos ideas | the bridge "drive away" exit, the mailbox prompt copy, the "are you sure?" GitHub step, freezing the scene while away |
 | `Ellison_Portfolio_Ideas_2.JPG` | Oct to Dec section tree: Personal, Collaborations, Project Headlines, Summary; "Playful UI, 3D toymorphism, gamified UX" | the section structure of the house and the plain view, and the overall tone |
 
+## Hackathon project screenshots (`Portfolio Pictures/References/`, the team's own projects)
+
+Five macOS screenshots of the owner's team's ThunderHacks II projects (Team: Bytes of the Round Table), taken 2026-12-02 and copied here with their **default filenames** (macOS wrote the year as `0008`; the names are kept exactly as saved). Each was viewed to confirm what it shows.
+
+**Used for:** look and palette reference for the **hackathon controller panel** and its three project entries (Ascent, Forest You Forgot, V.A.U.L.T.).
+
+| File | Shows | Entry | Palette |
+|---|---|---|---|
+| `Screenshot 0008-12-02 at 19.02.49.png` | Ascent title card: a "Crash game" pill, the word "ASCENT", "Ride it up. Cash out before it crashes.", a 24.70x multiplier box, a red-and-white rocket with an orange trail, casino chips | Ascent | deep purple/navy with yellow-orange accents |
+| `Screenshot 0008-12-02 at 19.03.19.png` | Ascent gameplay: a shuttle-style rocket climbing through rain, a large "1.24×" multiplier, and a right-hand panel with balance, wager, recent launches and a yellow "Bet next launch" button | Ascent | deep purple/navy with yellow-orange accents |
+| `Screenshot 0008-12-02 at 19.03.47.png` | Forest You Forgot menu: pixel-art park title screen, a brown panel with "FOREST YOU FORGOT", "Bury acorns. Survive the year. Every stash you forget becomes a tree.", Play / How to play / Settings / Quit, and the controls; a squirrel on the top edge | Forest You Forgot | pixel greens and autumn oranges with brown panels |
+| `Screenshot 0008-12-02 at 19.04.18.png` | Forest You Forgot gameplay: a red squirrel with acorns in an autumn park (orange trees, paths, benches, lamps), a "SPACE" prompt, a season bar and "YEAR 1" at the top | Forest You Forgot | pixel greens and autumn oranges with brown panels |
+| `Screenshot 0008-12-02 at 19.05.31.png` | The OLG AML card for V.A.U.L.T.: a magnifying glass over a small red-and-blue node graph, "OLG · AML" and "Anti-Money Laundering" | V.A.U.L.T. | navy with light blue |
+
+- **Not committed.** They sit outside the repo in `~/Desktop/Portfolio Pictures/References/`; a working copy inside the repo would go in `Portfolio Pictures/` or `references/`, both gitignored (checked with `git check-ignore`).
+- **On the site: undecided.** Whether any of them appears as a thumbnail on the controller panel needs the teammates' okay first. Until then they are references only, and the panel uses no screenshot.
+- The "OLG" name on the V.A.U.L.T. card is the challenge sponsor's; no OLG logo is reproduced on the site.
+
 ## Not references
 
 Event photos in `Portfolio Pictures/` (ThunderHacks II, Bram-Hacks 2025, research assistant, beach) are **content** for the photo gallery, not design references. They are prepared separately: EXIF and GPS stripped, resized, and only used with the owner's approval of who appears in them.

@@ -32,7 +32,7 @@ Ellison Naz's portfolio: a house the visitor is welcomed into. Three views share
 
 ## Never commit
 
-- Reference images (`references/`, `Portfolio Pictures/`).
+- Reference images (`references/`, `Portfolio Pictures/`), including screenshots of teammates' projects and any image taken from other people's pages.
 - The resume PDF (`content/*.pdf`; it holds a phone number and a personal email).
 - The held-back photos (`Ellison_ThunderhacksII_Win`, `Ellison_ResearchAssistant_2`, any format or size) or any unredacted original photo.
 - `scene.blend` (gitignored; only its exports are committed).
