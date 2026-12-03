@@ -2,7 +2,7 @@
 
 Every variable the site needs, where it lives and what it is for. **No real values appear in this repo, ever.** [.env.example](.env.example) lists the names with empty values.
 
-Status: **Stage 2 proposal for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Nothing reads these yet; Stage 3 builds the code and the automation described below.
+Status: **Stage 2, decisions folded in, for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Nothing reads these yet; Stage 3 builds the code and the automation described below.
 
 ## Where variables live
 
@@ -21,21 +21,28 @@ Rules:
 
 | Variable | Secret? | Used by | Local | Preview | Production | Purpose |
 |---|---|---|---|---|---|---|
-| `MAILBOX_TO` | private | `api/mailbox.ts` | yes | yes | **required** | the owner's inbox that receives letters. Never displayed on the site. |
-| `MAILBOX_FROM` | no | `api/mailbox.ts` | yes | yes | **required** | sender, e.g. `Portfolio Mailbox <onboarding@resend.dev>` until a domain is verified in Resend (the shared test sender can only deliver to the Resend account's own email, which is our case; [#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22)) |
+| `MAILBOX_TO` | private | `api/mailbox.ts` | yes | yes | **required** | the owner's **Resend account email**, the only address Resend's shared sender can deliver to. Never displayed on the site. |
+| `MAILBOX_FROM` | no | `api/mailbox.ts` | yes | yes | **required** | **`onboarding@resend.dev`** (Resend's shared sender; e.g. `Portfolio Mailbox <onboarding@resend.dev>`). A custom domain comes later, not now ([#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22)) |
 | `MAILBOX_MODE` | no | `api/mailbox.ts` | `log` | `log` | `send` | `send` delivers through Resend; `log` validates and logs a redacted line without sending |
-| `RESEND_API_KEY` | **yes** | `api/mailbox.ts` | optional | optional | **required** | sends the letter through the Resend API |
+| `RESEND_API_KEY` | **yes** | `api/mailbox.ts` | optional | optional | **required** | sends the letter through the Resend API (free plan). The owner has already created it with **sending access only**; Stage 3's `setup-env` collects it with a hidden prompt |
 | `RATE_LIMIT_MAX` | no | `api/mailbox.ts` | optional | optional | optional | letters per visitor per window (default `5`) |
 | `RATE_LIMIT_WINDOW_SECONDS` | no | `api/mailbox.ts` | optional | optional | optional | window length (default `600`) |
-| `RATE_LIMIT_DAILY_MAX` | no | `api/mailbox.ts` | optional | optional | optional | letters per day for the whole site (default `50`) |
+| `RATE_LIMIT_DAILY_MAX` | no | `api/mailbox.ts` | optional | optional | optional | letters per day for the whole site (default `20`, so at most ~600 a month: well under Resend's free 100 a day and 3,000 a month) |
 | `RATE_LIMIT_SALT` | **yes** | `api/mailbox.ts` | yes | yes | **required** | random string; visitor IPs are hashed with it, never stored raw |
-| `UPSTASH_REDIS_REST_URL` | no | `api/mailbox.ts` | optional | optional | recommended | rate-limit store shared across serverless instances; unset = in-memory, best effort ([#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22)) |
-| `UPSTASH_REDIS_REST_TOKEN` | **yes** | `api/mailbox.ts` | optional | optional | recommended | token for the store above |
+| `UPSTASH_REDIS_REST_URL` | no | `api/mailbox.ts` | no | no | optional, later | a shared rate-limit store, only if per-instance limits ever prove too loose; not set up now |
+| `UPSTASH_REDIS_REST_TOKEN` | **yes** | `api/mailbox.ts` | no | no | optional, later | token for the store above |
 | `GITHUB_TOKEN` | **yes** | `scripts/fetch-github.ts` (build only) | optional | optional | recommended | raises the GitHub API limit for the build-time folder box fetch; without it the build uses up to ~46 of 60 unauthenticated requests an hour and falls back to the snapshot |
 | `SITE_URL` | no | `scripts/prerender.tsx`, sitemap, canonical | `http://localhost:5173` | the preview URL (or unset) | **required** | canonical production URL (the default `*.vercel.app` address); never hard-coded |
 | `PHOTOS_SOURCE_DIR` | no (but private path) | `scripts/build-photos.ts` | yes | no | no | folder with the original photos (`~/Desktop/Portfolio Pictures`); local only, the photo build never runs on Vercel |
 
 Set by Vercel, not by us: `VERCEL_ENV` (`production`, `preview`, `development`) decides noindex and the mailbox default; `VERCEL_URL` (the deployment host).
+
+## Mailbox decision ([#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22), closed)
+
+- **Resend, free plan.** Sender `onboarding@resend.dev`, recipient = the owner's Resend account email, the visitor's email in **Reply-To**.
+- **Rate limited** far below the free plan's 100 emails a day and 3,000 a month: 5 per visitor per 10 minutes, 20 a day for the site.
+- **Custom domain later**, not now. When it comes, only `MAILBOX_FROM` changes (and the key can be restricted to that domain).
+- The key exists already (sending access only). Nobody asks for it in chat; `npm run setup-env` reads it with a hidden prompt and `npm run env:push` sends it to Vercel.
 
 ## Minimum scopes
 
@@ -43,7 +50,7 @@ Set by Vercel, not by us: `VERCEL_ENV` (`production`, `preview`, `development`) 
 |---|---|---|
 | `RESEND_API_KEY` | **Sending access** only (not Full access), restricted to one domain once a domain is verified | create a separate key per environment so one can be revoked alone |
 | `GITHUB_TOKEN` | **Fine-grained personal access token**, resource owner `ellitellicity-commits`, repository access **"Public repositories (read-only)"**, **no** repository or account permissions added; expiry ≤ 1 year | it can only read what is already public. Never a classic token with `repo` scope. Private repos must never appear in the folder box |
-| `UPSTASH_REDIS_REST_TOKEN` | the database's standard REST token, one database used only for this site | the read-only token is not enough (the limiter writes) |
+| `UPSTASH_REDIS_REST_TOKEN` (only if added later) | the database's standard REST token, one database used only for this site | the read-only token is not enough (the limiter writes) |
 | Vercel CLI login (for `env:push`) | the owner's own `vercel login`, on the owner's machine | no Vercel token is stored in the repo or in `.env.local` |
 
 ## Future automation (design only; Stage 3 builds it)

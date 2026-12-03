@@ -2,7 +2,7 @@
 
 How the site is built. [DESIGN.md](DESIGN.md) says what it looks like and how it behaves; this file says how it works. Where they disagree, DESIGN.md wins on look and behavior, and this file wins on technology. The contradictions found in Stage 2 and how they were resolved are listed at the end.
 
-Status: **Stage 2 proposal for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Nothing here is built yet. Stage 3 builds the scaffold.
+Status: **Stage 2, decisions folded in, for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Nothing here is built yet. Stage 3 builds the scaffold.
 
 Companion docs: [ASSETS.md](ASSETS.md) (every asset, Blender rules, sounds, photos), [CONTENT.md](CONTENT.md) (the content file), [ENV.md](ENV.md) (environment variables), [CLAUDE.md](CLAUDE.md) (rules for Claude Code sessions), [PRODUCT.md](PRODUCT.md), [docs/content-notes.md](docs/content-notes.md).
 
@@ -56,7 +56,7 @@ Rules:
 - **Not committed:** `scene.blend` (gitignored, see ASSETS.md and [#17](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/17)), raw exports in `art/exports/`, reference images.
 - **three.js is needed only for the 3D room.** The plain view and the 2D house load no WebGL, no three.js and no physics engine. On phones the 3D code is never downloaded.
 - **Text is never baked into art** except object engravings and labels (toy box, trophies, tabs, stickers), which are always duplicated as DOM text. The signpost and the wall sign are rendered blank; their text is HTML.
-- **The 2D look:** the default is the room's own materials and baked light, so the 2D house and the 3D room are the same place. A flatter illustrated look is open in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18).
+- **The 2D look (decided, [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18)):** the 2D house art is still renders from the same Blender scene, **in the same look as the 3D room** (its own materials and baked light), so both are the same place. **Phone test first:** render the toy box, the rug and two toys, view them on a real phone, and check load time and look. If they are too heavy or look off, switch to a simpler stylized render (flatter shading, fewer shadows) **from the same models**. See Build order, step 3.
 - Export settings, naming, render passes and the per-asset table are in [ASSETS.md](ASSETS.md).
 
 ## Stack
@@ -78,8 +78,8 @@ Each choice with a one-line reason and the simplest alternative.
 | GPU detection | **detect-gpu** | benchmark-based tiers; runs only on non-phones | a WebGL2 check only |
 | Offline cache | **Workbox** via `vite-plugin-pwa` (injectManifest) | precaches each view's files by build version, which is how the loading screen knows to skip | rely on HTTP caching (then the skip can't be detected) |
 | Hosting | **Vercel** (static build + one serverless function) | preview deployments per PR, environment settings, the default `*.vercel.app` URL ([#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/9)) | GitHub Pages (no serverless function for the mailbox) |
-| Mailbox | **Vercel function** `api/mailbox.ts` + **Resend** (REST, no SDK) + rate limit | sends the letter to the owner without showing any email address; see [#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22) | a third-party form service (another account, less control) |
-| Rate limit store | **Upstash Redis** (optional) with `@upstash/ratelimit` | limits hold across serverless instances | in-memory per instance (best effort) |
+| Mailbox | **Vercel function** `api/mailbox.ts` + **Resend** free plan (REST, no SDK) + rate limit | sends the letter to the owner without showing any email address; decided in [#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22) | a third-party form service (another account, less control) |
+| Rate limit store | in-memory per instance, with Resend's own daily cap as the backstop; **Upstash Redis** (`@upstash/ratelimit`) optional later | no extra account needed now; the limits sit far below Resend's free quota | Vercel Firewall rate-limit rule |
 | Validation | **zod** | one schema validates the content file at build and the mailbox input at runtime | hand-written checks |
 | GLB optimizing | **@gltf-transform/cli** (+ KTX-Software `ktx`) | Blender's exporter can't write meshopt or KTX2 | Blender's Draco export with WebP textures |
 | Images | **sharp** | EXIF stripping, orientation, blur regions and AVIF/JPEG output for photos and renders | squoosh CLI |
@@ -244,8 +244,8 @@ Target WCAG 2.2 AA in all three views. The checklist (also in [CLAUDE.md](CLAUDE
 
 - **Input:** name (≤ 100), email (valid, ≤ 200), message (1 to 1,000 characters), a hidden honeypot field, and the time the form was shown. Validated with zod.
 - **Spam checks:** honeypot must be empty; at least 3 s between showing and sending; plain-text only.
-- **Rate limit:** 5 letters per visitor per 10 minutes and 50 a day in total (`RATE_LIMIT_*`). Keyed by a salted hash of the IP (`RATE_LIMIT_SALT`), never the raw IP. Upstash Redis when configured, in-memory otherwise ([#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22)).
-- **Send:** Resend REST API from `MAILBOX_FROM` to `MAILBOX_TO`, visitor email as Reply-To, subject "Mailbox: a letter from <name>". `MAILBOX_MODE=log` (previews and local) validates and logs a redacted line instead of sending.
+- **Rate limit (decided, [#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22)):** stays well under Resend's free plan (100 emails a day, 3,000 a month): **5 letters per visitor per 10 minutes** and **20 a day for the whole site** (at most ~600 a month). Defaults in code, overridable with `RATE_LIMIT_*`. Keyed by a salted hash of the IP (`RATE_LIMIT_SALT`), never the raw IP. In-memory per serverless instance for now; if Resend itself refuses (quota reached), the visitor sees the "mailbox is full" message and nothing is lost. A shared store (Upstash) can be added later without changing the API.
+- **Send (decided):** Resend REST API on the **free plan**. Sender **`onboarding@resend.dev`** (Resend's shared sender, no custom domain for now); recipient **`MAILBOX_TO` = the owner's Resend account email** (the only address the shared sender can deliver to); the **visitor's email goes in Reply-To**, so the owner just presses reply. Subject "Mailbox: a letter from <name>". The API key (sending access only) already exists; Stage 3's `setup-env` collects it with a hidden prompt. A custom domain comes later. `MAILBOX_MODE=log` (previews and local) validates and logs a redacted line instead of sending.
 - **Responses:** JSON `200 { ok }`, `400 { field errors }`, `429` (the UI shows "The mailbox is full for now. Try again in a few minutes."), `500`. Without JavaScript the plain view form posts normally and gets a `303` redirect to `/?mailbox=sent#contact` (or `=error`, `=full`), which the plain view shows as a message.
 - **Never logged:** message bodies, email addresses, IPs, keys.
 
@@ -277,7 +277,7 @@ From DESIGN.md, with the 2D art budget restated for Blender renders.
 | Boot script (inline) | ≤ 2 KB |
 | Loading screen, 2D/phone | ≤ 120 KB desktop, ≤ 70 KB phone (layers + bird sheet), ≤ 3 KB JS |
 | 2D house JS | ≤ 80 KB gz (house layer, choreography, audio engine) |
-| **2D house art, first view** (background plate, fixed objects, closed toy box, one mood) | **≤ 400 KB desktop, ≤ 220 KB phone** (AVIF) ([#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18)) |
+| **2D house art, first view** (background plate, fixed objects, closed toy box, one mood) | **≤ 400 KB desktop, ≤ 220 KB phone** (AVIF), approved in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18); checked by the phone test |
 | 2D house art, streamed after | toys + state renders ≤ 250 KB desktop, ≤ 150 KB phone; the other mood only on theme switch |
 | 2D house | LCP ≤ 2.5 s on a mid-range phone over 4G; 60 fps during the spill |
 | Audio | ≤ 600 KB total, after the first gesture only; phones ≤ 150 KB sprite, rest on demand |
@@ -366,7 +366,7 @@ Each step is its own stage: one issue, its own branch, a PR that closes the issu
 |---|---|---|
 | **1. Stage 3: scaffold** | Vite + React + TS app; the content file with validation; the **complete plain view** (all sections, real content, both themes, toggle placeholder); prerender; `/credits`; GitHub fetch + snapshot; photo pipeline; mailbox function; env automation (setup-env, env:push, secret scan); Playwright smoke tests; Vercel project | **The plain view**, live on a preview URL, then production when the owner approves. It needs no art. Every visitor gets the plain view until the 2D house ships. |
 | **2. Blender P0 assets** | every model visible in the 2D house (room, props, toys, pile, set pieces, stickers) and the loading scene, in `scene.blend`, with the render cameras | Nothing on the site. Review renders for the owner. |
-| **3. 2D house art + release** | render the 2D layers, layout JSON, toy glyphs, sticker art and loading layers from the P0 models; the 2D house layer, choreography, audio engine and sounds, loading screen, service worker | **The 2D house** as the default landing on every device (phones in portrait), with the plain view one click away. |
+| **3. 2D house art + release** | **phone test first:** render the toy box, the rug and two toys, view them on a real phone, check load time and look; if too heavy or off, switch to a simpler stylized render (flatter shading, fewer shadows) from the same models. Then render the 2D layers, layout JSON, toy glyphs, sticker art and loading layers from the P0 models; the 2D house layer, choreography, audio engine and sounds, loading screen, service worker | **The 2D house** as the default landing on every device (phones in portrait), with the plain view one click away. |
 | **4. Remaining Blender assets (P1)** | realtime versions: colliders, decimated meshes, lightmap bakes, GLB exports, KTX2, pile instance transforms, the 3D loading scene | Nothing visible yet; optimized GLBs committed behind the 3D flag. |
 | **5. 3D room** | r3f scene, Rapier physics, GPU tiers, hover labels and mirror list, camera dolly, 3D loading scene | **"See it in 3D"** on capable laptops, desktops and tablets. Never phones. |
 
@@ -374,15 +374,15 @@ Each step is its own stage: one issue, its own branch, a PR that closes the issu
 
 | # | Found | Resolution |
 |---|---|---|
-| 1 | DESIGN.md described the 2D house as hand-drawn flat SVG; the Stage 2 brief says Blender is the source of truth for all art, including the 2D house | DESIGN.md amended: the 2D house is still renders from the Blender scene. Look (same materials, or flatter toon) open in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18) |
+| 1 | DESIGN.md described the 2D house as hand-drawn flat SVG; the Stage 2 brief says Blender is the source of truth for all art, including the 2D house | DESIGN.md amended: the 2D house is still renders from the Blender scene, in the 3D room's look, with a phone test and a stylized fallback ([#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18), closed) |
 | 2 | DESIGN.md's 2D themes used separate drawn light layers | Each 2D layer is rendered per lighting mood; only the active mood downloads |
-| 3 | 2D art budget "inline SVG ≤ 250 KB" no longer fits rendered art | New budget: first view ≤ 400 KB desktop / ≤ 220 KB phone; in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18) for approval |
+| 3 | 2D art budget "inline SVG ≤ 250 KB" no longer fits rendered art | New budget approved: first view ≤ 400 KB desktop / ≤ 220 KB phone ([#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18)) |
 | 4 | Toy glyphs were "cut from the SVG art" | Orthographic Blender renders |
 | 5 | Loading scene was "a separate small Blender scene"; the brief says one .blend | A second Scene inside the same `scene.blend` |
 | 6 | Sticker art was SVG; plain view stickers must be text | Sticker backs and glyphs are Blender renders; the label is always DOM text |
-| 7 | Brief lists Sonniss among CC0 sources; Sonniss's license is not CC0 | CC0 only by default; Sonniss only with the owner's OK and its license saved ([#21](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/21)) |
-| 8 | DESIGN.md wants 4 to 6 project blocks; the resume has 3 projects | 3 blocks until the owner decides ([#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)) |
-| 9 | DESIGN.md says the role line is "final copy in CONTENT.md", but no approved copy exists | Proposed from resume wording, marked `[PROPOSED]` ([#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19)) |
+| 7 | Brief lists Sonniss among CC0 sources; Sonniss's license is not CC0 | Sonniss allowed by the owner; each pack's license terms checked and every sound logged ([#21](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/21), closed) |
+| 8 | DESIGN.md wants 4 to 6 project blocks; the resume has 3 projects | Four blocks: the three resume projects + PomodoroCritter from its public repo ([#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20), closed) |
+| 9 | DESIGN.md says the role line is "final copy in CONTENT.md", but no approved copy existed | Owner wrote the role line and proof lines ([#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19), closed) |
 | 10 | Physics engine was "subject to Stage 2" | Rapier confirmed |
 | 11 | Blender's glTF exporter can't write meshopt or KTX2, which DESIGN.md requires | Blender exports raw GLB; `gltf-transform` compresses |
 | 12 | PRODUCT.md listed #15 as open and the 2D house as "flat illustrated" | PRODUCT.md updated |
@@ -390,3 +390,5 @@ Each step is its own stage: one issue, its own branch, a PR that closes the issu
 | 14 | Resume name is "Ellison James Naz"; DESIGN.md uses "Ellison Naz" | "Ellison Naz" on the site (DESIGN.md, [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/9)) |
 | 15 | Resume writes "V.A.U.L.T."; the repo and the caption use "V.A.U.L.T" | Project title uses the resume ("V.A.U.L.T."); folder uses the repo name; caption is word for word |
 | 16 | Blender MCP offers model import and AI generation | Not allowed for models (every model is original); CC0 Poly Haven textures and HDRIs only as material inputs, credited |
+| 17 | Devpost pages (hackathon entries) block automated reading | Entries described from the public repos; Devpost facts from the owner's reading, marked as such ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)) |
+| 18 | Teammate repo READMEs say "ThunderHacks 2026"; the resume says "ThunderHacks II 2026" | The site uses the resume's name |
