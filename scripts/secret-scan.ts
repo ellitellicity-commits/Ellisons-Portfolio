@@ -39,6 +39,19 @@ export function blockedPath(path: string): string | null {
   return null;
 }
 
+// SVG shape data (#31): path coordinates are long runs of digits that the phone pattern can match.
+// In .svg files only, and for the phone check only, a geometry attribute is ignored when its value
+// holds nothing but numbers and path commands (d, points, viewBox) or numeric transforms. Text,
+// titles, labels and every other attribute are still checked, and the email, key and held-back checks
+// always see the full line.
+const SVG_GEOMETRY_ATTR = /(\s(?:d|points|viewBox)\s*=\s*)(["'])[-+0-9.eE,\sMmLlHhVvCcSsQqTtAaZz]*\2/g;
+const SVG_TRANSFORM_ATTR = /(\stransform\s*=\s*)(["'])(?:\s*(?:matrix|translate|scale|rotate|skewX|skewY)\([-+0-9.eE,\s]*\)\s*,?)*\2/g;
+
+export function withoutSvgGeometry(file: string, text: string): string {
+  if (!/\.svg$/i.test(file)) return text;
+  return text.replace(SVG_GEOMETRY_ATTR, '$1$2$2').replace(SVG_TRANSFORM_ATTR, '$1$2$2');
+}
+
 export function scanLines(file: string, lines: { n: number; text: string }[]): Finding[] {
   const out: Finding[] = [];
   const isSite = SITE_CONTENT.test(file);
@@ -46,7 +59,7 @@ export function scanLines(file: string, lines: { n: number; text: string }[]): F
     for (const [rule, re] of KEY_PATTERNS) if (re.test(text)) out.push({ file, line: n, rule });
     if (file === '.env.example' && /^\s*[A-Z0-9_]+\s*=\s*\S/.test(text)) out.push({ file, line: n, rule: 'env-example-value' });
     if (isSite) {
-      if (PHONE.test(text) || TEL.test(text)) out.push({ file, line: n, rule: 'phone-number' });
+      if (PHONE.test(withoutSvgGeometry(file, text)) || TEL.test(text)) out.push({ file, line: n, rule: 'phone-number' });
       if (EMAIL.test(text) || MAILTO.test(text)) out.push({ file, line: n, rule: 'email-address' });
       if (HELD_BACK.some((r) => r.test(text))) out.push({ file, line: n, rule: 'held-back-photo' });
     }

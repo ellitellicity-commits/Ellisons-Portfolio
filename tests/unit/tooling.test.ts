@@ -5,7 +5,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blockedPath, scanLines } from '../../scripts/secret-scan';
+import { blockedPath, scanLines, withoutSvgGeometry } from '../../scripts/secret-scan';
 import { buildTree, cleanText, readmeExcerpt } from '../../scripts/fetch-github';
 import { manifest, parseEnv, serializeEnv } from '../../scripts/env.manifest';
 
@@ -52,6 +52,28 @@ describe('secret scan', () => {
     expect(rulesFor('content/site.ts', `prompt: '${email}'`)).toContain('email-address');
     expect(rulesFor('content/site.ts', `'${['647', '555', '0142'].join(' ')}'`)).toContain('phone-number');
     expect(rulesFor('tests/unit/x.test.ts', email)).toEqual([]);
+  });
+
+  it("SVG shape data is not a phone number, but a phone number anywhere else in an SVG still is (#31)", () => {
+    const phone = ['647', '555', '0142'].join(' ');
+    // GitHub's official Invertocat passes unchanged.
+    const svg = readFileSync(join(root, 'public/brand/github-invertocat.svg'), 'utf8').split('\n').map((text, i) => ({ n: i + 1, text }));
+    expect(scanLines('public/brand/github-invertocat.svg', svg)).toEqual([]);
+    expect(rulesFor('public/brand/x.svg', '<path d="M41.4395 69.3848C28.8066 67.8535 19.9062 58.7617 19.9062 46.9902Z"/>')).toEqual([]);
+    expect(rulesFor('public/brand/x.svg', '<polygon points="10,20 30,40 50,60 70,80 90,10 20,30"/>')).toEqual([]);
+    expect(rulesFor('public/brand/x.svg', '<g transform="translate(64.7555 01.42) scale(1.2345678)">')).toEqual([]);
+    // Still blocked: text, labels, other attributes, a d attribute holding more than geometry, and non-SVG files.
+    expect(rulesFor('public/brand/x.svg', `<text x="1" y="2">${phone}</text>`)).toContain('phone-number');
+    expect(rulesFor('public/brand/x.svg', `<svg aria-label="${phone}">`)).toContain('phone-number');
+    expect(rulesFor('public/brand/x.svg', `<path data-x="${phone}" d="M1 2Z"/>`)).toContain('phone-number');
+    expect(rulesFor('public/brand/x.svg', `<path d="M1 2Z"/><title>Call ${phone}</title>`)).toContain('phone-number');
+    expect(rulesFor('public/brand/x.svg', `<path d="Call: ${phone}"/>`)).toContain('phone-number');
+    expect(rulesFor('public/brand/x.svg', '<a href="tel:6475550142">')).toContain('phone-number');
+    expect(rulesFor('content/site.ts', `d="${phone}"`)).toContain('phone-number');
+    expect(rulesFor('index.html', `<path d="${phone}"/>`)).toContain('phone-number');
+    // The email check always sees the full line.
+    expect(rulesFor('public/brand/x.svg', `<path d="M1 2Z"/><desc>${['hello', 'example.com'].join('@')}</desc>`)).toContain('email-address');
+    expect(withoutSvgGeometry('public/a.svg', '<path d="M1 2Z" fill="black"/>')).toBe('<path d="" fill="black"/>');
   });
 
   it('the pre-commit hook really blocks a commit with a fake key (temporary repo)', () => {
