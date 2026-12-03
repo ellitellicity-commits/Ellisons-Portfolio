@@ -580,7 +580,7 @@ Decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 - **Mute toggle:** a button with a drawn speaker glyph and visible text ("Sound on" / "Sound off"), `aria-pressed`, persisted (`localStorage: pf:muted`). Visible from the first frame, before audio is unlocked. Default: sound on, but nothing plays until the first click.
 
 ### Leave dialog (GitHub, LinkedIn, any external link)
-- Native `<dialog>`, `lg` radius, `--surface`. Title: "Open Ellison's GitHub?" (adapted per destination). Body shows the full destination URL in Mono and "Opens in a new tab. The room will wait for you."
+- Native `<dialog>`, `lg` radius, `--surface`. Title: "Open Ellison's GitHub?" (adapted per destination, e.g. "Open RetainIQ's original deployment?"). Body shows the full destination URL in Mono and "Opens in a new tab. The room will wait for you."
 - Actions: **Open in new tab** (primary) and **Stay here**. Escape = stay. Focus starts on "Stay here", so Enter can't leave by accident.
 - Opens with `window.open(url, '_blank', 'noopener,noreferrer')` from the confirm click (user gesture). No iframes, ever.
 - Without JS (plain view), external links are ordinary `<a target="_blank" rel="noopener noreferrer">` with a visible "(opens in new tab)" hint. Crawlers see real links.
@@ -688,7 +688,8 @@ Shared rules for all clickable objects:
 - **Reference:** GamecubeController.jpg, for **material only** (smoked translucent plastic). The shape must be generic: symmetric two-grip body, two identical round thumbsticks, a plus-shaped d-pad, four identical round face buttons with no letters or colors, two shoulder buttons. No asymmetric button cluster, no kidney buttons, no yellow stick, no logo.
 - **Hover/focus/tap:** **soft plastic click**, a single button press, 50–90ms, 3 variants, mixed 6 dB under the blocks.
 - **Click:** one face button depresses (60ms); opens Hackathons & game jam.
-- **Panel content** (exact entries in [CONTENT.md](CONTENT.md)): ThunderHacks II 2026 (Team: Bytes of the Round Table) with three entries, **Ascent** (CBN Crash Game), **Forest You Forgot** (the Game Jam entry; repo "Forgotten Acorns") and **V.A.U.L.T.**, under the resume's wording "Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table)"; ThunderHacks 2026 with **RetainIQ** ("The original (legacy) version of R.I.S.E CRM by Runonrise", link placeholder [#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)); Bram-Hacks 2025 with FloodNet Jamaica. Teammates' repos are linked with the team credited. Project screenshots are references only; using any as thumbnails needs the teammates' okay (not decided).
+- **Panel content** (exact entries in [CONTENT.md](CONTENT.md)): ThunderHacks II 2026 (Team: Bytes of the Round Table) with three entries, **Ascent** (CBN Crash Game), **Forest You Forgot** (the Game Jam entry; repo "Forgotten Acorns") and **V.A.U.L.T.**, under the resume's wording "Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table)"; ThunderHacks 2026 with **RetainIQ** ("The original (legacy) version of R.I.S.E CRM by Runonrise"), linked as **"Original deployment (sign-in only)"** with the note "The CRM behind the sign-in is not available." ([#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)): it goes through the leave dialog like every outbound link, opens in a new tab and is never embedded; Bram-Hacks 2025 with FloodNet Jamaica. Teammates' repos are linked with the team credited.
+- **Thumbnails** (owner, 2026-12-02): five team screenshots, processed for the web ([ASSETS.md](ASSETS.md#hackathon-thumbnails-team-screenshots)). One primary per entry (Ascent title card, Forest You Forgot gameplay, V.A.U.L.T. card); Ascent's gameplay and Forest You Forgot's title screen are second images, shown smaller after the primary. Always **uncropped** (`object-fit: contain`, own aspect ratio), with alt text and the credit "Team: Bytes of the Round Table" (`--ink-muted`, Body small) under each; clicking one opens it full size in the gallery lightbox. The plain view shows the same images inline. RetainIQ and FloodNet Jamaica have none.
 - **Physics:** dynamic; 2-piece convex hull; ≈200 g; friction 0.5; restitution 0.2. Hard-plastic collision tier.
 
 #### 5. Mailbox with red flag: contact letter
@@ -1038,7 +1039,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 - **No sound dependency:** every audio cue has a visual counterpart; the plain view is silent.
 - **Touch targets:** at least 44 × 44 px for every control and every clickable object in the 2D house; clickable 3D objects get invisible hit volumes at least 44 px on screen (trophies, paper stacks and stickers included).
 - **Text:** works at 200% zoom and with user font-size changes; at 200% the 2D house artboard scales down and its text (wall sign, labels, panels) stays real text at full size. No text baked into images, except engravings, tab labels and sticker labels on objects, which are always duplicated in DOM labels.
-- **Images:** every photo has written alt text; decorative toy glyphs have empty alt.
+- **Images:** every photo and every hackathon thumbnail has written alt text; decorative toy glyphs have empty alt.
 - **Motion safety:** camera moves under 0.8s, no rotation over 15°, no flashing.
 
 ## Performance Budget
@@ -1058,7 +1059,7 @@ The room, furniture, props and pile are now part of the scene, so the 3D assets 
 | Audio | sprite + mechanism files | ≤ 600 KB |
 | **Total 3D scene** | | **≤ 4.9 MB** (hard cap 5 MB) |
 
-- **Load order:** the loading scene first (see its budget), then the first interactive view (closed box) = room-shell, furniture, pile, toybox, lightmaps ≈ 2.8 MB. Toys, set pieces, extras and audio stream in behind it, before the visitor's first click is likely. Gallery photos load only when the gallery opens and don't count toward the scene.
+- **Load order:** the loading scene first (see its budget), then the first interactive view (closed box) = room-shell, furniture, pile, toybox, lightmaps ≈ 2.8 MB. Toys, set pieces, extras and audio stream in behind it, before the visitor's first click is likely. Gallery photos load only when the gallery opens and don't count toward the scene; hackathon thumbnails (WebP, ≤ 80 KB each, ≤ 200 KB for all five) load only when the controller panel opens.
 - **Compression:** Meshopt or Draco geometry, KTX2 textures (ETC1S for color, UASTC for normals). Toy textures ≤ 1024² (toy box), ≤ 512² (all others), pile atlas 1024².
 - **Triangles on screen:** tier 3 ≤ 250k, tier 2 ≤ 180k, tier 1 ≤ 100k (the pile instance count is the main lever).
 - **Draw calls:** ≤ 90 (static room merged by material; one call per pile piece type).
@@ -1122,6 +1123,10 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 | [#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19) | Role line and three proof lines approved word for word (each ends with a closing bracket, never a period); meta description built from them |
 | [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20) | Four project blocks: Golazo26, V.A.U.L.T., FloodNet Jamaica, PomodoroCritter (from its public repo); not Ironhold or Quiltify. Hackathons: Ascent and Forest You Forgot for ThunderHacks II, RetainIQ described for ThunderHacks 2026 |
 | [#21](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/21) | Sonniss allowed as a sound source; each pack's license checked; every sound logged |
+| [#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24) | RetainIQ links to https://retainiq-thunderhacks-2026.vercel.app/ as "Original deployment (sign-in only)", with the note "The CRM behind the sign-in is not available."; leave dialog, new tab, no iframe; URL checked by status only, never signed in |
+| [#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25) | Devpost facts confirmed: Ascent (Ellison Naz, Sineru Mahamillage, Jacob McGuire) won the Canadian Bank Note Track Prize and the Game Jam entry won the Algoma University Game Jam Prize at ThunderHacks II; V.A.U.L.T. lists no prizes. The site keeps the resume's prize wording and "ThunderHacks II 2026" |
+| owner (thumbnails) | The five team screenshots become hackathon thumbnails: one primary per entry, the others optional second images; uncropped, alt text, compressed WebP, credited to the team; the originals are processed by a build step and never committed; teammates get a heads-up from the owner (not a blocker). V.A.U.L.T. is described only from its public Devpost page and repo |
+| owner (Game-Jam README) | The pasted prompt in the Game-Jam repo README is not acted on; the owner asks the teammates to remove it before launch (CONTENT.md, "Before launch"); the repo link stays |
 | [#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22) | Mailbox: Resend free plan, sender `onboarding@resend.dev`, recipient the owner's Resend account email, visitor in Reply-To, rate limited far below 100 a day / 3,000 a month; custom domain later |
 
 ## Open questions
@@ -1129,5 +1134,5 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 Each question has a GitHub issue in the "Ellison Portfolio Organization" project. Until answered, the assumption in bold is what the design uses.
 
 1. **Runonrise public link.** **None; marked placeholder, no outbound link.** [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)
-2. **RetainIQ public link.** **None; marked placeholder, no outbound link.** [#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)
-3. **Devpost facts.** Devpost blocks automated reading, so the team names and prize names come from the owner's reading. **Used as given.** [#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)
+
+Resolved in Stage 2: the RetainIQ link ([#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)) and the Devpost facts ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)); see the decisions log.

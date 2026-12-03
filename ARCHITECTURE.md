@@ -82,7 +82,7 @@ Each choice with a one-line reason and the simplest alternative.
 | Rate limit store | in-memory per instance, with Resend's own daily cap as the backstop; **Upstash Redis** (`@upstash/ratelimit`) optional later | no extra account needed now; the limits sit far below Resend's free quota | Vercel Firewall rate-limit rule |
 | Validation | **zod** | one schema validates the content file at build and the mailbox input at runtime | hand-written checks |
 | GLB optimizing | **@gltf-transform/cli** (+ KTX-Software `ktx`) | Blender's exporter can't write meshopt or KTX2 | Blender's Draco export with WebP textures |
-| Images | **sharp** | EXIF stripping, orientation, blur regions and AVIF/JPEG output for photos and renders | squoosh CLI |
+| Images | **sharp** | EXIF stripping, orientation, blur regions and AVIF/JPEG output for photos and renders; WebP for the hackathon thumbnails | squoosh CLI |
 | Tests | **Playwright** smoke tests, **Vitest** for pure logic | real browsers for routing, keyboard and no-JS checks; fast unit tests for the content checks and the audio math | manual checks |
 
 Not used: a router library (one page, hash sections, plus `/credits`), a CSS framework (tokens and plain CSS from DESIGN.md), an animation library (Web Animations API and CSS), any analytics or tracking.
@@ -310,6 +310,7 @@ Portfolio-Forge/
 ├─ content/
 │  ├─ site.ts                    THE content file (CONTENT.md)
 │  ├─ photos.config.ts           photo allowlist, captions, alt, redactions
+│  ├─ thumbnails.config.ts       hackathon thumbnail allowlist, alt, credit
 │  ├─ github.snapshot.json       GitHub fallback (committed)
 │  └─ *.pdf                      resume (gitignored, never committed)
 ├─ docs/                         content-notes.md, design/, licenses/ (third-party license texts)
@@ -318,6 +319,7 @@ Portfolio-Forge/
 │  ├─ art/{house2d,loading,room3d,glyphs,stickers}/   Blender exports, optimized
 │  ├─ audio/                     sprite + mechanism files
 │  ├─ photos/                    processed photos (EXIF stripped, redacted)
+│  ├─ thumbs/                    processed hackathon thumbnails (WebP, metadata stripped)
 │  └─ fonts/                     WOFF2 subsets
 ├─ scripts/                      Node build scripts: prerender.tsx, fetch-github.ts,
 │                                build-photos.ts, validate-content.ts, optimize-glb.ts,
@@ -325,7 +327,7 @@ Portfolio-Forge/
 ├─ src/
 │  ├─ boot/                      inline boot script (view, theme, phone, loading skip)
 │  ├─ content/                   types.ts, schema.ts (zod), selectors
-│  ├─ generated/                 github.json, photos.json, house2d-layout.json, manifest.json
+│  ├─ generated/                 github.json, photos.json, thumbnails.json, house2d-layout.json, manifest.json
 │  ├─ plain/                     plain view sections (also the panels' content)
 │  ├─ house2d/                   artboard, object buttons, choreography
 │  ├─ room3d/                    r3f scene, physics, GPU tiers (lazy chunk)
@@ -390,5 +392,5 @@ Each step is its own stage: one issue, its own branch, a PR that closes the issu
 | 14 | Resume name is "Ellison James Naz"; DESIGN.md uses "Ellison Naz" | "Ellison Naz" on the site (DESIGN.md, [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/9)) |
 | 15 | Resume writes "V.A.U.L.T."; the repo and the caption use "V.A.U.L.T" | Project title uses the resume ("V.A.U.L.T."); folder uses the repo name; caption is word for word |
 | 16 | Blender MCP offers model import and AI generation | Not allowed for models (every model is original); CC0 Poly Haven textures and HDRIs only as material inputs, credited |
-| 17 | Devpost pages (hackathon entries) block automated reading | Entries described from the public repos; Devpost facts from the owner's reading, marked as such ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)) |
+| 17 | Devpost pages (hackathon entries) block automated reading | Entries described from the public repos; Devpost facts confirmed ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25), closed) |
 | 18 | Teammate repo READMEs say "ThunderHacks 2026"; the resume says "ThunderHacks II 2026" | The site uses the resume's name |

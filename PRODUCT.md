@@ -55,7 +55,7 @@ The portfolio is itself a crafted interactive piece: a house the visitor is welc
 - Runonrise repos (`Runonrise` org) are all private, so the Runonrise hero folder is curated from resume facts, not repo data. Its name and logo are approved (#3); it has no public link yet, so the link is a marked placeholder.
 - Site: "Ellison Naz | Portfolio" on the default Vercel URL (`*.vercel.app`), no custom domain for now; preview deployments are noindex, production is indexable (#9).
 - Owner-approved copy (About intro, Interests, photos and captions) is in [docs/content-notes.md](docs/content-notes.md); [CONTENT.md](CONTENT.md) carries it into the content file with the resume facts.
-- Stage 2 decisions (#17 to #22) are folded into DESIGN.md's decisions log. Still open (GitHub issues in Project 1): Runonrise link (#14), RetainIQ link (#24), confirming the Devpost facts (#25).
+- Stage 2 decisions (#17 to #22) are folded into DESIGN.md's decisions log. RetainIQ link (#24) and the Devpost facts (#25) are resolved; hackathon thumbnails are approved (team screenshots, credited). Still open (GitHub issue in Project 1): Runonrise link (#14).
 
 ## Brand Commitments
 

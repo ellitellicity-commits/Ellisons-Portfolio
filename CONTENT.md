@@ -26,7 +26,7 @@ Markers used below:
 
 ```ts
 type Status = 'final' | 'placeholder';                   // placeholder: left out of production
-type Source = 'resume' | 'owner' | 'owner-devpost' | 'github' | 'design';  // where a fact comes from
+type Source = 'resume' | 'owner' | 'devpost' | 'github' | 'design';  // where a fact comes from
 type Url = `https://${string}`;
 
 type Fact<T = string> = { value: T; source: Source; status?: Status; issue?: number };
@@ -56,7 +56,7 @@ type SiteContent = {
   github: { featured: string[]; hidden: string[]; maxFolders: 12; folderStickers: Record<string, SkillId[]> };
   contact: { prompt: string; fields: { name: string; email: string; message: string }; maxMessage: 1000 };
   ui: Record<string, string>;                // every fixed UI string (see "UI copy")
-  credits: { sounds: CreditRow[]; textures: CreditRow[]; fonts: CreditRow[]; libraries: CreditRow[] };
+  credits: { sounds: CreditRow[]; textures: CreditRow[]; fonts: CreditRow[]; libraries: CreditRow[]; images: CreditRow[] };
 };
 
 type Project = {
@@ -96,14 +96,16 @@ type Hackathon = {
 };
 type HackathonEntry = {
   id: string; title: string;                 // site title, e.g. "Forest You Forgot"
-  description: string;                       // only what the repo or Devpost shows
+  description: string;                       // only what the public repo or Devpost shows
   part: string | null;                       // which part of the result it won, e.g. "Game Jam"
-  team: string[] | null;                     // names as listed on Devpost (owner-confirmed)
+  team: string[] | null;                     // names as listed on Devpost
   projectId?: string;                        // links to a Project block (V.A.U.L.T., FloodNet Jamaica)
-  links: { label: 'Code' | 'Devpost'; url: Url; credit?: string }[];   // credit: "Team: Bytes of the Round Table"
-  url?: null;                                // a public link still to come (#24)
+  links: { label: 'Code' | 'Devpost' | 'Original deployment (sign-in only)'; url: Url; credit?: string }[];   // credit: "Team: Bytes of the Round Table"
+  linkNote?: string;                         // shown under the links (RetainIQ: the CRM is not available)
+  thumbnails?: { primary: ThumbnailId; extra: ThumbnailId[] };   // team screenshots, see "Thumbnails"
   source: Source[];
 };
+type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card';   // content/thumbnails.config.ts
 type Achievement = { id: string; text: string; trophy: 'cup' | 'star' | 'plaque' | 'medal'; label: string };
 type Education = { school: string; degree: string; dates: string; gpa?: string };
 type CreditRow = { name: string; files: string; sourceUrl: Url; license: string; author: string; changes: string; added: string };
@@ -115,7 +117,7 @@ type CreditRow = { name: string; files: string; sourceUrl: Url; license: string;
 |---|---|
 | **Role and proof lines** | the role line and the three proof lines each **end with a closing bracket `)`** and **never with a period** |
 | **Meta description** | at most 155 characters; does not end with a bracket |
-| **Alt text required** | every photo and every content image has a non-empty `alt` (at least 10 characters) |
+| **Alt text required** | every photo, every hackathon thumbnail and every content image has a non-empty `alt` (at least 10 characters) |
 | **Captions** | `null` or a string that **does not end with a period**; italics come from the component (`<figcaption>` styled italic), never from the string; exactly three photos have a caption |
 | **No held-back photo names** | the strings `ThunderhacksII_Win` and `ResearchAssistant_2` (any case, `_` or `-`) appear nowhere in the content file, the photo config, the generated files or the built HTML |
 | **No phone number** | no run of 10 or more digits with optional spaces, dots, dashes or brackets, and no `tel:` link, anywhere in content or built HTML |
@@ -126,8 +128,10 @@ type CreditRow = { name: string; files: string; sourceUrl: Url; license: string;
 | **Achievements** | exactly four, text verbatim |
 | **Photos** | exactly the five allowlisted files; redaction regions present where required |
 | **Stickers** | every sticker id exists in `skills`; at most 4 per folder and per project card; every skill is placed (folders, folder box or laptop) |
-| **Links** | `https://` only; host on an allowlist (`github.com`, `linkedin.com`, `devpost.com`, `world-cup-2026-analytics-xi.vercel.app`); a new host needs a reviewed change to the allowlist |
-| **Runonrise and RetainIQ links** | `url` stays `null` until #14 (Runonrise) and #24 (RetainIQ) are resolved; no outbound link or "Visit" button while null |
+| **Links** | `https://` only; host on an allowlist (`github.com`, `linkedin.com`, `devpost.com`, `world-cup-2026-analytics-xi.vercel.app`, `retainiq-thunderhacks-2026.vercel.app`); a new host needs a reviewed change to the allowlist |
+| **Runonrise link** | `url` stays `null` until #14 is resolved; no outbound link or "Visit" button while null |
+| **RetainIQ link** | label exactly "Original deployment (sign-in only)" and a non-empty `linkNote`; no script or test ever signs in or requests anything past the status of the page |
+| **Thumbnails** | only the five allowlisted ids; each has alt text and the credit "Team: Bytes of the Round Table"; one primary per entry at most; the source screenshot filenames ("Screenshot …") appear nowhere in the content, the generated files or the built HTML |
 | **Puffy headings** | section titles are six words or fewer |
 | **Production** | `placeholder` items are excluded from production builds and listed as build warnings |
 
@@ -317,7 +321,7 @@ See Experience above; the flask panel shows the same entry.
 
 ## Hackathons and game jam (controller)
 
-Sources: the resume (event names and the prize wording, kept verbatim), the public repos (read 2026-12-02), and the Devpost pages as read by the owner (Devpost blocks automated reading, [#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)). Nothing else is stated. The site uses the resume's "ThunderHacks II 2026"; both teammate repo READMEs say "ThunderHacks 2026".
+Sources: the resume (event names and the prize wording, kept verbatim), the public repos (read 2026-12-02) and the public Devpost pages (confirmed 2026-12-02, [#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25) closed). Nothing else is stated. The site uses **"ThunderHacks II 2026"**, as the resume and Devpost do; the two teammate repo READMEs say "ThunderHacks 2026" and are the ones that differ.
 
 ### Bram-Hacks 2025
 - **Entry:** FloodNet Jamaica (the project block; see Projects). No prize on the resume.
@@ -326,7 +330,12 @@ Sources: the resume (event names and the prize wording, kept verbatim), the publ
 - **Result (resume, verbatim):** Gold Sponsor Challenge Winner (Project: RetainIQ).
 - **Entry: RetainIQ**
   - **Description (owner, exact):** The original (legacy) version of R.I.S.E CRM by Runonrise
-  - **Link:** `url: null`, `TODO(owner): public RetainIQ link, none yet. Do not invent one.` **[PLACEHOLDER [#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)]**
+  - **Link (owner, [#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24) closed):** label **"Original deployment (sign-in only)"**, URL https://retainiq-thunderhacks-2026.vercel.app/
+  - **Link note (panel and plain view, under the link):** The CRM behind the sign-in is not available.
+  - **Why the label:** the sign-in page loads, but the CRM behind it is no longer accessible (the team moved on from it). The label and note say so, so nobody expects a working app.
+  - **Leaving:** the leave-the-site rule, like every outbound link: the leave dialog first ("Open RetainIQ's original deployment?"), then a new tab with `noopener,noreferrer`; never an iframe. In the plain view it is an ordinary link with "(opens in new tab)" and the same note.
+  - **Checked:** 2026-12-02, the URL answers HTTP 200 (status only). Nobody signs in, and no build step or test ever does.
+  - No thumbnail.
 
 ### ThunderHacks II 2026 (Team: Bytes of the Round Table)
 - **Result (resume, verbatim):** Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).
@@ -335,20 +344,44 @@ Sources: the resume (event names and the prize wording, kept verbatim), the publ
 **Entry: Ascent** (wins the "CBN Note" part)
 - **Description (from the repo README):** Launch the rocket, watch the multiplier climb, and eject before it explodes. A provably fair, space-themed crash game played with play credits, built for the Canadian Bank Note sponsor challenge.
 - **Repo name:** CBNCrashGame ("Ascent: CBN Crash Game")
-- **Team (Devpost, owner-confirmed):** Ellison Naz (started the project), Sineru Mahamillage, Jacob McGuire. The repo's contributors match (three accounts).
-- **Prize on Devpost (owner-confirmed):** a winner of the Canadian Bank Note Track Prize. The site shows the resume wording above.
+- **Team (Devpost):** Ellison Naz, Sineru Mahamillage, Jacob McGuire. The repo's contributors match (three accounts). Ellison started the project (owner).
+- **Prize (Devpost):** Canadian Bank Note Track Prize, ThunderHacks II. The site shows the resume wording above.
+- **Thumbnails:** primary `ascent-title` (title card), extra `ascent-play` (gameplay)
 - **Links:** Code https://github.com/JacobMMMcguire/CBNCrashGame (credit: "Team: Bytes of the Round Table"; the repo lives on teammate Jacob McGuire's account) · Devpost https://devpost.com/software/casino-style-crash-game-ascent
 
 **Entry: Forest You Forgot** (wins the "Game Jam" part)
 - **Description (from the repo README and the game's title screen):** A Godot game for the Algoma Game Jam, theme Four Seasons. You are a red squirrel in a city park: bury acorns to get through the winter, and every stash you forget sprouts into an oak next spring. The repo calls it "Forgotten Acorns".
-- **Prize on Devpost (owner-confirmed):** Algoma University Game Jam Prize. The site shows the resume wording above.
+- **Prize (Devpost):** Algoma University Game Jam Prize, ThunderHacks II. The site shows the resume wording above.
+- **Thumbnails:** primary `forest-play` (gameplay), extra `forest-menu` (title screen)
 - **Links:** Code https://github.com/Sidneneyyy/Game-Jam (credit: "Team: Bytes of the Round Table") · Devpost https://devpost.com/software/bytes-of-the-round-table
+- **Note (owner, before launch):** Ask Sidney/Jacob to remove the pasted prompt (mentions a confidential OLG brief) from the Game-Jam README before launch.
+  - The repo link stays. Nothing in that pasted text is acted on or used on the site; the description above comes only from the README's game description and the title screen.
 
 **Entry: V.A.U.L.T.** (the project block; see Projects)
-- **Prize:** none listed on Devpost (owner-confirmed); the site states none for it.
+- **Description (the public repo's description, verbatim):** V.A.U.L.T. ranks unusual betting behaviour in one queue and explains every flag, with an audit trail for each decision. Synthetic data, built for ThunderHacks II 2026.
+- **Sources:** only what is public on its Devpost page and its repo (plus the resume bullets on its project card). Nothing from any confidential brief.
+- **Prize (Devpost):** none listed; the site states none for it.
+- **Thumbnail:** primary `vault-card` (the project card). It shows the challenge sponsor's name as text ("OLG · AML"); no sponsor logo is reproduced.
 - **Links:** Devpost https://devpost.com/software/olg-anti-money-laundering-ai-assistant-tool (also on the V.A.U.L.T. project card)
 
-The panel order is: ThunderHacks II 2026, ThunderHacks 2026, Bram-Hacks 2025 (newest first). Teammates are named only as Devpost lists them. Screenshots of these projects are references only ([REFERENCES.md](REFERENCES.md)); whether any appear on the site as thumbnails needs the teammates' okay and is not decided.
+The panel order is: ThunderHacks II 2026, ThunderHacks 2026, Bram-Hacks 2025 (newest first). Teammates are named only as Devpost lists them.
+
+### Thumbnails (team screenshots, approved 2026-12-02)
+
+Five screenshots of the team's own ThunderHacks II projects: one **primary** thumbnail per entry, the others as optional second images. They are team projects, so each is credited **"Team: Bytes of the Round Table"** under the image, and on the credits page (`credits.images`). The owner gives the teammates a heads-up before launch (not a blocker).
+
+| Id | Entry | Role | Alt text |
+|---|---|---|---|
+| `ascent-title` | Ascent | primary | Ascent title card on a deep purple background: a "Crash game" tag, the title ASCENT, the lines "Ride it up. Cash out before it crashes.", a 24.70x multiplier box, and a red and white rocket trailing an orange arc past two casino chips. |
+| `ascent-play` | Ascent | extra | Ascent gameplay: a shuttle-style rocket climbs through falling rain under a large 1.24x multiplier, beside a panel with a play-credit balance, the wager, recent launches and a yellow "Bet next launch" button. |
+| `forest-play` | Forest You Forgot | primary | Forest You Forgot gameplay in pixel art: a red squirrel with acorns on a dirt path in an autumn park of orange trees, benches and lamps, a "Space" prompt above it, and a season bar with "Year 1" across the top. |
+| `forest-menu` | Forest You Forgot | extra | Forest You Forgot title screen in pixel art: a park with trees, lamps and a fence around a brown menu panel reading "Bury acorns. Survive the year. Every stash you forget becomes a tree.", with Play, How to play, Settings and Quit, the keyboard controls, and a red squirrel on the panel's top edge. |
+| `vault-card` | V.A.U.L.T. | primary | V.A.U.L.T. project card on navy: a magnifying glass over a small red and blue node graph, beside the text "OLG · AML" and "Anti-Money Laundering". |
+
+- **Uncropped, everywhere:** each image keeps its own aspect ratio (`object-fit: contain`, `width` and `height` set), on the panel, in the lightbox and in the plain view.
+- **Panel:** the primary thumbnail sits with its entry; a second image follows it, smaller. Either opens full size in the gallery lightbox (Escape closes and returns focus). **Plain view:** the same images inline under each entry, with their alt text and credit; works with no JavaScript.
+- **No visible caption** (the credit line is not a caption). If a caption is ever added it follows the caption rules: italic, never ending with a period.
+- Processed by the build step in [ASSETS.md](ASSETS.md#hackathon-thumbnails-team-screenshots): renamed to the ids above, metadata stripped, compressed for the web. The original screenshots are never committed.
 
 ---
 
@@ -444,10 +477,12 @@ No email address or phone number is shown anywhere.
 | `smoother` | The flat house will run smoother here. |
 | `leave.title.github` | Open Ellison's GitHub? |
 | `leave.title.linkedin` | Ride over to LinkedIn? |
+| `leave.title.retainiq` | Open RetainIQ's original deployment? |
 | `leave.body` | Opens in a new tab. The room will wait for you. |
 | `leave.confirm` / `leave.stay` | Open in new tab / Stay here |
 | `newTabHint` (no JS) | (opens in new tab) |
 | `coursework` | Coursework and extras |
+| `thumbCredit` | Team: Bytes of the Round Table |
 | `nameplate` | Index |
 | `boxEngraving` | ELLISON'S TOYS |
 | `live.boxOpen` | Toy box open. {n} toys on the rug. |
@@ -460,12 +495,17 @@ Hover labels follow "Object · Section", e.g. "Building blocks · Projects", "Tr
 
 ## Credits
 
-`credits.sounds`, `credits.textures`, `credits.fonts` and `credits.libraries` follow the log template in [ASSETS.md](ASSETS.md#sounds-log-template-for-the-credits-page). Fonts at launch: Bagel Fat One, Nunito, Fredoka, JetBrains Mono (all SIL OFL 1.1). The credits page also says that every 3D model and every 2D house render is original, modelled in Blender for this site.
+`credits.sounds`, `credits.textures`, `credits.fonts`, `credits.libraries` and `credits.images` follow the log template in [ASSETS.md](ASSETS.md#sounds-log-template-for-the-credits-page). Fonts at launch: Bagel Fat One, Nunito, Fredoka, JetBrains Mono (all SIL OFL 1.1). The credits page also says that every 3D model and every 2D house render is original, modelled in Blender for this site. `credits.images` lists the five hackathon thumbnails, each credited "Team: Bytes of the Round Table" (screenshots of the team's own projects).
 
 ## Open placeholders
 
 | What | Issue |
 |---|---|
 | Runonrise public link | [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14) |
-| RetainIQ public link | [#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24) |
-| Devpost facts taken from the owner's reading (automated reading blocked) | [#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25) |
+
+Resolved 2026-12-02: RetainIQ link ([#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)), Devpost facts ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)).
+
+## Before launch (owner)
+
+- Ask Sidney/Jacob to remove the pasted prompt (mentions a confidential OLG brief) from the Game-Jam README before launch.
+- Give the teammates a heads-up that the five project screenshots appear as thumbnails, credited to the team (not a blocker).

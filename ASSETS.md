@@ -260,3 +260,35 @@ Rules: no file enters `public/audio/` without a row: **every sound is logged, wh
 7. **Captions:** italic, never ending with a period (the build fails otherwise); only three photos have one. Alt text required on all five.
 8. **Output:** `public/photos/` (committed: these are the approved, redacted, stripped files) and `src/generated/photos.json` (sizes, aspect ratios, srcsets). The unblurred originals never enter the repo.
 9. The 3D photo prints use these processed outputs at 512 px, never the originals.
+
+### Hackathon thumbnails (team screenshots)
+
+Five screenshots of the team's own ThunderHacks II projects (Team: Bytes of the Round Table), approved by the owner on 2026-12-02 as thumbnails for the controller panel and the plain view's Hackathons section. Which image goes with which entry, and the alt text, are in [CONTENT.md](CONTENT.md#thumbnails-team-screenshots-approved-2026-12-02). The same script, `scripts/build-photos.ts` (`npm run photos`, local only), runs this as a second step. Config: `content/thumbnails.config.ts`.
+
+```ts
+type ThumbnailEntry = {
+  id: 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card';
+  file: string;                       // exact source filename, must be on the allowlist
+  entry: 'ascent' | 'forest-you-forgot' | 'vault';
+  role: 'primary' | 'extra';
+  alt: string;                        // required (CONTENT.md)
+  credit: 'Team: Bytes of the Round Table';
+};
+```
+
+| Id | Source file (in `PHOTOS_SOURCE_DIR/References/`) | Source size | Role |
+|---|---|---|---|
+| `ascent-title` | `Screenshot 0008-12-02 at 19.02.49.png` | 572 × 314 | Ascent, primary |
+| `ascent-play` | `Screenshot 0008-12-02 at 19.03.19.png` | 471 × 213 | Ascent, extra |
+| `forest-menu` | `Screenshot 0008-12-02 at 19.03.47.png` | 767 × 431 | Forest You Forgot, extra |
+| `forest-play` | `Screenshot 0008-12-02 at 19.04.18.png` | 754 × 423 | Forest You Forgot, primary |
+| `vault-card` | `Screenshot 0008-12-02 at 19.05.31.png` | 265 × 165 | V.A.U.L.T., primary |
+
+1. **Allowlist only:** reads exactly these five files by exact name. Nothing else in `References/` is touched (the design references there are never built).
+2. **Renamed:** each output is named by its id; the "Screenshot …" source names never appear in the repo, the generated files or the built HTML (the content validator checks).
+3. **Metadata stripped:** colour converted to sRGB, then every chunk removed (ICC, EXIF, XMP, PNG text). A check re-reads each output and fails if any remains.
+4. **Uncropped, never resized:** every source is already small (265 to 767 px wide), so each is kept at its source size, never upscaled, never cropped, never trimmed. The page scales it down with CSS (`object-fit: contain`, `width` and `height` from `src/generated/thumbnails.json`).
+5. **Compressed for the web:** WebP, quality 85. **Budget: ≤ 80 KB each, ≤ 200 KB for all five** (a test encode on 2026-12-02 gave 4 to 79 KB, 188 KB in all). The panel loads the three primaries when it opens (about 105 KB); extras load when shown.
+6. **Credit:** every thumbnail shows "Team: Bytes of the Round Table" under it and has a row in `credits.images` on `/credits` (source: the team's project screenshots; changes: renamed, metadata stripped, WebP). The owner gives the teammates a heads-up before launch; not a blocker.
+7. **V.A.U.L.T.:** described only from its public Devpost page and repo; nothing from any confidential brief. The card shows the challenge sponsor's name as text; no sponsor logo is added anywhere.
+8. **Output:** `public/thumbs/<id>.webp` (committed: processed files only) and `src/generated/thumbnails.json` (width, height, bytes). The original screenshots never enter the repo; `.gitignore` also blocks `Screenshot *` files.

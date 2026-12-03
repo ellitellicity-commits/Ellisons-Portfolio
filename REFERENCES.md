@@ -49,7 +49,7 @@ These are the owner's own drawings, so they could be shared, but they stay out o
 
 Five macOS screenshots of the owner's team's ThunderHacks II projects (Team: Bytes of the Round Table), taken 2026-12-02 and copied here with their **default filenames** (macOS wrote the year as `0008`; the names are kept exactly as saved). Each was viewed to confirm what it shows.
 
-**Used for:** look and palette reference for the **hackathon controller panel** and its three project entries (Ascent, Forest You Forgot, V.A.U.L.T.).
+**Used for:** look and palette reference for the **hackathon controller panel** and its three project entries (Ascent, Forest You Forgot, V.A.U.L.T.), and, processed, as the entries' **thumbnails** (approved by the owner 2026-12-02).
 
 | File | Shows | Entry | Palette |
 |---|---|---|---|
@@ -60,7 +60,7 @@ Five macOS screenshots of the owner's team's ThunderHacks II projects (Team: Byt
 | `Screenshot 0008-12-02 at 19.05.31.png` | The OLG AML card for V.A.U.L.T.: a magnifying glass over a small red-and-blue node graph, "OLG · AML" and "Anti-Money Laundering" | V.A.U.L.T. | navy with light blue |
 
 - **Not committed.** They sit outside the repo in `~/Desktop/Portfolio Pictures/References/`; a working copy inside the repo would go in `Portfolio Pictures/` or `references/`, both gitignored (checked with `git check-ignore`).
-- **On the site: undecided.** Whether any of them appears as a thumbnail on the controller panel needs the teammates' okay first. Until then they are references only, and the panel uses no screenshot.
+- **On the site: as processed thumbnails only** (owner, 2026-12-02). A build step renames them, strips metadata and compresses them to WebP, uncropped, credited "Team: Bytes of the Round Table" ([ASSETS.md](ASSETS.md#hackathon-thumbnails-team-screenshots), [CONTENT.md](CONTENT.md#thumbnails-team-screenshots-approved-2026-12-02)). Only the processed files are committed. The owner gives the teammates a heads-up (not a blocker).
 - The "OLG" name on the V.A.U.L.T. card is the challenge sponsor's; no OLG logo is reproduced on the site.
 
 ## Not references

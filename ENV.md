@@ -33,7 +33,7 @@ Rules:
 | `UPSTASH_REDIS_REST_TOKEN` | **yes** | `api/mailbox.ts` | no | no | optional, later | token for the store above |
 | `GITHUB_TOKEN` | **yes** | `scripts/fetch-github.ts` (build only) | optional | optional | recommended | raises the GitHub API limit for the build-time folder box fetch; without it the build uses up to ~46 of 60 unauthenticated requests an hour and falls back to the snapshot |
 | `SITE_URL` | no | `scripts/prerender.tsx`, sitemap, canonical | `http://localhost:5173` | the preview URL (or unset) | **required** | canonical production URL (the default `*.vercel.app` address); never hard-coded |
-| `PHOTOS_SOURCE_DIR` | no (but private path) | `scripts/build-photos.ts` | yes | no | no | folder with the original photos (`~/Desktop/Portfolio Pictures`); local only, the photo build never runs on Vercel |
+| `PHOTOS_SOURCE_DIR` | no (but private path) | `scripts/build-photos.ts` | yes | no | no | folder with the original photos (`~/Desktop/Portfolio Pictures`); its `References/` subfolder holds the five hackathon screenshots for the thumbnails; local only, the photo build never runs on Vercel |
 
 Set by Vercel, not by us: `VERCEL_ENV` (`production`, `preview`, `development`) decides noindex and the mailbox default; `VERCEL_URL` (the deployment host).
 
