@@ -509,8 +509,8 @@ Two small official marks plus the owner's own envelope icon, all used unmodified
 
 | Key | Label (text beside it) | File | Official source (download from the company's brand page, unmodified) | Owner |
 |---|---|---|---|---|
-| `linkedin` | LinkedIn | `brand/linkedin-in.svg` | https://brand.linkedin.com/in-logo | LinkedIn Corporation |
-| `github` | GitHub | `brand/github-invertocat.svg` | https://github.com/logos | GitHub, Inc. |
+| `linkedin` | LinkedIn | `brand/linkedin-in.png` | https://brand.linkedin.com/in-logo | LinkedIn Corporation |
+| `github` | GitHub | `brand/github-invertocat.svg` | https://brand.github.com/foundations/logo | GitHub, Inc. |
 | `mailboxIcon` | Contact | `brand/envelope-mail.svg` | the owner's own icon (not a brand logo) | Ellison Naz |
 
 - **Plain view and 2D house:** the same small badges: LinkedIn beside the LinkedIn link, GitHub beside the GitHub heading and link, the envelope icon beside the Contact heading.
@@ -520,7 +520,7 @@ Two small official marks plus the owner's own envelope icon, all used unmodified
 
 ## Credits
 
-`credits.sounds`, `credits.textures`, `credits.fonts`, `credits.libraries` and `credits.images` follow the log template in [ASSETS.md](ASSETS.md#sounds-log-template-for-the-credits-page). Fonts at launch: Bagel Fat One, Nunito, Fredoka, JetBrains Mono (all SIL OFL 1.1). The credits page also says that every 3D model and every 2D house render is original, modelled in Blender for this site. `credits.images` lists the five hackathon thumbnails, each credited "Team: Bytes of the Round Table" (screenshots of the team's own projects), and the two brand badges. The credits page carries the line: "LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services."
+`credits.sounds`, `credits.textures`, `credits.fonts`, `credits.libraries` and `credits.images` follow the log template in [ASSETS.md](ASSETS.md#sounds-log-template-for-the-credits-page). Fonts at launch: Bagel Fat One, Nunito, Fredoka, JetBrains Mono (all SIL OFL 1.1). The credits page also says that every 3D model and every 2D house render is original, modelled in Blender for this site. `credits.images` lists the five hackathon thumbnails, each credited "Team: Bytes of the Round Table" (screenshots of the team's own projects), and the credits page lists the two brand logos under "Logos" (from `badges`). The credits page carries the line: "LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services."
 
 ## Open placeholders
 

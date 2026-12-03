@@ -198,6 +198,17 @@ test.describe('mailbox icon', () => {
     await expect(page.locator('img[src*="gmail" i]')).toHaveCount(0);
     expect((await page.request.get('/brand/envelope-mail.svg')).ok()).toBe(true);
   });
+
+  test('the official LinkedIn and GitHub badges show beside their links, unstretched (#27)', async ({ page }) => {
+    await page.goto('/');
+    for (const src of ['/brand/linkedin-in.png', '/brand/github-invertocat.svg']) {
+      const imgs = page.locator(`img.badge[src="${src}"]`);
+      expect(await imgs.count(), src).toBeGreaterThan(0);
+      await expect(imgs.first()).toHaveAttribute('alt', '');
+      expect(await imgs.first().evaluate((el) => getComputedStyle(el).objectFit), src).toBe('contain'); // uniform scaling only
+      expect((await page.request.get(src)).ok(), src).toBe(true);
+    }
+  });
 });
 
 test.describe('mailbox (mocked mail client)', () => {

@@ -370,8 +370,8 @@ const siteData = {
   },
 
   badges: {
-    linkedin: { label: 'LinkedIn', file: 'brand/linkedin-in.svg', sourceUrl: 'https://brand.linkedin.com/in-logo', owner: 'LinkedIn Corporation' },
-    github: { label: 'GitHub', file: 'brand/github-invertocat.svg', sourceUrl: 'https://github.com/logos', owner: 'GitHub, Inc.' },
+    linkedin: { label: 'LinkedIn', file: 'brand/linkedin-in.png', sourceUrl: 'https://brand.linkedin.com/in-logo', owner: 'LinkedIn Corporation' },
+    github: { label: 'GitHub', file: 'brand/github-invertocat.svg', sourceUrl: 'https://brand.github.com/foundations/logo', owner: 'GitHub, Inc.' },
   },
 
   // The owner's own envelope icon beside the Contact heading and on the mailbox (#27). Not a brand logo.
