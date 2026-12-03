@@ -2,7 +2,7 @@
 
 Every asset to build, how it is made in Blender, and how it reaches the site. Look and behavior come from [DESIGN.md](DESIGN.md); the pipeline is in [ARCHITECTURE.md](ARCHITECTURE.md#blender-pipeline).
 
-Status: **Stage 2 proposal for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). No asset is built yet.
+Status: **Stage 2, decisions folded in, for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). No asset is built yet.
 
 **Blender is the source of truth for all art.** Every 3D object, every piece of 2D house art (as still renders), the loading scene and its layers, the toy glyphs and the sticker art come from the one Blender file. three.js only views the 3D room. Nothing is hand-drawn, stock, downloaded or AI-generated.
 
@@ -58,7 +58,7 @@ Column notes: **Tris** = final realtime mesh after decimation (renders may use t
 
 | Asset | Purpose | Clickable | Tris | GLB | Textures and baking | Collision | Sound | 2D equivalent | Pri. |
 |---|---|---|---|---|---|---|---|---|---|
-| **Building blocks** (one per headline project: 3 now, 4 to 6 if [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20) adds more; cube, brick, arch, triangle, cylinder; engraved initial) | Projects | yes, each | 600 each | `toy-blocks.glb` ≤ 200 KB | beech 512² atlas, darker end grain, initial as engraving normal; **baked AO only** | cuboid / cylinder / hull; arch = 2 cuboids; `wood`; 0.65 g/cm³, friction 0.6 (0.85 on rug), restitution 0.15 | `block-clunk` ×4 | one sprite each at its landing pad pose; arcs and bounces are CSS transforms; dragged state = same sprite lifted | P0 |
+| **Building blocks** (four, one per headline project: Golazo26, V.A.U.L.T., FloodNet Jamaica, PomodoroCritter ([#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)); cube, brick, arch, triangle; engraved initial) | Projects | yes, each | 600 each | `toy-blocks.glb` ≤ 200 KB | beech 512² atlas, darker end grain, initial as engraving normal; **baked AO only** | cuboid / cylinder / hull; arch = 2 cuboids; `wood`; 0.65 g/cm³, friction 0.6 (0.85 on rug), restitution 0.15 | `block-clunk` ×4 | one sprite each at its landing pad pose; arcs and bounces are CSS transforms; dragged state = same sprite lifted | P0 |
 | **Crocheted flasks** (2 now: the paper and the RA role; bulb in a palette yarn, white neck, stitched face) | Research | yes, each | 2,000 each | `toy-flasks.glb` ≤ 200 KB | yarn stitch normal 512², sheen 0.5; baked AO | compound: sphere (bulb) + capsule (neck); `yarn`; ≈ 30 g; restitution 0.05; damping 0.6 / 0.8 | `flask-blup` ×4 | sprite each; squash is a CSS scale | P0 |
 | **Controller** (generic, symmetric, smoked translucent plastic) | Hackathons and game jam | yes | 5,000 | `toy-controller.glb` ≤ 200 KB | `#6E7378`, alpha 0.88 + darker inner shell (no transmission); baked AO | 2-piece convex hull; `hardPlastic`; ≈ 200 g; friction 0.5; restitution 0.2 | `controller-click` ×3 | sprites: rest, face button pressed | P0 |
 | **Photo prints stack** (5 prints, each in its photo's own aspect ratio, white border 6%, slight curl) | Photos | yes | 500 | `toy-prints.glb` ≤ 200 KB | each print uses the **processed, redacted** photo at 512 px (from the photo pipeline only), satin 0.35 | thin cuboid compound; `paper`; ≈ 50 g; friction 0.9; restitution 0 | `prints-shuffle` ×3, `gallery-fanout` | sprites: stacked, fanned | P0 |
@@ -103,7 +103,7 @@ Budgets: 2D/phone version ≤ 120 KB desktop and ≤ 70 KB phone (all layers + b
 
 - **One `.blend` is the source of truth: `~/Portfolio-Forge/scene.blend`** (`/Users/eldigardonaz/Portfolio-Forge/scene.blend`).
 - Scenes inside it: **`Room`** (the bedroom diorama, every prop, toy and the pile), **`House2D`** (the 2D cameras and view layers; it links the `Room` collections, never copies them; the phone artboard may move fixed objects through linked duplicates to fit portrait), **`Loading`** (the island path scene).
-- **Where it lives: gitignored** (`*.blend` in `.gitignore`). Only exports are committed. Why: the repo is public, GitHub's free LFS quota is 1 GB storage and 1 GB bandwidth a month, and an auto-saved .blend with textures changes constantly. Backup and a possible move to Git LFS are the owner's call in [#17](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/17).
+- **Where it lives: gitignored** (`*.blend` in `.gitignore`), decided in [#17](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/17). Only exports are committed. Why: the repo is public, GitHub's free LFS quota is 1 GB storage and 1 GB bandwidth a month, and an auto-saved .blend with textures changes constantly. **Backup:** the owner's own machine backup (e.g. Time Machine or iCloud Drive) covers `~/Portfolio-Forge/scene.blend`; it is never committed. Git LFS stays an option if that changes.
 - Blender writes `scene.blend1` backups on save (already gitignored).
 - Texture inputs (CC0 only, e.g. Poly Haven, ambientCG) are packed into the .blend or kept in `art/textures/` (gitignored) and logged in the credits.
 
@@ -150,7 +150,10 @@ Blender glTF 2.0 exporter, per `GLB_*` collection (`art/scripts/export_glb.py` d
 
 ### Render passes for the 2D art (P0)
 
-`art/scripts/render_2d.py`, in the `House2D` scene:
+`art/scripts/render_2d.py`, in the `House2D` scene. Look decided in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18): **the same look as the 3D room** (same materials, same baked light).
+
+**Phone test first (before rendering everything):** render the **toy box, the rug and two toys** at phone size, put them in a test page, and view it **on a real phone**. Check load time (against the ≤ 220 KB first-view phone budget) and look (do the materials and shadows read at that size). If it is too heavy or looks off, switch to a **simpler stylized render from the same models**: flatter shading (fewer bounces, a toon-like color ramp), fewer and softer shadows, smaller textures. Record the result in the stage's issue before continuing.
+
 - **Cameras:** `CAM_house2d_desktop` (16:10, straight-on cutaway, rendered 2560 × 1600, served at 1920 and 1280 wide) and `CAM_house2d_phone` (9:16, rendered 1080 × 1920).
 - **Lighting moods:** each layer is rendered twice, with `LIGHT_lamplit` (sconces on, exposure 1.0) and `LIGHT_daylight` (sconces off, cooler window key, +0.5 EV).
 - **Layers** (view layers with holdouts, film transparent): `VL_background` (room, props, pile, no clickable objects); one `VL_obj_<id>` per clickable object and per state (toy box closed/open, mailbox door open, flag up, letter out, folders lifted and open, trophies turned, top sheets slid, laptop turned, controller pressed, prints fanned); `VL_pile_nudge_<n>` for pieces near landing pads; `VL_door_front` (occlusion for the engine); masks for the rim-lit drop target.
@@ -177,7 +180,7 @@ Copied into [CLAUDE.md](CLAUDE.md). Every Claude Code session that touches Blend
 
 ## Sound list
 
-Every sound in the house. Sources: **CC0 only**: Kenney audio packs, Freesound filtered to CC0, OpenGameArt filtered to CC0, and the owner's own recordings. **Sonniss is not CC0** and is used only if the owner approves it ([#21](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/21)), with its license text saved in `docs/licenses/`. **Never Artlist.** Format: Opus in WebM + AAC `.m4a` fallback, mono, 44.1 kHz, peaks at −3 dBFS, loudness matched within a family. Hover and collision sounds go in one sprite; mechanisms are separate files. P0 for all, since the 2D house uses the same sounds.
+Every sound in the house. **Sources** (decided in [#21](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/21)): Kenney audio packs (CC0), Freesound filtered to CC0, OpenGameArt filtered to CC0, the owner's own recordings, and **Sonniss** (GDC Game Audio Bundles). Sonniss is **not CC0**: it is allowed, but **each pack's license terms are checked before use** (commercial use, attribution, redistribution of files in a public repo), the terms are saved in `docs/licenses/sonniss-<pack>.txt`, and every Sonniss sound is logged like any other. **Never Artlist.** Format: Opus in WebM + AAC `.m4a` fallback, mono, 44.1 kHz, peaks at −3 dBFS, loudness matched within a family. Hover and collision sounds go in one sprite; mechanisms are separate files. P0 for all, since the 2D house uses the same sounds.
 
 ### Hover, focus and tap (UI bus, throttled)
 
@@ -238,11 +241,11 @@ Each in three tiers (soft, medium, hard), 2 variants per tier.
 
 Every file is logged when it is added, CC0 included. The log lives in the content file's `credits.sounds` list (see [CONTENT.md](CONTENT.md)) and renders on `/credits`.
 
-| Name | File(s) in the build | Source URL | License | Author | Changes made | Added |
-|---|---|---|---|---|---|---|
-| `block-clunk` | `sprite.webm#block-clunk-1..4` | https://… | CC0 1.0 | … | trimmed, normalized, pitch variants | YYYY-MM-DD |
+| Name | File(s) in the build | Source URL | Pack (if any) | License | License terms checked | Author | Changes made | Added |
+|---|---|---|---|---|---|---|---|---|
+| `block-clunk` | `sprite.webm#block-clunk-1..4` | https://… | e.g. Kenney Impact Sounds | CC0 1.0 | YYYY-MM-DD, by … | … | trimmed, normalized, pitch variants | YYYY-MM-DD |
 
-Rules: no file enters `public/audio/` without a row. "Royalty-free" is not CC0. Owner recordings use "Owner recording" as the source and "CC0 (owner)" or "All rights reserved (owner)" as the license, as the owner chooses.
+Rules: no file enters `public/audio/` without a row: **every sound is logged, whatever its source**. "Royalty-free" is not CC0: for Sonniss (and any other non-CC0 pack) the "License terms checked" column records the date and what the terms allow, and the pack's license text is saved in `docs/licenses/`. Owner recordings use "Owner recording" as the source and "CC0 (owner)" or "All rights reserved (owner)" as the license, as the owner chooses.
 
 ## Photo pipeline
 
