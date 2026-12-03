@@ -16,7 +16,7 @@ Markers used below:
 
 ### Format
 
-- **One TypeScript module, `content/site.ts`**, exporting `site` with `satisfies SiteContent`. TypeScript gives types in the editor and lets the file carry comments like the Runonrise `TODO(owner)`.
+- **One TypeScript module, `content/site.ts`**, exporting `site` with `satisfies SiteContent`. TypeScript gives types in the editor and lets the file carry comments (for example, why the RetainIQ link is labelled "sign-in only").
 - A **zod schema** (`src/content/schema.ts`) mirrors the types and runs in `scripts/validate-content.ts` before every build (`prebuild`). An invalid file fails the build with the rule and the field.
 - Generated data sits beside it, never edited by hand: `src/generated/github.json` (folder box, from GitHub at build time), `src/generated/photos.json` (from the photo pipeline).
 - The photo config (`content/photos.config.ts`) follows the `PhotoEntry` shape in docs/content-notes.md and is imported by `site.ts`.
@@ -82,7 +82,7 @@ type Skill = {
 type HeroFolderContent = {
   title: 'Runonrise (R.I.S.E CRM)'; role: string; dates: string; location: string;
   stickers: SkillId[];
-  url: null;                                 // TODO(owner): public Runonrise link, none yet. Do not invent one. (#14)
+  url: 'https://runonrise.com/';             // owner (#14); shown as "Visit Runonrise", through the leave dialog
   tabs: { name: 'Role' | 'Backend' | 'Security' | 'Frontend'; papers: string[] }[];
 };
 
@@ -128,8 +128,8 @@ type CreditRow = { name: string; files: string; sourceUrl: Url; license: string;
 | **Achievements** | exactly four, text verbatim |
 | **Photos** | exactly the five allowlisted files; redaction regions present where required |
 | **Stickers** | every sticker id exists in `skills`; at most 4 per folder and per project card; every skill is placed (folders, folder box or laptop) |
-| **Links** | `https://` only; host on an allowlist (`github.com`, `linkedin.com`, `devpost.com`, `world-cup-2026-analytics-xi.vercel.app`, `retainiq-thunderhacks-2026.vercel.app`); a new host needs a reviewed change to the allowlist |
-| **Runonrise link** | `url` stays `null` until #14 is resolved; no outbound link or "Visit" button while null |
+| **Links** | `https://` only; host on an allowlist (`github.com`, `linkedin.com`, `devpost.com`, `world-cup-2026-analytics-xi.vercel.app`, `retainiq-thunderhacks-2026.vercel.app`, `runonrise.com`); a new host needs a reviewed change to the allowlist |
+| **Runonrise link** | `url` is exactly `https://runonrise.com/` (owner, #14); its button reads "Visit Runonrise" and goes through the leave dialog |
 | **RetainIQ link** | label exactly "Original deployment (sign-in only)" and a non-empty `linkNote`; no script or test ever signs in or requests anything past the status of the page |
 | **Thumbnails** | only the five allowlisted ids; each has alt text and the credit "Team: Bytes of the Round Table"; one primary per entry at most; the source screenshot filenames ("Screenshot …") appear nowhere in the content, the generated files or the built HTML |
 | **Puffy headings** | section titles are six words or fewer |
@@ -281,7 +281,7 @@ Panel title: "Coursework and extras". One line each, resume facts only.
 - **Dates:** March 2026 to Present
 - **Location:** Brampton, ON
 - **Stickers:** Flask, React, scikit-learn, Groq API
-- **Link:** `null`, `TODO(owner): public Runonrise link, none yet. Do not invent one.` **[PLACEHOLDER #14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)**. No outbound link or "Visit" button while null.
+- **Link (owner, [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14) closed):** https://runonrise.com/, a **"Visit Runonrise"** button on the hero folder's panel and a link in the plain view's Experience entry. It goes through the leave dialog ("Open the Runonrise website?"), then a new tab with `noopener,noreferrer`; never an iframe. Checked 2026-12-02: HTTP 200 (status only).
 - **Tabs and papers** (verbatim; the tab name is the resume's own prefix, shown as "Backend: built a …"):
   - **Role:** Co-founded a B2B churn-prediction CRM (Flask, React, scikit-learn, Groq API) used in a real client engagement.
   - **Backend:** built a 0 to 100 Health engagement score (90 days of email, call, meeting and task activity, with trend) that drives the engagement-below-40% automation rule and returns null, not 0, when data is missing.
@@ -478,6 +478,8 @@ No email address or phone number is shown anywhere.
 | `leave.title.github` | Open Ellison's GitHub? |
 | `leave.title.linkedin` | Ride over to LinkedIn? |
 | `leave.title.retainiq` | Open RetainIQ's original deployment? |
+| `leave.title.runonrise` | Open the Runonrise website? |
+| `visitRunonrise` | Visit Runonrise |
 | `leave.body` | Opens in a new tab. The room will wait for you. |
 | `leave.confirm` / `leave.stay` | Open in new tab / Stay here |
 | `newTabHint` (no JS) | (opens in new tab) |
@@ -499,11 +501,7 @@ Hover labels follow "Object · Section", e.g. "Building blocks · Projects", "Tr
 
 ## Open placeholders
 
-| What | Issue |
-|---|---|
-| Runonrise public link | [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14) |
-
-Resolved 2026-12-02: RetainIQ link ([#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)), Devpost facts ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)).
+None. Resolved 2026-12-02: Runonrise link ([#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)), RetainIQ link ([#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)), Devpost facts ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)). The placeholder rules above stay, for any future missing item.
 
 ## Before launch (owner)
 

@@ -859,7 +859,7 @@ Every item is a still render of the original Blender models (Stage 2: Blender is
 - **3D material:** see the materials table (glossy plastic over a faint leather grain, clearcoat 1.0, foil emblem at metallic 0.9 and debossed 0.4 mm, using the mark's own colors).
 - **2D equivalent:** a still render of the same Blender hero folder (glossy indigo, foil emblem from the mark's own pixels), in the rest, lifted and open states. The hover glint pass is a narrow linen highlight band (CSS, clipped to the folder) that crosses the cover once in 500ms; nothing filters or alters the mark.
 - **Panel:** the scoped Runonrise theme (indigo panel, mark top left, gold primary).
-- **Link:** **placeholder.** The owner has no public link yet. The content file holds `url: null` with the comment `TODO(owner): public Runonrise link, none yet. Do not invent one.`, and the panel shows no outbound link and no "Visit" button until it is set ([#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)).
+- **Link:** https://runonrise.com/ (owner, [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)). The panel shows a **"Visit Runonrise"** button (secondary, in the scoped Runonrise theme); like every outbound link it opens the leave dialog ("Open the Runonrise website?") and then a new tab, never an iframe. The plain view's Experience entry has the same link with "(opens in new tab)".
 
 **Skill stickers on folders** (decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/8); mapping confirmed in [#13](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/13), checked against each public repo's languages and dependency files on 2026-12-02). Max 4 per folder. Sticker names are the resume's Skills wording.
 
@@ -898,7 +898,7 @@ type HeroFolder = {
   theme: 'runonrise';                      // rr-indigo cover, foil emblem
   emblem: { mark: 'assets/brand/runonrise-mark.png'; tile: 'assets/brand/runonrise-app-tile-dark.png' };
   thickness: 'hero';                       // 3 mm board, about 2x the papers
-  url: null;                               // TODO(owner): public Runonrise link, none yet. Do not invent one.
+  url: 'https://runonrise.com/';           // owner (#14)
   tabs: { name: string; papers: { title: string; body: string }[] }[]; // Role, Backend, Security, Frontend
 };
 
@@ -1083,7 +1083,7 @@ The room, furniture, props and pile are now part of the scene, so the 3D assets 
 - **Photos:** EXIF and location data stripped; uncropped; people shown must be comfortable being online. Five approved, two held back and blocked from the repo and build ([#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)). Captions are the owner's final wording (only three photos have one); alt text never identifies people from their faces, only from the owner's word. Badges and screen contents that show names, usernames or local addresses are blurred by default.
 - **Reference images:** never committed (the repo is public). They're listed in [REFERENCES.md](REFERENCES.md) and kept locally; a repo-local copy goes in the gitignored `references/` folder.
 - **Brands:** no logos or trade dress from the reference products (Thomas & Friends, GameCube, LEGO minifigures and stud marks, AJB Joinery, Stanley, etc.). References inform material, form and density only. Runonrise is the owner's own company: its name and logo are approved ([#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3)) and appear only on the hero folder, its panel and the Experience entry, from the files in `assets/brand/`. Its source PDF is not committed.
-- **Links:** no invented URLs. The Runonrise link stays a marked placeholder until the owner has a public one.
+- **Links:** no invented URLs. Every outbound link comes from the resume, public GitHub or the owner (Runonrise: https://runonrise.com/, [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)).
 - **Credits page** (`/credits`): every texture input, HDRI, sound, font and library with author, source URL and license, plus a line that every 3D model and every 2D house render is original, modelled in Blender for this site.
 
 ## Site identity and hosting
@@ -1123,6 +1123,7 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 | [#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19) | Role line and three proof lines approved word for word (each ends with a closing bracket, never a period); meta description built from them |
 | [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20) | Four project blocks: Golazo26, V.A.U.L.T., FloodNet Jamaica, PomodoroCritter (from its public repo); not Ironhold or Quiltify. Hackathons: Ascent and Forest You Forgot for ThunderHacks II, RetainIQ described for ThunderHacks 2026 |
 | [#21](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/21) | Sonniss allowed as a sound source; each pack's license checked; every sound logged |
+| [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14) | Runonrise links to https://runonrise.com/ with a "Visit Runonrise" button on the hero folder's panel and a plain view link; leave dialog, new tab, no iframe; URL checked by status only |
 | [#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24) | RetainIQ links to https://retainiq-thunderhacks-2026.vercel.app/ as "Original deployment (sign-in only)", with the note "The CRM behind the sign-in is not available."; leave dialog, new tab, no iframe; URL checked by status only, never signed in |
 | [#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25) | Devpost facts confirmed: Ascent (Ellison Naz, Sineru Mahamillage, Jacob McGuire) won the Canadian Bank Note Track Prize and the Game Jam entry won the Algoma University Game Jam Prize at ThunderHacks II; V.A.U.L.T. lists no prizes. The site keeps the resume's prize wording and "ThunderHacks II 2026" |
 | owner (thumbnails) | The five team screenshots become hackathon thumbnails: one primary per entry, the others optional second images; uncropped, alt text, compressed WebP, credited to the team; the originals are processed by a build step and never committed; teammates get a heads-up from the owner (not a blocker). V.A.U.L.T. is described only from its public Devpost page and repo |
@@ -1131,8 +1132,6 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 
 ## Open questions
 
-Each question has a GitHub issue in the "Ellison Portfolio Organization" project. Until answered, the assumption in bold is what the design uses.
+None open. Any new question gets a GitHub issue in the "Ellison Portfolio Organization" project, with the assumption the design uses until it is answered.
 
-1. **Runonrise public link.** **None; marked placeholder, no outbound link.** [#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)
-
-Resolved in Stage 2: the RetainIQ link ([#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)) and the Devpost facts ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)); see the decisions log.
+Resolved in Stage 2: the Runonrise link ([#14](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/14)), the RetainIQ link ([#24](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/24)) and the Devpost facts ([#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25)); see the decisions log.
