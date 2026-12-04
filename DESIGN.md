@@ -471,7 +471,7 @@ Conventions for units, naming, origins, colliders and export go in ASSETS.md (St
 
 **Everything is original.** Every mesh (room shell, furniture, props, toys, pile pieces) is modelled in Blender for this project. No stock or downloaded models. Materials are built in Blender (procedural where possible) and baked to textures. CC0 photo textures (e.g. Poly Haven, ambientCG) may be used only as inputs to those materials, and are credited.
 
-**Scale and proportion.** Model in meters at real-world size, then scale toys **×1.25** for the oversized toy feel. The room and furniture stay real size. The rug is 2.0 × 1.5 m with 25 cm checks (8 × 6). Pile pieces are 1.5–3 cm before the ×1.25 scale, always clearly smaller than the smallest clickable toy.
+**Scale and proportion.** Model in meters at real-world size, then scale toys **×1.25** for the oversized toy feel (the building blocks go a further ×1.5, owner decision in [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)). The room and furniture stay real size. The rug is 2.0 × 1.5 m with 25 cm checks (8 × 6). Pile pieces are 1.5–3 cm before the ×1.25 scale, always clearly smaller than the smallest clickable toy.
 
 **Bevels.** Every hard edge is bevelled: width about 3% of the object's smallest dimension (a 5 cm block gets about 1.5 mm), 3 segments, profile 0.5, harden normals. No razor edges anywhere, including the room trim, door and window.
 
@@ -691,13 +691,14 @@ Shared rules for all clickable objects:
 
 #### 2. Building blocks: project headlines
 - **Reference:** BuildingBlocks.webp, natural beech: cubes, bricks, arches, triangles, cylinders.
+- **Size** (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): the blocks are 1.5 times the standard toy scale (unit-block ratios × 1.25 × 1.5; the cube is 13 cm), so the inlays read from the room camera.
 - **Count:** one block per headline project: four (Golazo26, V.A.U.L.T., FloodNet Jamaica, PomodoroCritter; [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)), each a different shape, the project's initial engraved on one face. Blocks are beech and at least twice the size of any pile brick, so they never read as part of the pile.
 - **Theme inlays** (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): each block carries one small inlay that tells its project's theme. Every inlay is a real separate piece set into a pocket cut in the wood, with a hairline seam around it and its own material, so it never reads as drawn or painted on. No outside logos.
   | Block | Inlay | Materials | Hover detail |
   |---|---|---|---|
   | Golazo26 (cube, sports) | a ball in marquetry on the top face: walnut pentagons in a linen disc, stitching carved between them; pitch lines (halfway line and centre circle) as linen stringing on three sides | `room-walnut`, `room-linen` | the block rocks once, like a nudged ball |
   | V.A.U.L.T. (brick, anti-fraud) | a round brass vault door on the front, proud of the wood, with two hinges, a ring groove, tick marks, a keyhole cut through and a knurled dial; the V moves to the right half | `room-brass` | the dial clicks round one notch |
-  | FloodNet Jamaica (arch, flood monitoring) | clear blue resin water filling the foot of the arch opening, with a meniscus at the wood; three tide marks carved up each leg | resin tinted `folder-steel` / `brick-chambray` | the water's highlight shimmers |
+  | FloodNet Jamaica (arch, flood monitoring) | a band of rising water around the base of the block: six wave-topped pieces of glossy blue resin, one on each leg of both arch faces and one on each end, so the water wraps all the way round (the arch opening stays clear wood); three tide marks carved up each leg just above the crests | resin shaded from deep `pastel-blue-deep` at the bottom through `pastel-blue` to `room-chambray` at the crests, glossy coat | the water's highlight shimmers |
   | PomodoroCritter (triangle, study timer) | a lobed tomato-timer dial in red lacquer on the slope, minute ticks carved round its rim, a green calyx and stem on top; a linen index pointer inlaid above it | `room-lamp`, `folder-olive`, `room-linen` | the dial ticks one notch |
 
   The moving parts (vault dial, tomato dial with its calyx) are separate objects with their origin on the turning axis. The 2D renders use the full detail; the 3D room's `toy-blocks.glb` uses a simplified block with the inlays baked into its color, normal and AO maps, keeping only the two dials as small meshes, within the 600-triangle budget per block.
