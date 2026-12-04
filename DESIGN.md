@@ -617,10 +617,10 @@ Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (th
 - A sandy path starts at the visitor's feet and leads straight ahead, rising gently, to the house in the distance at the vanishing point.
 - **The house:** a simple cottage exterior that matches the bedroom inside: navy painted siding (`room-paneling`), linen trim, an oak-shingle roof, and the bedroom's window (same mullions, linen curtains) facing the path. No detailed front door. It is the focal object, about 10% of the frame height.
 - **The signpost** stands in the right foreground beside the path (see below).
-- Trees line both sides of the path. Flowers and grass fill the verges and sway gently. Birds fly from tree to tree.
+- **Sakura trees** line both sides of the path (owner's choice, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): each grown branch by branch (a short gnarled trunk, limbs spreading wide and low, branches and twigs off each) with blossom in small clusters along every twig, so the wood and the sky show through. **Petals drift down the avenue** and lie scattered on the path and in the grass, for a soft, ethereal walk. Flowers and grass fill the verges and sway gently. Birds fly from tree to tree.
 - The sun shines high on the left; a few soft clouds; a big open sky over the top half.
 - The **sea shows only at the horizon** (a thin band) **and through gaps between the trees**, so it reads as an island without becoming a beach scene.
-- Palette (render only, not UI tokens): blue sky, teal sea, warm sand path, fresh greens. The flowers pick up the room's accents (lamp red, pastel yellow, pastel pink, chambray), so the walk and the room feel related. Always daylight, whatever the theme; the theme applies once inside.
+- Palette (render only, not UI tokens): blue sky, teal sea, warm sand path, fresh greens, sakura pinks (soft pink and pinkish white blossom, dark bark). The flowers pick up the room's accents (lamp red, pastel yellow, pastel pink, chambray), so the walk and the room feel related. Always daylight, whatever the theme; the theme applies once inside.
 
 **Signpost.** The street-sign layout from `Sign_Reference.webp` (layout only): a grey pole with a green cap and one dark panel (`sign-panel`) with a green arrow tab (`sign-green`) at its right end, carrying a dark arrow (`sign-arrow`) pointing up the path toward the house. The panel reads **exactly "Ellison's House, 1.3KM Away"**: "Ellison's House," set left and "1.3KM Away" set right on the same line, white Nunito 800 (`sign-text`, 11.59:1 on the panel), never smaller than 16px on screen. It is **static**: no countdown, no changing distance. The text is **live HTML over the art** (one element whose text is exactly that string); the render itself has a blank panel.
 
@@ -634,7 +634,7 @@ Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (th
 
 **Failure state.** If a required file fails to load, or progress doesn't move for 15 seconds, the line and label are replaced by a `--surface` card announced with `role="alert"`: **"The house didn't load. Plain view has everything."** with a **Plain view** link (primary). When the 3D room fails, a second link, **Flat house**, goes to the 2D house.
 
-**Reduced motion.** A single **static still**: no birds, no sway. A simple **crossfade** (opacity only, 300ms, no blur) into the house.
+**Reduced motion.** A single **static still**: no birds, no sway, no drifting petals. A simple **crossfade** (opacity only, 300ms, no blur) into the house.
 
 **Two versions, both tiny, both loaded first:**
 
@@ -644,7 +644,7 @@ Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (th
 | **3D scene** | loading the 3D room (tablets and up only; never phones) | a tiny realtime version of the same scene and camera | **≤ 450 KB** (GLB + KTX2) on top of the renderer core (three + r3f, ≤ 220 KB gz, which the room needs anyway); ≤ 60k triangles, ≤ 30 draw calls |
 
 - **Seamless start for 3D:** the 3D version first shows the 2D layered still (same camera, same render, usually cached from arrival) and swaps to realtime when its few files arrive, with no visible jump.
-- **Motion:** 2D: 2 or 3 bird sprites (a 6-frame flap) glide between fixed tree positions every 6 to 10 seconds; the grass and flower layers sway with a ±1° skew on 4 to 7 second loops, out of phase. 3D: instanced grass and flowers sway in the vertex shader; birds are vertex-animated along fixed tree-to-tree curves.
+- **Motion:** 2D: 2 or 3 bird sprites (a 6-frame flap) glide between fixed tree positions every 6 to 10 seconds; the grass and flower layers sway with a ±1° skew on 4 to 7 second loops, out of phase; the drifting-petals layer slides slowly down and across (a few pixels over 8 to 12 seconds, looping). 3D: instanced grass and flowers sway in the vertex shader; birds are vertex-animated along fixed tree-to-tree curves.
 - **Phones** get the 2D version at phone sizes. The composition keeps the path, house and signpost inside a central 9:16 safe area, so phones use a portrait crop of the same render. Phones still land in the 2D house, never 3D.
 - **Load priority:** the loading scene's files are preloaded in the HTML head with `fetchpriority="high"`, before any house art, any JavaScript beyond the small loader, or any audio.
 
@@ -855,7 +855,7 @@ Section toys and set pieces (for comparison): toy box + nameplate 6,500; blocks 
 
 **Blender asset list** (everything above is modelled in Blender; this is the checklist): room shell, window and curtains, door and hallway card, bed, sconces ×2, posters ×2, wall sign, desk, desk chair, small clutter, floating shelf, trophies ×4, paper stacks ×2, **desk laptop**, rug, toy pile pieces (12–16 types), toy box with nameplate, building blocks, crocheted flasks, controller, photo prints, mailbox, bridge and engine, folder box, standard hanging folders, **Runonrise hero folder (glossy indigo, foil emblem)**, **skill sticker decals and atlas**.
 
-**Loading scene (a second Scene, "Loading", inside the same `scene.blend`, same conventions; see [ASSETS.md](ASSETS.md)):** one **fixed eye-level camera** (1.65 m, horizon at 45 to 50%, a central 9:16 safe area for phones); the **island path**; the **sea at the horizon**; **trees** along both sides (gaps that show the sea); **flowers and grass** (instanced, with a sway attribute); **sun and clouds**; **animated birds** (2 or 3, tree-to-tree); a **signpost with arrow** (blank panel; the text is HTML); a **simple distant house exterior** that matches the bedroom (navy siding, linen trim, oak shingles, the bedroom window with curtains; no detailed front door). Rendered once to the 2D layered stills and exported as the tiny 3D scene version.
+**Loading scene (a second Scene, "Loading", inside the same `scene.blend`, same conventions; see [ASSETS.md](ASSETS.md)):** one **fixed eye-level camera** (1.65 m, horizon at 45 to 50%, a central 9:16 safe area for phones); the **island path**; the **sea at the horizon**; **sakura trees** along both sides (gaps that show the sea), petals drifting and fallen; **flowers and grass** (instanced, with a sway attribute); **sun and clouds**; **animated birds** (2 or 3, tree-to-tree); a **signpost with arrow** (blank panel; the text is HTML); a **simple distant house exterior** that matches the bedroom (navy siding, linen trim, oak shingles, the bedroom window with curtains; no detailed front door). Rendered once to the 2D layered stills and exported as the tiny 3D scene version.
 
 ### 2D house art list
 
@@ -884,7 +884,7 @@ Every item is a still render of the original Blender models (Stage 2: Blender is
 | Desk laptop | object | rest, turned toward the visitor | lid covered in Coursework and extras stickers |
 | Skill stickers (one per skill) | sticker | rest, hover/focus label, pressed | rounded die-cut, white edge, category fill, Nunito 800 label, original glyph; reused on folders, laptop, panels and plain view |
 | Toy glyphs (96px, one per section) | UI | – | cut from the art above |
-| **Loading scene: layered stills** (rendered from the Blender loading scene, same camera) | loading | static; reduced-motion still = all layers flattened | layers: sky + sun + clouds; sea band and far island; house and its rise; back trees; front trees left and right; path and verges; foreground grass and flowers (sway); signpost with a blank panel (text is HTML). AVIF with alpha, desktop and phone sizes |
+| **Loading scene: layered stills** (rendered from the Blender loading scene, same camera) | loading | static; reduced-motion still = all layers flattened | layers: sky + sun + clouds; sea band and far island; house and its rise; back trees; front trees left and right; path and verges (with fallen petals); foreground grass and flowers (sway); drifting petals; signpost with a blank panel (text is HTML). AVIF with alpha, desktop and phone sizes |
 | **Loading scene: bird sprites** | loading | 6-frame flap, glide | 2 or 3 birds; one small sprite sheet |
 
 ### Folder box data model and interaction

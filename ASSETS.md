@@ -2,7 +2,7 @@
 
 Every asset to build, how it is made in Blender, and how it reaches the site. Look and behavior come from [DESIGN.md](DESIGN.md); the pipeline is in [ARCHITECTURE.md](ARCHITECTURE.md#blender-pipeline).
 
-Status: **Approved** (Stage 2, [#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16); merged in PR [#23](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/23)). Assets are being built in Step 2 ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)). Until then no asset is built.
+Status: **Approved** (Stage 2, [#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16); merged in PR [#23](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/23)). Assets built in Step 2 ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): every P0 model of the room, the loading scene and the render cameras are in `scene.blend`. Renders and exports come in Step 3.
 
 **Blender is the source of truth for all art.** Every 3D object, every piece of 2D house art (as still renders), the loading scene and its layers, the toy glyphs and the sticker art come from the one Blender file. three.js only views the 3D room. Nothing is hand-drawn, stock, downloaded or AI-generated.
 
@@ -75,11 +75,14 @@ Layout authoring: Geometry Nodes scatter with density painted on the rug and eve
 
 One fixed eye-level camera (`CAM_loading`, 1.65 m above the path, horizon at 45 to 50%, a central 9:16 safe area for phones). Bright daylight, always. Never aerial, never a moving camera.
 
+**Built** ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): `art/scripts/build_loading.py` rebuilds the whole scene (fixed seed, so every rebuild is the same). Collections are named after the 2D layers (`LOADING_sky`, `LOADING_sea`, `LOADING_house`, `LOADING_trees_back`, `LOADING_trees_left`, `LOADING_trees_right`, `LOADING_path`, `LOADING_foreground`, `LOADING_signpost`, `LOADING_birds`, `LOADING_petals_air`); prototypes for instancing sit in the excluded `LOADING_library`. The house stands 72 m up the path (about 10% of the frame height) and the signpost 15 m ahead on the right, both inside the central 9:16 strip. The sun disc is seen by the camera only; the key light is a sun lamp from the left, slightly behind the visitor, so the cottage's face is lit. The scene uses the AgX Medium High Contrast look.
+
 | Asset | Purpose | Tris (3D version) | Textures | 2D layer | Pri. |
 |---|---|---|---|---|---|
 | Island terrain and sandy path, rising gently to the house | leads the eye to the house | 4,000 | sand, grass 512² | path and verges | P0 |
 | Sea (a thin band at the horizon, and through gaps in the trees) | reads as an island, not a beach | 200 | flat teal, gentle normal | sea band and far island | P0 |
-| Trees along both sides (2 or 3 kinds, instanced, gaps showing the sea) | frame the path | 18,000 | one 1024² atlas | back trees; front trees left; front trees right | P0 |
+| **Sakura trees** along both sides (owner's choice, 2026-12-04; 3 variants grown recursively: trunk, 4 or 5 limbs, branches, twigs, about 60 twigs and 270 blossom clusters each; soft pink and pinkish-white blossom with a floret pattern and light passing through; instanced, gaps showing the sea; rows set back near the house so it stays clear) | frame the path; the ethereal feel | 18,000 (3D version: decimated wood, blossom as clustered cards) | one 1024² atlas | back trees; front trees left; front trees right | P0 |
+| Petals: drifting in the air down the avenue (about 1,100) and fallen on the path and grass | soft, ethereal motion | 1,000 (instanced cards) | flat pink, translucent | drifting petals (slow CSS drift); fallen petals are part of path and verges | P0 |
 | Flowers and grass (instanced, sway attribute; flowers in lamp red, pastel yellow, pastel pink, chambray) | life, relates the walk to the room | 15,000 | one 512² atlas | foreground grass and flowers (CSS sway ±1°) | P0 |
 | Sun, clouds, sky | big open daylight sky | 500 | sky gradient is rendered light, not UI | sky + sun + clouds | P0 |
 | Birds ×3 (6-frame flap) | gentle motion, tree to tree | 600 | 256² | one bird sprite sheet (6 frames) | P0 |
@@ -220,7 +223,7 @@ Blender glTF 2.0 exporter, per `GLB_*` collection (`art/scripts/export_glb.py` d
 
 **Phone test first (before rendering everything):** render the **toy box, the rug and two toys** at phone size, put them in a test page, and view it **on a real phone**. Check load time (against the ≤ 220 KB first-view phone budget) and look (do the materials and shadows read at that size). If it is too heavy or looks off, switch to a **simpler stylized render from the same models**: flatter shading (fewer bounces, a toon-like color ramp), fewer and softer shadows, smaller textures. Record the result in the stage's issue before continuing.
 
-- **Cameras:** `CAM_house2d_desktop` (16:10, straight-on cutaway, rendered 2560 × 1600, served at 1920 and 1280 wide) and `CAM_house2d_phone` (9:16, rendered 1080 × 1920).
+- **Cameras:** `CAM_house2d_desktop` (16:10, straight-on cutaway, rendered 2560 × 1600, served at 1920 and 1280 wide) and `CAM_house2d_phone` (9:16, rendered 1080 × 1920; framing from the phone test the owner approved on a real phone, 2026-12-04). Built by `art/scripts/build_cameras.py` in the `House2D` scene (which links the Room collections), together with one orthographic `CAM_glyph_<section>` per section toy. Each camera carries its render size in a `render_size` custom property.
 - **Lighting moods:** each layer is rendered twice, with `LIGHT_lamplit` (sconces on, exposure 1.0) and `LIGHT_daylight` (sconces off, cooler window key, +0.5 EV).
 - **Layers** (view layers with holdouts, film transparent): `VL_background` (room, props, pile, no clickable objects); one `VL_obj_<id>` per clickable object and per state (toy box closed/open, mailbox flap open, flag up, letter out, folders lifted and open, trophies turned, top sheets slid, laptop turned, controller pressed, prints fanned); `VL_pile_nudge_<n>` for pieces near landing pads; `VL_door_front` (occlusion for the engine); masks for the rim-lit drop target.
 - **Contact shadows:** each object layer uses a shadow catcher on the floor, so its contact shadow travels with it in the alpha.
