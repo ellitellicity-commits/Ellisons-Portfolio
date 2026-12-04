@@ -129,6 +129,14 @@ export function validateContent(input: unknown, approved: Approved): Result {
     if (!placed) err('skill-placed', `site.skills.${s.id}`, `"${s.label}" is not placed (${s.placement})`);
   }
 
+  // Coming soon folders: listed once each, never also hidden.
+  const soon = site.github.comingSoon;
+  soon.forEach((name, i) => {
+    if (soon.indexOf(name) !== i) err('coming-soon', `site.github.comingSoon[${i}]`, `"${name}" is listed twice`);
+    if (site.github.hidden.includes(name)) err('coming-soon', `site.github.comingSoon[${i}]`, `"${name}" is also hidden`);
+  });
+  if (soon.length && !site.ui['github.comingSoon']) err('coming-soon', "site.ui['github.comingSoon']", 'the note text is missing');
+
   // Links: https only, allowlisted hosts.
   for (const { path, text } of walkStrings(site)) {
     const isLinkField = /\.(url|sourceUrl)$/.test(path) || /^site\.person\.links\./.test(path);

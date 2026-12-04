@@ -2,7 +2,7 @@
 
 The plan for the **one content file** that the 2D house, the plain view and the 3D room all read, and every approved item that goes in it. Stage 3 transcribes this page into `content/site.ts`.
 
-Status: **Stage 2 proposal for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)).
+Status: **Approved** (Stage 2, [#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16); merged in PR [#23](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/23)). Step 1 transcribed it into `content/site.ts` (PR [#28](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/28)).
 
 **Sources, and nothing else:** `content/Ellison_Naz_Resume_NEW.pdf` (read only, never committed; it holds a phone number and a personal email, neither of which appears here), [docs/content-notes.md](docs/content-notes.md) (owner-approved copy), public GitHub (`ellitellicity-commits`), and final UI copy in [DESIGN.md](DESIGN.md). Text marked "verbatim" is copied exactly. Nothing is invented: anything missing is a marked placeholder with its issue.
 
@@ -53,7 +53,7 @@ type SiteContent = {
   education: Education[];
   interests: [string, string, string, string, string];   // exactly 5, in order
   photos: PhotoEntry[];                      // exactly 5, from photos.config.ts
-  github: { featured: string[]; hidden: string[]; maxFolders: 12; folderStickers: Record<string, SkillId[]> };
+  github: { featured: string[]; hidden: string[]; comingSoon: string[]; maxFolders: 12; folderStickers: Record<string, SkillId[]> };   // comingSoon: owner-marked unfinished repos
   contact: { prompt: string; fields: { name: string; email: string; message: string }; maxMessage: 1000 };
   badges: Record<'linkedin' | 'github', BrandBadge>;   // official marks, see "Brand badges" (#26)
   mailboxIcon: { label: string; file: `brand/${string}` };   // the owner's own envelope icon (#27)
@@ -108,7 +108,7 @@ type HackathonEntry = {
   source: Source[];
 };
 type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card';   // content/thumbnails.config.ts
-type Achievement = { id: string; text: string; trophy: 'cup' | 'star' | 'plaque' | 'medal'; label: string };
+type Achievement = { id: string; text: string; trophy: 'cup' | 'bolt' | 'plaque' | 'medal'; label: string; engraving: string[] };   // engraving: owner-approved lines (#33)
 type Education = { school: string; degree: string; dates: string; gpa?: string };
 type BrandBadge = {
   label: string;                             // the text that always sits beside the badge ("LinkedIn", "GitHub", "Contact")
@@ -176,7 +176,7 @@ Line 3 matches the resume ("Co-founded a B2B churn-prediction CRM (Flask, React,
 
 ## Projects (building blocks)
 
-Four headline projects, four blocks (owner, [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)): the three resume projects, with bullets verbatim from the resume, and PomodoroCritter, described only from its public repo. Ironhold and Quiltify are not blocks.
+Four headline projects, four blocks (owner, [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)): the three resume projects, with bullets verbatim from the resume, and PomodoroCritter, described only from its public repo. A project with a public repo names it in `repo` (Golazo26, V.A.U.L.T, PomodoroCritter); its card and its folder link to each other ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)). Ironhold and Quiltify are not blocks.
 
 ### 1. Golazo26 (block: cube, initial "G")
 - **Subtitle:** Live World Cup 2026 Analytics Platform
@@ -398,9 +398,18 @@ Five screenshots of the team's own ThunderHacks II projects: one **primary** thu
 | # | Trophy | Engraved label | Text |
 |---|---|---|---|
 | 1 | two-handled brass cup | ThunderHacks 2026 | ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ). |
-| 2 | brass star on a walnut block | ThunderHacks II 2026 | ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table). |
+| 2 | brass lightning bolt on a walnut block | ThunderHacks II 2026 | ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table). |
 | 3 | walnut plaque with a brass plate | York University | York University: Provost's Award (merit-based transfer scholarship). |
 | 4 | medal on a small stand | Algoma University | Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026). |
+
+**Engravings** (`engraving`, owner-approved word for word 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33); also in [docs/content-notes.md](docs/content-notes.md)). Shown on the trophies and as text in the Achievements panel and the plain view under "Engraved on the trophy":
+
+| Trophy | Carving | Engraving (line by line; every line starts with a capital) |
+|---|---|---|
+| ThunderHacks 2026 (cup) | a raised lightning bolt on the bowl | ThunderHacks 2026 / Gold Sponsor Challenge Winner / Project: RetainIQ / Struck gold. |
+| ThunderHacks II 2026 (bolt) | the trophy *is* a big tilted bolt: red enamel core, brass spark rays | ThunderHacks II 2026 / Game Jam and CBN Note Sponsor Challenge Winner / Team: Bytes of the Round Table / Lightning strikes twice. |
+| York University (plaque) | a lion's head medallion on an antiqued field | York University / Provost's Award / Merit-based transfer scholarship / Presented to Ellison Naz / *In recognition of academic merit* (italic) |
+| Algoma University (medal) | a Thunderbird silhouette on an antiqued field | Algoma University / Achievement Award / 80%+ average across 30 credits / Fall/Winter 2025 to 2026 / Earned one term at a time. |
 
 ---
 
@@ -445,6 +454,7 @@ Held back (never in the repo, the build or this file's data): two photos named i
 - **Featured, in order (after the hero):** V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript ([#6](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/6))
 - **Hidden:** `ellitellicity-commits` (the profile README repo)
 - **Max folders:** 12 (the hero + 11 public repos as of 2026-12-02)
+- **Coming soon (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)):** Ironhold, Quiltify. Their folders show the handwritten note "COMING SOON!" instead of the README excerpt and file tree (see [DESIGN.md](DESIGN.md#folder-box-data-model-and-interaction)). The owner edits this list by hand.
 - Repo names, descriptions, languages, README excerpts, folders and files come from GitHub at build time (see [ARCHITECTURE.md](ARCHITECTURE.md#folder-box-data-github)), never from this file.
 
 ---
@@ -494,10 +504,11 @@ No email address or phone number is shown anywhere.
 | `coursework` | Coursework and extras |
 | `thumbCredit` | Team: Bytes of the Round Table |
 | `nameplate` | Index |
-| `boxEngraving` | ELLISON'S TOYS |
+| `boxEngraving` | Ellison's Toys |
 | `live.boxOpen` | Toy box open. {n} toys on the rug. |
 | `live.allAway` | All toys put away. |
 | `updated` | Updated {Month Year} |
+| `github.comingSoon` | COMING SOON! |
 
 Hover labels follow "Object · Section", e.g. "Building blocks · Projects", "Trophy shelf · Achievements", "Nameplate · All sections", "Laptop · Coursework and extras"; stickers "Python · used in 2 projects". The three badged objects: "Toy bridge · LinkedIn", "Folder box · GitHub", "Mailbox · Contact" (the mailbox is a contact form, so its label says Contact, never Gmail).
 

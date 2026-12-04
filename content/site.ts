@@ -83,6 +83,7 @@ const siteData = {
       context: 'Personal Project',
       blockShape: 'cube',
       initial: 'G',
+      repo: 'Golazo26',
       stickers: ['python', 'react'],
       chips: ['Three.js', 'XGBoost', 'Monte Carlo Simulation'],
       bullets: [
@@ -103,6 +104,7 @@ const siteData = {
       context: 'ThunderHacks II 2026',
       blockShape: 'brick',
       initial: 'V',
+      repo: 'V.A.U.L.T',
       stickers: ['python', 'scikit-learn', 'javascript'],
       chips: ['FastAPI', 'SHAP', 'Ollama'],
       bullets: [
@@ -140,6 +142,7 @@ const siteData = {
       context: null,
       blockShape: 'triangle',
       initial: 'P',
+      repo: 'PomodoroCritter',
       stickers: ['java', 'javascript'],
       chips: ['HTML', 'CSS', 'Playwright'],
       bullets: [
@@ -326,12 +329,31 @@ const siteData = {
     },
   ],
 
-  // Verbatim from the resume, Achievements section.
+  // `text` is verbatim from the resume, Achievements section. `engraving` is what the trophy carries,
+  // approved word for word by the owner on 2026-12-04 (#33): the resume's words plus one warm line.
+  // Every line starts with a capital; `engravingItalic` lists lines set in italics (the York plaque's dedication).
   achievements: [
-    { id: 'thunderhacks-2026', trophy: 'cup', label: 'ThunderHacks 2026', text: 'ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ).' },
-    { id: 'thunderhacks-ii-2026', trophy: 'star', label: 'ThunderHacks II 2026', text: 'ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).' },
-    { id: 'york', trophy: 'plaque', label: 'York University', text: "York University: Provost's Award (merit-based transfer scholarship)." },
-    { id: 'algoma', trophy: 'medal', label: 'Algoma University', text: 'Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026).' },
+    {
+      id: 'thunderhacks-2026', trophy: 'cup', label: 'ThunderHacks 2026',
+      text: 'ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ).',
+      engraving: ['ThunderHacks 2026', 'Gold Sponsor Challenge Winner', 'Project: RetainIQ', 'Struck gold.'],
+    },
+    {
+      id: 'thunderhacks-ii-2026', trophy: 'bolt', label: 'ThunderHacks II 2026',
+      text: 'ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).',
+      engraving: ['ThunderHacks II 2026', 'Game Jam and CBN Note Sponsor Challenge Winner', 'Team: Bytes of the Round Table', 'Lightning strikes twice.'],
+    },
+    {
+      id: 'york', trophy: 'plaque', label: 'York University',
+      text: "York University: Provost's Award (merit-based transfer scholarship).",
+      engraving: ['York University', "Provost's Award", 'Merit-based transfer scholarship', 'Presented to Ellison Naz', 'In recognition of academic merit'],
+      engravingItalic: [4],
+    },
+    {
+      id: 'algoma', trophy: 'medal', label: 'Algoma University',
+      text: 'Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026).',
+      engraving: ['Algoma University', 'Achievement Award', '80%+ average across 30 credits', 'Fall/Winter 2025 to 2026', 'Earned one term at a time.'],
+    },
   ],
 
   education: [
@@ -347,6 +369,8 @@ const siteData = {
   github: {
     featured: ['V.A.U.L.T', 'Golazo26', 'GraphTCR-Mamba-Manuscript'],
     hidden: ['ellitellicity-commits'],
+    // Unfinished repos (owner, 2026-12-04, #33): their folders show "COMING SOON!".
+    comingSoon: ['Ironhold', 'Quiltify'],
     maxFolders: 12,
     folderStickers: {
       'V.A.U.L.T': ['python', 'javascript', 'scikit-learn'],
@@ -383,6 +407,11 @@ const siteData = {
     'toggle.toPlain': 'Plain view',
     'toggle.toHouse': 'Back to the house',
     allSections: 'All sections',
+    'achievements.engraving': 'Engraved on the trophy',
+    'projects.folderLink': 'See its folder',
+    'github.projectLink': 'Read about the project',
+    // Owner's wording, word for word (2026-12-04, #33).
+    'github.comingSoon': 'COMING SOON!',
     see3d: 'See it in 3D',
     flatHouse: 'Flat house',
     'theme.lamplit': 'Lamplit',
@@ -415,7 +444,7 @@ const siteData = {
     coursework: 'Coursework and extras',
     thumbCredit: TEAM,
     nameplate: 'Index',
-    boxEngraving: "ELLISON'S TOYS",
+    boxEngraving: "Ellison's Toys",
     'live.boxOpen': 'Toy box open. {n} toys on the rug.',
     'live.allAway': 'All toys put away.',
     updated: 'Updated {Month Year}',
@@ -439,7 +468,11 @@ const siteData = {
     ],
     sounds: [],
     textures: [],
-    fonts: [],
+    fonts: [
+      { name: 'Bagel Fat One', files: 'the lettering on the toy box, its nameplate and the trophy engravings, cut in Blender and seen only in the renders', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/bagelfatone', license: 'SIL Open Font License 1.1', author: 'The Bagel Fat Project Authors', changes: 'none', added: '2026-12-04' },
+      { name: 'Kalam', files: 'the handwriting on the desk paper tabs and the Interests sheets, in Blender renders only', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/kalam', license: 'SIL Open Font License 1.1', author: 'Indian Type Foundry', changes: 'none', added: '2026-12-04' },
+      { name: 'JetBrains Mono', files: 'the repo names printed on the folder tabs, in Blender renders only', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/jetbrainsmono', license: 'SIL Open Font License 1.1', author: 'The JetBrains Mono Project Authors', changes: 'none', added: '2026-12-04' },
+    ],
     libraries: [
       { name: 'React and React DOM', files: 'prerendering and the house view', sourceUrl: 'https://github.com/facebook/react', license: 'MIT', author: 'Meta Platforms, Inc. and affiliates', changes: 'none', added: '2026-12-03' },
       { name: 'zustand', files: 'view, theme and sound state', sourceUrl: 'https://github.com/pmndrs/zustand', license: 'MIT', author: 'Paul Henschel', changes: 'none', added: '2026-12-03' },

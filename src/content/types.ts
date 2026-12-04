@@ -30,6 +30,8 @@ export type Project = {
   chips: string[];
   bullets: string[];
   links: ProjectLink[];
+  /** The public repo this project's folder is, by its GitHub name. The card and the folder link to each other when the folder exists. */
+  repo?: string;
   source: Source;
   status?: Status;
   issue?: number;
@@ -86,7 +88,16 @@ export type Hackathon = {
   entries: HackathonEntry[];
 };
 
-export type Achievement = { id: string; text: string; trophy: 'cup' | 'star' | 'plaque' | 'medal'; label: string };
+export type Achievement = {
+  id: string;
+  text: string;
+  trophy: 'cup' | 'bolt' | 'plaque' | 'medal';
+  label: string;
+  /** Owner-approved engraving, one entry per line (#33). The first line is the label; every line starts with a capital. */
+  engraving: string[];
+  /** Indexes of engraving lines set in italics (#33). */
+  engravingItalic?: number[];
+};
 
 export type Education = { school: string; degree: string; dates: string; gpa?: string };
 
@@ -166,6 +177,8 @@ export type SiteContent = {
   github: {
     featured: string[];
     hidden: string[];
+    /** Repos the owner marks as unfinished: their folder shows "COMING SOON!" instead of the README and tree (#33). */
+    comingSoon: string[];
     maxFolders: 12;
     folderStickers: Record<string, SkillId[]>;
     folderBoxStickers: SkillId[];

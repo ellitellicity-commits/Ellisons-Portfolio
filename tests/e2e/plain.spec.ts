@@ -120,6 +120,26 @@ test.describe('phones @phone', () => {
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
+  test('project cards and their repo folders link to each other', async ({ page }) => {
+    await page.goto('/');
+    for (const [id, anchor] of [['golazo26', 'repo-golazo26'], ['vault', 'repo-v-a-u-l-t'], ['pomodorocritter', 'repo-pomodorocritter']]) {
+      await expect(page.locator(`#project-${id} .folder-link a`)).toHaveAttribute('href', `#${anchor}`);
+      await expect(page.locator(`#${anchor} .project-link a`)).toHaveAttribute('href', `#project-${id}`);
+    }
+    // FloodNet Jamaica has no public repo, so its card has no folder link.
+    await expect(page.locator('#project-floodnet .folder-link')).toHaveCount(0);
+  });
+
+  test('unfinished repo folders show COMING SOON! instead of the README and tree (#33)', async ({ page }) => {
+    await page.goto('/');
+    for (const anchor of ['repo-ironhold', 'repo-quiltify']) {
+      await expect(page.locator(`#${anchor} .coming-soon`)).toHaveText('COMING SOON!');
+      await expect(page.locator(`#${anchor} details`)).toHaveCount(0);
+    }
+    await expect(page.locator('#repo-golazo26 .coming-soon')).toHaveCount(0);
+    await expect(page.locator('#repo-golazo26 details')).toHaveCount(1);
+  });
+
   test('every section is real HTML, links are real new-tab links, and the mailbox posts', async ({ page }) => {
     await reset(page);
     await page.goto('/');

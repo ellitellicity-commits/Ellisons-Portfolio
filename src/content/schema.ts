@@ -45,6 +45,7 @@ export const siteSchema = z.object({
       chips: z.array(z.string()),
       bullets: z.array(z.string().min(1)).min(2).max(3),
       links: z.array(z.object({ label: z.enum(['Code', 'Demo', 'Devpost']), url })),
+      repo: z.string().min(1).optional(),
       source,
       status,
       issue: z.number().optional(),
@@ -101,7 +102,14 @@ export const siteSchema = z.object({
     }),
   ),
   achievements: z.array(
-    z.object({ id: z.string(), text: z.string(), trophy: z.enum(['cup', 'star', 'plaque', 'medal']), label: z.string() }),
+    z.object({
+      id: z.string(),
+      text: z.string(),
+      trophy: z.enum(['cup', 'bolt', 'plaque', 'medal']),
+      label: z.string(),
+      engraving: z.array(z.string().regex(/^[^a-z]/, 'starts with a capital')).min(2),
+      engravingItalic: z.array(z.number().int().nonnegative()).optional(),
+    }),
   ),
   education: z.array(z.object({ school: z.string(), degree: z.string(), dates: z.string(), gpa: z.string().optional() })),
   interests: z.array(z.string()),
@@ -119,6 +127,7 @@ export const siteSchema = z.object({
   github: z.object({
     featured: z.array(z.string()),
     hidden: z.array(z.string()),
+    comingSoon: z.array(z.string()),
     maxFolders: z.literal(12),
     folderStickers: z.record(z.string(), z.array(z.string())),
     folderBoxStickers: z.array(z.string()),

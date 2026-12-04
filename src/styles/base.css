@@ -643,6 +643,15 @@ a {
 .readme {
   color: var(--ink-muted);
 }
+/* "COMING SOON!" on unfinished repo folders (DESIGN.md, Coming soon folders). Kalam subset lands with the fonts. */
+.coming-soon {
+  margin: 8px 0;
+  font-family: 'Kalam', 'Segoe Print', 'Bradley Hand', cursive;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  transform: rotate(-2deg);
+  transform-origin: left center;
+}
 .section-intro {
   display: flex;
   flex-wrap: wrap;
@@ -879,3 +888,10 @@ html[data-view='house'] #main {
 .credits {
   padding-block: 48px;
 }
+
+/* Trophy engravings (#33): the words on each trophy, line by line, as cut in the brass */
+.engraving { margin-top: 0.5rem; }
+.engraving-title { display: block; font-size: 0.8125rem; color: var(--ink-muted); }
+.engraving-line { display: block; }
+.engraving-head { font-weight: 700; }
+.engraving-italic { font-style: italic; }

@@ -2,7 +2,7 @@
 
 How the site is built. [DESIGN.md](DESIGN.md) says what it looks like and how it behaves; this file says how it works. Where they disagree, DESIGN.md wins on look and behavior, and this file wins on technology. The contradictions found in Stage 2 and how they were resolved are listed at the end.
 
-Status: **Stage 2, decisions folded in, for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Nothing here is built yet. Stage 3 builds the scaffold.
+Status: **Approved** (Stage 2, [#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16); merged in PR [#23](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/23)). Step 1, the scaffold and the plain view, is built and live (PR [#28](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/28)). Step 2, the Blender P0 assets, is in progress ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)).
 
 Companion docs: [ASSETS.md](ASSETS.md) (every asset, Blender rules, sounds, photos), [CONTENT.md](CONTENT.md) (the content file), [ENV.md](ENV.md) (environment variables), [CLAUDE.md](CLAUDE.md) (rules for Claude Code sessions), [PRODUCT.md](PRODUCT.md), [docs/content-notes.md](docs/content-notes.md).
 
@@ -189,7 +189,7 @@ Model (from DESIGN.md): **box = the GitHub account, folder = a repo, tabs = fold
 - **Voice cap:** 12 voices total, 6 collisions, 3 pile. When full, the quietest (then oldest) voice is cut with a 10 ms fade.
 - **Collisions by material and impact speed:** each collider has a material tag (`wood`, `yarn`, `hardPlastic`, `paper`, `brick`, `rug`, `boxInterior`). On contact start with relative normal speed `v`: silent below 0.25 m/s; `gain = clamp((v − 0.25) / 2.25, 0, 1)^0.8 × pairGain`; tier soft/medium/hard at < 0.8 / < 1.8 / ≥ 1.8 m/s; pitch ±6% (+4% under 50 g); 60 ms per-body cooldown (120 ms for pile). Pair table and pile clatter (more than 5 pile contacts in 100 ms play one clatter) as in DESIGN.md.
 - **2D house:** each choreographed bounce raises the same contact event with a fixed speed (first bounce medium, second soft).
-- **Mechanisms in sync:** a mechanism sound starts on the same frame as its animation and is trimmed to the same length (the lid creak is 600 ms, the mailbox door 550 ms).
+- **Mechanisms in sync:** a mechanism sound starts on the same frame as its animation and is trimmed to the same length (the lid creak is 600 ms, the mailbox flap 550 ms).
 - **Visibility:** suspend the context when the tab is hidden, resume on return.
 - The math (gain curve, tiers, throttle, voice stealing) is pure TypeScript with Vitest tests.
 
