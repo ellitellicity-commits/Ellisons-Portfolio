@@ -2,7 +2,7 @@
 
 Every asset to build, how it is made in Blender, and how it reaches the site. Look and behavior come from [DESIGN.md](DESIGN.md); the pipeline is in [ARCHITECTURE.md](ARCHITECTURE.md#blender-pipeline).
 
-Status: **Stage 2, decisions folded in, for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). No asset is built yet.
+Status: **Approved** (Stage 2, [#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16); merged in PR [#23](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/23)). Assets are being built in Step 2 ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)). Until then no asset is built.
 
 **Blender is the source of truth for all art.** Every 3D object, every piece of 2D house art (as still renders), the loading scene and its layers, the toy glyphs and the sticker art come from the one Blender file. three.js only views the 3D room. Nothing is hand-drawn, stock, downloaded or AI-generated.
 

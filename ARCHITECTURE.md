@@ -2,7 +2,7 @@
 
 How the site is built. [DESIGN.md](DESIGN.md) says what it looks like and how it behaves; this file says how it works. Where they disagree, DESIGN.md wins on look and behavior, and this file wins on technology. The contradictions found in Stage 2 and how they were resolved are listed at the end.
 
-Status: **Stage 2, decisions folded in, for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Nothing here is built yet. Stage 3 builds the scaffold.
+Status: **Approved** (Stage 2, [#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16); merged in PR [#23](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/23)). Step 1, the scaffold and the plain view, is built and live (PR [#28](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/28)). Step 2, the Blender P0 assets, is in progress ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)).
 
 Companion docs: [ASSETS.md](ASSETS.md) (every asset, Blender rules, sounds, photos), [CONTENT.md](CONTENT.md) (the content file), [ENV.md](ENV.md) (environment variables), [CLAUDE.md](CLAUDE.md) (rules for Claude Code sessions), [PRODUCT.md](PRODUCT.md), [docs/content-notes.md](docs/content-notes.md).
 

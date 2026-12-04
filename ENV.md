@@ -2,7 +2,7 @@
 
 Every variable the site needs, where it lives and what it is for. **No real values appear in this repo, ever.** [.env.example](.env.example) lists the names with empty values.
 
-Status: **Stage 2, decisions folded in, for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)). Step 1 ([#26](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/26)) built the code and the automation described below; linking the Vercel project and entering values is the owner's step ([#29](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/29)).
+Status: **Approved** (Stage 2, [#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16); merged in PR [#23](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/23)). Step 1 (PR [#28](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/28)) built the code and the automation described below. The Vercel project is linked, its values are set, and the production `SITE_URL` is set ([#29](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/29), closed).
 
 ## Where variables live
 

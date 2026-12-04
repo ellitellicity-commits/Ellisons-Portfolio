@@ -2,7 +2,7 @@
 
 The plan for the **one content file** that the 2D house, the plain view and the 3D room all read, and every approved item that goes in it. Stage 3 transcribes this page into `content/site.ts`.
 
-Status: **Stage 2 proposal for owner review** ([#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16)).
+Status: **Approved** (Stage 2, [#16](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/16); merged in PR [#23](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/23)). Step 1 transcribed it into `content/site.ts` (PR [#28](https://github.com/ellitellicity-commits/Portfolio-Forge/pull/28)).
 
 **Sources, and nothing else:** `content/Ellison_Naz_Resume_NEW.pdf` (read only, never committed; it holds a phone number and a personal email, neither of which appears here), [docs/content-notes.md](docs/content-notes.md) (owner-approved copy), public GitHub (`ellitellicity-commits`), and final UI copy in [DESIGN.md](DESIGN.md). Text marked "verbatim" is copied exactly. Nothing is invented: anything missing is a marked placeholder with its issue.
 
