@@ -367,7 +367,7 @@ function Achievements() {
             <p className="engraving">
               <span className="engraving-title">{site.ui['achievements.engraving']}</span>
               {a.engraving.map((line, i) => (
-                <span key={i} className={i === 0 ? 'engraving-line engraving-head' : 'engraving-line'}>
+                <span key={i} className={'engraving-line' + (i === 0 ? ' engraving-head' : '') + (a.engravingItalic?.includes(i) ? ' engraving-italic' : '')}>
                   {line}
                 </span>
               ))}

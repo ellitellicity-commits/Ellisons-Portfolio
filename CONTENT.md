@@ -404,11 +404,11 @@ Five screenshots of the team's own ThunderHacks II projects: one **primary** thu
 
 **Engravings** (`engraving`, owner-approved word for word 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33); also in [docs/content-notes.md](docs/content-notes.md)). Shown on the trophies and as text in the Achievements panel and the plain view under "Engraved on the trophy":
 
-| Trophy | Carving | Engraving (line by line; the first line in capitals) |
+| Trophy | Carving | Engraving (line by line; every line starts with a capital) |
 |---|---|---|
 | ThunderHacks 2026 (cup) | a raised lightning bolt on the bowl | ThunderHacks 2026 / Gold Sponsor Challenge Winner / Project: RetainIQ / Struck gold. |
 | ThunderHacks II 2026 (bolt) | the trophy *is* a big tilted bolt: red enamel core, brass spark rays | ThunderHacks II 2026 / Game Jam and CBN Note Sponsor Challenge Winner / Team: Bytes of the Round Table / Lightning strikes twice. |
-| York University (plaque) | a lion's head medallion on an antiqued field | York University / Provost's Award / merit-based transfer scholarship / Presented to Ellison Naz / In recognition of academic merit |
+| York University (plaque) | a lion's head medallion on an antiqued field | York University / Provost's Award / Merit-based transfer scholarship / Presented to Ellison Naz / *In recognition of academic merit* (italic) |
 | Algoma University (medal) | a Thunderbird silhouette on an antiqued field | Algoma University / Achievement Award / 80%+ average across 30 credits / Fall/Winter 2025 to 2026 / Earned one term at a time. |
 
 ---

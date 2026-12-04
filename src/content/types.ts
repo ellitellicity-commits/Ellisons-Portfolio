@@ -91,8 +91,10 @@ export type Achievement = {
   text: string;
   trophy: 'cup' | 'bolt' | 'plaque' | 'medal';
   label: string;
-  /** Owner-approved engraving, one entry per line (#33). The first line is the label, set in capitals. */
+  /** Owner-approved engraving, one entry per line (#33). The first line is the label; every line starts with a capital. */
   engraving: string[];
+  /** Indexes of engraving lines set in italics (#33). */
+  engravingItalic?: number[];
 };
 
 export type Education = { school: string; degree: string; dates: string; gpa?: string };

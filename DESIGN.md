@@ -759,11 +759,11 @@ Shared rules for all clickable objects:
 - **Trophy forms:** (1) two-handled brass cup with a raised lightning bolt; (2) a big brass lightning bolt on a walnut block, tilted, with a red enamel core and spark rays (it replaced the star: two ThunderHacks wins, two bolts, the second with more punch); (3) walnut plaque with a lion's head medallion and a large brass plate; (4) medal on a small stand, carrying a Thunderbird. The lion and the Thunderbird nod to York's Lions and Algoma's Thunderbirds; both are our own simple shapes, never the universities' logos, and the Thunderbird is a plain respectful silhouette that imitates no Indigenous art style (owner decisions, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)).
 - **Engravings** (owner-approved word for word, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): the resume's words plus one warm line each, cut in Bagel Fat One and filled with dark walnut wax. Every line is also real text in the Achievements panel and the plain view (`engraving` in the content file).
 
-| Trophy | Carving | Engraving (line by line; the first line in capitals) |
+| Trophy | Carving | Engraving (line by line; every line starts with a capital) |
 |---|---|---|
 | ThunderHacks 2026 (cup) | a raised lightning bolt on the bowl | ThunderHacks 2026 / Gold Sponsor Challenge Winner / Project: RetainIQ / Struck gold. |
 | ThunderHacks II 2026 (bolt) | the trophy *is* a big tilted bolt: red enamel core, brass spark rays | ThunderHacks II 2026 / Game Jam and CBN Note Sponsor Challenge Winner / Team: Bytes of the Round Table / Lightning strikes twice. |
-| York University (plaque) | a lion's head medallion on an antiqued field | York University / Provost's Award / merit-based transfer scholarship / Presented to Ellison Naz / In recognition of academic merit |
+| York University (plaque) | a lion's head medallion on an antiqued field | York University / Provost's Award / Merit-based transfer scholarship / Presented to Ellison Naz / *In recognition of academic merit* (italic) |
 | Algoma University (medal) | a Thunderbird silhouette on an antiqued field | Algoma University / Achievement Award / 80%+ average across 30 credits / Fall/Winter 2025 to 2026 / Earned one term at a time. |
 
 - **Hover/focus/tap:** a soft brass "tink", 80ms, 3 variants. Each trophy is its own entry in the object list so keyboard users can step through them.

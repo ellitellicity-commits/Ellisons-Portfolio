@@ -328,6 +328,7 @@ const siteData = {
 
   // `text` is verbatim from the resume, Achievements section. `engraving` is what the trophy carries,
   // approved word for word by the owner on 2026-12-04 (#33): the resume's words plus one warm line.
+  // Every line starts with a capital; `engravingItalic` lists lines set in italics (the York plaque's dedication).
   achievements: [
     {
       id: 'thunderhacks-2026', trophy: 'cup', label: 'ThunderHacks 2026',
@@ -342,7 +343,8 @@ const siteData = {
     {
       id: 'york', trophy: 'plaque', label: 'York University',
       text: "York University: Provost's Award (merit-based transfer scholarship).",
-      engraving: ['York University', "Provost's Award", 'merit-based transfer scholarship', 'Presented to Ellison Naz', 'In recognition of academic merit'],
+      engraving: ['York University', "Provost's Award", 'Merit-based transfer scholarship', 'Presented to Ellison Naz', 'In recognition of academic merit'],
+      engravingItalic: [4],
     },
     {
       id: 'algoma', trophy: 'medal', label: 'Algoma University',
