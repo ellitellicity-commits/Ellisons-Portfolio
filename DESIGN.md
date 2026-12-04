@@ -801,6 +801,7 @@ Shared rules for all clickable objects:
 - **Hover/focus/tap:** the vinyl sticker "tk" plus a soft plastic tap, 80ms.
 - **Click:** the laptop turns 10° toward the camera (250ms) and the panel opens: "Coursework and extras", the stickers as a focusable row, each with one line of context from the resume (no invented detail).
 - **Physics:** static.
+- **Built** ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): all 19 skill stickers are modelled once in a hidden `STICKER_library` collection (for the atlas): a white die-cut vinyl base with a raised edge, the category fill inset slightly lower, and a raised original glyph in `--on-sticker` ink (a curly brace, a cylinder for MySQL, a gear, a three-node graph). Circles for one-word labels of five letters or fewer, rounded rectangles otherwise, with long labels split over two lines. The eight Coursework and extras stickers cover the laptop lid at ×1.22, overlapping only at their white edges and turned no more than ±4°, with one corner peeling up slightly on Recharts, plus a linen card taped on with two strips of matte tape and "Coursework and extras" written in Kalam. **The label text is not printed yet:** it waits for the Nunito font ([#34](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/34)); the atlas is rendered once the labels are in. `art/scripts/build_laptop_stickers.py` rebuilds the stickers.
 
 ### The mixed toy pile (decoration)
 
@@ -820,6 +821,7 @@ Shared rules for all clickable objects:
 - **Interaction:** none. Pile pieces aren't raycast targets (pointer events pass through to the rug and toys), show no hover label, outline or cursor, and are hidden from assistive technology. Dragging a toy through the pile pushes pieces aside.
 - **Sound:** a separate "pile" bus (see Sound system), so spill landings sound like a clatter, not a hailstorm.
 - **Reduced motion:** the pile is fully static.
+- **Built** ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): the 14 piece types are modelled in a hidden `PILE_library` collection (bricks and plates with hollow undersides and soft rounded studs, no lettering; a faceless peg doll; a glass marble with a twisted color ribbon; a die with real pip dimples; a crayon with a paper band; a wooden spinning top; a jack; a small wooden car; a marbled bouncy ball), all at ×1.25. The `GLB_pile` layout has 290 pieces (about 70% bricks and plates) scattered by density (thicker at the rug's edges and around the toy box, thinner toward the camera), dropped and settled with a rigid-body simulation, then filtered: nothing off the rug, nothing over 4 cm, nothing under the bed's foot, and nothing within 12 cm of any clickable object's footprint or of the bridge track. Crayons and peg dolls are laid on their sides after the settle. Pieces share their library meshes, with per-piece colors from the `brick-*` palette.
 
 ### Room props
 
