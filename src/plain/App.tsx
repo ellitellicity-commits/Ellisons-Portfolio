@@ -477,11 +477,16 @@ function GitHub({ github, badges }: { github: GithubData; badges: PageProps['bad
             {f.description && <p>{f.description}</p>}
             <Stickers ids={f.stickers} />
             <Chips items={f.languages} label="Languages" />
-            <details>
-              <summary>Folders and files</summary>
-              {f.readmeExcerpt && <p className="readme">{f.readmeExcerpt}</p>}
-              <Tree node={f.tree} depth={1} />
-            </details>
+            {site.github.comingSoon.includes(f.name) ? (
+              // Unfinished repo (#33): the handwritten note replaces the README and tree.
+              <p className="coming-soon">{site.ui['github.comingSoon']}</p>
+            ) : (
+              <details>
+                <summary>Folders and files</summary>
+                {f.readmeExcerpt && <p className="readme">{f.readmeExcerpt}</p>}
+                <Tree node={f.tree} depth={1} />
+              </details>
+            )}
             {project && (
               <p className="project-link">
                 <a href={`#project-${project.id}`}>{site.ui['github.projectLink']}</a>

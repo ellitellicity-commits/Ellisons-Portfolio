@@ -369,6 +369,8 @@ const siteData = {
   github: {
     featured: ['V.A.U.L.T', 'Golazo26', 'GraphTCR-Mamba-Manuscript'],
     hidden: ['ellitellicity-commits'],
+    // Unfinished repos (owner, 2026-12-04, #33): their folders show "COMING SOON!".
+    comingSoon: ['Ironhold', 'Quiltify'],
     maxFolders: 12,
     folderStickers: {
       'V.A.U.L.T': ['python', 'javascript', 'scikit-learn'],
@@ -408,6 +410,8 @@ const siteData = {
     'achievements.engraving': 'Engraved on the trophy',
     'projects.folderLink': 'See its folder',
     'github.projectLink': 'Read about the project',
+    // Owner's wording, word for word (2026-12-04, #33).
+    'github.comingSoon': 'COMING SOON!',
     see3d: 'See it in 3D',
     flatHouse: 'Flat house',
     'theme.lamplit': 'Lamplit',

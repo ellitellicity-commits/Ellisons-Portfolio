@@ -127,6 +127,7 @@ export const siteSchema = z.object({
   github: z.object({
     featured: z.array(z.string()),
     hidden: z.array(z.string()),
+    comingSoon: z.array(z.string()),
     maxFolders: z.literal(12),
     folderStickers: z.record(z.string(), z.array(z.string())),
     folderBoxStickers: z.array(z.string()),

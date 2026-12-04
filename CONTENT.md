@@ -53,7 +53,7 @@ type SiteContent = {
   education: Education[];
   interests: [string, string, string, string, string];   // exactly 5, in order
   photos: PhotoEntry[];                      // exactly 5, from photos.config.ts
-  github: { featured: string[]; hidden: string[]; maxFolders: 12; folderStickers: Record<string, SkillId[]> };
+  github: { featured: string[]; hidden: string[]; comingSoon: string[]; maxFolders: 12; folderStickers: Record<string, SkillId[]> };   // comingSoon: owner-marked unfinished repos
   contact: { prompt: string; fields: { name: string; email: string; message: string }; maxMessage: 1000 };
   badges: Record<'linkedin' | 'github', BrandBadge>;   // official marks, see "Brand badges" (#26)
   mailboxIcon: { label: string; file: `brand/${string}` };   // the owner's own envelope icon (#27)
@@ -454,6 +454,7 @@ Held back (never in the repo, the build or this file's data): two photos named i
 - **Featured, in order (after the hero):** V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript ([#6](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/6))
 - **Hidden:** `ellitellicity-commits` (the profile README repo)
 - **Max folders:** 12 (the hero + 11 public repos as of 2026-12-02)
+- **Coming soon (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)):** Ironhold, Quiltify. Their folders show the handwritten note "COMING SOON!" instead of the README excerpt and file tree (see [DESIGN.md](DESIGN.md#folder-box-data-model-and-interaction)). The owner edits this list by hand.
 - Repo names, descriptions, languages, README excerpts, folders and files come from GitHub at build time (see [ARCHITECTURE.md](ARCHITECTURE.md#folder-box-data-github)), never from this file.
 
 ---
@@ -507,6 +508,7 @@ No email address or phone number is shown anywhere.
 | `live.boxOpen` | Toy box open. {n} toys on the rug. |
 | `live.allAway` | All toys put away. |
 | `updated` | Updated {Month Year} |
+| `github.comingSoon` | COMING SOON! |
 
 Hover labels follow "Object · Section", e.g. "Building blocks · Projects", "Trophy shelf · Achievements", "Nameplate · All sections", "Laptop · Coursework and extras"; stickers "Python · used in 2 projects". The three badged objects: "Toy bridge · LinkedIn", "Folder box · GitHub", "Mailbox · Contact" (the mailbox is a contact form, so its label says Contact, never Gmail).
 

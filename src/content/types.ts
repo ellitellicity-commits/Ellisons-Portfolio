@@ -177,6 +177,8 @@ export type SiteContent = {
   github: {
     featured: string[];
     hidden: string[];
+    /** Repos the owner marks as unfinished: their folder shows "COMING SOON!" instead of the README and tree (#33). */
+    comingSoon: string[];
     maxFolders: 12;
     folderStickers: Record<string, SkillId[]>;
     folderBoxStickers: SkillId[];

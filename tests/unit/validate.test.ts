@@ -154,6 +154,16 @@ describe('content validation', () => {
     expect(rules(t)).toContain('heading-six-words');
   });
 
+  it('fails on a coming-soon repo listed twice or also hidden', () => {
+    expect(site.github.comingSoon).toEqual(['Ironhold', 'Quiltify']);
+    const s = copy();
+    s.github.comingSoon.push('Ironhold');
+    expect(rules(s)).toContain('coming-soon');
+    const t = copy();
+    t.github.hidden.push('Quiltify');
+    expect(rules(t)).toContain('coming-soon');
+  });
+
   it('lists placeholder items as warnings', () => {
     const s = copy();
     s.projects[0].status = 'placeholder';

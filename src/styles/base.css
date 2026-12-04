@@ -643,6 +643,15 @@ a {
 .readme {
   color: var(--ink-muted);
 }
+/* "COMING SOON!" on unfinished repo folders (DESIGN.md, Coming soon folders). Kalam subset lands with the fonts. */
+.coming-soon {
+  margin: 8px 0;
+  font-family: 'Kalam', 'Segoe Print', 'Bradley Hand', cursive;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  transform: rotate(-2deg);
+  transform-origin: left center;
+}
 .section-intro {
   display: flex;
   flex-wrap: wrap;

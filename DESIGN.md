@@ -330,6 +330,7 @@ Confirmed ([#11](https://github.com/ellitellicity-commits/Portfolio-Forge/issues
 **Body Font:** Nunito in both themes, with a system-ui fallback
 **Title Font:** Nunito 800 (Lamplit) / Fredoka 600 (Daylight)
 **Label/Mono Font:** Nunito 700 for labels; JetBrains Mono for repo names, file paths and code
+**Handwriting Font:** Kalam, only for the "COMING SOON!" note on unfinished repo folders (see [Folder box data model and interaction](#folder-box-data-model-and-interaction)); a WOFF2 subset of just those glyphs, loaded only where the note appears
 
 **Character:** headings are puffy, inflated letters that look like toys you could pick up, given a little depth by a solid extrusion. Everything you actually read (body, labels, card titles) stays in calm, rounded Nunito, so the playfulness lives in the headings and never in the reading.
 
@@ -902,6 +903,16 @@ Every item is a still render of the original Blender models (Stage 2: Blender is
 - Public, non-fork, non-archived repos only. Private repos never appear (the token, if any, has public read only).
 - **Hidden:** only the profile README repo `ellitellicity-commits`. The content file keeps a `hidden` list (empty apart from that) so the owner can hide more later without a code change.
 - Max 12 folders including the hero. As of 2026-12-02 that is exactly the hero plus the 11 other public repos.
+
+**Coming soon folders** (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)). Repos the owner marks as unfinished, listed by name in the content file's `comingSoon` list (now **Ironhold** and **Quiltify**), never guessed from repo size. They keep their place in the box, their printed tab, name, description, languages and "Open repo on GitHub" link. What changes is inside:
+- **No tabs or papers.** The README excerpt and the folders-and-files tree are not shown; the folder opens empty except for a handwritten note: **"COMING SOON!"** (owner's wording, word for word).
+- **The writing animation (2D house and 3D room panels):** when the folder opens, "COMING SOON!" writes itself in **Kalam**, letter by letter, left to right, as if by pencil: each letter is revealed by a `clip-path` wipe in its own writing direction (90ms per letter, 40ms overlap, about 1 s in all), a 120ms pause at the space, and the "!" finishes with its dot last. Each letter carries a fixed, slight handwritten tilt (±2°, set once, not animated). A small pencil sprite (the clutter pencil from the desk's pencil cup, rendered in Blender, `CAM_glyph_pencil`) rides along the top of the stroke and lifts away at the end. It plays each time the folder opens, never in a loop.
+- **Color:** `--ink` on `--surface`, an already verified pair; at Title size or larger.
+- **Real text:** the note is real DOM text in the Kalam subset (zoomable, copyable). As with letter micro-interactions, letter spans are `aria-hidden="true"` and a `sr-only` copy reads "Coming soon" once.
+- **Reduced motion:** the note is shown already written; no wipe, no pencil.
+- **Plain view:** the folder entry shows the same "COMING SOON!" in Kalam, static, in place of the README excerpt and the folders-and-files list. Works with no JavaScript.
+- **Renders:** nothing changes in the Blender folders (the tab still prints the repo name); the note exists only in the panel and the plain view.
+- When a repo is finished, the owner removes it from `comingSoon` and the next build shows its README and tree as usual.
 
 **The Runonrise hero folder** (decided in [#3](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/3)). All Runonrise repos (`Runonrise/R.I.S.E-CRM-*`) are private, so the hero is a **curated folder** built from the resume, not repo data. It holds the Runonrise experience: name "Runonrise (R.I.S.E CRM)", role ("Co-Founder and Lead Software Engineer"), dates ("March 2026 to Present"), stickers, and the Backend, Security and Frontend bullets. Tabs are Role, Backend, Security, Frontend; papers are the bullets.
 - **It blends in:** the same hanging-folder shape, hooks and white plastic tabs as every other folder, in the same box. What sets it apart is weight and finish: **thick** (3 mm board, about twice the papers, visibly fuller) and **shiny** (glossy indigo, `rr-indigo`, matching the indigo app tile in the PDF), and it always sits **first**.
