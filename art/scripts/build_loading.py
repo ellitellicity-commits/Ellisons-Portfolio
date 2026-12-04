@@ -149,8 +149,8 @@ M = {
     # island: fresh greens, warm sand (render palette, not UI tokens)
     "grass_ground": noise_mix_mat("MAT_ld_grass_ground", "#5E9E3F", "#7DB54E", 0.35, 0.9, 0.2,
                                   attr="path", hex_attr="#E6BF82"),
-    "grass_blade": flat_mat("MAT_ld_grass_blade", "#6FAE45", 0.6, subsurface=0.15),
-    "grass_blade_dark": flat_mat("MAT_ld_grass_blade_dark", "#4F8E35", 0.6, subsurface=0.15),
+    "grass_blade": flat_mat("MAT_ld_grass_blade", "#7DBB4A", 0.55, subsurface=0.3),
+    "grass_blade_dark": flat_mat("MAT_ld_grass_blade_dark", "#5E9E3A", 0.55, subsurface=0.3),
     "stem": flat_mat("MAT_ld_flower_stem", "#4E8A35", 0.6),
     "petal_red": flat_mat("MAT_ld_petal_lamp_red", "#B3261E", 0.5, sheen=0.3),
     "petal_yellow": flat_mat("MAT_ld_petal_pastel_yellow", "#FFD166", 0.5, sheen=0.3),
@@ -182,7 +182,6 @@ M = {
     "sign_panel": flat_mat("MAT_ld_sign_panel", "#2F3A45", 0.5),
     "sign_arrow": flat_mat("MAT_ld_sign_arrow", "#1F2A33", 0.5),
     # sky
-    "cloud": flat_mat("MAT_ld_cloud", "#FFFFFF", 0.9, subsurface=0.6),
     "bird_body": flat_mat("MAT_ld_bird_body", "#F4F1EA", 0.7),
     "bird_wing": flat_mat("MAT_ld_bird_wing", "#5C6670", 0.7),
     "beak": flat_mat("MAT_ld_bird_beak", "#E8A13A", 0.6),
@@ -477,11 +476,11 @@ def tube(bm, pts, radii, ring, mat_index=0):
 
 
 # per level: trunk, limbs, branches, twigs
-SEGS = [6, 5, 4, 3]
-RING = [12, 9, 6, 5]
-WANDER = [0.10, 0.20, 0.28, 0.32]
-DROOP = [0.0, 0.03, 0.07, 0.10]
-TAPER = [0.55, 0.42, 0.38, 0.3]
+SEGS = [7, 6, 5, 3]
+RING = [12, 8, 6, 4]
+WANDER = [0.08, 0.16, 0.24, 0.30]
+DROOP = [0.0, 0.05, 0.11, 0.14]          # the outer wood arches over, as in the reference
+TAPER = [0.55, 0.40, 0.35, 0.3]
 
 
 def grow(bm, r, p, d, length, radius, level, twigs):
@@ -500,11 +499,11 @@ def grow(bm, r, p, d, length, radius, level, twigs):
         return
     if level == 2:
         twigs.append(pts[len(pts) // 2:])          # blossom on the outer half of branches too
-    count = [r.randint(4, 5), r.randint(3, 4), r.randint(3, 4)][level]
+    count = [r.randint(4, 5), r.randint(3, 4), r.randint(4, 5)][level]
     for c in range(count):
         if level == 0:                                # limbs fan out from the top of the trunk
             a = c / count * math.tau + r.uniform(-0.3, 0.3)
-            tilt = math.radians(r.uniform(42, 62))
+            tilt = math.radians(r.uniform(24, 42))      # limbs climb before they spread
             cd = Vector((math.cos(a) * math.sin(tilt), math.sin(a) * math.sin(tilt), math.cos(tilt)))
             at = len(pts) - 1 - (c % 2)
         else:
@@ -515,8 +514,8 @@ def grow(bm, r, p, d, length, radius, level, twigs):
             cd = base.copy()
             cd.rotate(Quaternion(axis, math.radians(r.uniform(28, 52))))
             cd = (cd + Vector((0, 0, 0.12))).normalized()
-        clen = [r.uniform(1.8, 2.4), r.uniform(1.0, 1.4), r.uniform(0.45, 0.75)][level]
-        crad = min(radii[at] * 0.8, [0.13, 0.055, 0.022][level])
+        clen = [r.uniform(2.8, 3.6), r.uniform(1.5, 2.1), r.uniform(0.6, 0.95)][level]
+        crad = min(radii[at] * 0.8, [0.14, 0.05, 0.018][level])
         grow(bm, r, pts[at], cd, clen, crad, level + 1, twigs)
 
 
@@ -528,14 +527,17 @@ def tree_sakura(name, blossom, seed):
     bm = bmesh.new()
     twigs = []
     grow(bm, r, Vector((0, 0, -0.2)), Vector((r.uniform(-0.1, 0.1), r.uniform(-0.1, 0.1), 1)).normalized(),
-         r.uniform(1.6, 2.0), 0.26, 0, twigs)
+         r.uniform(2.3, 2.9), 0.28, 0, twigs)
     k = 0
     for tw in twigs:
+        # lacy blossom: many small clusters strung along each twig (the reference reads as lace)
         for i, q in enumerate(tw[1:], start=1):
-            for _ in range(r.randint(1, 2)):
-                rad = r.uniform(0.15, 0.27) * (1.25 if i == len(tw) - 1 else 1.0)
-                off = Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-0.8, 0.6))) * 0.12
-                add_sphere(bm, q + off, (rad, rad, rad * 0.85), subdiv=2, mat_index=1,
+            prev = tw[i - 1]
+            for _ in range(r.randint(2, 3)):
+                at = prev.lerp(q, r.uniform(0.2, 1.0))
+                rad = r.uniform(0.08, 0.15) * (1.2 if i == len(tw) - 1 else 1.0)
+                off = Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-0.8, 0.6))) * 0.1
+                add_sphere(bm, at + off, (rad, rad, rad * 0.85), subdiv=2, mat_index=1,
                            wobble=0.3, seed=seed * 101 + k)
                 k += 1
         if r.random() < 0.35:                         # a cluster hanging under the twig's end
@@ -553,8 +555,8 @@ def blossom_mat(name, deep, light):
     nt = m.node_tree
     b = principled(m)
     b.inputs["Roughness"].default_value = 0.65
-    b.inputs["Subsurface Weight"].default_value = 0.35
-    b.inputs["Subsurface Radius"].default_value = (0.05, 0.03, 0.03)
+    b.inputs["Subsurface Weight"].default_value = 0.6       # sun glows through the blossom
+    b.inputs["Subsurface Radius"].default_value = (0.08, 0.05, 0.05)
     b.inputs["Sheen Weight"].default_value = 0.4
     tc = nt.nodes.new("ShaderNodeTexCoord")
     vor = nt.nodes.new("ShaderNodeTexVoronoi")
@@ -586,8 +588,8 @@ def tree_bush(name, leaf):
 
 def build_trees():
     # sakura along the path (owner's choice), with a few low green bushes for contrast
-    M["blossom_pink"] = blossom_mat("MAT_ld_blossom_pink", "#E48DAA", "#F8CCDA")
-    M["blossom_white"] = blossom_mat("MAT_ld_blossom_white", "#EEA9BF", "#FCE3EA")
+    M["blossom_pink"] = blossom_mat("MAT_ld_blossom_pink", "#EBA0BA", "#FBDDE7")
+    M["blossom_white"] = blossom_mat("MAT_ld_blossom_white", "#F2B7CA", "#FFF0F4")
     protos = [tree_sakura("loading_proto__sakura_a", "blossom_pink", 1),
               tree_sakura("loading_proto__sakura_b", "blossom_white", 2),
               tree_sakura("loading_proto__sakura_c", "blossom_pink", 3),
@@ -612,7 +614,7 @@ def build_trees():
                 gz, _ = ground(x, y)
                 o.location = (x, y + rng.uniform(-1.0, 1.0), gz - 0.05)
                 o.rotation_euler = (0, 0, rng.uniform(0, math.tau))
-                s = rng.uniform(0.8, 1.25) * (1.0 + 0.25 * smoothstep(40, 80, y))
+                s = rng.uniform(0.85, 1.1) * (1.0 + 0.2 * smoothstep(40, 80, y))
                 o.scale = (s, s, s * rng.uniform(0.92, 1.1))
                 key = "trees_back" if y > 36 else ("trees_left" if side < 0 else "trees_right")
                 C[key].objects.link(o)
@@ -631,13 +633,13 @@ def build_trees():
 # ---------------------------------------------------------------- grass and flowers
 def grass_clump(name, mat_key):
     bm = bmesh.new()
-    for i in range(14):
+    for i in range(22):                      # a short, fine lawn: many thin blades
         a = rng.uniform(0, math.tau)
-        r0 = rng.uniform(0, 0.05)
+        r0 = rng.uniform(0, 0.06)
         base = Vector((math.cos(a) * r0, math.sin(a) * r0, 0))
-        h = rng.uniform(0.18, 0.34)
-        lean = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0.04, 0.12)
-        w = 0.02
+        h = rng.uniform(0.07, 0.17)
+        lean = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0.02, 0.06)
+        w = 0.0055
         side = Vector((-math.sin(a), math.cos(a), 0)) * w
         segs = 4
         prev = None
@@ -657,7 +659,7 @@ def grass_clump(name, mat_key):
 
 def flower(name, petal_key):
     bm = bmesh.new()
-    h = rng.uniform(0.36, 0.46)              # flowers stand just above the grass
+    h = rng.uniform(0.14, 0.22)              # flowers stand just above the lawn
     add_cyl(bm, (0, 0, h / 2), 0.006, 0.005, h, segs=6, mat_index=0)
     for i in range(5):
         a = i / 5 * math.tau
@@ -717,7 +719,7 @@ def build_scatter(terrain):
         fl = [s for s in rpick.inputs if s.enabled]
         fl[0].default_value, fl[1].default_value = 0.0, 1.0
         rpick.inputs["Seed"].default_value = seed + 1
-        isflower = N.new("ShaderNodeMath"); isflower.operation = "GREATER_THAN"; isflower.inputs[1].default_value = 0.91
+        isflower = N.new("ShaderNodeMath"); isflower.operation = "GREATER_THAN"; isflower.inputs[1].default_value = 0.992
         L.new([s for s in rpick.outputs if s.enabled][0], isflower.inputs[0])
         rg = N.new("FunctionNodeRandomValue"); rg.data_type = "INT"
         ig = [s for s in rg.inputs if s.enabled]; ig[0].default_value, ig[1].default_value = 0, 2
@@ -771,11 +773,21 @@ def build_scatter(terrain):
     pathattr.inputs["Name"].default_value = "path"
     verge = N.new("GeometryNodeInputNamedAttribute"); verge.data_type = "FLOAT"
     verge.inputs["Name"].default_value = "verge"
+    # strongest where the path meets the lawn: p * (1 - p) peaks at the path's edge
+    inv = N.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0
+    L.new(pathattr.outputs["Attribute"], inv.inputs[1])
+    edge = N.new("ShaderNodeMath"); edge.operation = "MULTIPLY"
+    L.new(pathattr.outputs["Attribute"], edge.inputs[0]); L.new(inv.outputs[0], edge.inputs[1])
+    edge4 = N.new("ShaderNodeMath"); edge4.operation = "MULTIPLY"; edge4.inputs[1].default_value = 4.0
+    L.new(edge.outputs[0], edge4.inputs[0])
+    pmix = N.new("ShaderNodeMath"); pmix.operation = "MULTIPLY_ADD"
+    L.new(pathattr.outputs["Attribute"], pmix.inputs[0]); pmix.inputs[1].default_value = 0.35
+    L.new(edge4.outputs[0], pmix.inputs[2])
     both = N.new("ShaderNodeMath"); both.operation = "ADD"
-    L.new(pathattr.outputs["Attribute"], both.inputs[0])
+    L.new(pmix.outputs[0], both.inputs[0])
     vw = N.new("ShaderNodeMath"); vw.operation = "MULTIPLY"; vw.inputs[1].default_value = 0.35
     L.new(verge.outputs["Attribute"], vw.inputs[0]); L.new(vw.outputs[0], both.inputs[1])
-    dens = N.new("ShaderNodeMath"); dens.operation = "MULTIPLY"; dens.inputs[1].default_value = 140.0
+    dens = N.new("ShaderNodeMath"); dens.operation = "MULTIPLY"; dens.inputs[1].default_value = 260.0
     L.new(both.outputs[0], dens.inputs[0])
     dist = N.new("GeometryNodeDistributePointsOnFaces"); dist.distribute_method = "RANDOM"
     dist.inputs["Seed"].default_value = 41
@@ -827,8 +839,8 @@ def build_scatter(terrain):
     C["petals_air"].objects.link(air)
     air.modifiers.new("Drift", "NODES").node_group = ng
 
-    scatter("grass_foreground", C["foreground"], -1.0, 9.0, 120.0, 11)
-    scatter("grass_verges", C["path"], 9.0, HOUSE_Y - 6, 45.0, 21)
+    scatter("grass_foreground", C["foreground"], -1.0, 9.0, 420.0, 11)
+    scatter("grass_verges", C["path"], 9.0, HOUSE_Y - 6, 150.0, 21)
 
 
 # ---------------------------------------------------------------- signpost
@@ -878,17 +890,53 @@ def build_signpost():
 
 
 # ---------------------------------------------------------------- sky: clouds, birds
+def cloud_material():
+    """Airy cloud: a volume whose density is carved by noise, so the edges go wispy."""
+    m = new_mat("MAT_ld_cloud")
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        if n.type == "BSDF_PRINCIPLED":
+            nt.nodes.remove(n)
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+    vol.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    vol.inputs["Anisotropy"].default_value = 0.35
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    tex = nt.nodes.new("ShaderNodeTexNoise")
+    tex.inputs["Scale"].default_value = 2.2
+    tex.inputs["Detail"].default_value = 8.0
+    tex.inputs["Roughness"].default_value = 0.62
+    nt.links.new(tc.outputs["Generated"], tex.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.48, (0, 0, 0, 1)
+    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.68, (1, 1, 1, 1)
+    nt.links.new(tex.outputs["Fac"], ramp.inputs["Fac"])
+    # thin out toward the shell so no hard silhouette survives
+    grad = nt.nodes.new("ShaderNodeTexGradient")
+    grad.gradient_type = "SPHERICAL"
+    nt.links.new(tc.outputs["Object"], grad.inputs["Vector"])
+    mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
+    nt.links.new(ramp.outputs["Color"], mul.inputs[0]); nt.links.new(grad.outputs["Fac"], mul.inputs[1])
+    dens = nt.nodes.new("ShaderNodeMath"); dens.operation = "MULTIPLY"; dens.inputs[1].default_value = 0.06      # thin: light passes through, edges go wispy
+    nt.links.new(mul.outputs[0], dens.inputs[0])
+    nt.links.new(dens.outputs[0], vol.inputs["Density"])
+    nt.links.new(vol.outputs[0], out.inputs["Volume"])
+    return m
+
+
 def build_clouds():
-    spots = [(-260, 640, 130, 1.6), (90, 720, 165, 1.3), (300, 660, 105, 1.5), (-40, 800, 215, 1.0),
-             (430, 850, 230, 1.2), (-470, 900, 200, 1.1)]
-    for i, (x, y, z, s) in enumerate(spots):
+    """A few wide, flat, airy clouds high in the sky; none over the house."""
+    mat = cloud_material()
+    spots = [(-300, 700, 150, 120, 26), (120, 760, 185, 150, 22), (360, 690, 120, 110, 20),
+             (-80, 880, 240, 170, 24), (520, 900, 250, 130, 22), (-560, 950, 215, 140, 24),
+             (240, 980, 300, 190, 26)]
+    for i, (x, y, z, w, h) in enumerate(spots):
         bm = bmesh.new()
-        for k in range(7):
-            add_sphere(bm, (rng.uniform(-38, 38) * s, rng.uniform(-8, 8), rng.uniform(-3, 9) * s),
-                       (rng.uniform(16, 26) * s, 14 * s, rng.uniform(9, 14) * s), subdiv=3,
-                       wobble=0.12, seed=i * 10 + k)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -6 * s], context="VERTS")
-        mesh_obj(f"loading_cloud_{i}", bm, [M["cloud"]], C["sky"], smooth=True, loc=(x, y, z))
+        # unit sphere; the object's scale makes it wide and flat, the noise does the shape
+        add_sphere(bm, (0, 0, 0), (1, 1, 1), subdiv=3, wobble=0.15, seed=200 + i)
+        o = mesh_obj(f"loading_cloud_{i}", bm, [mat], C["sky"], smooth=True, loc=(x, y, z))
+        o.scale = (w, w * 0.45, h)
+        o.rotation_euler = (0, 0, rng.uniform(-0.25, 0.25))
 
 
 FLAP = [38, 18, -8, -32, -14, 16]      # wing angle per frame, 6-frame flap
@@ -975,8 +1023,8 @@ def build_camera_and_light():
     sky_cam.sun_rotation = math.radians(28)      # left of straight ahead
     sky_cam.sun_intensity = 0.35
     sky_cam.altitude = 30
-    sky_cam.aerosol_density = 0.4      # clear island air: bluer, less haze
-    sky_cam.ozone_density = 3.0
+    sky_cam.aerosol_density = 0.2      # clear island air: a deep, clean blue (reference)
+    sky_cam.ozone_density = 6.0
     # what lights the scene: the same sky without its disc (the sun lamp does the key light)
     sky_light = nt.nodes.new("ShaderNodeTexSky")
     sky_light.sky_type = "MULTIPLE_SCATTERING"
@@ -984,9 +1032,13 @@ def build_camera_and_light():
     sky_light.sun_elevation = math.radians(45)
     sky_light.sun_rotation = math.radians(-60)
     sky_light.altitude = 30
-    bg_cam = nt.nodes.new("ShaderNodeBackground"); bg_cam.inputs["Strength"].default_value = 0.3
+    bg_cam = nt.nodes.new("ShaderNodeBackground"); bg_cam.inputs["Strength"].default_value = 0.2
     bg_light = nt.nodes.new("ShaderNodeBackground"); bg_light.inputs["Strength"].default_value = 0.18
-    nt.links.new(sky_cam.outputs["Color"], bg_cam.inputs["Color"])
+    deepen = nt.nodes.new("ShaderNodeHueSaturation")      # the reference's deep, clean blue
+    deepen.inputs["Saturation"].default_value = 1.6
+    deepen.inputs["Value"].default_value = 0.92
+    nt.links.new(sky_cam.outputs["Color"], deepen.inputs["Color"])
+    nt.links.new(deepen.outputs["Color"], bg_cam.inputs["Color"])
     nt.links.new(sky_light.outputs["Color"], bg_light.inputs["Color"])
     lp = nt.nodes.new("ShaderNodeLightPath")
     mix = nt.nodes.new("ShaderNodeMixShader")
@@ -1000,7 +1052,7 @@ def build_camera_and_light():
     add_sphere(bm, (0, 0, 0), (1, 1, 1), subdiv=3)
     sun_disc = mesh_obj("loading_sun", bm, [flat_mat("MAT_ld_sun", "#FFF3D6", 1.0, emission=14.0)],
                         C["sky"], smooth=True)
-    dist, el, az = 2500.0, math.radians(15.5), math.radians(-23)
+    dist, el, az = 2500.0, math.radians(17.0), math.radians(-12)    # clear of the left canopy
     sun_disc.location = (dist * math.cos(el) * math.sin(az), dist * math.cos(el) * math.cos(az), dist * math.sin(el))
     sun_disc.scale = (38, 38, 38)
     for vis in ("visible_diffuse", "visible_glossy", "visible_transmission", "visible_volume_scatter", "visible_shadow"):
@@ -1016,6 +1068,7 @@ def scene_settings():
     except TypeError as e:
         print("engine:", e)
     SCENE.cycles.samples = 128
+    SCENE.cycles.volume_bounces = 4          # bright, airy clouds need light to scatter inside
     SCENE.cycles.use_denoising = True
     SCENE.render.resolution_x, SCENE.render.resolution_y = 3840, 2160
     SCENE.render.resolution_percentage = 50
