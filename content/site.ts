@@ -83,6 +83,7 @@ const siteData = {
       context: 'Personal Project',
       blockShape: 'cube',
       initial: 'G',
+      repo: 'Golazo26',
       stickers: ['python', 'react'],
       chips: ['Three.js', 'XGBoost', 'Monte Carlo Simulation'],
       bullets: [
@@ -103,6 +104,7 @@ const siteData = {
       context: 'ThunderHacks II 2026',
       blockShape: 'brick',
       initial: 'V',
+      repo: 'V.A.U.L.T',
       stickers: ['python', 'scikit-learn', 'javascript'],
       chips: ['FastAPI', 'SHAP', 'Ollama'],
       bullets: [
@@ -140,6 +142,7 @@ const siteData = {
       context: null,
       blockShape: 'triangle',
       initial: 'P',
+      repo: 'PomodoroCritter',
       stickers: ['java', 'javascript'],
       chips: ['HTML', 'CSS', 'Playwright'],
       bullets: [
@@ -403,6 +406,8 @@ const siteData = {
     'toggle.toHouse': 'Back to the house',
     allSections: 'All sections',
     'achievements.engraving': 'Engraved on the trophy',
+    'projects.folderLink': 'See its folder',
+    'github.projectLink': 'Read about the project',
     see3d: 'See it in 3D',
     flatHouse: 'Flat house',
     'theme.lamplit': 'Lamplit',

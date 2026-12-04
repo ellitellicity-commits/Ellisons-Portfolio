@@ -45,6 +45,7 @@ export const siteSchema = z.object({
       chips: z.array(z.string()),
       bullets: z.array(z.string().min(1)).min(2).max(3),
       links: z.array(z.object({ label: z.enum(['Code', 'Demo', 'Devpost']), url })),
+      repo: z.string().min(1).optional(),
       source,
       status,
       issue: z.number().optional(),

@@ -176,7 +176,7 @@ Line 3 matches the resume ("Co-founded a B2B churn-prediction CRM (Flask, React,
 
 ## Projects (building blocks)
 
-Four headline projects, four blocks (owner, [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)): the three resume projects, with bullets verbatim from the resume, and PomodoroCritter, described only from its public repo. Ironhold and Quiltify are not blocks.
+Four headline projects, four blocks (owner, [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)): the three resume projects, with bullets verbatim from the resume, and PomodoroCritter, described only from its public repo. A project with a public repo names it in `repo` (Golazo26, V.A.U.L.T, PomodoroCritter); its card and its folder link to each other ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)). Ironhold and Quiltify are not blocks.
 
 ### 1. Golazo26 (block: cube, initial "G")
 - **Subtitle:** Live World Cup 2026 Analytics Platform

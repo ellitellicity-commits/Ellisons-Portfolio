@@ -30,6 +30,8 @@ export type Project = {
   chips: string[];
   bullets: string[];
   links: ProjectLink[];
+  /** The public repo this project's folder is, by its GitHub name. The card and the folder link to each other when the folder exists. */
+  repo?: string;
   source: Source;
   status?: Status;
   issue?: number;

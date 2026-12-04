@@ -694,6 +694,7 @@ Shared rules for all clickable objects:
 - **Count:** one block per headline project: four (Golazo26, V.A.U.L.T., FloodNet Jamaica, PomodoroCritter; [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)), each a different shape, the project's initial engraved on one face. Blocks are bare wood and at least twice the size of any pile brick, so they never read as part of the pile.
 - **Hover/focus/tap:** **blocky wood clunk**, two hardwood blocks knocked, 80–150ms, 4 round-robin variants, ±5% pitch.
 - **Click:** opens Projects with that project's card expanded first. Skills appear as chips on each card.
+- **Block and folder** (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): the block is the project's story; its repo is also a folder in the folder box. When a project has a public repo (`repo` in the content file: Golazo26, V.A.U.L.T, PomodoroCritter), its card links to that folder ("See its folder") and the folder links back ("Read about the project"), in every view. FloodNet Jamaica has no public repo, so its card has no folder link. In the house, "See its folder" opens the folder box with that folder lifted.
 - **Physics:** dynamic; colliders are cuboid, cylinder or convex hull (triangle prism, arch as 2 cuboids); density 0.65 g/cm³; friction 0.6 (0.85 on rug); restitution 0.15.
 
 #### 3. Crocheted flasks: research (and research experience)

@@ -143,7 +143,12 @@ function FirstScreen({ badges }: { badges: PageProps['badges'] }) {
   );
 }
 
-function Projects() {
+/** Anchor id of a repo's folder in the GitHub section. */
+export function repoAnchor(name: string): string {
+  return `repo-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+}
+
+function Projects({ github }: { github: GithubData }) {
   return (
     <Section id="projects" keyName="projects">
       <div className="cards cards-3">
@@ -167,6 +172,11 @@ function Projects() {
                   </li>
                 ))}
               </ul>
+            )}
+            {p.repo && github.folders.some((f) => f.name === p.repo) && (
+              <p className="folder-link">
+                <a href={`#${repoAnchor(p.repo)}`}>{site.ui['projects.folderLink']}</a>
+              </p>
             )}
           </article>
         ))}
@@ -459,8 +469,10 @@ function GitHub({ github, badges }: { github: GithubData; badges: PageProps['bad
             <a href="#runonrise">{title('experience')}</a>
           </p>
         </li>
-        {github.folders.map((f) => (
-          <li key={f.name} className="folder">
+        {github.folders.map((f) => {
+          const project = site.projects.find((pr) => pr.repo === f.name);
+          return (
+            <li key={f.name} id={repoAnchor(f.name)} className="folder" tabIndex={-1}>
             <h3 className="title mono">{f.name}</h3>
             {f.description && <p>{f.description}</p>}
             <Stickers ids={f.stickers} />
@@ -470,11 +482,17 @@ function GitHub({ github, badges }: { github: GithubData; badges: PageProps['bad
               {f.readmeExcerpt && <p className="readme">{f.readmeExcerpt}</p>}
               <Tree node={f.tree} depth={1} />
             </details>
+            {project && (
+              <p className="project-link">
+                <a href={`#project-${project.id}`}>{site.ui['github.projectLink']}</a>
+              </p>
+            )}
             <p>
               <ExternalLink href={f.url}>Code</ExternalLink>
             </p>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </Section>
   );
@@ -591,7 +609,7 @@ export function PlainPage(props: PageProps) {
       <main id="main" className="plain-only" tabIndex={-1}>
         <FirstScreen badges={props.badges} />
         <div className="container">
-          <Projects />
+          <Projects github={props.github} />
           <Skills github={props.github} />
           <Experience runonriseMark={props.runonriseMark} />
           <Research />
