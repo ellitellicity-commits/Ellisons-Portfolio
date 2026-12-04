@@ -460,7 +460,9 @@ const siteData = {
     sounds: [],
     textures: [],
     fonts: [
-      { name: 'Bagel Fat One', files: 'the lettering on the toy box and its nameplate, cut in Blender and seen only in the renders', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/bagelfatone', license: 'SIL Open Font License 1.1', author: 'The Bagel Fat Project Authors', changes: 'none', added: '2026-12-04' },
+      { name: 'Bagel Fat One', files: 'the lettering on the toy box, its nameplate and the trophy engravings, cut in Blender and seen only in the renders', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/bagelfatone', license: 'SIL Open Font License 1.1', author: 'The Bagel Fat Project Authors', changes: 'none', added: '2026-12-04' },
+      { name: 'Kalam', files: 'the handwriting on the desk paper tabs and the Interests sheets, in Blender renders only', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/kalam', license: 'SIL Open Font License 1.1', author: 'Indian Type Foundry', changes: 'none', added: '2026-12-04' },
+      { name: 'JetBrains Mono', files: 'the repo names printed on the folder tabs, in Blender renders only', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/jetbrainsmono', license: 'SIL Open Font License 1.1', author: 'The JetBrains Mono Project Authors', changes: 'none', added: '2026-12-04' },
     ],
     libraries: [
       { name: 'React and React DOM', files: 'prerendering and the house view', sourceUrl: 'https://github.com/facebook/react', license: 'MIT', author: 'Meta Platforms, Inc. and affiliates', changes: 'none', added: '2026-12-03' },
