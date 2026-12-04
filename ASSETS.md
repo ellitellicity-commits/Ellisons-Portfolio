@@ -192,6 +192,7 @@ Custom properties (exported as glTF extras): `pf_id` (matches the id in the cont
 - Origins: base center (rest contact point) for toys and props; hinge axis for lids, doors and flags.
 - Materials: Principled BSDF only for anything exported. Procedural materials are baked to image textures before export.
 - Color management: AgX. three.js uses `AgXToneMapping` and sRGB output to match.
+- Engraved lettering (the toy box's "ELLISON'S TOYS", the "Index" nameplate) is cut in Blender from **Libre Baskerville** (SIL OFL 1.1), kept with its license in `art/fonts/` and listed on `/credits`. Downloaded 2026-12-04 with the owner's OK from Google Fonts' repository (`github.com/google/fonts`, `ofl/librebaskerville`). The site itself never loads it.
 - Never use the Blender MCP's model import (`import_asset` for models) or AI generation (`generate_3d`) for anything in the scene: every model is original. CC0 textures and HDRIs (Poly Haven) as material inputs only, credited.
 
 ### Baked lighting (P1)

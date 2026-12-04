@@ -439,7 +439,9 @@ const siteData = {
     ],
     sounds: [],
     textures: [],
-    fonts: [],
+    fonts: [
+      { name: 'Libre Baskerville', files: 'the engraved lettering on the toy box and its nameplate, cut in Blender and seen only in the renders', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/librebaskerville', license: 'SIL Open Font License 1.1', author: 'The Libre Baskerville Project Authors', changes: 'none', added: '2026-12-04' },
+    ],
     libraries: [
       { name: 'React and React DOM', files: 'prerendering and the house view', sourceUrl: 'https://github.com/facebook/react', license: 'MIT', author: 'Meta Platforms, Inc. and affiliates', changes: 'none', added: '2026-12-03' },
       { name: 'zustand', files: 'view, theme and sound state', sourceUrl: 'https://github.com/pmndrs/zustand', license: 'MIT', author: 'Paul Henschel', changes: 'none', added: '2026-12-03' },
