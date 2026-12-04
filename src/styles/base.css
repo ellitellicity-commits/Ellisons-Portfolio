@@ -879,3 +879,9 @@ html[data-view='house'] #main {
 .credits {
   padding-block: 48px;
 }
+
+/* Trophy engravings (#33): the words on each trophy, line by line, the first in capitals like the brass */
+.engraving { margin-top: 0.5rem; }
+.engraving-title { display: block; font-size: 0.8125rem; color: var(--ink-muted); }
+.engraving-line { display: block; }
+.engraving-head { text-transform: uppercase; letter-spacing: 0.04em; }

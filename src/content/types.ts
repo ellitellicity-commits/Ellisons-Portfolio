@@ -86,7 +86,14 @@ export type Hackathon = {
   entries: HackathonEntry[];
 };
 
-export type Achievement = { id: string; text: string; trophy: 'cup' | 'star' | 'plaque' | 'medal'; label: string };
+export type Achievement = {
+  id: string;
+  text: string;
+  trophy: 'cup' | 'bolt' | 'plaque' | 'medal';
+  label: string;
+  /** Owner-approved engraving, one entry per line (#33). The first line is the label, set in capitals. */
+  engraving: string[];
+};
 
 export type Education = { school: string; degree: string; dates: string; gpa?: string };
 

@@ -326,12 +326,29 @@ const siteData = {
     },
   ],
 
-  // Verbatim from the resume, Achievements section.
+  // `text` is verbatim from the resume, Achievements section. `engraving` is what the trophy carries,
+  // approved word for word by the owner on 2026-12-04 (#33): the resume's words plus one warm line.
   achievements: [
-    { id: 'thunderhacks-2026', trophy: 'cup', label: 'ThunderHacks 2026', text: 'ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ).' },
-    { id: 'thunderhacks-ii-2026', trophy: 'star', label: 'ThunderHacks II 2026', text: 'ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).' },
-    { id: 'york', trophy: 'plaque', label: 'York University', text: "York University: Provost's Award (merit-based transfer scholarship)." },
-    { id: 'algoma', trophy: 'medal', label: 'Algoma University', text: 'Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026).' },
+    {
+      id: 'thunderhacks-2026', trophy: 'cup', label: 'ThunderHacks 2026',
+      text: 'ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ).',
+      engraving: ['ThunderHacks 2026', 'Gold Sponsor Challenge Winner', 'Project: RetainIQ', 'Struck gold.'],
+    },
+    {
+      id: 'thunderhacks-ii-2026', trophy: 'bolt', label: 'ThunderHacks II 2026',
+      text: 'ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).',
+      engraving: ['ThunderHacks II 2026', 'Game Jam and CBN Note Sponsor Challenge Winner', 'Team: Bytes of the Round Table', 'Lightning strikes twice.'],
+    },
+    {
+      id: 'york', trophy: 'plaque', label: 'York University',
+      text: "York University: Provost's Award (merit-based transfer scholarship).",
+      engraving: ['York University', "Provost's Award", 'merit-based transfer scholarship', 'Presented to Ellison Naz', 'In recognition of academic merit'],
+    },
+    {
+      id: 'algoma', trophy: 'medal', label: 'Algoma University',
+      text: 'Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026).',
+      engraving: ['Algoma University', 'Achievement Award', '80%+ average across 30 credits', 'Fall/Winter 2025 to 2026', 'Earned one term at a time.'],
+    },
   ],
 
   education: [
@@ -383,6 +400,7 @@ const siteData = {
     'toggle.toPlain': 'Plain view',
     'toggle.toHouse': 'Back to the house',
     allSections: 'All sections',
+    'achievements.engraving': 'Engraved on the trophy',
     see3d: 'See it in 3D',
     flatHouse: 'Flat house',
     'theme.lamplit': 'Lamplit',

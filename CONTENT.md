@@ -108,7 +108,7 @@ type HackathonEntry = {
   source: Source[];
 };
 type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card';   // content/thumbnails.config.ts
-type Achievement = { id: string; text: string; trophy: 'cup' | 'star' | 'plaque' | 'medal'; label: string };
+type Achievement = { id: string; text: string; trophy: 'cup' | 'bolt' | 'plaque' | 'medal'; label: string; engraving: string[] };   // engraving: owner-approved lines (#33)
 type Education = { school: string; degree: string; dates: string; gpa?: string };
 type BrandBadge = {
   label: string;                             // the text that always sits beside the badge ("LinkedIn", "GitHub", "Contact")
@@ -398,9 +398,18 @@ Five screenshots of the team's own ThunderHacks II projects: one **primary** thu
 | # | Trophy | Engraved label | Text |
 |---|---|---|---|
 | 1 | two-handled brass cup | ThunderHacks 2026 | ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ). |
-| 2 | brass star on a walnut block | ThunderHacks II 2026 | ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table). |
+| 2 | brass lightning bolt on a walnut block | ThunderHacks II 2026 | ThunderHacks II 2026: Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table). |
 | 3 | walnut plaque with a brass plate | York University | York University: Provost's Award (merit-based transfer scholarship). |
 | 4 | medal on a small stand | Algoma University | Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026). |
+
+**Engravings** (`engraving`, owner-approved word for word 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33); also in [docs/content-notes.md](docs/content-notes.md)). Shown on the trophies and as text in the Achievements panel and the plain view under "Engraved on the trophy":
+
+| Trophy | Carving | Engraving (line by line; the first line in capitals) |
+|---|---|---|
+| ThunderHacks 2026 (cup) | a raised lightning bolt on the bowl | ThunderHacks 2026 / Gold Sponsor Challenge Winner / Project: RetainIQ / Struck gold. |
+| ThunderHacks II 2026 (bolt) | the trophy *is* a big tilted bolt: red enamel core, brass spark rays | ThunderHacks II 2026 / Game Jam and CBN Note Sponsor Challenge Winner / Team: Bytes of the Round Table / Lightning strikes twice. |
+| York University (plaque) | a lion's head medallion on an antiqued field | York University / Provost's Award / merit-based transfer scholarship / Presented to Ellison Naz / In recognition of academic merit |
+| Algoma University (medal) | a Thunderbird silhouette on an antiqued field | Algoma University / Achievement Award / 80%+ average across 30 credits / Fall/Winter 2025 to 2026 / Earned one term at a time. |
 
 ---
 

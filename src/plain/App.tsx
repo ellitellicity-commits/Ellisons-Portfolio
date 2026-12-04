@@ -364,6 +364,14 @@ function Achievements() {
           <li key={a.id} className="card" data-key="achievements">
             <p className="label">{a.label}</p>
             <p>{a.text}</p>
+            <p className="engraving">
+              <span className="engraving-title">{site.ui['achievements.engraving']}</span>
+              {a.engraving.map((line, i) => (
+                <span key={i} className={i === 0 ? 'engraving-line engraving-head' : 'engraving-line'}>
+                  {line}
+                </span>
+              ))}
+            </p>
           </li>
         ))}
       </ul>

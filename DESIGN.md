@@ -494,7 +494,7 @@ Conventions for units, naming, origins, colliders and export go in ASSETS.md (St
 | Desk laptop | closed laptop, aluminium `#9AA3AD` lid | 0.3 | generic: rounded rectangle lid, no logo, no brand cut-outs; lid covered edge to edge with the "Coursework and extras" stickers; a small linen label card taped on: "Coursework and extras" |
 | Wall sign | painted oak board, linen card | 0.5 | hung from two brass cup hooks, painted linen face with natural oak edges; a linen welcome note pinned below with a brass pin; **both rendered blank**: name, role and About intro are DOM text over them (see the 2D layer table) |
 | Trophy shelf | oak, floating (hidden brackets) | 0.55 | 90 × 18 cm, bevelled front edge |
-| Trophies (4) | brass `#C9A45C`, walnut bases | 0.25 / 0.6 | generic shapes: two-handled cup, star on a block, wooden plaque with brass plate, medal on a stand; short engraved label each |
+| Trophies (4) | brass `#C9A45C`, walnut bases | 0.25 / 0.6 | two-handled cup with a raised bolt, big bolt on a block (red enamel core, spark rays), walnut plaque with a lion medallion and brass plate, medal with a Thunderbird; carvings sit on an antiqued dark field; engravings per the trophy spec |
 | Desk | walnut `#5A3820` top, painted navy legs | 0.5 | simple writing desk, one drawer |
 | Paper stacks (2) | off-white paper `#F4EFE4`, a kraft folder under each | 0.8 | slightly fanned sheets, a binder clip; a handwritten-style tab label ("Education", "Interests") |
 | Bed | oak frame, chambray duvet `#8FB0C6`, ticking-stripe pillows | 0.6–0.9 | sculpted cloth folds, low detail behind the toy box |
@@ -756,7 +756,16 @@ Shared rules for all clickable objects:
   2. **ThunderHacks II 2026:** Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).
   3. **York University:** Provost's Award (merit-based transfer scholarship).
   4. **Algoma University:** Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026).
-- **Trophy forms:** (1) two-handled brass cup; (2) brass star on a walnut block; (3) walnut plaque with a brass plate; (4) medal on a small stand. Each has a short engraved label ("ThunderHacks 2026", "ThunderHacks II 2026", "York University", "Algoma University"), duplicated in the DOM.
+- **Trophy forms:** (1) two-handled brass cup with a raised lightning bolt; (2) a big brass lightning bolt on a walnut block, tilted, with a red enamel core and spark rays (it replaced the star: two ThunderHacks wins, two bolts, the second with more punch); (3) walnut plaque with a lion's head medallion and a large brass plate; (4) medal on a small stand, carrying a Thunderbird. The lion and the Thunderbird nod to York's Lions and Algoma's Thunderbirds; both are our own simple shapes, never the universities' logos, and the Thunderbird is a plain respectful silhouette that imitates no Indigenous art style (owner decisions, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)).
+- **Engravings** (owner-approved word for word, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): the resume's words plus one warm line each, cut in Bagel Fat One and filled with dark walnut wax. Every line is also real text in the Achievements panel and the plain view (`engraving` in the content file).
+
+| Trophy | Carving | Engraving (line by line; the first line in capitals) |
+|---|---|---|
+| ThunderHacks 2026 (cup) | a raised lightning bolt on the bowl | ThunderHacks 2026 / Gold Sponsor Challenge Winner / Project: RetainIQ / Struck gold. |
+| ThunderHacks II 2026 (bolt) | the trophy *is* a big tilted bolt: red enamel core, brass spark rays | ThunderHacks II 2026 / Game Jam and CBN Note Sponsor Challenge Winner / Team: Bytes of the Round Table / Lightning strikes twice. |
+| York University (plaque) | a lion's head medallion on an antiqued field | York University / Provost's Award / merit-based transfer scholarship / Presented to Ellison Naz / In recognition of academic merit |
+| Algoma University (medal) | a Thunderbird silhouette on an antiqued field | Algoma University / Achievement Award / 80%+ average across 30 credits / Fall/Winter 2025 to 2026 / Earned one term at a time. |
+
 - **Hover/focus/tap:** a soft brass "tink", 80ms, 3 variants. Each trophy is its own entry in the object list so keyboard users can step through them.
 - **Click:** the trophy lifts 1 cm and turns 15° toward the camera (300ms) while the panel opens.
 - **Physics:** static.

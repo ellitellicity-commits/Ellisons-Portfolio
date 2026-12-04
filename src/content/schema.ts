@@ -101,7 +101,13 @@ export const siteSchema = z.object({
     }),
   ),
   achievements: z.array(
-    z.object({ id: z.string(), text: z.string(), trophy: z.enum(['cup', 'star', 'plaque', 'medal']), label: z.string() }),
+    z.object({
+      id: z.string(),
+      text: z.string(),
+      trophy: z.enum(['cup', 'bolt', 'plaque', 'medal']),
+      label: z.string(),
+      engraving: z.array(z.string().min(1)).min(2),
+    }),
   ),
   education: z.array(z.object({ school: z.string(), degree: z.string(), dates: z.string(), gpa: z.string().optional() })),
   interests: z.array(z.string()),
