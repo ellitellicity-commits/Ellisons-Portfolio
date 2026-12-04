@@ -145,9 +145,28 @@ Rules:
 
 - **One `.blend` is the source of truth: `~/Portfolio-Forge/scene.blend`** (`/Users/eldigardonaz/Portfolio-Forge/scene.blend`).
 - Scenes inside it: **`Room`** (the bedroom diorama, every prop, toy and the pile), **`House2D`** (the 2D cameras and view layers; it links the `Room` collections, never copies them; the phone artboard may move fixed objects through linked duplicates to fit portrait), **`Loading`** (the island path scene).
-- **Where it lives: gitignored** (`*.blend` in `.gitignore`), decided in [#17](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/17). Only exports are committed. Why: the repo is public, GitHub's free LFS quota is 1 GB storage and 1 GB bandwidth a month, and an auto-saved .blend with textures changes constantly. **Backup:** the owner's own machine backup (e.g. Time Machine or iCloud Drive) covers `~/Portfolio-Forge/scene.blend`; it is never committed. Git LFS stays an option if that changes.
+- **Where it lives: gitignored** (`*.blend` in `.gitignore`), decided in [#17](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/17). Only exports are committed. Why: the repo is public, GitHub's free LFS quota is 1 GB storage and 1 GB bandwidth a month, and an auto-saved .blend with textures changes constantly. **Backup:** an hourly copy on the Mac and in Google Drive (see [Backups](#backups-of-sceneblend) below); it is never committed. Git LFS stays an option if that changes.
 - Blender writes `scene.blend1` backups on save (already gitignored).
 - Texture inputs (CC0 only, e.g. Poly Haven, ambientCG) are packed into the .blend or kept in `art/textures/` (gitignored) and logged in the credits.
+
+### Backups of scene.blend
+
+Decided in [#32](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/32): no external drive and no iCloud, so the backup goes to the Mac and to the owner's Google Drive. **`scene.blend` is not saved for the first time until this backup is installed and tested.**
+
+- **Script:** [`art/scripts/backup-scene.sh`](art/scripts/backup-scene.sh). The installed copy runs from `~/Library/Application Support/Portfolio-Forge/backup-scene.sh`, so switching git branches never removes it. After changing the script in the repo, copy it there again (`install -m 755 art/scripts/backup-scene.sh ~/Library/Application\ Support/Portfolio-Forge/`).
+- **Schedule:** LaunchAgent `~/Library/LaunchAgents/com.portfolioforge.scene-backup.plist`, every hour and once at login. If the Mac is asleep on the hour, it runs when it wakes.
+- **Where the copies go:** timestamped copies (`scene_YYYY-MM-DD_HH-MM-SS.blend`):
+  - on the Mac, in `~/Portfolio-Forge-Backups/`, keeping the newest 10
+  - in Google Drive for desktop, in `My Drive/Portfolio-Forge-Backups/`, keeping the newest 3
+- **Skips unchanged files:** it compares a SHA-256 of the file with the last copy made to each place. Mac and Drive are tracked separately, so Drive catches up after being offline. If Blender saves during a copy, the copy is thrown away and retried next run.
+- **When Drive can't take a copy:** Drive for desktop isn't set up or running, more than one Google account is connected, or the previous Drive copy hasn't finished uploading or failed to upload (a full Drive shows up this way, because the Drive folder reports the Mac's disk space, not Drive's). In each case the Mac copy is still made and the reason is logged. The upload check uses macOS's public cloud-file status, the same one Finder's cloud icons use.
+- **Deletes only its own copies:** every copy it makes is listed in a manifest in `~/Portfolio-Forge-Backups/.backup-state/`, and pruning removes only names on that list. Copies pruned from Drive go to Drive's Trash, which empties itself after 30 days.
+- **Log:** `~/Portfolio-Forge-Backups/backup.log`, one line per action, with no account details. Errors from the scheduler go to `~/Portfolio-Forge-Backups/launchd-errors.log`.
+- **Restore:** quit Blender, then copy the copy you want back over the source, e.g. `cp ~/Portfolio-Forge-Backups/scene_2026-12-04_10-00-00.blend ~/Portfolio-Forge/scene.blend`. From Drive, use the file in `My Drive/Portfolio-Forge-Backups/` (or download it from drive.google.com on another machine).
+- **Check it is running:** `launchctl print gui/$(id -u)/com.portfolioforge.scene-backup` (look for `last exit code = 0`) and `tail ~/Portfolio-Forge-Backups/backup.log`.
+- **Turn it off:** `launchctl bootout gui/$(id -u)/com.portfolioforge.scene-backup`, then delete the plist. The copies stay.
+- **Not covered:** textures kept outside the .blend in `art/textures/`. Packed textures are inside `scene.blend` and are backed up with it.
+- **Tested 2026-12-03** through the scheduler with a dummy file: five versions, Mac and Drive copies made, Drive pruned to the newest 3, unchanged file skipped, "still uploading" skip seen, newest Drive copy restored byte for byte. The test files were then removed.
 
 ### Naming
 
