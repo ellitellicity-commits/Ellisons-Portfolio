@@ -494,7 +494,7 @@ No email address or phone number is shown anywhere.
 | `coursework` | Coursework and extras |
 | `thumbCredit` | Team: Bytes of the Round Table |
 | `nameplate` | Index |
-| `boxEngraving` | ELLISON'S TOYS |
+| `boxEngraving` | Ellison's Toys |
 | `live.boxOpen` | Toy box open. {n} toys on the rug. |
 | `live.allAway` | All toys put away. |
 | `updated` | Updated {Month Year} |

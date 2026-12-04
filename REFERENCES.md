@@ -11,7 +11,7 @@ References inform material, form, proportion and density only. Every model is or
 | File | Shows | Used for | Do not copy |
 |---|---|---|---|
 | `Bedroom.jpg` | a child's bedroom: navy plaid wallpaper, navy beadboard, red-shaded brass sconces, cream linen curtains, oat/sand checkerboard rug, wooden bed | the whole palette (both 2D themes' Room tokens), the diorama layout, lighting mood, wall and rug materials | the people in the photo, the baseball painting |
-| `ToyBox.webp` | a cream painted toy box with an oak lid, brass lid stays, plinth base, notched rim, engraved "TOYS" | the toy box model: proportions, lid, stays, engraving style (ours reads "ELLISON'S TOYS") | the workshop background and its signage (maker branding, a Stanley plane) |
+| `ToyBox.webp` | a cream painted toy box with an oak lid, brass lid stays, plinth base, notched rim, engraved "TOYS" | the toy box model: proportions, lid, stays, engraving style (ours reads "Ellison's Toys" in a round, painted font) | the workshop background and its signage (maker branding, a Stanley plane) |
 | `BuildingBlocks.webp` | natural beech building blocks: cubes, bricks, arches, triangles, cylinders | the project blocks: shapes, wood color, end grain, bevels | nothing brand-specific |
 | `FlaskToys.jpg` | crocheted Erlenmeyer-flask toys with colored bulbs, white necks and stitched faces | the research flasks: form, yarn texture, stitched faces | the exact color set (ours come from the room palette) |
 | `GamecubeController.jpg` | a smoked translucent controller shell, exploded view | **material only**: smoked translucent plastic for the hackathon controller | the GameCube shape, asymmetric button layout, kidney buttons, yellow C-stick, any lettering |
