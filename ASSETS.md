@@ -87,7 +87,7 @@ One fixed eye-level camera (`CAM_loading`, 1.65 m above the path, horizon at 45 
 | Sun, clouds, sky (a deep, clear blue; a few wide, flat, airy clouds as thin volumes with wispy edges, owner 2026-12-04) | big open daylight sky | 500 | sky gradient is rendered light, not UI | sky + sun + clouds | P0 |
 | Birds ×3 (6-frame flap) | gentle motion, tree to tree | 600 | 256² | one bird sprite sheet (6 frames) | P0 |
 | Signpost: grey pole, green cap, dark panel (`sign-panel`), green arrow tab (`sign-green`) with a dark arrow | the "Ellison's House, 1.3KM Away" sign | 800 | flat colors; **panel rendered blank** (text is HTML) | signpost layer | P0 |
-| Distant house exterior: navy siding, linen trim, oak-shingle roof, the bedroom's window with curtains, no detailed door | the focal object, about 10% of the frame height | 3,000 | 512² | house and its rise | P0 |
+| Distant house exterior: navy siding, linen trim, oak-shingle roof; a front door in line with the path (lamp red, four panels, brass knob, linen casing, stone step) and the bedroom's window with curtains to the left of the door, seen from the path (owner, 2026-12-04, like the owner's house) | the focal object, about 10% of the frame height | 3,000 | 512² | house and its rise | P0 |
 | **3D loading version** (all of the above, decimated, instanced grass and birds animated in the vertex shader) | loading the 3D room | ≤ 60,000 total, ≤ 30 draw calls | KTX2 | n/a | P1 |
 
 Budgets: 2D/phone version ≤ 120 KB desktop and ≤ 70 KB phone (all layers + bird sheet). 3D version ≤ 450 KB (`loading.glb` + KTX2).

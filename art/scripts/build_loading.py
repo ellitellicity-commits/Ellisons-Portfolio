@@ -176,6 +176,9 @@ M = {
     "curtain": flat_mat("MAT_ld_curtain_linen", "#F1E9DC", 0.85, sheen=0.3, subsurface=0.1),
     "stone": flat_mat("MAT_ld_foundation", "#9A9489", 0.85),
     "room_dim": flat_mat("MAT_ld_room_dim", "#3A3128", 0.9),
+    "door": flat_mat("MAT_ld_door_lamp_red", "#B3261E", 0.45, coat=0.3),   # room-lamp: the way in
+    "brass": flat_mat("MAT_ld_door_brass", "#C9A45C", 0.3),
+    "step": flat_mat("MAT_ld_door_step", "#B9B2A6", 0.85),
     # signpost (DESIGN.md tokens)
     "pole": flat_mat("MAT_ld_sign_pole", "#8E969D", 0.35),
     "sign_green": flat_mat("MAT_ld_sign_green", "#7CC644", 0.45),
@@ -404,8 +407,9 @@ def build_house():
     trim = mesh_obj("loading_house__trim", bm, [M["trim"]], C["house"], bevel=0.015)
     trim.parent = root
 
-    # the bedroom window under the gable: double-hung sash, linen casing, curtains inside
-    wx, wz, ww, wh = 0.0, 2.05, 1.05, 1.35
+    # the bedroom window: double-hung sash, linen casing, curtains inside. Like the owner's house
+    # (2026-12-04): the door is in line with the path and the window is to its left, seen from the path
+    wx, wz, ww, wh = -1.6, 1.75, 1.0, 1.3
     wf = -D / 2                                   # wall face; everything below sits in front of it
     bm = bmesh.new()
     t = 0.09
@@ -431,6 +435,33 @@ def build_house():
         add_box(bm, (x0, wf - 0.04, wz - wh / 2 + 0.04), (x1, wf - 0.02, wz + wh / 2 - 0.02), 0)
     cur = mesh_obj("loading_house__curtains", bm, [M["curtain"]], C["house"], bevel=0.008)
     cur.parent = root
+    # the front door at x = 0, which is where the path arrives (the root sits on the path's line):
+    # four raised panels, linen casing, brass knob, a stone step
+    dw, dh, z0 = 0.96, 2.05, 0.3
+    bm = bmesh.new()
+    add_box(bm, (-dw / 2, wf - 0.05, z0), (dw / 2, wf - 0.005, z0 + dh), 0)
+    for px in (-1, 1):
+        for pz, ph in ((z0 + 0.18, 0.78), (z0 + 1.08, 0.78)):
+            cx = px * dw / 4
+            add_box(bm, (cx - 0.17, wf - 0.07, pz), (cx + 0.17, wf - 0.05, pz + ph), 0)
+    door = mesh_obj("loading_house__door", bm, [M["door"]], C["house"], bevel=0.008)
+    door.parent = root
+    bm = bmesh.new()
+    t = 0.11
+    for sx in (-1, 1):
+        add_box(bm, (sx * dw / 2 - (t if sx < 0 else 0), wf - 0.09, z0), (sx * dw / 2 + (t if sx > 0 else 0), wf, z0 + dh), 0)
+    add_box(bm, (-dw / 2 - t - 0.04, wf - 0.11, z0 + dh), (dw / 2 + t + 0.04, wf, z0 + dh + 0.14), 0)    # head
+    add_box(bm, (-dw / 2 - t - 0.08, wf - 0.15, z0 + dh + 0.14), (dw / 2 + t + 0.08, wf, z0 + dh + 0.19), 0)  # cap
+    dcase = mesh_obj("loading_house__door_casing", bm, [M["trim"]], C["house"], bevel=0.008)
+    dcase.parent = root
+    bm = bmesh.new()
+    add_sphere(bm, (dw / 2 - 0.12, wf - 0.11, z0 + 1.0), (0.04, 0.04, 0.04), subdiv=2)
+    knob = mesh_obj("loading_house__door_knob", bm, [M["brass"]], C["house"], smooth=True)
+    knob.parent = root
+    bm = bmesh.new()
+    add_box(bm, (-0.8, wf - 0.55, -0.1), (0.8, wf, z0 - 0.02), 0)        # where the path arrives
+    step = mesh_obj("loading_house__step", bm, [M["step"]], C["house"], bevel=0.02)
+    step.parent = root
     return root
 
 
