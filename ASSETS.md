@@ -212,6 +212,7 @@ Blender glTF 2.0 exporter, per `GLB_*` collection (`art/scripts/export_glb.py` d
 - Apply modifiers; export UVs (both maps) and normals; no vertex colors unless used; materials on; images as PNG.
 - Compression **off in Blender**. Then `scripts/optimize-glb.ts` runs `gltf-transform`: `dedup`, `prune`, `weld`, `meshopt`, `ktx2` (ETC1S for color, UASTC for normals and lightmaps), and checks each file against its budget. Output: **compressed GLB** in `public/art/room3d/`.
 - Animated parts (lid, doors, flag, folders) are animated in code around their pivot empties; the engine path is exported as spline points.
+  - **Exception, the toy box lid** ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): its two folding brass stays must follow the lid, so the lid and the four stay arms are baked in Blender as two clips, NLA tracks named `toybox_open` (0° to 105° over 600 ms, ease-out with a 3° overshoot, 16 frames at 24 fps) and `toybox_hover` (lifts 2° and settles, 400 ms). Export with the NLA-track animation mode so each track becomes one glTF animation; the code plays the clip instead of rotating the lid. The lid's origin is the hinge, so the 2D renders pose it the same way (closed, open).
 
 ### Render passes for the 2D art (P0)
 
