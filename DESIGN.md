@@ -481,7 +481,7 @@ Conventions for units, naming, origins, colliders and export go in ASSETS.md (St
 |---|---|---|---|
 | Toy box body | painted cream `#E9E2D3` | 0.45 | eggshell paint, faint brush normal, front engraved **"Ellison's Toys"** (wording confirmed in [#7](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/7)) in round **Bagel Fat One** lettering, carved about 3 mm and painted `room-oak` `#B98A57` so it reads at a glance (owner decision, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)), plinth base and notched rim as in ToyBox.webp |
 | Toy box lid + nameplate | oak `#B98A57` grain; brass plate | 0.55 / 0.3 | quarter-sawn oak, clearcoat 0.1, two brass lid stays; a brass nameplate screwed to the lid top |
-| Building blocks | natural beech `#C9A274` grain | 0.55 | end grain darker, varied per block, engraved project initial on one face |
+| Building blocks | natural beech `#C9A274` grain | 0.55 | end grain darker, varied per block, engraved project initial on one face; theme inlays (walnut and linen marquetry, brass 0.3, resin 0.05 with transmission, lacquer 0.3 with coat) per the block spec |
 | Crocheted flasks | yarn colors from the palette (lamp red, chambray, oat, olive, plum) + white neck | 0.9 | stitch normal map, sheen 0.5, tiny stitched eyes and mouth (two dots and a curve), visible stitch rows |
 | Controller | smoked translucent grey `#6E7378` | 0.3 | fake translucency (alpha 0.88 + darker inner shell), no real transmission; generic symmetric layout |
 | Mailbox | cedar `#A0674A` with lighter streaks | 0.7 | shingled roof, hinged front door, felt-red flag `#C8322A` with sheen 0.4, brass pivot |
@@ -691,7 +691,16 @@ Shared rules for all clickable objects:
 
 #### 2. Building blocks: project headlines
 - **Reference:** BuildingBlocks.webp, natural beech: cubes, bricks, arches, triangles, cylinders.
-- **Count:** one block per headline project: four (Golazo26, V.A.U.L.T., FloodNet Jamaica, PomodoroCritter; [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)), each a different shape, the project's initial engraved on one face. Blocks are bare wood and at least twice the size of any pile brick, so they never read as part of the pile.
+- **Count:** one block per headline project: four (Golazo26, V.A.U.L.T., FloodNet Jamaica, PomodoroCritter; [#20](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/20)), each a different shape, the project's initial engraved on one face. Blocks are beech and at least twice the size of any pile brick, so they never read as part of the pile.
+- **Theme inlays** (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): each block carries one small inlay that tells its project's theme. Every inlay is a real separate piece set into a pocket cut in the wood, with a hairline seam around it and its own material, so it never reads as drawn or painted on. No outside logos.
+  | Block | Inlay | Materials | Hover detail |
+  |---|---|---|---|
+  | Golazo26 (cube, sports) | a ball in marquetry on the top face: walnut pentagons in a linen disc, stitching carved between them; pitch lines (halfway line and centre circle) as linen stringing on three sides | `room-walnut`, `room-linen` | the block rocks once, like a nudged ball |
+  | V.A.U.L.T. (brick, anti-fraud) | a round brass vault door on the front, proud of the wood, with two hinges, a ring groove, tick marks, a keyhole cut through and a knurled dial; the V moves to the right half | `room-brass` | the dial clicks round one notch |
+  | FloodNet Jamaica (arch, flood monitoring) | clear blue resin water filling the foot of the arch opening, with a meniscus at the wood; three tide marks carved up each leg | resin tinted `folder-steel` / `brick-chambray` | the water's highlight shimmers |
+  | PomodoroCritter (triangle, study timer) | a lobed tomato-timer dial in red lacquer on the slope, minute ticks carved round its rim, a green calyx and stem on top; a linen index pointer inlaid above it | `room-lamp`, `folder-olive`, `room-linen` | the dial ticks one notch |
+
+  The moving parts (vault dial, tomato dial with its calyx) are separate objects with their origin on the turning axis. The 2D renders use the full detail; the 3D room's `toy-blocks.glb` uses a simplified block with the inlays baked into its color, normal and AO maps, keeping only the two dials as small meshes, within the 600-triangle budget per block.
 - **Hover/focus/tap:** **blocky wood clunk**, two hardwood blocks knocked, 80–150ms, 4 round-robin variants, ±5% pitch.
 - **Click:** opens Projects with that project's card expanded first. Skills appear as chips on each card.
 - **Block and folder** (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): the block is the project's story; its repo is also a folder in the folder box. When a project has a public repo (`repo` in the content file: Golazo26, V.A.U.L.T, PomodoroCritter), its card links to that folder ("See its folder") and the folder links back ("Read about the project"), in every view. FloodNet Jamaica has no public repo, so its card has no folder link. In the house, "See its folder" opens the folder box with that folder lifted.
