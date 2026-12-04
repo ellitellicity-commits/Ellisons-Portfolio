@@ -1,7 +1,6 @@
-# Builds the two bedroom posters as original Blender illustrations (Scene "PosterArt") and renders
-# them into the print textures. Owner request (#33): one funny poster with a goofy, over-excited
-# grin (mood only; an original character, nothing from any show), one space poster (the owner
-# loved space as a kid; an original astronaut over a moon). References are mood only, never copied.
+# Builds the space poster as an original Blender illustration (Scene "PosterArt") and renders it
+# into the print texture. Owner request (#33): the owner loved space as a kid; an original astronaut
+# over a moon. The reference is mood only, never copied. The other poster stays the sunrise print.
 import bpy, bmesh, math, random, os
 from mathutils import Vector, Matrix, Euler
 
@@ -176,130 +175,13 @@ ast.location = (0.45, 0, -0.9); ast.rotation_euler = (0, math.radians(-10), 0); 
 sun(SP, 'space__sun', (math.radians(55), math.radians(-35), math.radians(-25)), 3.5)
 sun(SP, 'space__fill', (math.radians(70), math.radians(40), math.radians(30)), 0.8, '#B8CCF0')
 
-# =====================================================================  FUNNY POSTER
-random.seed(9)
-FN = newcol('POSTER_funny'); AF = 0.65
-camF = camera(FN, 'CAM_poster_funny', 10.0, AF)
-plane(FN, 'funny__sky', [gradient_mat('MAT_poster_winter_sky', '#EAF2F8', '#9EC3E2', 1.0)], 8, 11, (0, 14, 0))
-snow = mat('MAT_poster_snow', '#F4F7FA', 0.8)
-ell(FN, 'funny__hill', [mat('MAT_poster_snow_far', '#DDE8F2', 0.9)], (-1, 12, -4.2), (7, 1, 3.2))
-ell(FN, 'funny__ground', [snow], (0, 6, -9.2), (9, 6, 5.6))
-# a bare tree, back left (recursive branches)
-bark = mat('MAT_poster_bark', '#5A3E2B', 0.8)
-def branch(p, d, L, r, depth):
-    q = p + d*L
-    capsule(FN, 'funny__tree_branch', [bark], p, q, r)
-    if depth == 0: return
-    for k in range(random.choice([2, 2, 3])):
-        nd = (d + Vector((random.uniform(-0.8, 0.8), 0, random.uniform(-0.1, 0.5)))).normalized()
-        branch(q, nd, L*random.uniform(0.6, 0.75), r*0.62, depth-1)
-branch(Vector((-2.4, 10, -3.0)), Vector((0.1, 0, 1)), 3.0, 0.16, 4)
-# wooden picket fence across the middle
-oak = mat('MAT_poster_fence', '#A87A4E', 0.7); oak2 = mat('MAT_poster_fence_dark', '#8A6440', 0.7)
-x = -3.6
-while x < 3.6:
-    h = random.uniform(2.6, 3.0); w = 0.42
-    bm = bmesh.new()
-    pts = [(-w/2, 0), (w/2, 0), (w/2, h - 0.25), (0, h), (-w/2, h - 0.25)]
-    a = [bm.verts.new((px, -0.06, pz)) for px, pz in pts]; b = [bm.verts.new((px, 0.06, pz)) for px, pz in pts]
-    bm.faces.new(a[::-1]); bm.faces.new(b)
-    for i in range(5): j = (i+1) % 5; bm.faces.new((a[i], a[j], b[j], b[i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.03, segments=2, affect='EDGES', clamp_overlap=True)
-    xform(bm, (x, 5.0, -3.6), (0, random.uniform(-0.04, 0.04), 0))
-    put(FN, 'funny__fence_plank', bm, [oak if random.random() < 0.6 else oak2], smooth=False)
-    x += w + 0.07
-for zz in (-2.8, -1.4):
-    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.03, segments=2, affect='EDGES'); xform(bm, (0, 5.15, zz), (0, 0, 0), (7.6, 0.1, 0.22))
-    put(FN, 'funny__fence_rail', bm, [oak2], smooth=False)
-# a snowman peeking over the fence, unimpressed (the gag)
-ell(FN, 'funny__snowman_body', [snow], (-1.7, 6.0, -1.6), (0.95, 0.9, 0.9))
-ell(FN, 'funny__snowman_head', [snow], (-1.7, 6.0, -0.25), (0.62, 0.6, 0.6))
-coal = mat('MAT_poster_coal', '#22252A', 0.6)
-for xo in (-0.2, 0.2): ell(FN, 'funny__snowman_eye', [coal], (-1.7 + xo, 5.42, -0.12), (0.07, 0.05, 0.03))
-for k in range(5): ell(FN, 'funny__snowman_mouth', [coal], (-1.92 + 0.11*k, 5.43, -0.45), (0.045, 0.04, 0.045))
-bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.09, radius2=0.0, depth=0.55); xform(bm, (-1.65, 5.15, -0.28), (math.radians(80), 0, math.radians(-8)))
-put(FN, 'funny__snowman_nose', bm, [mat('MAT_poster_carrot', '#E07B39', 0.5)])
-# the kid: a round head in a knit beanie, huge eyes, giant open grin, mittens reaching out
-skin = mat('MAT_poster_skin', '#D9A77E', 0.55, **{'Subsurface Weight': 0.1})
-white = mat('MAT_poster_eye_white', '#FFFFFF', 0.25); black = mat('MAT_poster_pupil', '#15171A', 0.2)
-mouth_m = mat('MAT_poster_mouth', '#5B1E22', 0.5); tongue = mat('MAT_poster_tongue', '#E07A80', 0.4)
-beanie = mat('MAT_poster_beanie', '#D9A43A', 0.85); coat = mat('MAT_poster_coat', '#6E93AE', 0.7)
-scarf_a = mat('MAT_poster_scarf', '#B8463A', 0.85); scarf_b = mat('MAT_poster_scarf_b', '#F1E9DC', 0.85)
-kid = bpy.data.objects.new('funny__kid', None); FN.objects.link(kid)
-head = bpy.data.objects.new('funny__kid_headpivot', None); FN.objects.link(head); head.parent = kid
-R = 1.55
-ell(FN, 'funny__kid_head', [skin], (0, 0, 0), (R, R, R), parent=head)
-def on_head(az, el, off=0.0):
-    return Vector((math.sin(az)*math.cos(el), -math.cos(az)*math.cos(el), math.sin(el)))*(R + off)
-def head_patch(name, mats, poly_ae, off):
-    """a flat patch drawn in (azimuth, elevation) and laid onto the head surface"""
-    bm = bmesh.new()
-    cu = sum(a for a, e in poly_ae)/len(poly_ae); ce = sum(e for a, e in poly_ae)/len(poly_ae)
-    rings = []
-    for f in (1.0, 0.66, 0.33):
-        rings.append([bm.verts.new(on_head(cu + (a-cu)*f, ce + (e-ce)*f, off)) for a, e in poly_ae])
-    c = bm.verts.new(on_head(cu, ce, off))
-    n = len(poly_ae)
-    for r0, r1 in zip(rings, rings[1:]):
-        for i in range(n): bm.faces.new((r0[i], r0[(i+1) % n], r1[(i+1) % n], r1[i]))
-    for i in range(n): bm.faces.new((rings[-1][i], rings[-1][(i+1) % n], c))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    # give it a little thickness so it is real geometry, not a decal
-    ext = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:])
-    for v in [e for e in ext['geom'] if isinstance(e, bmesh.types.BMVert)]: v.co = v.co.normalized()*(v.co.length - 0.04)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    return put(FN, name, bm, mats, parent=head)
-# mouth: a wide D, open, with top teeth and a tongue
-W_ = 0.62; top_el = -0.22
-upper = [(a, top_el + 0.10*(a/W_)**2) for a in [W_*(-1 + 2*i/24) for i in range(25)]]
-lower = [(a, top_el - 0.58*math.sqrt(max(0, 1 - (a/W_)**2))) for a in [W_*(1 - 2*i/24) for i in range(1, 24)]]
-head_patch('funny__kid_mouth', [mouth_m], upper + lower, 0.012)
-teeth = [(a, top_el + 0.10*(a/W_)**2 - 0.005) for a in [0.5*(-1 + 2*i/16) for i in range(17)]] + [(a, top_el - 0.10) for a in [0.5*(1 - 2*i/16) for i in range(17)]]
-head_patch('funny__kid_teeth', [mat('MAT_poster_teeth', '#FFFDF7', 0.3, emit=0.15)], teeth, 0.035)
-tongue_poly = [(0.30*math.cos(t), top_el - 0.47 + 0.11*math.sin(t)) for t in [2*math.pi*i/24 for i in range(24)]]
-head_patch('funny__kid_tongue', [tongue], tongue_poly, 0.03)
-# eyes: big whites with tiny pupils (the excited stare)
-for s in (-1, 1):
-    p = on_head(s*0.40, 0.12, -0.12)
-    ell(FN, 'funny__kid_eye', [white], tuple(p), (0.40, 0.26, 0.44), (0, 0, s*0.40), parent=head)
-    pp = on_head(s*0.35, 0.10, 0.13)
-    ell(FN, 'funny__kid_pupil', [black], tuple(pp), (0.075, 0.05, 0.085), (0, 0, s*0.36), parent=head)
-    brow = [tuple(on_head(s*(0.18 + 0.42*t), 0.50 + 0.10*math.sin(math.pi*t) - 0.04*t, 0.03)) for t in [i/10 for i in range(11)]]
-    tube(FN, 'funny__kid_brow', [black], brow, 0.06, parent=head)
-    ell(FN, 'funny__kid_cheek', [mat('MAT_poster_cheek', '#E89A8F', 0.6)], tuple(on_head(s*0.82, -0.16, -0.05)), (0.26, 0.12, 0.16), (0, 0, s*0.82), parent=head)
-    ell(FN, 'funny__kid_ear', [skin], tuple(on_head(s*1.5, 0.02, -0.15)), (0.22, 0.3, 0.34), parent=head)
-ell(FN, 'funny__kid_nose', [skin], tuple(on_head(0.0, 0.06, 0.02)), (0.16, 0.14, 0.13), parent=head)
-# beanie: knit cap with a folded brim and a pompom
-cap = sphere(1.0, 48, 24)
-bmesh.ops.delete(cap, geom=[v for v in cap.verts if v.co.z < 0.55], context='VERTS')
-xform(cap, (0, 0, 0), (0, 0, 0), (R*1.06, R*1.03, R*1.08))
-put(FN, 'funny__kid_beanie', cap, [beanie], parent=head)
-ell(FN, 'funny__kid_beanie_brim', [beanie], (0, 0, R*0.66), (R*0.92, R*0.92, 0.26), parent=head)
-ell(FN, 'funny__kid_pompom', [beanie], (0, 0, R*1.18), (0.42, 0.42, 0.38), parent=head)
-# coat, scarf, arms and mittens
-ell(FN, 'funny__kid_coat', [coat], (0.55, 0.6, -2.85), (1.9, 1.3, 1.6), parent=kid)
-for k, zz in enumerate((-1.30, -1.58)):
-    ell(FN, 'funny__kid_scarf', [scarf_a if k == 0 else scarf_b], (0.2, 0.3, zz), (1.15 - 0.05*k, 1.0, 0.2), (0.22, 0, 0), parent=kid)
-capsule(FN, 'funny__kid_scarf_tail', [scarf_a], (-0.4, -0.2, -1.6), (-0.55, -0.35, -2.7), 0.2, parent=kid)
-mitt = mat('MAT_poster_mitten', '#B8463A', 0.85)
-for a, b, m_ in (((-0.9, -0.1, -2.2), (-2.35, -0.6, -1.55), mitt), ((-0.5, -0.3, -2.9), (-2.05, -0.9, -3.0), mitt)):
-    capsule(FN, 'funny__kid_arm', [coat], a, b, 0.32, parent=kid)
-    ell(FN, 'funny__kid_mitten', [m_], (b[0] - 0.25, b[1] - 0.05, b[2] + 0.05), (0.34, 0.24, 0.3), parent=kid)
-    ell(FN, 'funny__kid_thumb', [m_], (b[0] - 0.12, b[1] - 0.1, b[2] + 0.34), (0.11, 0.1, 0.17), (0, -0.5, 0), parent=kid)
-head.location = (0, 0, 0); head.rotation_euler = (math.radians(-6), math.radians(14), math.radians(-12))
-kid.location = (1.15, 0, 0.55)
-sun(FN, 'funny__sun', (math.radians(50), math.radians(-30), math.radians(-30)), 3.2)
-sun(FN, 'funny__fill', (math.radians(70), math.radians(35), math.radians(20)), 0.9, '#CFE0F2')
-
-# ---------- render both
+# ---------- render
 def render(col_show, cam, aspect, path):
-    for c in (SP, FN):
+    for c in (SP,):
         c.hide_render = (c != col_show)
     sc.camera = cam
     sc.render.resolution_y = 1200; sc.render.resolution_x = int(1200*aspect); sc.render.resolution_percentage = 100
     sc.render.filepath = path; sc.render.image_settings.file_format = 'PNG'
     bpy.ops.render.render(write_still=True, scene=sc.name)
 render(SP, camS, AS, OUT + '/poster_space.png')
-render(FN, camF, AF, OUT + '/poster_funny.png')
-print('posters rendered')
+print('space poster rendered')
