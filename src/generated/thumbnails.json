@@ -1,1 +1,32 @@
-[]
+[
+  {
+    "id": "ascent-title",
+    "src": "/thumbs/ascent-title.webp",
+    "width": 572,
+    "height": 314
+  },
+  {
+    "id": "ascent-play",
+    "src": "/thumbs/ascent-play.webp",
+    "width": 471,
+    "height": 213
+  },
+  {
+    "id": "forest-play",
+    "src": "/thumbs/forest-play.webp",
+    "width": 754,
+    "height": 423
+  },
+  {
+    "id": "forest-menu",
+    "src": "/thumbs/forest-menu.webp",
+    "width": 767,
+    "height": 431
+  },
+  {
+    "id": "vault-card",
+    "src": "/thumbs/vault-card.webp",
+    "width": 265,
+    "height": 165
+  }
+]

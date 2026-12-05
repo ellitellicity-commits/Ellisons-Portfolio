@@ -20,7 +20,8 @@
     "check": "npm run build && npm test && npm run test:e2e",
     "setup-env": "tsx scripts/setup-env.ts",
     "env:push": "tsx scripts/env-push.ts",
-    "secret-scan": "tsx scripts/secret-scan.ts"
+    "secret-scan": "tsx scripts/secret-scan.ts",
+    "photos": "tsx scripts/build-photos.ts"
   },
   "simple-git-hooks": {
     "pre-commit": "npx --no-install tsx scripts/secret-scan.ts --staged"
@@ -40,6 +41,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "esbuild": "^0.28.2",
+    "sharp": "^0.35.6",
     "simple-git-hooks": "^2.14.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
