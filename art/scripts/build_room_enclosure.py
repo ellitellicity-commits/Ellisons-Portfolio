@@ -7,8 +7,8 @@ frame must be room from edge to edge, so this adds, in collection ROOM_enclosure
   picture rail, skirting) without the window and door cut-outs;
 - the left and right walls and the floor continued toward the camera (y = -3.5 to 0), so the
   edges of the frame never show the void;
-- a ceiling in painted linen at the top of the walls;
-- a floor under the hallway, seen through the ajar door.
+- a ceiling in painted linen at the top of the walls.
+The door and window look out on the island itself (build_outside_view.py).
 
 Nothing existing is moved or changed. Re-running replaces only what this script built.
 
@@ -62,8 +62,6 @@ for name in LEFT:
     copy_piece(name, f"room_enclosure__{part}_right_fwd", forward @ mirror_x)   # right wall, toward camera
     copy_piece(name, f"room_enclosure__{part}_left_fwd", forward)               # left wall, toward camera
 copy_piece("room_shell__floor", "room_enclosure__floor_fwd", forward)
-# The hallway behind the ajar door had no floor, so the open doorway showed the void.
-copy_piece("room_shell__floor", "room_enclosure__floor_hallway", Matrix.Translation((-ROOM_W, 0, 0)))
 
 # Ceiling: painted linen, slightly overlapping the walls so no gap shows at the edges.
 mat = bpy.data.materials.get("MAT_ceiling_linen")
