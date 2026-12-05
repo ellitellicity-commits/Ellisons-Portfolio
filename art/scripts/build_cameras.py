@@ -2,8 +2,8 @@
 
 House2D scene (links the Room collections, so the objects are the same ones):
 - CAM_house2d_desktop: 16:10 straight-on cutaway (DESIGN.md, Composition), rendered 2560 x 1600.
-- CAM_house2d_phone: 9:16 portrait, rendered 1080 x 1920. Framing from the phone test the owner
-  approved on a real phone on 2026-12-04 (#33).
+- CAM_house2d_phone: 9:16 portrait, rendered 1080 x 1920. Framing "option 2", chosen by the owner
+  in Step 3 (#41) over the phone-test framing (#33): centred on the toy box, everything in frame.
 - CAM_glyph_<section>: one orthographic camera per section toy, for the 96/192 px glyphs.
 
 Resolution is a scene setting, so each camera carries its intended size in a "render_size"
@@ -65,10 +65,12 @@ d.rotation_euler = (math.radians(76), 0, 0)
 d.data.shift_x, d.data.shift_y = -0.036, 0.075
 d["render_size"] = (2560, 1600)
 
-p = camera("CAM_house2d_phone", lens=26.5)
-p.location = (1.6, -0.75, 5.0)
-p.rotation_euler = (math.radians(28), 0, 0)
-p.data.shift_y = 0.085
+# Phone framing "option 2" (owner, Step 3, #41): centred on the toy box, lower and closer than the
+# phone-test framing, so the rug and toys fill the lower half (about twice as big) while the wall
+# sign, trophy shelf, desk, folder box, mailbox and bridge all stay in frame. Bed cut at its foot.
+p = camera("CAM_house2d_phone", lens=27.5)
+p.location = (1.60, -1.35, 3.15)
+p.rotation_euler = (Vector((1.60, 1.80, 0.58)) - Vector(p.location)).to_track_quat("-Z", "Y").to_euler()
 p["render_size"] = (1080, 1920)
 
 H2D.camera = d
