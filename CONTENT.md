@@ -476,22 +476,19 @@ No email address or phone number is shown anywhere.
 
 | Key | Text |
 |---|---|
-| `skipLink` | Skip to plain view |
-| `toggle.toPlain` / `toggle.toHouse` | Plain view / Back to the house |
+| `skipLink` | Skip to all sections (proposed for #40; owner to approve in the Step 3 PR) |
 | `allSections` | All sections |
 | `see3d` / `flatHouse` | See it in 3D / Flat house |
 | `theme` | Lamplit / Daylight |
 | `sound` | Sound on / Sound off |
 | `roomSettings` (phones) | Room settings |
-| `visitHouse` | Visit the house |
-| `visitAnyway` (weak devices) | Visit the house anyway |
 | `hintBox` | Click the toy box (or press Enter) |
 | `tidyUp` / `putBack` | Tidy up / Put it back |
 | `backToRoom` (phones) | Back to the room |
 | `readNote` (phones) | Read the welcome note |
 | `sign` (loading) | Ellison's House, 1.3KM Away |
 | `loading` / `loaded` | Loading / Loaded |
-| `loadFailed` | The house didn't load. Plain view has everything. |
+| `loadFailed` / `tryAgain` | The house didn't load. Here is everything as plain text. / Try again (proposed for #40; owner to approve in the Step 3 PR) |
 | `smoother` | The flat house will run smoother here. |
 | `leave.title.github` | Open Ellison's GitHub? |
 | `leave.title.linkedin` | Ride over to LinkedIn? |

@@ -226,7 +226,9 @@ Blender glTF 2.0 exporter, per `GLB_*` collection (`art/scripts/export_glb.py` d
 - **Cameras:** `CAM_house2d_desktop` (16:10, straight-on cutaway, rendered 2560 × 1600, served at 1920 and 1280 wide) and `CAM_house2d_phone` (9:16, rendered 1080 × 1920; framing from the phone test the owner approved on a real phone, 2026-12-04). Built by `art/scripts/build_cameras.py` in the `House2D` scene (which links the Room collections), together with one orthographic `CAM_glyph_<section>` per section toy. Each camera carries its render size in a `render_size` custom property.
 - **Lighting moods:** each layer is rendered twice, with `LIGHT_lamplit` (sconces on, exposure 1.0) and `LIGHT_daylight` (sconces off, cooler window key, +0.5 EV).
 - **Layers** (view layers with holdouts, film transparent): `VL_background` (room, props, pile, no clickable objects); one `VL_obj_<id>` per clickable object and per state (toy box closed/open, mailbox flap open, flag up, letter out, folders lifted and open, trophies turned, top sheets slid, laptop turned, controller pressed, prints fanned); `VL_pile_nudge_<n>` for pieces near landing pads; `VL_door_front` (occlusion for the engine); masks for the rim-lit drop target.
-- **Contact shadows:** each object layer uses a shadow catcher on the floor, so its contact shadow travels with it in the alpha.
+- **Contact shadows (from the phone test, #33):** **not** a Cycles shadow catcher. A shadow catcher on the floor and rug catches every shadow in the room (walls, bed, other toys), so stacked layers darkened the whole floor. Instead, each object's shadow is a **with/without difference**: render the plate without the object and again with it, take the object's own coverage from a holdout render, and set the shadow layer's alpha to `1 − beauty ÷ plate` (in sRGB values, which is how the browser composites), kept only near the object. Stacked layers then match the full render.
+- **Holdout coverage masks (from the phone test, #33):** the holdout renders showed a faint leak along the left wall edge, most likely through the window or door glass. Fix it at the source before the full render (glass and other transmissive surfaces must not reach the coverage pass), and still clip each mask to its own object's bounding box as a guard.
+- **Trimmed layers:** each object layer is trimmed to its own bounding box after rendering, and the layout JSON places it.
 - Cycles, 256 samples, denoised; 16-bit PNG out to `art/exports/house2d/`, then `sharp` makes AVIF (WebP fallback) into `public/art/house2d/{lamplit,daylight}/{desktop,phone}/`.
 - `art/scripts/export_layout.py` writes `src/generated/house2d-layout.json`: for each object and artboard, its rect (0 to 1), z-order, hinge pivot, label anchor, landing pad, and the engine path, all projected through the camera.
 
@@ -269,7 +271,7 @@ Every sound in the house. **Sources** (decided in [#21](https://github.com/ellit
 | `paper-rustle` | hover/focus/tap a paper stack | 150 ms | 3 | quieter than the photo shuffle |
 | `sticker-tk` | hover/focus/tap a sticker; also with the laptop | 60 ms | 3 | soft vinyl press |
 | `laptop-tap` | hover/focus/tap the laptop (with `sticker-tk`) | 80 ms | 2 | soft plastic tap |
-| `toggle-paper-tick` | click the Plain view / Back to the house toggle | 50 ms | 1 | light paper tick (only when sound is on) |
+| `toggle-paper-tick` | click See it in 3D / Flat house (the plain view toggle is gone, #40) | 50 ms | 1 | light paper tick (only when sound is on) |
 | `theme-chain-tick` | click the theme switch | 60 ms | 1 | light chain tick |
 
 ### Mechanisms (mechanism bus, synced to animation)

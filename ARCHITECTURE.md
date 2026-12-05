@@ -91,7 +91,7 @@ Not used: a router library (one page, hash sections, plus `/credits`), a CSS fra
 
 | View | What it is | Code it loads |
 |---|---|---|
-| **Plain view** | the prerendered HTML itself, styled for reading | HTML + CSS + ≤ 10 KB JS (toggle, theme). Works with no JavaScript. |
+| **Plain view** (hidden, [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) | the prerendered HTML itself, styled for reading; hidden while a house view shows, never offered as a view | HTML + CSS + ≤ 10 KB JS (theme). Works with no JavaScript; shown without JS and in the failure state. |
 | **2D house** | a layer over the same HTML: Blender renders positioned in an artboard, real `<button>`s over each object, sections shown as panels | + house chunk ≤ 80 KB gz, render layers, audio after the first click |
 | **3D room** | a WebGL canvas over the same HTML, same buttons mirrored in a hidden DOM list, same panels | + 3D chunk (three, r3f, drei, rapier) ~1.2 MB gz, GLBs. Never on phones. |
 
@@ -107,18 +107,18 @@ Not used: a router library (one page, hash sections, plus `/credits`), a CSS fra
 A tiny **boot script** (inline in `<head>`, ≤ 2 KB, no imports) decides the first view before paint, so there is no flash of the wrong view:
 
 ```
-view = ?view=…   →  localStorage pf:view  →  default "house"
+view = ?view=house|3d  →  localStorage pf:view  →  default "house"
 phone = (max-width: 767px)  OR  (pointer: coarse AND shorter screen side < 500px)
 weak  = navigator.connection.saveData  OR  navigator.deviceMemory ≤ 2
 
-if no JavaScript          → plain (the HTML itself)
-if weak and no saved view → plain, with "Visit the house anyway"
+if no JavaScript          → plain (the HTML itself; the house never appears)
+if weak                   → house, phone-light (smallest layers, never 3D)  (#40)
 if view == "3d" and phone → house  (never 3D on phones)
 if view == "3d"           → house first, then 3D after the GPU check passes
 set <html data-view=…>, set data-phone, decide whether the loading screen shows
 ```
 
-- **Phones:** always the 2D house (portrait artboard) or the plain view. The 3D chunk, `detect-gpu`, GLB, KTX2 and HDR files are never requested: the only `import()` of the 3D chunk sits behind `!isPhone()`, and a Playwright test on a phone viewport asserts no request matches `/room3d|\.glb|\.ktx2|three|rapier/`.
+- **Phones:** always the 2D house (portrait artboard); the plain HTML only without JavaScript or when the house fails. The 3D chunk, `detect-gpu`, GLB, KTX2 and HDR files are never requested: the only `import()` of the 3D chunk sits behind `!isPhone()`, and a Playwright test on a phone viewport asserts no request matches `/room3d|\.glb|\.ktx2|three|rapier/`.
 - **"See it in 3D"** appears only on non-phones with WebGL2 and GPU tier ≥ 1.
 
 ### GPU tier detection and fallback
@@ -127,13 +127,13 @@ Runs only on non-phones, only when deciding whether to offer 3D, and again befor
 
 | Result | Behavior |
 |---|---|
-| Save-Data or `deviceMemory` ≤ 2 | plain view, with "Visit the house anyway" |
+| Save-Data or `deviceMemory` ≤ 2 | 2D house, phone-light ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) |
 | No WebGL2, or tier 0 | 2D house; "See it in 3D" not offered |
 | Tier 1 | DPR 1, blob shadows, 30 Hz physics, 100 pile instances, pool 16, no post-processing |
 | Tier 2 | DPR ≤ 1.5, 220 pile instances, pool 40 |
 | Tier 3 | DPR ≤ 2, 320 pile instances, pool 64 |
 | Runtime: under 45 fps for 3 s | step down one tier (drei `PerformanceMonitor`), small HUD note; below tier 1, offer "The flat house will run smoother here." |
-| WebGL context lost | show the failure card with **Flat house** and **Plain view** |
+| WebGL context lost | show the failure card with **Flat house** |
 
 ### State (zustand)
 
@@ -148,10 +148,10 @@ Exactly as DESIGN.md, Components, Loading screen.
 3. **Preload:** the loading layers are `<link rel="preload" as="image" fetchpriority="high">` in `<head>`, with `media` queries choosing the desktop or phone set, before any house art, JavaScript beyond the boot script, or audio.
 4. **Fixed view:** the layered stills sit in a fixed eye-level frame. Motion is CSS only (≤ 3 KB): 2 or 3 bird sprites, grass and flower sway. No camera movement. The sign text is one HTML element: "Ellison's House, 1.3KM Away".
 5. **Progress:** a 2 px line grows with real progress: bytes loaded over bytes expected, from a build-generated manifest of the view's files (`src/generated/manifest.json`). A "Loading" chip in `role="status"`. No percentage, no spinner. On completion the status says "Loaded".
-6. **Blur into the house:** the moment loading completes, the loading layer animates `filter: blur(0 → 12px)` and `opacity 1 → 0` over 700 ms while the house fades in below. No button. Focus moves to the wall sign `<h1>`, unless the visitor focused the Plain view link.
+6. **Blur into the house:** the moment loading completes, the loading layer animates `filter: blur(0 → 12px)` and `opacity 1 → 0` over 700 ms while the house fades in below. No button. Focus moves to the wall sign `<h1>`.
 7. **Reduced motion:** one flattened still, no birds or sway, a 300 ms opacity crossfade, no blur.
 8. **Silent:** no audio code runs during loading. The audio unlock listener is attached only after the house shows.
-9. **Failure:** if a required file fails, or progress doesn't move for 15 s, the line and label are replaced by a `role="alert"` card: "The house didn't load. Plain view has everything." with a **Plain view** link, plus **Flat house** when the 3D room failed.
+9. **Failure:** if a required file fails, or progress doesn't move for 15 s, the line and label are replaced by a `role="alert"` card: "The house didn't load. Here is everything as plain text." (proposed, [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) with **Try again**, plus **Flat house** when the 3D room failed. The loading layer fades and the plain HTML underneath is revealed.
 10. **3D room:** shows the same 2D still first (usually cached), then swaps to the realtime 3D loading scene when its few files arrive (P1).
 11. **Budgets:** 2D/phone version ≤ 120 KB desktop, ≤ 70 KB phones (layers + bird sheet), ≤ 3 KB JS. 3D version ≤ 450 KB on top of the renderer core (≤ 220 KB gz), ≤ 60k triangles, ≤ 30 draw calls. A build check fails if exceeded.
 
@@ -218,7 +218,7 @@ The 2D house uses choreographed arcs and spring keyframes and loads no physics e
 
 Target WCAG 2.2 AA in all three views. The checklist (also in [CLAUDE.md](CLAUDE.md)):
 
-- "Skip to plain view" is the first focusable element of the 2D house, the 3D room and the loading screen. The "Plain view" toggle is always visible, never in a menu, never under a scrim.
+- "Skip to all sections" is the first focusable element of the 2D house and the 3D room: it opens the nameplate index and focuses its first link. **All sections** is always visible in the top bar, never in a menu, never under a scrim. No plain view toggle ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)).
 - Every clickable object is a real `<button>` (2D) or a button in a visually hidden mirror list (3D), with a hit area ≥ 44 × 44 px and its hover label as its accessible name.
 - One roving-tabindex object list in the order given in DESIGN.md; Enter/Space opens, Escape closes and returns focus.
 - Focus is always visible (`:focus-visible`, 3 px ring in `--focus`).
@@ -228,7 +228,7 @@ Target WCAG 2.2 AA in all three views. The checklist (also in [CLAUDE.md](CLAUDE
 - Real text: headings, the wall sign, the signpost and every label are DOM text. Works at 200% zoom.
 - Every photo has alt text; decorative art has `alt=""` or `aria-hidden`.
 - Contrast pairs come only from DESIGN.md's verified table; any new pair is computed before use.
-- Tests: Playwright + `@axe-core/playwright` on the plain view and the 2D house, keyboard-only walk-through, no-JS run of the plain view.
+- Tests: Playwright + `@axe-core/playwright` on the plain HTML and the 2D house, keyboard-only walk-through, no-JS run of the plain HTML.
 
 ## SEO and metadata
 
@@ -254,9 +254,9 @@ Target WCAG 2.2 AA in all three views. The checklist (also in [CLAUDE.md](CLAUDE
 | Where | What happens |
 |---|---|
 | No JavaScript | the plain view (complete). The house never appears. |
-| Loading fails or stalls 15 s | the loading failure card: "The house didn't load. Plain view has everything." (+ Flat house for 3D) |
+| Loading fails or stalls 15 s | the loading failure card: "The house didn't load. Here is everything as plain text." with Try again (+ Flat house for 3D); the plain HTML is revealed |
 | A render layer or toy sprite fails after loading | that object's button still works and opens its section; the console warns |
-| WebGL context lost, or 3D chunk fails | failure card with Flat house and Plain view |
+| WebGL context lost, or 3D chunk fails | failure card with Flat house |
 | Audio fails to load or decode | silent; mute toggle still works; no error shown |
 | Mailbox: validation | "Error:" text under each field, never color alone; nothing lost |
 | Mailbox: rate limited | "The mailbox is full for now. Try again in a few minutes." |
@@ -350,7 +350,7 @@ Portfolio-Forge/
 ## Playwright smoke tests (Stage 3 and on)
 
 1. Plain view with JavaScript off: every section present, links real, mailbox form posts.
-2. Default landing: 2D house (once it ships), "Plain view" visible, skip link first in tab order.
+2. Default landing: 2D house (once it ships), no plain view toggle, "Skip to all sections" first in tab order.
 3. Toggle round trip keeps `#projects` open and moves focus to its heading.
 4. Phone viewport (390 × 844): lands in the 2D house, no 3D offered, **no 3D, GLB or KTX2 request**.
 5. `?view=3d` on a phone falls back to the 2D house.
@@ -368,7 +368,7 @@ Each step is its own stage: one issue, its own branch, a PR that closes the issu
 |---|---|---|
 | **1. Stage 3: scaffold** | Vite + React + TS app; the content file with validation; the **complete plain view** (all sections, real content, both themes, toggle placeholder); prerender; `/credits`; GitHub fetch + snapshot; photo pipeline; mailbox function; env automation (setup-env, env:push, secret scan); Playwright smoke tests; Vercel project | **The plain view**, live on a preview URL, then production when the owner approves. It needs no art. Every visitor gets the plain view until the 2D house ships. |
 | **2. Blender P0 assets** | every model visible in the 2D house (room, props, toys, pile, set pieces, stickers) and the loading scene, in `scene.blend`, with the render cameras | Nothing on the site. Review renders for the owner. |
-| **3. 2D house art + release** | **phone test first:** render the toy box, the rug and two toys, view them on a real phone, check load time and look; if too heavy or off, switch to a simpler stylized render (flatter shading, fewer shadows) from the same models. Then render the 2D layers, layout JSON, toy glyphs, sticker art and loading layers from the P0 models; the 2D house layer, choreography, audio engine and sounds, loading screen, service worker | **The 2D house** as the default landing on every device (phones in portrait), with the plain view one click away. |
+| **3. 2D house art + release** | **phone test first:** render the toy box, the rug and two toys, view them on a real phone, check load time and look; if too heavy or off, switch to a simpler stylized render (flatter shading, fewer shadows) from the same models. Then render the 2D layers, layout JSON, toy glyphs, sticker art and loading layers from the P0 models; the 2D house layer, choreography, audio engine and sounds, loading screen, service worker | **The 2D house** as the default landing on every device (phones in portrait). No visible plain view; the plain HTML stays underneath ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). |
 | **4. Remaining Blender assets (P1)** | realtime versions: colliders, decimated meshes, lightmap bakes, GLB exports, KTX2, pile instance transforms, the 3D loading scene | Nothing visible yet; optimized GLBs committed behind the 3D flag. |
 | **5. 3D room** | r3f scene, Rapier physics, GPU tiers, hover labels and mirror list, camera dolly, 3D loading scene | **"See it in 3D"** on capable laptops, desktops and tablets. Never phones. |
 

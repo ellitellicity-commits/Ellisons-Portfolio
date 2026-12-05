@@ -129,10 +129,10 @@ spacing:
 | View | What it is | Who it is for | Build order |
 |---|---|---|---|
 | **2D house** | the **same house** as still renders from the Blender scene, shown as a flat room: toy box, rug, shelf, desk, mailbox, bridge, folder box, the same toys, the same sounds, the same sections. Click the toy box and the toys spill onto the rug. **It is not a standard scrolling page.** | everyone by default, on any device that can show a picture | **first** |
-| **Plain view** | a conventional, readable layout of the same content | screen-reader and keyboard users, recruiters in a hurry, weak devices, search engines | **alongside** the 2D house |
+| **Plain view** (hidden, [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) | the real HTML under the house: every section as headings, text and links. **Not a view visitors choose**: there is no toggle to it | search engines, link previews, screen readers (through the house's own DOM), and anyone without JavaScript or whose house fails to load | **alongside** the 2D house, as the HTML it is drawn over |
 | **3D room** | the house built in Blender: a corner bedroom diorama. Click the toy box and the toys spill onto the rug with real physics | visitors on capable laptops, desktops and tablets who choose it; never phones | **second** |
 
-- **Plain view is always one action away.** An always-visible "Plain view" toggle sits in the top bar of the 2D house and the 3D room, and a "Skip to plain view" link is the first focusable element of both.
+- **Only two views are visible: the 2D house and the 3D room** (owner decision, [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40), 2026-12-04). There is no "Plain view" toggle. The plain HTML stays underneath, hidden whenever the house is showing; it appears only without JavaScript, to crawlers and reader modes, or when the house fails to load. **"Skip to all sections"** is the first focusable element of both house views: it opens the nameplate index, a list of links to every section.
 - **One content file, real HTML underneath.** All three views read the same content file. The page is served as real, crawlable HTML (headings, paragraphs, lists, links): the plain view *is* that HTML, and the 2D house and the 3D room are layers drawn over it that open the same sections as panels. No section exists in one view and not the others.
 - **Same house, same objects.** The 2D house is rendered from the same Blender models, floor plan, materials and colors as the 3D room, so moving between them feels like the same place lit differently, not two different sites.
 
@@ -148,8 +148,8 @@ The world is **realistic materials with a Blender toy feel**: real wood grain, y
 
 ### Principles
 
-0. **Welcome them into a house.** No view is a regular webpage except the plain view, and the plain view exists so nobody is ever trapped in the house. See [the principle](#the-principle-the-visitor-is-welcomed-into-a-house).
-1. **Thirty-second rule.** In the 2D house, name and role are on the wall sign in the first view, and the "Plain view" toggle is visible on every screen. One click on it gives a skimmer name, role, best proof and contact in one viewport, with no illustration, sound or 3D required. The house is an invitation, not a gate.
+0. **Welcome them into a house.** No visible view is a regular webpage. The plain HTML underneath exists for crawlers, link previews, no-JavaScript visitors and the failure fallback, so the content is never trapped in the house ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). See [the principle](#the-principle-the-visitor-is-welcomed-into-a-house).
+1. **Thirty-second rule.** In the 2D house, name, role and the About intro are on the wall sign and welcome note in the first view, and **All sections** (top bar, always visible) opens the nameplate index: every section one click away as a text link, with no spill, sound or 3D required. The house is an invitation, not a gate.
 2. **Every toy is a real mechanism.** Lids hinge, doors creak in time, flags pivot, folders lift. If something moves, it moves the way the physical object would.
 3. **Sound is material.** Every sound comes from a material meeting another (wood, yarn, plastic, paper, brick, rug), scaled by how hard it happened. Sound is never decoration and never required.
 4. **One content truth.** All three views read the same content file and sit on the same real HTML; the 2D house panels, the 3D room panels and the plain view use the same text components.
@@ -395,22 +395,23 @@ The house comes in three views (see [the principle](#the-principle-the-visitor-i
 
 | Situation | Lands in | Also offered |
 |---|---|---|
-| Default (JS on, any screen) | **2D house** | "Plain view" toggle; "See it in 3D" if the device qualifies |
-| Chose a view before (`localStorage: pf:view`) | that view | the other two |
-| Link with `?view=plain`, `?view=house` or `?view=3d` | that view (3D falls back to the 2D house if unsupported) | the other two |
-| No JavaScript, crawlers, reader modes | **plain view** (the HTML itself) | nothing; nothing needs JS |
-| Save-Data on, or `deviceMemory` ≤ 2 (weak devices) | **plain view** | "Visit the house anyway" |
-| Phones (see the phone rules below) | **2D house** in its portrait layout ([#12](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/12), confirmed) | "Plain view" only. **Never 3D.** |
+| Default (JS on, any screen) | **2D house** | "See it in 3D" if the device qualifies |
+| Chose a view before (`localStorage: pf:view`) | that view | the other one |
+| Link with `?view=house` or `?view=3d` | that view (3D falls back to the 2D house if unsupported) | the other one |
+| No JavaScript, crawlers, reader modes | **plain HTML** (the page itself) | nothing; nothing needs JS |
+| Save-Data on, or `deviceMemory` ≤ 2 (weak devices) | **2D house**, phone-light: the smallest layer sizes, sound only after the first tap ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) | nothing extra |
+| Phones (see the phone rules below) | **2D house** in its portrait layout ([#12](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/12), confirmed) | **Never 3D.** |
+| The house fails to load (see Loading screen, Failure state) | **plain HTML**, revealed with a short note and **Try again** | Try again |
 
 - **3D is opt-in, and never on phones.** The 3D room never loads on its own the first time. On laptops, desktops and tablets, "See it in 3D" appears in the house's top bar only with WebGL2 and GPU tier ≥ 1. Once a visitor chooses it, `pf:view` remembers it. On phones it is never offered, and `?view=3d` falls back to the 2D house.
-- **Phones (confirmed in [#12](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/12)).** A phone is any viewport under 768 CSS px wide, or a touch-first device (`pointer: coarse`) whose shorter screen side is under 500 CSS px, so a phone turned sideways still counts. Phones land in the 2D house, never 3D, with the Plain view toggle visible. They stay light:
+- **Phones (confirmed in [#12](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/12)).** A phone is any viewport under 768 CSS px wide, or a touch-first device (`pointer: coarse`) whose shorter screen side is under 500 CSS px, so a phone turned sideways still counts. Phones land in the 2D house, never 3D. They stay light:
   - **No 3D at all:** no 3D JavaScript chunk, no GPU detection, no GLB, KTX2 or HDR files are ever requested.
   - **The lighter loading screen:** the 2D / phone version only, ≤ 70 KB.
   - **Compressed images:** phone-sized photo variants (1080px long edge, AVIF ≤ 120 KB with a JPEG ≤ 160 KB fallback) chosen through `srcset`/`sizes`, loaded only when the gallery opens.
   - **Minimal audio, after the first tap:** nothing downloads before the first tap. Then one small phone sprite (≤ 150 KB: one variant of each hover sound, the lid creak and the landing sounds); mechanism sounds (mailbox, train, folders) are fetched only when that object is first opened. Mute is visible from the first frame.
-- **The toggle.** A "Plain view" button is always visible in the top bar of the 2D house and the 3D room (top left, never in a menu). In the plain view the same spot holds "Back to the house". Both are real buttons with `aria-pressed`, and switching is instant.
+- **No plain view toggle** ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). The only switch is between the 2D house and the 3D room ("See it in 3D" / "Flat house"), where the device allows 3D.
 - **Switching keeps your place.** The open section stays open (`#projects` and so on survive a switch), and focus moves to that section's heading in the new view. With no section open, focus goes to the new view's first heading.
-- **Skip link.** "Skip to plain view" is the first focusable element in the 2D house and the 3D room.
+- **Skip link.** "Skip to all sections" is the first focusable element in the 2D house and the 3D room, visible on focus. It opens the nameplate index (a `<nav aria-label="All sections">` of real links) and moves focus to its first link, so keyboard and screen-reader users bypass the art in one step (WCAG 2.4.1).
 - **Arriving.** Before a house view appears, the visitor sees the loading screen: a fixed, eye-level view of an island path leading to the house, which dissolves into the room when loading ends, and is skipped when everything is cached (see Components, Loading screen).
 
 ### 2D house (built first)
@@ -421,7 +422,7 @@ The same bedroom as the 3D room, rendered from Blender as flat layers. Same floo
 - **Art style (Stage 2: Blender is the source of truth for all art).** Every piece of 2D house art is a **still render of the Blender scene** from a fixed straight-on cutaway camera, exported as layers (AVIF/WebP with alpha): a background plate, one layer per clickable object and toy, extra renders for each state (lid open, door open, flag up, folder lifted), and the pile. Nothing in the house is hand-drawn, stock, clip art or an icon set. The look is the room's own Blender materials and light, so the 2D house and the 3D room are literally the same place (decided, [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18)). **Phone test first:** the toy box, the rug and two toys are rendered and viewed on a real phone for load time and look; if too heavy or off, the 2D house switches to a simpler stylized render (flatter shading, fewer shadows) from the same models. Rendered light follows physical light; UI surfaces still follow the No-Wash Rule. Everything slightly oversized and softly rounded, matching the ×1.25 toy scale of the 3D room. Pipeline: [ARCHITECTURE.md](ARCHITECTURE.md#blender-pipeline) and [ASSETS.md](ASSETS.md).
 - **Stage.** Desktop and tablet (768px and up): a 16:10 artboard scaled to fit the viewport (contain), centered; the beadboard paneling continues past its edges, so there is never empty browser chrome around the room. Phones (see the phone rules above): a **portrait artboard (9:16) of the same room**: shelf above the desk at the top right, bed cropped to its foot, toy box and rug in the middle, mailbox, bridge and folder box along the front. No horizontal panning; no pinch zoom needed to reach anything.
 - **Wall sign and welcome note (the thirty-second answer).** A painted wooden sign hangs on the back wall above the bed with the name in Display and the role line beneath it (exact text in [CONTENT.md](CONTENT.md), owner-approved in #19). Pinned under the sign is a linen **welcome note** carrying the **About intro**, word for word from [docs/content-notes.md](docs/content-notes.md) ("Hi, I'm Ellison, and welcome to my cozy little home. …"). All of it is real HTML text (`<h1>`, `<p>`) placed over the art, so it is readable, selectable and crawlable. On phones the note shows the first sentence with a "Read the welcome note" button that expands it in place to the full text; the full text is always in the DOM, and it is never edited or shortened.
-- **Top bar (DOM over the art):** left: **Plain view** (always visible), **All sections** (opens the nameplate index). Right: **See it in 3D** (when offered; never on phones), theme switch, mute toggle. On phones the right group collapses into one "Room settings" button; Plain view never collapses.
+- **Top bar (DOM over the art):** left: **All sections** (always visible; opens the nameplate index). Right: **See it in 3D** (when offered; never on phones), theme switch, mute toggle. On phones the right group collapses into one "Room settings" button; All sections and mute never collapse.
 - **Clickable objects.** Each is a real `<button>` positioned over its drawing, with a hit area of at least 44 × 44 px (larger invisible pads for the small trophies, stickers and paper stacks). Hover labels, keyboard order and focus behave exactly as in the 3D room (see the toy spec and Accessibility).
 - **The spill.** Clicking the toy box swings the lid open (a 2D rotation about the hinge, same 600ms, same creak). Toys leave the box on **choreographed arcs** to their landing pads on the rug, each with one or two damped bounces (spring keyframes, not a physics engine), and play their material's landing sound on each bounce. Spilled toys can be dragged and dropped back into the box (the rim lights up), or put away with "Tidy up".
 - **The pile.** The decorative toy pile is a static rendered layer, with the few pieces next to landing pads rendered as separate small sprites. When a toy lands within 6 cm (scene scale) of one of those pieces, that piece nudges 2 to 6px and settles (transform only). The pile has no hit targets.
@@ -430,15 +431,15 @@ The same bedroom as the 3D room, rendered from Blender as flat layers. Same floo
 - **Sound.** The same sound system, sprite and files as the 3D room (see Sound system), including first-gesture unlock and the always-visible mute toggle. Physics collisions become "landing" events, so the same material table applies.
 - **First-visit hint** above the box: "Click the toy box (or press Enter)", dismissed after the first open.
 
-### Plain view (built alongside the 2D house)
+### Plain view (the hidden HTML underneath)
 
-A conventional, readable layout of everything in the house, for screen readers, keyboard users, recruiters in a hurry, weak devices and search engines. It is the real HTML under the house views, styled for reading. It works fully without JavaScript and has no sound.
+**Hidden whenever the house is showing** ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)): visitors never switch to it. It is the real HTML under the house views, styled for reading, and it is what crawlers, link previews and reader modes read, what visitors without JavaScript see, and what is revealed when the house fails to load. It works fully without JavaScript and has no sound. The rules below style it for those cases.
 
 - **Ground:** `--bg` with faint vertical beadboard grooves (a 1px `--bg-pattern` line every 48px at 35% opacity, desktop only). A 12px plaid band in the header (two-direction repeating stripes of `room-plaid`/`room-plaid-thread`; a pattern, not a wash).
 - **Container:** 1120px max, 24px gutters (16px under 480px). Reading column 68ch.
 - **First viewport (the 30-second skim):** name (Display); the About intro (final, [#5](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/5); exact text in [docs/content-notes.md](docs/content-notes.md)); the role line; then the three proof lines as one block (publication, hackathon wins, co-founded product). Both are owner-approved, word for word in [CONTENT.md](CONTENT.md) ([#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19)), and each ends with a closing bracket, never a period; actions: **Visit the house** (primary; shown only when JavaScript runs) plus quiet links to Projects, Research, Contact, GitHub, LinkedIn. Everything above the fold at 1280×720 and at 390×844.
 - **Section order** (follows the owner's Oct–Dec sketch, mapped to house objects): At a glance → Projects (blocks) → Skills (stickers: every skill as text, with the projects that use it) → Experience (Runonrise hero folder + research assistant role) → Research (flasks) → Hackathons & game jam (controller) → Achievements (shelf trophies) → Education (desk papers) → Photos (prints) → GitHub (folder box) → Contact (mailbox) → Interests (desk papers) → footer (LinkedIn, credits).
-- **Sticky top bar:** "Ellison Naz" (left), section links (desktop) / horizontal scrolling chip row (mobile), **Back to the house** (when JavaScript runs), theme switch. No hamburger. No sound and no mute control.
+- **Sticky top bar:** "Ellison Naz" (left), section links (desktop) / horizontal scrolling chip row (mobile), theme switch. No hamburger. No sound and no mute control. No "Back to the house" button: with JavaScript the house is drawn over this page anyway, and in the failure state the note's **Try again** reloads it.
 - **Rhythm:** spacing scale 4px base. 96px between sections (64px mobile), 48px above a headline, 16px below.
 - **Cards:** 1 column under 720px, 2 columns from 720px, 3 for project cards from 1024px.
 
@@ -451,7 +452,7 @@ A conventional, readable layout of everything in the house, for screen readers, 
 - **Placement of clickable objects:** toy box at the rug's back edge, in front of the bed's foot. Spilled toys land on pads across the rug. Mailbox at the rug's front-left corner. The bridge track runs along the rug's left edge toward the door, so the engine leaves the room through it. Folder box on the floor between the rug and the desk. Trophies on the shelf, paper stacks and laptop on the desk.
 - **Camera:** fixed three-quarter view into the corner from about 1.3 m, looking down about 35°, FOV 35° (mild telephoto keeps toys chunky). Pointer parallax of ±2° only. No free orbit or zoom. Selecting an object dollies the camera to frame it (0.7s ease-in-out); Escape returns it.
 - **Clear patches:** every clickable object owns a keep-out pad on the rug (its footprint radius + 12 cm) where no pile piece rests. From the default camera, each clickable object's silhouette sits against bare rug, wall or floor on at least two sides.
-- **HUD (DOM over canvas):** the same top bar as the 2D house: **Plain view** (top left, always visible), **All sections**, then **Flat house** (back to the 2D house), theme switch and mute toggle (top right). Bottom-center "Tidy up" (appears after the spill). First-visit hint above the box: "Click the toy box (or press Enter)", dismissed after first open.
+- **HUD (DOM over canvas):** the same top bar as the 2D house: **All sections** (top left, always visible), then **Flat house** (back to the 2D house), theme switch and mute toggle (top right). Bottom-center "Tidy up" (appears after the spill). First-visit hint above the box: "Click the toy box (or press Enter)", dismissed after first open.
 - **Section panel:** desktop slides in from the right, 440px wide, `--surface` card, same components as the 2D house and the plain view. Tablet: bottom sheet at 60% height. The scene stays visible and dimmed by 25%.
 - **Responsive:** never on phones (see the phone rules above). Tablets and up only, by choice.
 
@@ -566,9 +567,9 @@ Decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 - Plain view sticky bar as in Layout. Current section gets a 3px `--accent` underline and `aria-current="true"`.
 - House views (2D and 3D) navigate by objects and the nameplate index ("All sections"), not by a link bar.
 
-### View toggle (Plain view / Back to the house)
-- A secondary button (2px `--rule` border, `--text`), always visible at the top left of the 2D house and 3D room as **"Plain view"**, and in the plain view's top bar as **"Back to the house"**. Never hidden in a menu, never covered by a panel or dialog scrim (it stays above them at the same position).
-- `aria-pressed` reflects the plain view state; the choice is saved (`localStorage: pf:view`). The sound is a light paper tick when sound is on.
+### View switch (Flat house / See it in 3D)
+- **No plain view toggle** ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)): the "Plain view" / "Back to the house" button is removed. The top left of both house views holds **All sections** instead, a secondary button (2px `--rule` border, `--text`), never hidden in a menu, never covered by a panel or dialog scrim (it stays above them at the same position).
+- The only view switch is **See it in 3D** / **Flat house** (top right, where 3D is offered; never on phones). The choice is saved (`localStorage: pf:view`). The sound is a light paper tick when sound is on.
 
 ### Hover labels (every clickable object in the 2D house and 3D room)
 - **What:** a small name tag anchored above the object: object name and section, e.g. "Building blocks · Projects", "Trophy shelf · Achievements", "Nameplate · All sections", "Laptop · Coursework and extras". Stickers use their own label ("Python · used in 2 projects"). `--surface` chip, `--ink` text, Label type (Nunito 800 for the name), `md` radius, Resting shadow, a 6px pointer toward the object.
@@ -626,13 +627,13 @@ Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (th
 
 **Progress cue.** A **thin 2px progress line** along the bottom edge (`room-paneling-deep` on a `room-linen-shade` track) that grows with real loader progress, and a small **"Loading"** label (Label type on a `--surface` chip, bottom left) in a polite live region (`role="status"`). Nothing more: no percentage, no tips, no spinner. When loading completes, the live region says "Loaded".
 
-**Transition.** The moment real loading finishes, the scene **blurs and dissolves into the house**: the loading layer goes from `filter: blur(0)` to `blur(12px)` and from opacity 1 to 0 over 700ms while the room fades in beneath it. **No "Come in" button**; nothing to click. Focus then moves to the house's first heading (the wall sign), unless the visitor has focused the Plain view link, in which case focus stays there.
+**Transition.** The moment real loading finishes, the scene **blurs and dissolves into the house**: the loading layer goes from `filter: blur(0)` to `blur(12px)` and from opacity 1 to 0 over 700ms while the room fades in beneath it. **No "Come in" button**; nothing to click. Focus then moves to the house's first heading (the wall sign).
 
 **Sound.** The loading screen is **silent**. Clicks on it don't unlock audio: the audio-unlock listener is attached only once the house is showing, so **the first click inside the house** is the unlock gesture and starts sound.
 
-**Controls and accessibility.** "Skip to plain view" is the first focusable element. A visible **"Plain view"** link sits at the top left on a `--surface` chip (the same spot as the house's toggle). Both are keyboard reachable, and nothing else on the loading screen is interactive. The sign text is real text that screen readers can read; the art is decorative (`alt=""`, `aria-hidden` on the canvas or layers).
+**Controls and accessibility.** Nothing on the loading screen is interactive ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40): no Plain view link). It lasts only as long as real loading, and the failure card below takes over if loading stalls. The sign text is real text that screen readers can read; the art is decorative (`alt=""`, `aria-hidden` on the canvas or layers).
 
-**Failure state.** If a required file fails to load, or progress doesn't move for 15 seconds, the line and label are replaced by a `--surface` card announced with `role="alert"`: **"The house didn't load. Plain view has everything."** with a **Plain view** link (primary). When the 3D room fails, a second link, **Flat house**, goes to the 2D house.
+**Failure state.** If a required file fails to load, or progress doesn't move for 15 seconds, the line and label are replaced by a `--surface` card announced with `role="alert"`: **"The house didn't load. Here is everything as plain text."** (proposed for [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40); owner to approve in the Step 3 PR), with **Try again** (primary, reloads the house). The loading layer then fades out and the plain HTML underneath is revealed, so the content is always reachable. When the 3D room fails, a second button, **Flat house**, goes to the 2D house instead.
 
 **Reduced motion.** A single **static still**: no birds, no sway, no drifting petals. A simple **crossfade** (opacity only, 300ms, no blur) into the house.
 
@@ -1047,7 +1048,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 
 ### Do:
 - **Do** treat the 2D house and the 3D room as the same house: same objects, same places, same toys, sounds and sections.
-- **Do** keep the "Plain view" toggle visible on every house screen, including panels, dialogs and the loading screen.
+- **Do** keep **All sections** and the mute toggle visible on every house screen, including panels and dialogs.
 - **Do** keep the loading screen a fixed, eye-level view of the path and the house: never aerial, never a moving camera, no countdown, no "Come in" button, no sound.
 - **Do** build the 2D house first, the plain view alongside it, and the 3D room second.
 - **Do** use `room-lamp` / `pastel-orange` for one primary action per view only.
@@ -1066,7 +1067,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 - **Do** use the resume's exact wording for achievements and mark anything not traceable to the resume PDF or GitHub as unverified until the owner confirms it.
 
 ### Don't:
-- **Don't** make the 2D house a scrolling page with illustrations. It is a room you click around in; the plain view is the only conventional layout.
+- **Don't** make the 2D house a scrolling page with illustrations. It is a room you click around in; the only conventional layout is the hidden HTML underneath.
 - **Don't** use stock, downloaded or AI-generated 3D models, or stock illustrations and icon sets in the 2D house. All art comes from the one Blender scene.
 - **Don't** use gradient washes, mesh blobs, glassmorphism, neon glows or emoji. (The only gradient is inside the Runonrise logo file.)
 - **Don't** redraw, recolor, outline, filter or distort the Runonrise mark, or invent a Runonrise URL.
@@ -1087,15 +1088,15 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 ## Accessibility
 
 - **Target:** WCAG 2.2 AA across all three views. Contrast table above; any new pair must be computed before use.
-- **The plain view is the guaranteed path**, but the house views must be fully usable by keyboard and screen reader too. Nobody is pushed out of the house; everyone can leave it in one action.
-- **Skip link:** the first focusable element in the 2D house and the 3D room is "Skip to plain view", visible on focus. The "Plain view" toggle is always visible as well.
-- **Keyboard map (2D house and 3D room):** Tab: skip link → top bar (Plain view, All sections, See it in 3D / Flat house, theme, mute) → toy box → object list (one tab stop, arrow keys inside, order given in the toy spec) → Tidy up. Enter/Space activates; Escape closes a panel or dialog and returns focus to the object that opened it. In the 2D house the objects are real buttons in the DOM in this order.
+- **The house views are the path for everyone** ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)), so they must be fully usable by keyboard and screen reader. Panels are the real HTML sections, so a screen reader reads the same text the plain HTML holds. The plain HTML remains the guarantee without JavaScript and when the house fails.
+- **Skip link:** the first focusable element in the 2D house and the 3D room is "Skip to all sections", visible on focus. It opens the nameplate index and focuses its first link.
+- **Keyboard map (2D house and 3D room):** Tab: skip link → top bar (All sections, See it in 3D / Flat house, theme, mute) → toy box → object list (one tab stop, arrow keys inside, order given in the toy spec) → Tidy up. Enter/Space activates; Escape closes a panel or dialog and returns focus to the object that opened it. In the 2D house the objects are real buttons in the DOM in this order.
 - **Stickers:** every sticker is a button with its label as the accessible name; the folder highlight is announced in a polite live region and never relies on color or motion alone (highlighted folders also gain "uses Python" in their accessible description).
 - **Nameplate index:** reachable as the first entry of the object list, also from a HUD shortcut link "All sections". The index is a real `<nav>` list of links; every section is reachable from it in two key presses.
 - **Hover labels:** shown on hover, keyboard focus and tap. The same text is the object's accessible name.
 - **Screen readers:** in the 3D room, a visually hidden DOM list mirrors the clickable objects (in the 2D house the objects are already DOM buttons) (`role="list"`, each a button with name and section, e.g. "Building blocks, Projects, 5 projects"). Opening an object moves focus to the panel heading. A polite live region announces state ("Toy box open. 9 toys on the rug.", "All toys put away."). The decorative pile and props are not exposed.
 - **Headings:** real text in the server HTML; letter spans, when present, are `aria-hidden` with a screen-reader copy of the word.
-- **Loading screen:** "Skip to plain view" first, a visible Plain view link, a polite "Loading" status, the sign as real text, an `alert` on failure, nothing else focusable (see Components, Loading screen).
+- **Loading screen:** a polite "Loading" status, the sign as real text, an `alert` on failure (with Try again), nothing else focusable (see Components, Loading screen).
 - **Reduced motion** (`prefers-reduced-motion: reduce`): loading screen is a static still with a plain crossfade; spill skipped (toys on their pads), no throws, no camera dolly, no lid swing (lid simply open), static pile, no letter animation, panels fade 150ms, gallery prints unrotated. Sound still works after the first click.
 - **No sound dependency:** every audio cue has a visual counterpart; the plain view is silent.
 - **Touch targets:** at least 44 × 44 px for every control and every clickable object in the 2D house; clickable 3D objects get invisible hit volumes at least 44 px on screen (trophies, paper stacks and stickers included).
@@ -1124,11 +1125,11 @@ The room, furniture, props and pile are now part of the scene, so the 3D assets 
 - **Compression:** Meshopt or Draco geometry, KTX2 textures (ETC1S for color, UASTC for normals). Toy textures ≤ 1024² (toy box), ≤ 512² (all others), pile atlas 1024².
 - **Triangles on screen:** tier 3 ≤ 250k, tier 2 ≤ 180k, tier 1 ≤ 100k (the pile instance count is the main lever).
 - **Draw calls:** ≤ 90 (static room merged by material; one call per pile piece type).
-- **Plain view:** works with no JavaScript at all; the view toggle and theme switch add ≤ 10 KB JS gzipped. LCP ≤ 2.0s on a mid-range phone over 4G. The heading font subset is preloaded (≈35 KB).
+- **Plain HTML:** works with no JavaScript at all; the theme switch adds ≤ 10 KB JS gzipped. LCP ≤ 2.0s on a mid-range phone over 4G. The heading font subset is preloaded (≈35 KB).
 - **2D house** (on top of the plain view's HTML): ≤ 80 KB JS gzipped (house layer, choreography, sound engine), rendered art layers (AVIF) ≤ 400 KB for the first view on desktop and ≤ 220 KB on phones (budgets in [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets); Stage 2 replaced the earlier inline SVG budget), LCP ≤ 2.5s on a mid-range phone over 4G, 60 fps during the spill on a mid-range phone. Audio (≤ 600 KB) downloads only after the first gesture (phones: ≤ 150 KB sprite, rest on demand). No physics engine, no WebGL.
 - **3D JS chunk** (three, r3f, rapier wasm): lazy-loaded only after the visitor chooses 3D, about 1.2 MB gz, never on the 2D house or plain path.
 - **GPU tier detection** (e.g. `detect-gpu`) runs only on non-phones, only to decide whether to offer "See it in 3D", and again before downloading 3D assets:
-  - **Save-Data on, or `deviceMemory` ≤ 2:** plain view, with a "Visit the house anyway" link.
+  - **Save-Data on, or `deviceMemory` ≤ 2:** the 2D house, phone-light (smallest layers, sound only after the first tap) ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)).
   - **No WebGL2 or tier 0:** 2D house; "See it in 3D" not offered.
   - **Tier 1:** DPR 1, no realtime shadows (blob shadows), 30 Hz physics, 100 pile instances, pile pool 16, no post-processing.
   - **Tier 2:** DPR ≤ 1.5, 220 pile instances, pool 40. **Tier 3:** DPR ≤ 2, 320 pile instances, pool 64.
@@ -1205,6 +1206,13 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 | Photos and thumbnails | The content entries exist; the images appear once the photo pipeline (redaction, AVIF/WebP) runs in a later step. The plain view shows no Photos section until then |
 | Phone first screen | To keep everything above the fold at 390×844, the phone top bar uses two rows in focus order (name with the scrolling section chips, then Back to the house with the theme switch), and the quick links scroll in one chip row beside **Visit the house**. Smoke tests measure the first screen at 1280×720 and 390×844 |
 | Secret scan | A pre-commit hook and a CI job run `scripts/secret-scan.ts` (gitleaks too when it is installed). It reports only the file, line and rule |
+
+## Decisions log (Step 3, 2026-12-04)
+
+| Topic | Decision |
+|---|---|
+| No visible plain view ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) | Visitors see only the 2D house and the 3D room. The plain HTML stays underneath, hidden; it shows without JavaScript, to crawlers and reader modes, and when the house fails to load. No toggle, no "Back to the house"; the skip link becomes "Skip to all sections" (opens the nameplate index); weak devices get the phone-light 2D house |
+| The 2D house matches the 3D room exactly | Owner, 2026-12-04: the 2D house is the 3D room in 2D, the same renders, materials, lighting and layout. Only a fixed camera, pre-rendered motion and DOM text over the art differ |
 
 ## Open questions
 
