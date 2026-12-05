@@ -82,7 +82,7 @@ for side in ("left", "right"):
 # Lamplit: window key (cool, low), hallway fill (warm, dim), front fill (warm, soft, out of frame).
 light(lamplit, "LIGHT_lamplit_window", "AREA", (-0.25, 2.7, 1.5), (0, -90, 0), 25.0, K7500, size=(0.8, 1.0))
 light(lamplit, "LIGHT_lamplit_hall", "AREA", (-0.45, 0.8, 2.0), (0, -70, 0), 12.0, K2700, size=(0.6, 0.6))
-light(lamplit, "LIGHT_lamplit_fill", "AREA", (1.6, -2.2, 2.6), (62, 0, 0), 140.0, K4500, size=(3.0, 1.2), spread=120)
+light(lamplit, "LIGHT_lamplit_fill", "AREA", (1.6, -1.6, 2.35), (62, 0, 0), 140.0, K4500, size=(3.0, 1.2), spread=120)
 
 # Daylight: window key (strong, cool), sun through the window, front sky fill.
 light(daylight, "LIGHT_daylight_window", "AREA", (-0.25, 2.7, 1.5), (0, -90, 0), 380.0, K7500, size=(0.8, 1.0))
@@ -90,7 +90,7 @@ sun = light(daylight, "LIGHT_daylight_sun", "SUN", (-2.0, 2.7, 3.0), (0, 0, 0), 
 # Aimed through the window so its patch falls across the bed (checked by ray tracing: the only aim
 # that lands a visible patch; the curtains narrow the opening).
 sun.rotation_euler = Vector((1.4, -0.6, -1.0)).to_track_quat("-Z", "Y").to_euler()
-light(daylight, "LIGHT_daylight_fill", "AREA", (1.6, -2.2, 2.6), (62, 0, 0), 170.0, K7500, size=(3.0, 1.2), spread=120)
+light(daylight, "LIGHT_daylight_fill", "AREA", (1.6, -1.6, 2.35), (62, 0, 0), 170.0, K7500, size=(3.0, 1.2), spread=120)
 
 # Light comes in through the window: the glass and the emissive sky card behind it must not cast
 # shadows (Cycles glass blocks shadow rays, and the card is an opaque plane outside the window).
