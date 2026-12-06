@@ -254,6 +254,43 @@ def fan_prints(step_deg):
 
 FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12)]]
 
+ENGINE_STEPS = 20
+
+
+def engine_at(k):
+    """The engine k/ENGINE_STEPS of the way along bridge__engine_path, from where it is parked
+    to the end of the track outside the door, facing along the track and tilted on the ramps."""
+    def apply():
+        e = bpy.data.objects["bridge__engine"]
+        old = e.matrix_world.copy()
+        c = bpy.data.objects["bridge__engine_path"]
+        pts = []
+        for p in c.data.splines[0].points:   # skip repeated points (the curve ends on a duplicate)
+            w = c.matrix_world @ Vector(p.co[:3])
+            if not pts or (w - pts[-1]).length > 1e-6:
+                pts.append(w)
+        seg = [(pts[i + 1] - pts[i]).length for i in range(len(pts) - 1)]
+        total = sum(seg)
+        # where the parked engine's origin sits along the path
+        here = old.translation
+        best = min(range(len(pts)), key=lambda i: (pts[i] - here).length)
+        start = sum(seg[:best])
+        s = start + (total - start) * k / ENGINE_STEPS
+        i, acc = 0, 0.0
+        while i < len(seg) - 1 and acc + seg[i] < s:
+            acc += seg[i]
+            i += 1
+        f = 0.0 if seg[i] == 0 else (s - acc) / seg[i]
+        pos = pts[i].lerp(pts[i + 1], f)
+        tangent = (pts[i + 1] - pts[i]).normalized()
+        rot = tangent.to_track_quat("Y", "Z").to_matrix().to_4x4()   # local +y runs along the track
+        e.matrix_world = Matrix.Translation(pos + (here - pts[best])) @ rot
+
+        def undo():
+            e.matrix_world = old
+        return undo
+    return apply
+
 
 def top_sheet(prefix):
     sheets = [bpy.data.objects[n] for n in ALL if n.startswith(prefix)]
@@ -265,6 +302,8 @@ LAYERS = [
     ("toybox", "closed", None),
     ("toybox", "hover", nla("toybox_hover", 11)),     # lid lifts 2 degrees
     ("toybox", "open", nla("toybox_open", 16)),       # lid at 105 degrees
+    # in-between lid frames for the 600 ms swing (a flat render cannot turn in perspective)
+    *[("toybox", f"open_f{f:02d}", nla("toybox_open", f)) for f in (4, 8, 12)],
     ("mailbox", "closed", None),
     ("mailbox", "flap_open", rot("mailbox__flap", "X", -110)),
     ("mailbox", "letter_out", rot("mailbox__flap", "X", -110, also=move_local("mailbox__letter", dz=0.06))),  # placeholder 6 cm (#42)
@@ -283,6 +322,8 @@ LAYERS = [
     ("desk_laptop", "turned", lift_turn("desk_laptop", 0.0, 10)),
     ("bridge", "rest", None),
     ("engine", "parked", None),
+    # the ride: the engine at 20 points along its track, out through the door's 15 degree gap
+    *[("engine", f"path_{k:02d}", engine_at(k)) for k in range(1, ENGINE_STEPS + 1)],
     ("door", "ajar", None),                            # the engine leaves through the 15 degree gap
     *[(t, "rest", None) for t in TOYS],
     ("controller", "pressed", move_local("controller__button_south", dz=-0.002)),
