@@ -331,8 +331,11 @@ Rules: no file enters `public/audio/` without a row: **every sound is logged, wh
 5. **EXIF stripped:** all metadata removed (GPS included; Beach and Research Assistant 1 carry GPS today). A check re-reads every output and fails if any EXIF, XMP or GPS remains.
 6. **Uncropped, never upscaled:** desktop 1600 px long edge (ThunderHacks II 2 stays at 1284), phones 1080 px; AVIF + JPEG; ≤ 180 KB desktop, ≤ 120 KB AVIF / ≤ 160 KB JPEG on phones.
 7. **Captions:** italic, never ending with a period (the build fails otherwise); only three photos have one. Alt text required on all five.
-8. **Output:** `public/photos/` (committed: these are the approved, redacted, stripped files) and `src/generated/photos.json` (sizes, aspect ratios, srcsets). The unblurred originals never enter the repo.
-9. The 3D photo prints use these processed outputs at 512 px, never the originals.
+8. **Output:** `public/photos/` (committed: these are the approved, redacted, stripped files) and `src/generated/photos.json` (sizes, aspect ratios, srcsets). The unblurred originals never enter the repo. Files are named by id (`thunderhacks-ii-1`, `thunderhacks-ii-2`, `on-the-beach`, `bramhacks-2025`, `research-assistant-1`) and long edge, e.g. `on-the-beach-1600.avif`; the build fails if `public/photos/` holds any file it did not write.
+9. The 3D photo prints use these processed outputs at 512 px, never the originals: `art/textures/prints/<id>.jpg` (gitignored, rebuilt by `npm run photos`), loaded in `scene.blend` as `IMG_print_<id>` with a relative path and wired into each `MAT_print_*` material's Base Color.
+10. **Eye check:** the build writes a 200% crop around every blur region to `art/exports/previews/photo-check/` (gitignored). The owner looks at each one before the outputs are committed.
+
+**Mask detail:** the blur mask is drawn as SVG on a canvas padded by four feather widths on every side and then cropped back. Without the padding the renderer clips the feathering at the photo's border, so a region that touches the border (ThunderHacks II 2's browser bar) faded to about 37% coverage there and left a sharp strip a few pixels wide. A unit test checks that coverage stays at or above 96% right up to the border.
 
 ### Hackathon thumbnails (team screenshots)
 

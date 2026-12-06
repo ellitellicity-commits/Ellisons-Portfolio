@@ -12,7 +12,8 @@ export type GeneratedImage = { id: string; src: string; width: number; height: n
 export type PageProps = {
   github: GithubData;
   badges: { linkedin: string | null; github: string | null; mailbox: string | null };
-  photos: (GeneratedImage & { file: string })[];
+  /** From the photo pipeline: `src` is the desktop JPEG; `avif` and `jpeg` are width-descriptor srcsets. */
+  photos: (GeneratedImage & { file: string; avif: string; jpeg: string })[];
   thumbs: GeneratedImage[];
   runonriseMark: string | null;
 };
@@ -415,8 +416,11 @@ export function Caption({ text }: { text: string }) {
   );
 }
 
+// One column under 720 px, two columns in a page of at most 1120 px above it (base.css).
+const PHOTO_SIZES = '(min-width: 720px) min(50vw, 560px), 100vw';
+
 function Photos({ photos }: { photos: PageProps['photos'] }) {
-  if (!photos.length) return null; // the photo pipeline (later step) produces them; see build warnings
+  if (!photos.length) return null; // npm run photos (scripts/build-photos.ts) produces them; see build warnings
   return (
     <Section id="photos" keyName="photos">
       <div className="photos">
@@ -425,7 +429,11 @@ function Photos({ photos }: { photos: PageProps['photos'] }) {
           if (!img) return null;
           return (
             <figure key={p.file} className="photo">
-              <img src={img.src} alt={p.alt} width={img.width} height={img.height} loading="lazy" decoding="async" />
+              <picture>
+                <source type="image/avif" srcSet={img.avif} sizes={PHOTO_SIZES} />
+                <source type="image/jpeg" srcSet={img.jpeg} sizes={PHOTO_SIZES} />
+                <img src={img.src} alt={p.alt} width={img.width} height={img.height} loading="lazy" decoding="async" />
+              </picture>
               {p.caption && <Caption text={p.caption} />}
             </figure>
           );
