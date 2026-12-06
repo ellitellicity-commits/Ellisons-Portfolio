@@ -44,3 +44,6 @@ src/generated/github.json
 # Test output
 test-results/
 playwright-report/
+
+# Sound sources (CC0 packs; their license texts are in docs/licenses/, only the built files in public/audio/ are committed)
+art/sounds/src/

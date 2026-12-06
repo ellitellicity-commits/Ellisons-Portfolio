@@ -70,17 +70,26 @@ function Img({ file, width, className, rect, z, group }: { file: string; width: 
 
 const ENGINE_RIDE = Array.from({ length: 20 }, (_, i) => `path_${String(i + 1).padStart(2, '0')}`);
 const ONTO_BRIDGE = 6; // frames from parked to the top of the bridge
-/** Each toy's landing sound (ASSETS.md, Sound list) and how many times it bounces. */
+/** Each toy's landing sound on the rug (ASSETS.md, Collisions) and how many times it bounces. */
 const LANDING: Record<string, [string, number]> = {
-  block_golazo26: ['block-clunk', 2],
-  block_vault: ['block-clunk', 2],
-  'block_floodnet-jamaica': ['block-clunk', 2],
-  block_pomodorocritter: ['block-clunk', 2],
-  flask_paper: ['flask-blup', 1],
-  flask_ra: ['flask-blup', 1],
-  controller: ['controller-click', 2],
-  photo_prints: ['prints-shuffle', 1],
+  block_golazo26: ['wood-thud', 2],
+  block_vault: ['wood-thud', 2],
+  'block_floodnet-jamaica': ['wood-thud', 2],
+  block_pomodorocritter: ['wood-thud', 2],
+  flask_paper: ['plastic-clack', 1],
+  flask_ra: ['plastic-clack', 1],
+  controller: ['plastic-clack', 2],
+  photo_prints: ['paper-slap', 1],
 };
+/** The mechanism sounds an object's panel opens and closes with. */
+const OPENS: Record<string, [string, number][]> = {
+  mailbox: [['mailbox-creak-open', 0], ['letter-slide', 380]],
+  photo_prints: [['gallery-fanout', 0]],
+  folder_00_runonrise: [['hero-folder-lift', 0]],
+};
+const CLOSES: Record<string, string> = { mailbox: 'mailbox-creak-close', folder_00_runonrise: 'folder-drop' };
+const opensWith = (id: string) => OPENS[id] ?? (/^folder_\d\d$/.test(id) ? [['folder-lift', 0] as [string, number]] : []);
+const closesWith = (id: string) => CLOSES[id] ?? (/^folder_\d\d$/.test(id) ? 'folder-drop' : null);
 
 function preload(file: string, width: number) {
   const i = new Image();
@@ -188,7 +197,10 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
       }
       opener.current = from;
       if (a.kind === 'index') setPanel({ kind: 'index' });
-      else if (a.kind === 'section') setPanel({ kind: 'section', section: a.section, focus: a.focus, by: o.id });
+      else if (a.kind === 'section') {
+        setPanel({ kind: 'section', section: a.section, focus: a.focus, by: o.id });
+        for (const [n, delay] of opensWith(o.id)) sound.play(n, { delay });
+      }
       else if (a.kind === 'leave') ride(a.url, from);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -196,11 +208,15 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
   );
 
   const closePanel = useCallback(() => {
+    if (panel?.kind === 'section' && panel.by) {
+      const n = closesWith(panel.by);
+      if (n) sound.play(n);
+    }
     setPanel(null);
     const back = opener.current;
     opener.current = null;
     requestAnimationFrame(() => back?.focus());
-  }, []);
+  }, [panel]);
 
   // ---------------------------------------------------------- choreography
   const px = (p: Pt): Pt => [p[0] * stage.width, p[1] * stage.height];
@@ -252,7 +268,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
       if (!el) return;
       const [cx, cy] = toyCenter(g);
       const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
-      spill(el, mx - cx, my - cy, i * 70, bounces, () => sound.play(snd));
+      spill(el, mx - cx, my - cy, i * 70, bounces, (n) => sound.play(snd, { tier: n === 1 ? 1 : 0 }));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toysOut]);
@@ -274,12 +290,13 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
     out.forEach((g, i) => {
       const el = toyEl(g);
       const [cx, cy] = toyCenter(g);
-      if (el) putAway(el, mx - cx, my - cy, i * 50);
+      if (el) putAway(el, mx - cx, my - cy, i * 120);
+      sound.play('tidy-thunk', { delay: i * 120 + 380 }); // as each lands in the box, 120 ms apart
     });
     setTimeout(() => {
       setToysOut([]);
       allAway();
-    }, 400 + out.length * 50);
+    }, 400 + out.length * 120);
   };
 
   // drag a spilled toy back into the box (the rim lights up)
@@ -321,7 +338,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
     if (d.over) {
       const [mx, my] = mouth();
       const [cx, cy] = toyCenter(d.id);
-      sound.play('toybox-close-thud');
+      sound.play('tidy-thunk', { delay: 300 });
       const finish = () => {
         const left = toysOut.filter((g) => g !== d.id);
         setToysOut(left);
@@ -340,7 +357,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
     cancelEngine.current();
     if (!still) {
       sound.play('train-chug-loop');
-      cancelEngine.current = flipbook(ENGINE_RIDE.slice(0, ONTO_BRIDGE), easedTimes(ONTO_BRIDGE, 1200), setEngine);
+      cancelEngine.current = flipbook(ENGINE_RIDE.slice(0, ONTO_BRIDGE), easedTimes(ONTO_BRIDGE, 1200), setEngine, () => sound.stop('train-chug-loop'));
     }
     openLeave(
       url,
@@ -350,8 +367,10 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
         sound.play('train-toot');
         if (still) return;
         cancelEngine.current();
+        sound.play('train-chug-loop');
         const rest = ENGINE_RIDE.slice(ONTO_BRIDGE - 1);
         cancelEngine.current = flipbook(rest, easedTimes(rest.length, 2200), setEngine, () => {
+          sound.stop('train-chug-loop');
           setTimeout(() => setEngine('parked'), 4000); // back at the start when the visitor returns
         });
       },
@@ -359,7 +378,8 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
         if (went || still) return;
         cancelEngine.current();
         const back = [...ENGINE_RIDE.slice(0, ONTO_BRIDGE)].reverse().concat('parked');
-        cancelEngine.current = flipbook(back, easedTimes(back.length, 900), setEngine);
+        sound.play('train-chug-loop');
+        cancelEngine.current = flipbook(back, easedTimes(back.length, 900), setEngine, () => sound.stop('train-chug-loop'));
       },
     );
   }
@@ -429,7 +449,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
   const toyCount = toysOut.length;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}`} data-artboard={artboard}>
+    <div className={`house${panel ? ' has-panel' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -604,7 +624,10 @@ function ThemeSwitch({ t, theme }: { t: (k: string) => string; theme: Mood }) {
   return (
     <div className="theme-switch house-theme" role="group" aria-label="Theme">
       {(['lamplit', 'daylight'] as const).map((m) => (
-        <button key={m} type="button" className="seg" aria-pressed={theme === m} onClick={() => store.getState().setTheme(m)}>
+        <button key={m} type="button" className="seg" aria-pressed={theme === m} onClick={() => {
+            if (theme !== m) sound.play('theme-chain-tick');
+            store.getState().setTheme(m);
+          }}>
           {t(`theme.${m}`)}
         </button>
       ))}

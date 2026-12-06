@@ -3,6 +3,7 @@
 // GitHub and owner-approved copy. Text marked "verbatim" in CONTENT.md is copied exactly.
 // scripts/validate-content.ts checks this file before every build.
 import type { SiteContent } from '../src/content/types';
+import { soundCredits } from './sound-credits';
 import { photos } from './photos.config';
 import { thumbnails } from './thumbnails.config';
 
@@ -488,7 +489,7 @@ const siteData = {
       'Every 3D model and every 2D house render is original, modelled in Blender for this site.',
       'LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services.',
     ],
-    sounds: [],
+    sounds: soundCredits, // the sounds log, generated from scripts/sounds.recipe.ts
     textures: [],
     fonts: [
       { name: 'Bagel Fat One', files: 'the lettering on the toy box, its nameplate and the trophy engravings, cut in Blender and seen only in the renders', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/bagelfatone', license: 'SIL Open Font License 1.1', author: 'The Bagel Fat Project Authors', changes: 'none', added: '2026-12-04' },
