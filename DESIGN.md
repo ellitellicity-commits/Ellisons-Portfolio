@@ -443,14 +443,14 @@ The same bedroom as the 3D room, rendered from Blender as flat layers. Same floo
 - **Rhythm:** spacing scale 4px base. 96px between sections (64px mobile), 48px above a headline, 16px below.
 - **Cards:** 1 column under 720px, 2 columns from 720px, 3 for project cards from 1024px.
 
-### 3D room: the diorama (built second)
+### 3D room (built second)
 
-- **Shell:** a corner of a small bedroom, about 3.2 × 3.0 m floor, 2.5 m walls. The back wall and the left wall stand; the front and right sides are open to the camera. Plaid wallpaper above, navy beadboard below, a picture rail between.
-- **Left wall:** the window (back half) with linen curtains and cool daylight, and the door (front half), ajar about 15° into a dim hallway.
+- **Shell:** a small bedroom, about 3.2 × 3.5 m floor, 2.5 m walls, closed on every side like the 2D house (owner, Step 3, [#41](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/41)): the visitor is inside the room. Plaid wallpaper above, navy beadboard below, a picture rail between. A low bookcase stands on the right wall.
+- **Left wall:** the window (back half) with linen curtains and cool daylight, and the front door (front half), ajar about 15°. A one-room cottage: the window and the door look out on the island from the loading scene. How the outside is drawn in realtime is settled in Steps 4 and 5, inside the 3D budgets.
 - **Back wall:** the bed with its headboard against the wall, flanked by the two red sconces, a poster above, and the same wooden wall sign and welcome note as the 2D house (name, role and About intro, duplicated as DOM text). To its right, the desk (paper stacks and the sticker-covered laptop) with the floating trophy shelf above it.
 - **Floor:** oak boards. The checkerboard rug (2.0 × 1.5 m) is centered toward the front, messy with the toy pile.
 - **Placement of clickable objects:** toy box at the rug's back edge, in front of the bed's foot. Spilled toys land on pads across the rug. Mailbox at the rug's front-left corner. The bridge track runs along the rug's left edge toward the door, so the engine leaves the room through it. Folder box on the floor between the rug and the desk. Trophies on the shelf, paper stacks and laptop on the desk.
-- **Camera:** fixed three-quarter view into the corner from about 1.3 m, looking down about 35°, FOV 35° (mild telephoto keeps toys chunky). Pointer parallax of ±2° only. No free orbit or zoom. Selecting an object dollies the camera to frame it (0.7s ease-in-out); Escape returns it.
+- **Camera:** starts **inside the room, at the 2D house's desktop camera** (`CAM_house2d_desktop`: eye level just inside the front of the room, 22 mm lens), so switching between the 2D house and the 3D room shows the same view (owner, 2026-12-05, [#41](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/41)). Pointer parallax of ±2° only. No free orbit or zoom. Selecting an object dollies the camera to frame it (0.7s ease-in-out); Escape returns it.
 - **Clear patches:** every clickable object owns a keep-out pad on the rug (its footprint radius + 12 cm) where no pile piece rests. From the default camera, each clickable object's silhouette sits against bare rug, wall or floor on at least two sides.
 - **HUD (DOM over canvas):** the same top bar as the 2D house: **All sections** (top left, always visible), then **Flat house** (back to the 2D house), theme switch and mute toggle (top right). Bottom-center "Tidy up" (appears after the spill). First-visit hint above the box: "Click the toy box (or press Enter)", dismissed after first open.
 - **Section panel:** desktop slides in from the right, 440px wide, `--surface` card, same components as the 2D house and the plain view. Tablet: bottom sheet at 60% height. The scene stays visible and dimmed by 25%.
@@ -832,7 +832,7 @@ Decoration never competes with clickable objects: props are lower-contrast, neve
 
 | Prop | Purpose | Tris (approx.) | Clickable? |
 |---|---|---|---|
-| Room shell (2 walls, floor, picture rail, skirting, beadboard via normal map) | defines the diorama; navy and plaid set the palette | 4,000 | no |
+| Room shell (four walls and a ceiling for the in-room camera, floor, picture rail, skirting, beadboard via normal map; budget re-checked in Step 4) | defines the room; navy and plaid set the palette | 4,000 | no |
 | Window + sash + glass + sill | cool daylight source, depth | 2,500 | no |
 | Curtains (2 panels + rod) | soft cream texture, frames the window | 4,000 | no |
 | Door + frame + knob + hinges (ajar) | "house" feel; exit path for the LinkedIn train | 2,500 | no (the train is) |

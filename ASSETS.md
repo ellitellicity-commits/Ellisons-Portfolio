@@ -23,7 +23,7 @@ Column notes: **Tris** = final realtime mesh after decimation (renders may use t
 
 | Asset | Purpose | Tris | GLB (file, share) | Textures and baking | Collision | Sound | 2D equivalent | Pri. |
 |---|---|---|---|---|---|---|---|---|
-| Room shell: back and left walls, picture rail, skirting, oak floor | the diorama; navy and plaid set the palette | 4,000 | `room-shell.glb` ≤ 450 KB; ~150 KB | plaid wallpaper 1024² tiling, beadboard normal 512² (grooves every 9 cm), oak boards 1024²; shell + rug lightmap 2048² (UV2) | floor: static cuboid, material `wood` | none (floor contacts use `wood`) | background plate | P0 |
+| Room shell: four walls and a ceiling (in-room camera, [#41](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/41); triangle budget re-checked in Step 4), picture rail, skirting, oak floor | the room; navy and plaid set the palette | 4,000 | `room-shell.glb` ≤ 450 KB; ~150 KB | plaid wallpaper 1024² tiling, beadboard normal 512² (grooves every 9 cm), oak boards 1024²; shell + rug lightmap 2048² (UV2) | floor: static cuboid, material `wood` | none (floor contacts use `wood`) | background plate | P0 |
 | Window, sash, glass, sill | cool daylight source, depth | 2,500 | room-shell, ~60 KB | glass alpha 0.05 rough; emissive daylight card | none | none | background plate | P0 |
 | Door, frame, knob, hinges (ajar 15°) | "house" feel; the engine leaves through it | 2,500 | room-shell, ~60 KB | painted linen, brass knob; in shell lightmap | none | none | background plate + a **door-front occlusion layer** so the engine passes behind the door edge | P0 |
 | Hallway card behind the door | dim warm depth | 50 | room-shell, ~10 KB | flat emissive | none | none | background plate | P0 |
