@@ -29,9 +29,15 @@ test.describe('2D house', () => {
 
   test('"Skip to all sections" is first; it opens the index, and Escape returns focus', async ({ page }) => {
     await enter(page);
-    await page.locator('body').focus();
-    await page.keyboard.press('Tab');
+    // focus lands on the wall sign after loading, so check page order directly: the skip link is
+    // the first thing Tab reaches from the top
+    const first = await page.evaluate(() => {
+      const els = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')];
+      return els.find((e) => e.tabIndex >= 0 && e.getClientRects().length > 0)?.textContent?.trim();
+    });
+    expect(first).toBe('Skip to all sections');
     const skip = page.getByRole('link', { name: 'Skip to all sections' });
+    await skip.focus();
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
     const index = page.getByRole('dialog', { name: 'All sections' });
@@ -95,7 +101,7 @@ test.describe('2D house', () => {
     });
     await enter(page);
     await expect(page.locator('.house-topbar').getByRole('button', { name: /^Sound/ })).toBeVisible();
-    await objectButton(page, /^Trophy shelf/).hover();
+    await objectButton(page, /^Mailbox/).hover();
     await page.waitForTimeout(300);
     expect(audio).toEqual([]);
     await objectButton(page, /^Toy box/).click();

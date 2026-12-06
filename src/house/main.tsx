@@ -4,12 +4,13 @@
 import { createRoot } from 'react-dom/client';
 import { readHouseData } from './data';
 import { House, type LoadHooks } from './House';
-import { layout } from './layout';
+import { loadArtboard } from './layout';
 
-export function mountHouse(root: HTMLElement, hooks?: LoadHooks): boolean {
+export async function mountHouse(root: HTMLElement, hooks?: LoadHooks): Promise<boolean> {
   const data = readHouseData();
   const artboard = document.documentElement.dataset.phone === 'true' ? 'phone' : 'desktop';
-  if (!data || !layout.artboards[artboard]) return false; // no data or no renders: the loader fails over
-  createRoot(root).render(<House data={data} artboard={artboard} hooks={hooks} />);
+  const ab = data ? await loadArtboard(artboard) : undefined;
+  if (!data || !ab) return false; // no data or no renders: the loader fails over
+  createRoot(root).render(<House data={data} artboard={artboard} ab={ab} hooks={hooks} />);
   return true;
 }

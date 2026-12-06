@@ -1,7 +1,6 @@
 // The 2D house layout, exported from Blender by art/scripts/export_layout.py: every layer's rect
 // (fractions of the artboard), z-order, state and file, plus the sign quads, label anchors,
 // landing pads and the engine's path, per artboard (desktop 16:10, phone 9:16).
-import layoutJson from '../generated/house2d-layout.json';
 import type { Pt } from './quad';
 
 export type Rect = [number, number, number, number]; // x0, y0, x1, y1 as fractions
@@ -16,6 +15,7 @@ export type LayerEntry = {
   kind: 'layer' | 'cutout' | 'mask';
   file: string; // without the "-<width>.<ext>" suffix
   cov?: string; // the object's own coverage (hover outline)
+  hit?: Rect; // the object itself without its shadow: where its button goes
 };
 
 export type Artboard = {
@@ -33,7 +33,30 @@ export type HouseLayout = {
   folder_tabs?: Record<string, string>;
 };
 
-export const layout = layoutJson as unknown as HouseLayout;
+/**
+ * One artboard's layout (house2d-layout-<artboard>.json, written by export_layout.py), loaded on
+ * its own so a phone never downloads the desktop layout. The JSON stores no file paths (they
+ * follow from artboard, mood and id, and the paths alone were a third of its size): they are
+ * filled in here. A stored cov of 1 means the layer has an outline. Undefined when there are no
+ * renders yet.
+ */
+export async function loadArtboard(name: ArtboardName): Promise<Artboard | undefined> {
+  let ab: Artboard;
+  try {
+    const mod = name === 'phone' ? await import('../generated/house2d-layout-phone.json') : await import('../generated/house2d-layout-desktop.json');
+    ab = mod.default as unknown as Artboard;
+  } catch {
+    return undefined;
+  }
+  if (!ab?.layers) return undefined;
+  for (const [mood, layers] of Object.entries(ab.layers))
+    for (const [id, l] of Object.entries(layers ?? {})) {
+      const raw = l as LayerEntry & { cov?: string | number };
+      raw.file = `/art/house2d/${mood}/${name}/${id}`;
+      raw.cov = raw.cov ? `${raw.file}__cov` : undefined;
+    }
+  return ab;
+}
 
 /** The served widths of the renders (compose-house2d.ts). */
 export const WIDTHS: Record<ArtboardName, number[]> = { desktop: [1920, 1280], phone: [1080] };

@@ -203,6 +203,7 @@ a {
   border-color: var(--rule);
 }
 .card .btn-secondary,
+.house-sign-card .btn-secondary,
 .letter .btn-secondary,
 .leave-dialog .btn-secondary {
   color: var(--ink);

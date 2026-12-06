@@ -7,7 +7,7 @@ import { store } from '../state/store';
 import { openLeave } from '../ui/leave';
 import type { HouseData } from './data';
 import type { HouseObject } from './objects';
-import { DEFAULT_STATE, layout, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
+import { DEFAULT_STATE, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
 import { sound } from './sound';
 import { easedTimes, flipbook, LID_FRAMES, LID_TIMES, putAway, spill, springBack } from './motion';
@@ -111,8 +111,7 @@ function preload(file: string, width: number) {
 }
 
 // ---------------------------------------------------------------- the house
-export function House({ data, artboard, hooks }: { data: HouseData; artboard: ArtboardName; hooks?: LoadHooks }) {
-  const ab = layout.artboards[artboard];
+export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard: ArtboardName; ab: Artboard; hooks?: LoadHooks }) {
   const theme = useStore(store, (s) => s.theme);
   const muted = useStore(store, (s) => s.muted);
   const mood: Mood = theme;
@@ -214,9 +213,17 @@ export function House({ data, artboard, hooks }: { data: HouseData; artboard: Ar
   );
 
   // where each object's button sits
+  const entryOf = (o: HouseObject): LayerEntry | undefined => (o.mask ? layers[`mask__${o.mask}`] : layerOf(o.group));
+  // the button covers the object itself (hit), not its soft shadow (rect)
   const rectOf = (o: HouseObject): Rect | null => {
-    if (o.mask) return layers[`mask__${o.mask}`]?.rect ?? null;
-    return layerOf(o.group)?.rect ?? null;
+    const e = entryOf(o);
+    return e ? (e.hit ?? e.rect) : null;
+  };
+  // nearer objects take the click where buttons overlap; a part (trophy, folder, sticker) sits just
+  // above the object it belongs to
+  const stackOf = (o: HouseObject): number => {
+    const own = entryOf(o)?.z ?? 0;
+    return o.mask ? Math.max(own, layerOf(o.group)?.z ?? 0) * 2 + 1 : own * 2;
   };
   const anchorOf = (o: HouseObject): Pt | null => {
     const a = ab?.labels[o.id];
@@ -489,6 +496,17 @@ export function House({ data, artboard, hooks }: { data: HouseData; artboard: Ar
   const noteScale = dist(note[0], note[1]) / NOTE_W;
   const firstSentence = data.aboutIntro.match(/^.*?[.!?](\s|$)/)?.[0]?.trim() ?? data.aboutIntro;
   const noteFits = noteScale * 17 >= 12; // under 12 px on screen: show a sentence and "Read the welcome note"
+  const signScale = dist(sign[0], sign[1]) / SIGN_W;
+  const signFits = signScale * 24 >= 14 && noteFits; // the role line at 14 px or more, and the note readable
+  // the card hangs from the sign: centred on it, as wide as it or wider, never past the stage
+  const cardW = Math.min(Math.max(dist(sign[0], sign[1]), 240), 300, sw - 24);
+  const cardX = Math.min(Math.max(12, (sign[0][0] + sign[1][0]) / 2 - cardW / 2), sw - cardW - 12);
+  // it grows up from just above the open toy box's lid, over the wall and the sign, never down
+  // over the box (the lid opens up to there)
+  const openW = Math.min(460, sw - 24);
+  const BAR = artboard === 'phone' ? 128 : 72; // below the top bar (two rows on phones)
+  const lidTop = layers['toybox__open']?.hit?.[1];
+  const cardBottom = lidTop !== undefined ? lidTop * sh - 10 : Math.max(sign[2][1], sign[3][1]) + 160;
   const toyCount = toysOut.length;
 
   return (
@@ -561,33 +579,45 @@ export function House({ data, artboard, hooks }: { data: HouseData; artboard: Ar
           {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
         </div>
 
-        {/* wall sign and welcome note: real text, placed on the rendered boards */}
-        <div className="house-sign" style={{ width: SIGN_W, height: SIGN_H, transform: quadMatrix(SIGN_W, SIGN_H, sign) }}>
-          <h1 className="house-sign-name" id="house-title" tabIndex={-1}>
-            {data.name}
-          </h1>
-          <p className="house-sign-role">{data.roleLine}</p>
-        </div>
-        <div className="house-note" style={{ width: NOTE_W, height: NOTE_H, transform: quadMatrix(NOTE_W, NOTE_H, note) }}>
-          {noteFits ? (
+        {/* wall sign and welcome note: real text, placed on the rendered boards. Where the boards are
+            too small for the text to read (most screens: the role line projects to a few pixels),
+            the text goes on a linen card hung from the sign instead (DESIGN.md, thirty-second rule;
+            the same move as the loading sign, #43). */}
+        {signFits ? (
+          <div className="house-sign" style={{ width: SIGN_W, height: SIGN_H, transform: quadMatrix(SIGN_W, SIGN_H, sign) }}>
+            <h1 className="house-sign-name" id="house-title" tabIndex={-1}>
+              {data.name}
+            </h1>
+            <p className="house-sign-role">{data.roleLine}</p>
+          </div>
+        ) : null}
+        {signFits && noteFits ? (
+          <div className="house-note" style={{ width: NOTE_W, height: NOTE_H, transform: quadMatrix(NOTE_W, NOTE_H, note) }}>
             <p>{data.aboutIntro}</p>
-          ) : (
-            <>
-              <p>{firstSentence}</p>
-              <p className="sr-only">{data.aboutIntro.slice(firstSentence.length)}</p>
-            </>
-          )}
-        </div>
-        {!noteFits && (
-          <div className="house-note-more" style={{ left: Math.min(...note.map((p) => p[0])), top: Math.max(...note.map((p) => p[1])) + 6 }}>
-            <button type="button" className="btn btn-house btn-small" aria-expanded={noteOpen} aria-controls="house-note-full" onClick={() => setNoteOpen(!noteOpen)}>
+          </div>
+        ) : (
+          <div className="house-sign-card" style={
+              noteOpen
+                ? // open: the whole About intro, wider, from under the top bar down; it covers the box
+                  // only while it is open
+                  { left: Math.min(Math.max(12, cardX + cardW / 2 - openW / 2), sw - openW - 12), top: BAR - stage.top, width: openW, maxHeight: `calc(100dvh - ${BAR + 16}px)` }
+                : { left: cardX, bottom: sh - cardBottom, width: cardW, maxHeight: Math.max(160, cardBottom + stage.top - BAR) }
+            }>
+            {!signFits && (
+              <>
+                <h1 className="house-sign-name" id="house-title" tabIndex={-1}>
+                  {data.name}
+                </h1>
+                <p className="house-sign-role">{data.roleLine}</p>
+              </>
+            )}
+            <p className="house-sign-intro">
+              {noteOpen ? data.aboutIntro : firstSentence}
+              {!noteOpen && <span className="sr-only">{data.aboutIntro.slice(firstSentence.length)}</span>}
+            </p>
+            <button type="button" className="btn btn-secondary btn-small" aria-expanded={noteOpen} onClick={() => setNoteOpen(!noteOpen)}>
               {t('readNote')}
             </button>
-            {noteOpen && (
-              <div id="house-note-full" className="house-note-card" aria-hidden="true">
-                <p>{data.aboutIntro}</p>
-              </div>
-            )}
           </div>
         )}
 
@@ -608,7 +638,7 @@ export function House({ data, artboard, hooks }: { data: HouseData; artboard: Ar
                   tabIndex={i === current ? 0 : -1}
                   aria-haspopup={o.action.kind === 'box' ? undefined : 'dialog'}
                   aria-expanded={o.action.kind === 'box' ? boxOpen : undefined}
-                  style={hitArea(r, sw, sh)}
+                  style={{ ...hitArea(r, sw, sh), zIndex: stackOf(o) }}
                   onPointerEnter={() => {
                     setHot(o.id);
                     warm(o);

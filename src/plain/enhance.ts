@@ -85,7 +85,7 @@ async function enterHouse() {
     const mod = await import('../house/main');
     progress(0.25);
     if (houseLoaded) return done();
-    const ok = mod.mountHouse(root, {
+    const ok = await mod.mountHouse(root, {
       onProgress: (n, total) => progress(0.25 + (0.75 * n) / total),
       onReady: done,
       onError: fail,

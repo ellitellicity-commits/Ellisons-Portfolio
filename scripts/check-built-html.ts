@@ -41,7 +41,9 @@ const entryKey = Object.keys(manifest).find((k) => manifest[k]!.isEntry)!;
 const plainKeys = closure(entryKey);
 const plainJs = [...plainKeys].reduce((n, k) => n + gz(manifest[k]!.file), 0);
 const houseKey = Object.keys(manifest).find((k) => k.includes('house/main'));
-const houseJs = houseKey ? [...closure(houseKey)].filter((k) => !plainKeys.has(k)).reduce((n, k) => n + gz(manifest[k]!.file), 0) : 0;
+// plus the one artboard layout the house loads with it (the larger of the two, to be safe)
+const layoutJs = Math.max(0, ...Object.keys(manifest).filter((k) => /house2d-layout-(desktop|phone)/.test(k)).map((k) => gz(manifest[k]!.file)));
+const houseJs = houseKey ? [...closure(houseKey)].filter((k) => !plainKeys.has(k)).reduce((n, k) => n + gz(manifest[k]!.file), 0) + layoutJs : 0;
 const index = readFileSync(join(dist, 'index.html'), 'utf8');
 const boot = /<script>([\s\S]*?)<\/script>/.exec(index)?.[1] ?? '';
 

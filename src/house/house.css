@@ -77,9 +77,6 @@ html[data-view='house'] body {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.house-object.is-part {
-  z-index: 1; /* nameplate, trophies, folders, stickers sit above their object's own button */
-}
 .house-object:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -132,21 +129,28 @@ html[data-view='house'] body {
   margin: 0;
   font: 600 17px/1.45 'Nunito', system-ui, sans-serif;
 }
-.house-note-more {
+.house-sign-card {
   position: absolute;
   z-index: 450;
-  max-width: min(420px, 90%);
-}
-.house-note-card {
-  margin-top: 8px;
-  padding: 16px 18px;
+  overflow-y: auto; /* the full About intro on a short screen: it scrolls, never under the top bar */
+  padding: 14px 16px 12px;
   border-radius: 12px;
   background: var(--surface);
   color: var(--ink);
+  text-align: center;
   box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
 }
-.house-note-card p {
-  margin: 0;
+.house-sign-card .house-sign-name {
+  font: 800 1.625rem/1.1 'Nunito', system-ui, sans-serif;
+}
+.house-sign-card .house-sign-role {
+  margin: 6px 0 0;
+  font: 700 0.875rem/1.35 'Nunito', system-ui, sans-serif;
+}
+.house-sign-intro {
+  margin: 10px 0 8px;
+  font: 600 0.9375rem/1.45 'Nunito', system-ui, sans-serif;
+  text-align: left;
 }
 
 /* ---------- top bar ---------- */

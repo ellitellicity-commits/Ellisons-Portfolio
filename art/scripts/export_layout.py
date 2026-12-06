@@ -108,8 +108,8 @@ for artboard in ("desktop", "phone"):
             k: {"rect": [r4(L[k]["rect"][0] / w), r4(L[k]["rect"][1] / h), r4(L[k]["rect"][2] / w), r4(L[k]["rect"][3] / h)],
                 "z": order.index(k), "group": L[k]["group"], "state": L[k]["state"],
                 "kind": L[k].get("kind", "mask" if k.startswith("mask__") else "layer"),
-                "file": f"/art/house2d/{mood}/{artboard}/{L[k]['file'].rsplit('.', 1)[0]}",
-                **({"cov": f"/art/house2d/{mood}/{artboard}/{L[k]['cov'].rsplit('.', 1)[0]}"} if L[k].get("cov") else {})}
+                **({"cov": 1} if L[k].get("cov") else {}),  # src/house/layout.ts derives the paths
+                **({"hit": [r4(L[k]["hit"][0] / w), r4(L[k]["hit"][1] / h), r4(L[k]["hit"][2] / w), r4(L[k]["hit"][3] / h)]} if L[k].get("hit") else {})}
             for k in L}
     ab["quads"] = {"wall_sign": face_quad(cam, "wall_sign__board"),
                    "welcome_note": face_quad(cam, "wall_sign__welcome_note")}
@@ -138,5 +138,8 @@ for o in bpy.data.objects["folder_box"].children_recursive:
         layout["folder_tabs"][o.name.removesuffix("__tab")] = o["tab_text"]
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-json.dump(layout, open(OUT, "w"), indent=1)
+json.dump(layout, open(OUT, "w"), separators=(",", ":"))  # the whole layout: the build reads folder_tabs
+# What the house loads: one artboard each, so a phone never downloads the desktop layout (and back)
+for name, ab in layout["artboards"].items():
+    json.dump(ab, open(OUT.replace(".json", f"-{name}.json"), "w"), separators=(",", ":"))
 print("wrote", OUT, {k: len(v["layers"]) for k, v in layout["artboards"].items()})

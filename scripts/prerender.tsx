@@ -53,7 +53,7 @@ copyFileSync(resolve(root, 'assets/brand/runonrise-mark.png'), resolve(dist, 'br
 // ---------- Build id: names every cache the service worker fills (ARCHITECTURE.md, Loading screen flow) ----------
 const buildHash = createHash('sha256');
 for (const f of readdirSync(resolve(dist, 'assets')).sort()) buildHash.update(f);
-for (const f of ['house2d-layout.json', 'loading-layout.json', 'sound-map.json']) {
+for (const f of ['house2d-layout.json', 'house2d-layout-desktop.json', 'house2d-layout-phone.json', 'loading-layout.json', 'sound-map.json']) {
   const p = resolve(root, 'src/generated', f);
   if (existsSync(p)) buildHash.update(readFileSync(p));
 }

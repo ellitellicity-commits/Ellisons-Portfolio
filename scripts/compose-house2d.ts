@@ -98,7 +98,17 @@ async function save(img: Img, path: string) {
 }
 
 const plate = await load(join(RAW, 'plate.png'));
-const out: Record<string, { rect: Rect; depth: number; group: string; state: string; file: string; cov?: string; kind?: string }> = {};
+const out: Record<string, { rect: Rect; hit?: Rect; depth: number; group: string; state: string; file: string; cov?: string; kind?: string }> = {};
+// The button over an object covers the object itself, not its soft shadow: coverage over half.
+function hitBox(C: Img, off: Rect): Rect | null {
+  let x0 = C.width, y0 = C.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < C.height; y++)
+    for (let x = 0; x < C.width; x++)
+      if (C.data[(y * C.width + x) * 4 + 3]! > 0.5) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+  return x1 < 0 ? null : [off[0] + x0, off[1] + y0, off[0] + x1 + 1, off[1] + y1 + 1];
+}
 
 for (const [id, e] of Object.entries(manifest.layers)) {
   const W = await load(join(RAW, `${id}__W.png`));
@@ -113,7 +123,8 @@ for (const [id, e] of Object.entries(manifest.layers)) {
   const cov = crop(C, t);
   for (let i = 0; i < cov.data.length; i += 4) cov.data[i] = cov.data[i + 1] = cov.data[i + 2] = 1;
   await save(cov, join(OUT, `${id}__cov.png`));
-  out[id] = { rect, depth: e.depth, group: e.group, state: e.state, file: `${id}.png`, cov: `${id}__cov.png`, kind: e.kind ?? 'layer' };
+  const hit = hitBox(C, e.rect) ?? rect;
+  out[id] = { rect, hit, depth: e.depth, group: e.group, state: e.state, file: `${id}.png`, cov: `${id}__cov.png`, kind: e.kind ?? 'layer' };
 }
 for (const [id, e] of Object.entries(manifest.masks)) {
   const C = await load(join(RAW, `mask__${id}.png`));
