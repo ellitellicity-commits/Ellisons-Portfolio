@@ -3,12 +3,13 @@
 // "Skip to all sections" and "All sections" lead to everything.
 import { createRoot } from 'react-dom/client';
 import { readHouseData } from './data';
-import { House } from './House';
+import { House, type LoadHooks } from './House';
+import { layout } from './layout';
 
-export function mountHouse(root: HTMLElement): boolean {
+export function mountHouse(root: HTMLElement, hooks?: LoadHooks): boolean {
   const data = readHouseData();
-  if (!data) return false;
   const artboard = document.documentElement.dataset.phone === 'true' ? 'phone' : 'desktop';
-  createRoot(root).render(<House data={data} artboard={artboard} />);
+  if (!data || !layout.artboards[artboard]) return false; // no data or no renders: the loader fails over
+  createRoot(root).render(<House data={data} artboard={artboard} hooks={hooks} />);
   return true;
 }

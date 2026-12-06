@@ -1,0 +1,204 @@
+/* The loading screen: the path to the house (DESIGN.md, Loading screen; Step 3, #41).
+   Layer art and the sign's place come from src/generated/loading.css. Nothing here is
+   interactive; it is silent; it lasts exactly as long as real loading. */
+
+/* The boot script sets data-loading when the house is chosen and not cached: the scene shows
+   from the first paint, before any other JavaScript. */
+html[data-view='house'][data-loading] #loading {
+  display: block;
+}
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: #9fc6e4; /* the render's sky, while the first layer arrives */
+}
+.loading-box {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--lb-w);
+  height: var(--lb-h);
+  transform: translate(-50%, -50%);
+}
+.ll {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+/* gentle motion: the trees and grass sway (plus or minus 1 degree), the petals drift */
+.ll-trees_left,
+.ll-trees_right,
+.ll-foreground {
+  transform-origin: 50% 100%;
+  animation: pf-sway 5.5s ease-in-out infinite alternate;
+}
+.ll-trees_right {
+  animation-duration: 4.3s;
+  animation-delay: -1.7s;
+}
+.ll-foreground {
+  animation-duration: 6.8s;
+  animation-delay: -3.1s;
+}
+@keyframes pf-sway {
+  from {
+    transform: skewX(-1deg);
+  }
+  to {
+    transform: skewX(1deg);
+  }
+}
+.ll-petals_air {
+  animation: pf-drift 10s ease-in-out infinite alternate;
+}
+@keyframes pf-drift {
+  to {
+    transform: translate(-6px, 8px);
+  }
+}
+/* two birds glide between the trees, flapping through six frames */
+.bird {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background-size: 600% 100%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation:
+    pf-flap 0.5s steps(6) infinite,
+    pf-glide-a 8s ease-in-out infinite;
+}
+.bird-2 {
+  animation:
+    pf-flap 0.45s steps(6) infinite,
+    pf-glide-b 9.5s ease-in-out 3s infinite;
+}
+@keyframes pf-flap {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 120% 0; /* six frames: 600% wide, steps(6) */
+  }
+}
+@keyframes pf-glide-a {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translate(calc(var(--lb-w) * 0.3), calc(var(--lb-h) * 0.3));
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--lb-w) * 0.66), calc(var(--lb-h) * 0.26));
+  }
+}
+@keyframes pf-glide-b {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translate(calc(var(--lb-w) * 0.7), calc(var(--lb-h) * 0.22)) scaleX(-1);
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--lb-w) * 0.36), calc(var(--lb-h) * 0.28)) scaleX(-1);
+  }
+}
+
+/* the signpost's panel: real text, exactly "Ellison's House, 1.3KM Away" */
+.loading-sign {
+  position: absolute;
+  transform: translateY(-50%);
+  margin: 0;
+  max-width: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2em;
+  padding: 0.3em 0.7em;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background: var(--sign-panel);
+  color: var(--sign-text);
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.loading-status {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--room-linen-shade);
+}
+.progress-line {
+  height: 2px;
+  background: var(--room-paneling-deep);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 300ms ease;
+}
+.loading .fail-card {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 32px));
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.loading .fail-card p {
+  margin: 0;
+}
+/* the blur into the house */
+.loading.leaving {
+  filter: blur(12px);
+  opacity: 0;
+  transition:
+    filter 700ms ease,
+    opacity 700ms ease;
+}
+.loading.leaving-reduced {
+  opacity: 0;
+  transition: opacity 300ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ll,
+  .bird {
+    animation: none !important;
+  }
+  .bird {
+    display: none;
+  }
+}

@@ -59,14 +59,28 @@ function hitArea(r: Rect, sw: number, sh: number) {
   return { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
 }
 
-function Img({ file, width, className, rect, z, group }: { file: string; width: number; className: string; rect: Rect; z?: number; group?: string }) {
+type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void };
+function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
   return (
     <picture>
       <source type="image/avif" srcSet={`${file}-${width}.avif`} />
-      <img className={className} src={`${file}-${width}.webp`} alt="" draggable={false} decoding="async" data-group={group} style={{ ...pct(rect), zIndex: z }} />
+      <img
+        className={className}
+        src={`${file}-${width}.webp`}
+        alt=""
+        draggable={false}
+        decoding="async"
+        data-group={group}
+        style={{ ...pct(rect), zIndex: z }}
+        onLoad={onDone && (() => onDone(file, true))}
+        onError={onDone && (() => onDone(file, false))}
+      />
     </picture>
   );
 }
+
+/** The loader's hooks (src/plain/enhance.ts): real progress over the first view's images. */
+export type LoadHooks = { onProgress?: (done: number, total: number) => void; onReady?: () => void; onError?: () => void };
 
 const ENGINE_RIDE = Array.from({ length: 20 }, (_, i) => `path_${String(i + 1).padStart(2, '0')}`);
 const ONTO_BRIDGE = 6; // frames from parked to the top of the bridge
@@ -97,7 +111,7 @@ function preload(file: string, width: number) {
 }
 
 // ---------------------------------------------------------------- the house
-export function House({ data, artboard }: { data: HouseData; artboard: ArtboardName }) {
+export function House({ data, artboard, hooks }: { data: HouseData; artboard: ArtboardName; hooks?: LoadHooks }) {
   const ab = layout.artboards[artboard];
   const theme = useStore(store, (s) => s.theme);
   const muted = useStore(store, (s) => s.muted);
@@ -169,6 +183,29 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
   const groups = Object.keys(DEFAULT_STATE).filter((g) => !TOY_GROUPS.has(g) || toysOut.includes(g));
   const drawn = groups.map((g) => layerOf(g)).filter((l): l is LayerEntry => Boolean(l));
   drawn.sort((a, b) => a.z - b.z);
+
+  // the first view: the loading screen leaves once the plate and every default layer are in
+  const first = useRef<{ total: number; done: Set<string>; over: boolean } | null>(null);
+  if (!first.current) first.current = { total: drawn.length + 1, done: new Set(), over: false };
+  const artDone = useCallback(
+    (file: string, ok: boolean) => {
+      const f = first.current!;
+      if (f.over) return;
+      if (!ok) {
+        f.over = true;
+        console.warn(`house art failed: ${file}`);
+        hooks?.onError?.();
+        return;
+      }
+      f.done.add(file);
+      hooks?.onProgress?.(f.done.size, f.total);
+      if (f.done.size >= f.total) {
+        f.over = true;
+        hooks?.onReady?.();
+      }
+    },
+    [hooks],
+  );
 
   // where each object's button sits
   const rectOf = (o: HouseObject): Rect | null => {
@@ -449,7 +486,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
   const toyCount = toysOut.length;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -511,16 +548,18 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
           </filter>
         </svg>
         <div className="house-art" aria-hidden="true" ref={art}>
-          <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} />
+          <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} onDone={artDone} />
           {drawn.map((l) => (
-            <Img key={TOY_GROUPS.has(l.group) ? l.group : l.file} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} />
+            <Img key={TOY_GROUPS.has(l.group) ? l.group : l.file} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
           ))}
           {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
         </div>
 
         {/* wall sign and welcome note: real text, placed on the rendered boards */}
         <div className="house-sign" style={{ width: SIGN_W, height: SIGN_H, transform: quadMatrix(SIGN_W, SIGN_H, sign) }}>
-          <h1 className="house-sign-name">{data.name}</h1>
+          <h1 className="house-sign-name" id="house-title" tabIndex={-1}>
+            {data.name}
+          </h1>
           <p className="house-sign-role">{data.roleLine}</p>
         </div>
         <div className="house-note" style={{ width: NOTE_W, height: NOTE_H, transform: quadMatrix(NOTE_W, NOTE_H, note) }}>

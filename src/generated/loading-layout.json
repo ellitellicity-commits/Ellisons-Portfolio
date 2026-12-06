@@ -1,0 +1,73 @@
+{
+ "generated_by": "placeholder until scripts/compose-loading.ts runs",
+ "layers": [
+  "sky",
+  "sea",
+  "house",
+  "trees_back",
+  "path",
+  "trees_left",
+  "trees_right",
+  "signpost",
+  "petals_air",
+  "foreground"
+ ],
+ "artboards": {
+  "desktop": {
+   "size": [
+    1920,
+    1080
+   ],
+   "sign_panel": [
+    [
+     0.561,
+     0.428
+    ],
+    [
+     0.621,
+     0.428
+    ],
+    [
+     0.621,
+     0.466
+    ],
+    [
+     0.561,
+     0.466
+    ]
+   ],
+   "bird_frame": [
+    48,
+    32
+   ]
+  },
+  "phone": {
+   "size": [
+    1080,
+    1920
+   ],
+   "sign_panel": [
+    [
+     0.6084,
+     0.428
+    ],
+    [
+     0.7151,
+     0.428
+    ],
+    [
+     0.7151,
+     0.466
+    ],
+    [
+     0.6084,
+     0.466
+    ]
+   ],
+   "bird_frame": [
+    48,
+    32
+   ]
+  }
+ }
+}

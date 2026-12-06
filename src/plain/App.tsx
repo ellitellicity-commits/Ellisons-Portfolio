@@ -6,6 +6,7 @@ import { site } from '../../content/site';
 import type { GithubData, GithubNode } from '../content/github-types';
 import type { SectionId, Skill } from '../content/types';
 import { Badge, ExternalLink, LeaveDialog } from '../ui/links';
+import loadingLayout from '../generated/loading-layout.json';
 
 export type GeneratedImage = { id: string; src: string; width: number; height: number };
 
@@ -19,6 +20,11 @@ export type PageProps = {
 };
 
 const ui = site.ui;
+/** The sign reads exactly ui.sign ("Ellison's House, 1.3KM Away"): the place left, the distance right. */
+const signParts = ((): [string, string] => {
+  const i = ui.sign!.indexOf(', ');
+  return [ui.sign!.slice(0, i + 1), ui.sign!.slice(i + 2)];
+})();
 const title = (id: SectionId) => site.sections.find((s) => s.id === id)!.title;
 const skillById = new Map<string, Skill>(site.skills.map((s) => [s.id, s]));
 
@@ -590,17 +596,25 @@ function Footer({ badges }: { badges: PageProps['badges'] }) {
   );
 }
 
-/** Placeholders only: no art, no 3D. Shown by the boot script when the house view is chosen. */
+/** The loading screen (the path to the house) and the house's mount point. Hidden unless the
+ *  boot script chose the house: no art downloads for the plain HTML (the layers are CSS
+ *  backgrounds). Nothing here is interactive (#40). */
 function HouseShell() {
   return (
     <>
       <div id="loading" className="loading" hidden>
-        <a className="chip-link" href="#main" data-view-toggle="plain">
-          {ui['toggle.toPlain']}
-        </a>
-        <p className="sign">
-          <span>Ellison's House,</span> <span>1.3KM Away</span>
-        </p>
+        <div className="loading-box" aria-hidden="true">
+          {loadingLayout.layers.map((l) => (
+            <div key={l} className={`ll ll-${l}`} />
+          ))}
+          <div className="bird bird-1" />
+          <div className="bird bird-2" />
+        </div>
+        <div className="loading-box">
+          <p className="loading-sign">
+            <span>{signParts[0]}</span> <span>{signParts[1]}</span>
+          </p>
+        </div>
         <p className="loading-status" role="status" id="loading-status">
           {ui.loading}
         </p>

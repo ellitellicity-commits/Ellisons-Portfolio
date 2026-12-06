@@ -2,6 +2,10 @@
 // decides the view, the phone flag and the theme, so there is no flash of the wrong view.
 import { decideView } from './route';
 import { HOUSE_SHIPPED } from './flags';
+import { layers } from '../generated/loading-layout.json';
+
+/** The build id, set by the prerender (scripts/prerender.tsx). */
+declare const __PF_BUILD__: string;
 
 const html = document.documentElement;
 const read = (k: string) => {
@@ -28,3 +32,20 @@ html.dataset.phone = String(route.phone);
 html.dataset.weak = String(route.weak);
 html.dataset.theme = read('pf:theme') === 'daylight' ? 'daylight' : 'lamplit';
 html.dataset.muted = String(read('pf:muted') === 'true');
+
+// The loading screen (DESIGN.md, Loading screen): shown from the first paint when the house is
+// chosen and its files are not already cached for this build (the service worker marks
+// pf:cached:house2d once it holds them). Its layers are preloaded first, before anything else.
+if (route.view === 'house' && read('pf:cached:house2d') !== __PF_BUILD__) {
+  html.dataset.loading = '';
+  const set = matchMedia('(max-width: 767px)').matches ? 'phone' : 'desktop';
+  for (const l of layers) {
+    const k = document.createElement('link');
+    k.rel = 'preload';
+    k.as = 'image';
+    k.type = 'image/avif';
+    k.href = `/art/loading/${set}/${l}.avif`;
+    k.setAttribute('fetchpriority', 'high');
+    document.head.append(k);
+  }
+}
