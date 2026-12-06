@@ -1,0 +1,132 @@
+"""Writes src/generated/house2d-layout.json for the 2D house (ASSETS.md, "Render passes for the
+2D art"; Step 3, #41). Run headless after render_2d.py and scripts/compose-house2d.ts:
+
+  /Applications/Blender.app/Contents/MacOS/Blender -b scene.blend --scene House2D --python art/scripts/export_layout.py
+
+Everything is projected through CAM_house2d_<artboard> and given as fractions of the artboard
+(0 to 1, top-left origin), so the page can scale the stage freely:
+
+- layers: per mood, each composed layer and mask (rect, z-order far to near, group, state, file),
+  from art/exports/house2d/<artboard>/<mood>/layers.json
+- quads: the wall sign board and the welcome note (four corners each), where the DOM text sits
+- pivots: the toy box lid hinge and the mailbox flap hinge (points on screen)
+- labels: where each hover label anchors (top centre of the object's projected bounds)
+- pads: each toy's landing pad (its rest position on the rug) and the toy box mouth
+- engine_path: the bridge engine's path, from the curve bridge__engine_path
+"""
+import json
+import os
+
+import bpy
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Vector
+
+REPO = "/Users/eldigardonaz/Portfolio-Forge"
+sc = bpy.data.scenes["House2D"]
+OUT = f"{REPO}/src/generated/house2d-layout.json"
+
+LABEL_TARGETS = {
+    "toybox": "toybox", "nameplate": "nameplate", "mailbox": "mailbox", "folder_box": "folder_box",
+    "trophy_1_cup": "trophy_1_cup", "trophy_2_bolt": "trophy_2_bolt", "trophy_3_plaque": "trophy_3_plaque",
+    "trophy_4_medal": "trophy_4_medal", "papers_education": "papers_education",
+    "papers_interests": "papers_interests", "desk_laptop": "desk_laptop", "bridge": "bridge",
+    "block_golazo26": "block_golazo26", "block_vault": "block_vault",
+    "block_floodnet-jamaica": "block_floodnet-jamaica", "block_pomodorocritter": "block_pomodorocritter",
+    "flask_paper": "flask_paper", "flask_ra": "flask_ra", "controller": "controller",
+    "photo_prints": "photo_prints",
+}
+TOYS = ["block_golazo26", "block_vault", "block_floodnet-jamaica", "block_pomodorocritter",
+        "flask_paper", "flask_ra", "controller", "photo_prints"]
+
+
+def r4(v):
+    return round(v, 4)
+
+
+def proj(cam, w):
+    p = world_to_camera_view(sc, cam, Vector(w))
+    return [r4(p.x), r4(1 - p.y)]
+
+
+def world_bounds(name):
+    o = bpy.data.objects[name]
+    pts = []
+    for x in [o, *o.children_recursive]:
+        if x.type in {"MESH", "CURVE", "FONT"} and not x.hide_render and x.name in sc.objects:
+            pts += [x.matrix_world @ Vector(c) for c in x.bound_box]
+    return pts
+
+
+def screen_bounds(cam, name):
+    ps = [world_to_camera_view(sc, cam, w) for w in world_bounds(name)]
+    xs, ys = [p.x for p in ps], [1 - p.y for p in ps]
+    return [r4(min(xs)), r4(min(ys)), r4(max(xs)), r4(max(ys))]
+
+
+def face_quad(cam, name):
+    """The four corners of the object's largest face, front-facing order (tl, tr, br, bl)."""
+    o = bpy.data.objects[name]
+    me = o.data
+    f = max(me.polygons, key=lambda p: p.area)
+    pts = [o.matrix_world @ me.vertices[i].co for i in f.vertices]
+    if len(pts) > 4:   # bevelled board: use the face's bounding corners in its own plane
+        c = sum(pts, Vector()) / len(pts)
+        n = (o.matrix_world.to_3x3() @ f.normal).normalized()
+        up = Vector((0, 0, 1))
+        right = up.cross(n).normalized() if abs(n.dot(up)) < 0.9 else Vector((1, 0, 0))
+        up = n.cross(right).normalized()
+        us = [(p - c).dot(right) for p in pts]
+        vs = [(p - c).dot(up) for p in pts]
+        pts = [c + right * min(us) + up * max(vs), c + right * max(us) + up * max(vs),
+               c + right * max(us) + up * min(vs), c + right * min(us) + up * min(vs)]
+    sp = [proj(cam, p) for p in pts]
+    sp.sort(key=lambda q: q[1])
+    top, bottom = sorted(sp[:2]), sorted(sp[2:])
+    return [top[0], top[1], bottom[1], bottom[0]]
+
+
+def hinge(cam, name):
+    o = bpy.data.objects[name]
+    return proj(cam, o.matrix_world.translation)
+
+
+layout = {"generated_by": "art/scripts/export_layout.py", "artboards": {}}
+for artboard in ("desktop", "phone"):
+    cam = bpy.data.objects[f"CAM_house2d_{artboard}"]
+    sc.camera = cam
+    w, h = (int(v) for v in cam["render_size"])
+    sc.render.resolution_x, sc.render.resolution_y = w, h
+    ab = {"size": [w, h], "layers": {}}
+    for mood in ("lamplit", "daylight"):
+        p = f"{REPO}/art/exports/house2d/{artboard}/{mood}/layers.json"
+        if not os.path.exists(p):
+            continue
+        L = json.load(open(p))["layers"]
+        order = sorted(L, key=lambda k: -L[k]["depth"])
+        ab["layers"][mood] = {
+            k: {"rect": [r4(L[k]["rect"][0] / w), r4(L[k]["rect"][1] / h), r4(L[k]["rect"][2] / w), r4(L[k]["rect"][3] / h)],
+                "z": order.index(k), "group": L[k]["group"], "state": L[k]["state"],
+                "file": f"/art/house2d/{mood}/{artboard}/{L[k]['file'].rsplit('.', 1)[0]}"}
+            for k in L}
+    ab["quads"] = {"wall_sign": face_quad(cam, "wall_sign__board"),
+                   "welcome_note": face_quad(cam, "wall_sign__welcome_note")}
+    ab["pivots"] = {"toybox_lid": hinge(cam, "toybox__lid"), "mailbox_flap": hinge(cam, "mailbox__flap"),
+                    "mailbox_flag": hinge(cam, "mailbox__flag")}
+    ab["labels"] = {}
+    for k, target in LABEL_TARGETS.items():
+        b = screen_bounds(cam, target)
+        ab["labels"][k] = [r4((b[0] + b[2]) / 2), b[1]]
+    ab["pads"] = {t: proj(cam, bpy.data.objects[t].matrix_world.translation) for t in TOYS}
+    rim = world_bounds("toybox")
+    top = max(p.z for p in rim)
+    cx = sum(p.x for p in rim) / len(rim)
+    cy = sum(p.y for p in rim) / len(rim)
+    ab["pads"]["toybox_mouth"] = proj(cam, (cx, cy, top))
+    curve = bpy.data.objects["bridge__engine_path"]
+    pts = [curve.matrix_world @ Vector(pt.co[:3]) for s in curve.data.splines for pt in (s.points if len(s.points) else s.bezier_points)]
+    ab["engine_path"] = [proj(cam, p) for p in pts]
+    layout["artboards"][artboard] = ab
+
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+json.dump(layout, open(OUT, "w"), indent=1)
+print("wrote", OUT, {k: len(v["layers"]) for k, v in layout["artboards"].items()})

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Renders all Step 3 art headless, one job after another (#41): the 2D house layers for both
+# artboards and both moods, then the loading scene layers and the toy glyphs, then composes them.
+# Hours of rendering; run it in the background. Extra arguments go to render_2d.py
+# (e.g. --samples 32 for a quick check).
+set -e
+cd "$(dirname "$0")/../.."
+BLENDER=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}
+
+for artboard in phone desktop; do
+  for mood in lamplit daylight; do
+    "$BLENDER" -b scene.blend --scene House2D --python art/scripts/render_2d.py -- \
+      --artboard "$artboard" --mood "$mood" --reference "$@" 2>&1 | grep -E "RENDERED|DONE|SKIP|Error|Traceback"
+    npx tsx scripts/compose-house2d.ts "$artboard" "$mood" --check | grep -v stacked
+  done
+done
+"$BLENDER" -b scene.blend --scene House2D --python art/scripts/export_layout.py 2>&1 | grep -E "wrote|Error|Traceback"
+"$BLENDER" -b scene.blend --scene Loading --python art/scripts/render_loading.py 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
+npx tsx scripts/compose-loading.ts
+"$BLENDER" -b scene.blend --scene House2D --python art/scripts/render_glyphs.py 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
+npx tsx scripts/compose-glyphs.ts
+echo "ALL DONE"

@@ -1,0 +1,437 @@
+"""Renders the 2D house layers (ASSETS.md, "Render passes for the 2D art"). Step 3, #41.
+
+Run headless, never in the live session (it changes visibility and poses while it works):
+
+  /Applications/Blender.app/Contents/MacOS/Blender -b scene.blend --scene House2D \
+      --python art/scripts/render_2d.py -- --artboard phone --mood lamplit [--samples 256] \
+      [--only toybox,mailbox] [--skip-plate] [--reference]
+
+For one artboard (desktop | phone) and one mood (lamplit | daylight) it writes, into
+art/exports/house2d/raw/<artboard>/<mood>/ (gitignored, 16-bit PNG, display-referred, AgX):
+
+- plate.png      the room with every clickable object and toy removed (full frame)
+- <layer>__W.png the plate's scene plus that layer's objects in that state, cropped to the
+                 layer's region (object plus room for its shadow)
+- <layer>__C.png the layer's own coverage in the same region: film transparent, every other
+                 object a holdout, glass and the outside hidden (fixes the leak seen in #33)
+- mask__<id>.png coverage only, for a smaller button inside a layer (nameplate, trophies,
+                 folders, stickers): the CSS hover outline and the hit shape
+- reference.png  (with --reference) the full default view in one render, to check that the
+                 stacked layers rebuild it
+- manifest.json  every layer and mask: pixel rect, camera depth (z-order), group, state
+
+scripts/compose-house2d.ts then turns W, C and the plate into layers with alpha:
+alpha = C + (1 - C) * shadow, shadow = 1 - W / plate (the with/without difference from the
+phone test, #33), so a layer over the plate gives back W.
+"""
+import json
+import math
+import os
+import sys
+import time
+
+import bpy
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Matrix, Vector
+
+REPO = "/Users/eldigardonaz/Portfolio-Forge"
+H2D = bpy.data.scenes["House2D"]
+# Headless, only the active scene is evaluated, so open the file on this one: --scene House2D.
+assert bpy.context.scene == H2D, "run with: blender -b scene.blend --scene House2D --python ..."
+
+# ------------------------------------------------------------------ arguments
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+
+
+def arg(name, default=None):
+    flag = f"--{name}"
+    if flag in argv:
+        i = argv.index(flag)
+        if i + 1 < len(argv) and not argv[i + 1].startswith("--"):
+            return argv[i + 1]
+        return True
+    return default
+
+
+ARTBOARD = arg("artboard", "phone")
+MOOD = arg("mood", "lamplit")
+SAMPLES = int(arg("samples", 128))  # as the approved in-room previews (#41)
+ONLY = set(arg("only", "").split(",")) - {""}
+SKIP_PLATE = bool(arg("skip-plate", False))
+REFERENCE = bool(arg("reference", False))
+assert ARTBOARD in ("desktop", "phone") and MOOD in ("lamplit", "daylight")
+OUT = f"{REPO}/art/exports/house2d/raw/{ARTBOARD}/{MOOD}"
+os.makedirs(OUT, exist_ok=True)
+
+# ------------------------------------------------------------------ mood (build_lighting.py's set_mood)
+_src = open(f"{REPO}/art/scripts/build_lighting.py").read()
+_src = _src.replace('set_mood(H2D, "lamplit")\nprint("lighting built; mood = lamplit")', "")
+exec(_src)  # rebuilds the lighting (idempotent) and defines set_mood
+set_mood(H2D, MOOD)  # noqa: F821
+
+# ------------------------------------------------------------------ render settings
+sc = H2D
+cam = bpy.data.objects[f"CAM_house2d_{ARTBOARD}"]
+sc.camera = cam
+W_PX, H_PX = (int(v) for v in cam["render_size"])
+sc.render.resolution_x, sc.render.resolution_y = W_PX, H_PX
+sc.render.resolution_percentage = 100
+sc.render.image_settings.file_format = "PNG"
+sc.render.image_settings.color_mode = "RGBA"
+sc.render.image_settings.color_depth = "16"
+sc.cycles.seed = 7
+try:
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    prefs.compute_device_type = "METAL"
+    prefs.get_devices()
+    for d in prefs.devices:
+        d.use = True
+    sc.cycles.device = "GPU"
+except Exception as e:  # CPU is fine, only slower
+    print("GPU not used:", e)
+
+# ------------------------------------------------------------------ what is clickable
+ALL = {o.name for o in sc.objects}
+
+
+def subtree(name):
+    o = bpy.data.objects[name]
+    return [o, *o.children_recursive]
+
+
+def members(roots, minus=()):
+    out = set()
+    for r in roots:
+        out |= {o.name for o in subtree(r)}
+    for m in minus:
+        out -= {o.name for o in subtree(m)}
+    return {n for n in out if n in ALL}
+
+
+TOYS = ["block_golazo26", "block_vault", "block_floodnet-jamaica", "block_pomodorocritter",
+        "flask_paper", "flask_ra", "controller", "photo_prints"]
+GROUPS = {
+    "toybox": members(["toybox"]),
+    "mailbox": members(["mailbox"]),
+    "folder_box": members(["folder_box"]),
+    "trophy_shelf": members(["trophy_shelf"]),
+    "papers_education": members(["papers_education"]),
+    "papers_interests": members(["papers_interests"]),
+    "desk_laptop": members(["desk_laptop"]),
+    "bridge": members(["bridge"], minus=["bridge__engine"]),
+    "engine": members(["bridge__engine"]),
+    # the door, its casing and jambs: drawn above the engine as it leaves (door-front layer)
+    "door": members(["door", "door__casing", "door__jambs"]),
+    **{t: members([t]) for t in TOYS},
+}
+# The door stays in the plate: without it, daylight pours through the doorway and relights the
+# floor and the window wall (pilot, 2026-12-05). Its layer is only a cut-out to draw in front of
+# the engine, so it has no shadow (kind "cutout").
+IN_PLATE = {"door"}
+CUTOUT = {"door"}
+CLICKABLE = set().union(*(v for k, v in GROUPS.items() if k not in IN_PLATE))
+ORIG_HIDE = {n: bpy.data.objects[n].hide_render for n in ALL}
+GLASS = {n for n in ALL if "glass" in n or "acrylic" in n}
+OUTSIDE = {n for n in ALL if n.startswith("OUTSIDE_")}
+
+# ------------------------------------------------------------------ poses
+def look_dir():
+    return (cam.matrix_world.to_3x3() @ Vector((0, 0, -1))).normalized()
+
+
+def nla(track, frame):
+    def apply():
+        objs = [o for o in bpy.data.objects if o.animation_data and track in o.animation_data.nla_tracks]
+        rest = {o.name: o.matrix_basis.copy() for o in objs}
+        for o in objs:
+            o.animation_data.nla_tracks[track].mute = False
+        sc.frame_set(frame)
+
+        def undo():
+            # muting a track leaves its last pose in place, so put the rest pose back by hand
+            for o in objs:
+                o.animation_data.nla_tracks[track].mute = True
+            sc.frame_set(1)
+            for o in objs:
+                o.matrix_basis = rest[o.name]
+        return undo
+    return apply
+
+
+def rot(name, axis, deg, also=None):
+    def apply():
+        o = bpy.data.objects[name]
+        old = o.rotation_euler.copy()
+        o.rotation_euler["XYZ".index(axis)] += math.radians(deg)
+        undo_also = also() if also else None
+
+        def undo():
+            o.rotation_euler = old
+            if undo_also:
+                undo_also()
+        return undo
+    return apply
+
+
+def move_local(name, dz=0.0, also=None):
+    def apply():
+        o = bpy.data.objects[name]
+        old = o.location.copy()
+        o.location.z += dz
+        undo_also = also() if also else None
+
+        def undo():
+            o.location = old
+            if undo_also:
+                undo_also()
+        return undo
+    return apply
+
+
+def lift_turn(name, lift, deg):
+    """Lift in world z and turn about world z, the way that faces the camera more."""
+    def apply():
+        o = bpy.data.objects[name]
+        old = o.matrix_world.copy()
+        piv = o.matrix_world.translation.copy()
+        to_cam = (cam.matrix_world.translation - piv)
+        to_cam.z = 0
+        front = (o.matrix_world.to_3x3() @ Vector((0, -1, 0)))
+        front.z = 0
+        sign = 1 if front.cross(to_cam).z > 0 else -1
+        r = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(deg) * sign, 4, "Z") @ Matrix.Translation(-piv)
+        o.matrix_world = Matrix.Translation((0, 0, lift)) @ r @ old
+
+        def undo():
+            o.matrix_world = old
+        return undo
+    return apply
+
+
+def slide_toward_camera(name, dist):
+    def apply():
+        o = bpy.data.objects[name]
+        old = o.matrix_world.copy()
+        d = cam.matrix_world.translation - o.matrix_world.translation
+        d.z = 0
+        o.matrix_world = Matrix.Translation(d.normalized() * dist) @ old
+
+        def undo():
+            o.matrix_world = old
+        return undo
+    return apply
+
+
+def lift_world(name, dz):
+    def apply():
+        o = bpy.data.objects[name]
+        old = o.matrix_world.copy()
+        o.matrix_world = Matrix.Translation((0, 0, dz)) @ old
+
+        def undo():
+            o.matrix_world = old
+        return undo
+    return apply
+
+
+def fan_prints(step_deg):
+    """Spread the prints about the stack's centre, bottom print still, each next one turned more."""
+    def apply():
+        kids = sorted(bpy.data.objects["photo_prints"].children,
+                      key=lambda o: o.matrix_world.translation.z)
+        olds = [k.matrix_world.copy() for k in kids]
+        piv = sum((k.matrix_world.translation for k in kids), Vector()) / len(kids)
+        for i, k in enumerate(kids):
+            r = Matrix.Rotation(math.radians(step_deg * (i - (len(kids) - 1) / 2)), 4, "Z")
+            k.matrix_world = Matrix.Translation(piv) @ r @ Matrix.Translation(-piv) @ k.matrix_world
+
+        def undo():
+            for k, m in zip(kids, olds):
+                k.matrix_world = m
+        return undo
+    return apply
+
+
+FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12)]]
+
+
+def top_sheet(prefix):
+    sheets = [bpy.data.objects[n] for n in ALL if n.startswith(prefix)]
+    return max(sheets, key=lambda o: max((o.matrix_world @ Vector(c)).z for c in o.bound_box)).name
+
+
+# (group, state, pose). Rest first; every state is a whole-group render, swapped in CSS.
+LAYERS = [
+    ("toybox", "closed", None),
+    ("toybox", "hover", nla("toybox_hover", 11)),     # lid lifts 2 degrees
+    ("toybox", "open", nla("toybox_open", 16)),       # lid at 105 degrees
+    ("mailbox", "closed", None),
+    ("mailbox", "flap_open", rot("mailbox__flap", "X", -110)),
+    ("mailbox", "letter_out", rot("mailbox__flap", "X", -110, also=move_local("mailbox__letter", dz=0.06))),  # placeholder 6 cm (#42)
+    ("mailbox", "flag_up", rot("mailbox__flag", "X", -90)),
+    ("folder_box", "rest", None),
+    # placeholder: a folder rises 6 cm when chosen (#42)
+    *[("folder_box", f"{f}_lifted", lift_world(f, 0.06)) for f in FOLDERS],
+    ("trophy_shelf", "rest", None),
+    *[("trophy_shelf", f"{t}_lifted", lift_turn(t, 0.01, 15))
+      for t in ("trophy_1_cup", "trophy_2_bolt", "trophy_3_plaque", "trophy_4_medal")],
+    ("papers_education", "rest", None),
+    ("papers_education", "slid", slide_toward_camera(top_sheet("papers_education__sheets"), 0.03)),
+    ("papers_interests", "rest", None),
+    ("papers_interests", "slid", slide_toward_camera(top_sheet("papers_interests__sheet_"), 0.03)),
+    ("desk_laptop", "rest", None),
+    ("desk_laptop", "turned", lift_turn("desk_laptop", 0.0, 10)),
+    ("bridge", "rest", None),
+    ("engine", "parked", None),
+    ("door", "ajar", None),                            # the engine leaves through the 15 degree gap
+    *[(t, "rest", None) for t in TOYS],
+    ("controller", "pressed", move_local("controller__button_south", dz=-0.002)),
+    ("photo_prints", "fanned", fan_prints(6)),                  # placeholder: about ±12 degrees (#42)
+]
+
+# Coverage-only masks for buttons inside a layer: (mask id, group, state, roots)
+MASKS = [
+    *[(f"nameplate__{s}", "toybox", s, ["nameplate"]) for s in ("closed", "hover", "open")],
+    *[(t, "trophy_shelf", "rest", [t]) for t in ("trophy_1_cup", "trophy_2_bolt", "trophy_3_plaque", "trophy_4_medal")],
+    *[(f, "folder_box", "rest", [f]) for f in FOLDERS],
+    *[(o.name.replace("desk_laptop__", ""), "desk_laptop", "rest", [o.name])
+      for o in bpy.data.objects["desk_laptop"].children if o.name.startswith("desk_laptop__sticker_")],
+]
+POSES = {(g, s): p for g, s, p in LAYERS}
+
+# ------------------------------------------------------------------ helpers
+def set_visible(names_on):
+    for n in ALL:
+        o = bpy.data.objects[n]
+        if n in CLICKABLE:
+            o.hide_render = ORIG_HIDE[n] or n not in names_on
+        else:
+            o.hide_render = ORIG_HIDE[n]
+
+
+def project_rect(names, margin, min_margin=0.0):
+    """Pixel rect (x0, y0, x1, y1), top-left origin, of the objects' bounds, plus margin."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    xs, ys, depth = [], [], []
+    for n in names:
+        o = bpy.data.objects[n]
+        if o.hide_render or o.type not in {"MESH", "CURVE", "FONT"}:
+            continue
+        oe = o.evaluated_get(dg)
+        for c in oe.bound_box:
+            w = oe.matrix_world @ Vector(c)
+            p = world_to_camera_view(sc, cam.evaluated_get(dg), w)
+            if p.z <= 0:
+                continue
+            xs.append(p.x)
+            ys.append(1 - p.y)
+            depth.append(p.z)
+    if not xs:
+        return None, None
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    m = max(margin * max(x1 - x0, (y1 - y0) * H_PX / W_PX), min_margin)
+    x0, x1 = max(0.0, x0 - m), min(1.0, x1 + m)
+    y0, y1 = max(0.0, y0 - m * W_PX / H_PX), min(1.0, y1 + m * W_PX / H_PX)
+    rect = (int(math.floor(x0 * W_PX)), int(math.floor(y0 * H_PX)), int(math.ceil(x1 * W_PX)), int(math.ceil(y1 * H_PX)))
+    return rect, sum(depth) / len(depth)
+
+
+def render_region(path, rect, coverage=False):
+    r = sc.render
+    if rect is None:
+        r.use_border = False
+    else:
+        x0, y0, x1, y1 = rect
+        r.use_border, r.use_crop_to_border = True, True
+        r.border_min_x, r.border_max_x = x0 / W_PX, x1 / W_PX
+        r.border_min_y, r.border_max_y = (H_PX - y1) / H_PX, (H_PX - y0) / H_PX
+    saved = (r.film_transparent, sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces)
+    if coverage:
+        r.film_transparent = True
+        sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces = 32, False, 0
+    else:
+        r.film_transparent = False
+        sc.cycles.samples, sc.cycles.use_denoising = SAMPLES, True
+    r.filepath = path
+    t = time.time()
+    bpy.ops.render.render(write_still=True, scene=sc.name)
+    r.film_transparent, sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces = saved
+    print(f"RENDERED {os.path.basename(path)} {rect} {time.time() - t:.0f}s", flush=True)
+
+
+def coverage(path, rect, own):
+    """Alpha of `own` only: everything else in the plate's scene is a holdout."""
+    holds = []
+    for n in ALL:
+        o = bpy.data.objects[n]
+        if o.hide_render:
+            continue
+        if n in GLASS or n in OUTSIDE:
+            o.hide_render = True
+            holds.append((o, "hide"))
+        elif n not in own:
+            o.is_holdout = True
+            holds.append((o, "hold"))
+    render_region(path, rect, coverage=True)
+    for o, kind in holds:
+        if kind == "hide":
+            o.hide_render = False
+        else:
+            o.is_holdout = False
+
+
+# ------------------------------------------------------------------ run
+manifest_path = f"{OUT}/manifest.json"
+manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
+manifest.update({"artboard": ARTBOARD, "mood": MOOD, "size": [W_PX, H_PX], "samples": SAMPLES})
+manifest.setdefault("layers", {})
+manifest.setdefault("masks", {})
+
+if not SKIP_PLATE:
+    set_visible(set())
+    render_region(f"{OUT}/plate.png", None)
+
+if REFERENCE:
+    default = set().union(*(GROUPS[g] for g in ("toybox", "mailbox", "folder_box", "trophy_shelf",
+                                                 "papers_education", "papers_interests", "desk_laptop",
+                                                 "bridge", "engine")))
+    set_visible(default)
+    render_region(f"{OUT}/reference.png", None)
+
+for group, state, pose in LAYERS:
+    lid = f"{group}__{state}"
+    if ONLY and group not in ONLY and lid not in ONLY:
+        continue
+    undo = pose() if pose else None
+    set_visible(GROUPS[group])
+    # shadows of small objects reach far (the mailbox's ran past a 0.3 margin in the pilot), so
+    # the region is at least 6% of the frame width around the object
+    rect, depth = project_rect(GROUPS[group], margin=0.5, min_margin=0.06 if group not in CUTOUT else 0.0)
+    if rect is None:
+        print("SKIP (not in frame)", lid)
+    else:
+        render_region(f"{OUT}/{lid}__W.png", rect)
+        coverage(f"{OUT}/{lid}__C.png", rect, GROUPS[group])
+        manifest["layers"][lid] = {"group": group, "state": state, "rect": rect, "depth": depth,
+                                   "kind": "cutout" if group in CUTOUT else "layer"}
+    if undo:
+        undo()
+    json.dump(manifest, open(manifest_path, "w"), indent=1)
+
+for mid, group, state, roots in MASKS:
+    if ONLY and group not in ONLY and mid not in ONLY:
+        continue
+    pose = POSES.get((group, state))
+    undo = pose() if pose else None
+    set_visible(GROUPS[group])
+    own = members(roots)
+    rect, depth = project_rect(own, margin=0.05)
+    if rect is not None:
+        coverage(f"{OUT}/mask__{mid}.png", rect, own)
+        manifest["masks"][mid] = {"group": group, "state": state, "rect": rect, "depth": depth}
+    if undo:
+        undo()
+    json.dump(manifest, open(manifest_path, "w"), indent=1)
+
+set_visible(CLICKABLE)
+print("DONE", ARTBOARD, MOOD, len(manifest["layers"]), "layers", len(manifest["masks"]), "masks", flush=True)
