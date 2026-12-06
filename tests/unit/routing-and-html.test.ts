@@ -37,10 +37,15 @@ describe('device routing', () => {
     expect(decideView({ ...desktop, param: 'banana', saved: 'house' }).view).toBe('house');
   });
 
-  it('sends weak devices to the plain view unless they chose the house', () => {
-    expect(decideView({ ...desktop, houseShipped: true, saveData: true })).toMatchObject({ view: 'plain', weak: true });
-    expect(decideView({ ...desktop, houseShipped: true, deviceMemory: 2 }).view).toBe('plain');
-    expect(decideView({ ...desktop, houseShipped: true, deviceMemory: 2, saved: 'house' }).view).toBe('house');
+  it('sends weak devices to the light 2D house once it ships (#40), flagged as weak', () => {
+    expect(decideView({ ...desktop, houseShipped: true, saveData: true })).toMatchObject({ view: 'house', weak: true });
+    expect(decideView({ ...desktop, houseShipped: true, deviceMemory: 2 }).view).toBe('house');
+    expect(decideView({ ...desktop, saveData: true }).view).toBe('plain'); // before it ships, everyone is in the plain view
+  });
+
+  it('never routes to the plain view once the house ships, even if it was saved or asked for (#40)', () => {
+    expect(decideView({ ...desktop, houseShipped: true, saved: 'plain' }).view).toBe('house');
+    expect(decideView({ ...desktop, houseShipped: true, param: 'plain' }).view).toBe('house');
   });
 });
 

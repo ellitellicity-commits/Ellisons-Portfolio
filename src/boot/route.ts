@@ -15,6 +15,9 @@ export type RouteInput = {
 export type Route = { view: 'plain' | 'house'; phone: boolean; weak: boolean; offer3d: false };
 
 const VIEWS = ['plain', 'house', '3d'];
+/** Once the house ships there is no visible plain view (#40): the plain HTML stays underneath,
+ *  for no-JS visitors, crawlers and the failure card, but nothing routes to it. */
+const SHIPPED_VIEWS = ['house', '3d'];
 
 /** A phone: under 768 CSS px wide, or touch-first with a shorter side under 500 (DESIGN.md, #12). */
 export function isPhone(width: number, coarse: boolean, shortSide: number): boolean {
@@ -24,14 +27,14 @@ export function isPhone(width: number, coarse: boolean, shortSide: number): bool
 export function decideView(i: RouteInput): Route {
   const phone = isPhone(i.width, i.coarse, i.shortSide);
   const weak = i.saveData || (i.deviceMemory !== undefined && i.deviceMemory <= 2);
-  const param = i.param && VIEWS.includes(i.param) ? i.param : null; // unknown ?view= is ignored
-  const saved = i.saved && VIEWS.includes(i.saved) ? i.saved : null;
+  const views = i.houseShipped ? SHIPPED_VIEWS : VIEWS;
+  const param = i.param && views.includes(i.param) ? i.param : null; // unknown ?view= is ignored
+  const saved = i.saved && views.includes(i.saved) ? i.saved : null;
 
   let view: string;
   if (param) view = param;
   else if (saved) view = saved;
-  else if (weak) view = 'plain'; // with "Visit the house anyway"
-  else view = i.houseShipped ? 'house' : 'plain';
+  else view = i.houseShipped ? 'house' : 'plain'; // weak devices too: the light 2D house (#40)
 
   // The 3D room is not built yet, and is never offered on phones: 3D falls back to the 2D house.
   if (view === '3d') view = 'house';
