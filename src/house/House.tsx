@@ -10,6 +10,7 @@ import type { HouseObject } from './objects';
 import { DEFAULT_STATE, layout, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
 import { sound } from './sound';
+import { easedTimes, flipbook, LID_FRAMES, LID_TIMES, putAway, spill, springBack } from './motion';
 import './house.css';
 
 type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; by: string };
@@ -58,14 +59,28 @@ function hitArea(r: Rect, sw: number, sh: number) {
   return { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
 }
 
-function Img({ file, width, className, rect, z }: { file: string; width: number; className: string; rect: Rect; z?: number }) {
+function Img({ file, width, className, rect, z, group }: { file: string; width: number; className: string; rect: Rect; z?: number; group?: string }) {
   return (
     <picture>
       <source type="image/avif" srcSet={`${file}-${width}.avif`} />
-      <img className={className} src={`${file}-${width}.webp`} alt="" draggable={false} decoding="async" style={{ ...pct(rect), zIndex: z }} />
+      <img className={className} src={`${file}-${width}.webp`} alt="" draggable={false} decoding="async" data-group={group} style={{ ...pct(rect), zIndex: z }} />
     </picture>
   );
 }
+
+const ENGINE_RIDE = Array.from({ length: 20 }, (_, i) => `path_${String(i + 1).padStart(2, '0')}`);
+const ONTO_BRIDGE = 6; // frames from parked to the top of the bridge
+/** Each toy's landing sound (ASSETS.md, Sound list) and how many times it bounces. */
+const LANDING: Record<string, [string, number]> = {
+  block_golazo26: ['block-clunk', 2],
+  block_vault: ['block-clunk', 2],
+  'block_floodnet-jamaica': ['block-clunk', 2],
+  block_pomodorocritter: ['block-clunk', 2],
+  flask_paper: ['flask-blup', 1],
+  flask_ra: ['flask-blup', 1],
+  controller: ['controller-click', 2],
+  photo_prints: ['prints-shuffle', 1],
+};
 
 function preload(file: string, width: number) {
   const i = new Image();
@@ -83,7 +98,11 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
   const ui = data.ui;
   const t = (k: string) => ui[k] ?? k;
 
-  const [boxOpen, setBoxOpen] = useState(false);
+  const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
+  const [toysOut, setToysOut] = useState<string[]>([]);
+  const [engine, setEngine] = useState('parked');
+  const [dropHot, setDropHot] = useState(false);
+  const boxOpen = lid !== 'closed';
   const [hot, setHot] = useState<string | null>(null);
   const [pressed, setPressed] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -92,10 +111,18 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
   const [noteOpen, setNoteOpen] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const art = useRef<HTMLDivElement>(null);
+  const stageEl = useRef<HTMLDivElement>(null);
+  const spilling = useRef<string[]>([]);
+  const cancelLid = useRef<() => void>(() => {});
+  const cancelEngine = useRef<() => void>(() => {});
+  const drag = useRef<{ id: string; x: number; y: number; moved: boolean; over: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const allToys = useMemo(() => data.objects.filter((o) => o.toy).map((o) => o.group), [data.objects]);
 
   const layers = (ab?.layers[mood] ?? ab?.layers.lamplit ?? {}) as Record<string, LayerEntry>;
   const base = `/art/house2d/${mood}/${artboard}`;
-  const objects = useMemo(() => data.objects.filter((o) => !o.toy || boxOpen), [data.objects, boxOpen]);
+  const objects = useMemo(() => data.objects.filter((o) => !o.toy || toysOut.includes(o.group)), [data.objects, toysOut]);
 
   // which state each group shows
   const stateOf = useCallback(
@@ -103,7 +130,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
       const by = panel?.kind === 'section' ? panel.by : null;
       switch (group) {
         case 'toybox':
-          return boxOpen ? 'open' : hot === 'toybox' ? 'hover' : 'closed';
+          return lid !== 'closed' ? lid : hot === 'toybox' ? 'hover' : 'closed';
         case 'mailbox':
           return by === 'mailbox' ? 'letter_out' : 'closed';
         case 'trophy_shelf':
@@ -119,16 +146,18 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
           return pressed === 'controller' ? 'pressed' : 'rest';
         case 'photo_prints':
           return by === 'photo_prints' ? 'fanned' : 'rest';
+        case 'engine':
+          return engine;
         default:
           return DEFAULT_STATE[group] ?? 'rest';
       }
     },
-    [boxOpen, hot, panel, pressed],
+    [lid, hot, panel, pressed, engine],
   );
   const layerOf = (group: string) => layers[`${group}__${stateOf(group)}`] ?? layers[`${group}__${DEFAULT_STATE[group] ?? 'rest'}`];
 
   // the drawn layers, far to near
-  const groups = Object.keys(DEFAULT_STATE).filter((g) => !TOY_GROUPS.has(g) || boxOpen);
+  const groups = Object.keys(DEFAULT_STATE).filter((g) => !TOY_GROUPS.has(g) || toysOut.includes(g));
   const drawn = groups.map((g) => layerOf(g)).filter((l): l is LayerEntry => Boolean(l));
   drawn.sort((a, b) => a.z - b.z);
 
@@ -150,11 +179,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
       sound.unlock();
       const a = o.action;
       if (a.kind === 'box') {
-        if (!boxOpen) {
-          setBoxOpen(true);
-          sound.play('toybox-creak-open');
-          announce(t('live.boxOpen').replace('{n}', String(data.objects.filter((x) => x.toy).length)));
-        }
+        if (!boxOpen) openBox();
         return;
       }
       if (o.id === 'controller') {
@@ -164,10 +189,10 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
       opener.current = from;
       if (a.kind === 'index') setPanel({ kind: 'index' });
       else if (a.kind === 'section') setPanel({ kind: 'section', section: a.section, focus: a.focus, by: o.id });
-      else if (a.kind === 'leave') openLeave(a.url, 'linkedin', from);
+      else if (a.kind === 'leave') ride(a.url, from);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boxOpen, data.objects],
+    [boxOpen, data.objects, toysOut],
   );
 
   const closePanel = useCallback(() => {
@@ -177,13 +202,177 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
     requestAnimationFrame(() => back?.focus());
   }, []);
 
-  const tidyUp = () => {
-    setBoxOpen(false);
-    sound.play('toybox-creak-close');
-    announce(t('live.allAway'));
-    const box = buttons.current.get('toybox');
-    box?.focus();
+  // ---------------------------------------------------------- choreography
+  const px = (p: Pt): Pt => [p[0] * stage.width, p[1] * stage.height];
+  const mouth = (): Pt => px(ab?.pads.toybox_mouth ?? [0.5, 0.6]);
+  const toyEl = (g: string) => art.current?.querySelector<HTMLElement>(`img[data-group="${CSS.escape(g)}"]`) ?? null;
+  const toyCenter = (g: string): Pt => {
+    const r = layers[`${g}__rest`]?.rect ?? [0.5, 0.5, 0.5, 0.5];
+    return [((r[0] + r[2]) / 2) * stage.width, ((r[1] + r[3]) / 2) * stage.height];
   };
+
+  function openBox() {
+    cancelLid.current();
+    sound.play('toybox-creak-open');
+    announce(t('live.boxOpen').replace('{n}', String(allToys.length)));
+    if (reducedMotion()) {
+      setLid('open');
+      setToysOut(allToys); // toys appear already on their pads
+      return;
+    }
+    cancelLid.current = flipbook(LID_FRAMES, LID_TIMES, setLid);
+    setTimeout(() => {
+      spilling.current = allToys;
+      setToysOut(allToys);
+    }, 250);
+  }
+
+  function closeBox(after?: () => void) {
+    cancelLid.current();
+    if (reducedMotion()) {
+      setLid('closed');
+      after?.();
+      return;
+    }
+    sound.play('toybox-creak-close');
+    cancelLid.current = flipbook([...LID_FRAMES].reverse(), [0, 80, 170, 280, 420], setLid, () => {
+      sound.play('toybox-close-thud');
+      after?.();
+    });
+  }
+
+  // toys that just came out of the box fly to their pads
+  useLayoutEffect(() => {
+    const list = spilling.current;
+    if (!list.length) return;
+    spilling.current = [];
+    const [mx, my] = mouth();
+    list.forEach((g, i) => {
+      const el = toyEl(g);
+      if (!el) return;
+      const [cx, cy] = toyCenter(g);
+      const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
+      spill(el, mx - cx, my - cy, i * 70, bounces, () => sound.play(snd));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toysOut]);
+
+  function allAway() {
+    announce(t('live.allAway'));
+    closeBox();
+    requestAnimationFrame(() => buttons.current.get('toybox')?.focus());
+  }
+
+  const tidyUp = () => {
+    const [mx, my] = mouth();
+    const out = [...toysOut];
+    if (reducedMotion()) {
+      setToysOut([]);
+      allAway();
+      return;
+    }
+    out.forEach((g, i) => {
+      const el = toyEl(g);
+      const [cx, cy] = toyCenter(g);
+      if (el) putAway(el, mx - cx, my - cy, i * 50);
+    });
+    setTimeout(() => {
+      setToysOut([]);
+      allAway();
+    }, 400 + out.length * 50);
+  };
+
+  // drag a spilled toy back into the box (the rim lights up)
+  const overBox = (clientX: number, clientY: number) => {
+    const r = layerOf('toybox')?.rect;
+    const s = stageEl.current?.getBoundingClientRect();
+    if (!r || !s) return false;
+    const x = (clientX - s.left) / s.width, y = (clientY - s.top) / s.height;
+    return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
+  };
+  const onToyDown = (o: HouseObject, e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!o.toy || e.button !== 0) return;
+    drag.current = { id: o.group, x: e.clientX, y: e.clientY, moved: false, over: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onToyMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 6) return;
+    d.moved = true;
+    const move = `translate(${dx}px, ${dy}px)`;
+    const el = toyEl(d.id);
+    if (el) el.style.transform = `${move} scale(1.05)`;
+    e.currentTarget.style.transform = move;
+    d.over = overBox(e.clientX, e.clientY);
+    setDropHot(d.over);
+  };
+  const onToyUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    setDropHot(false);
+    e.currentTarget.style.transform = '';
+    if (!d?.moved) return;
+    suppressClick.current = true;
+    const el = toyEl(d.id);
+    const from = `translate(${e.clientX - d.x}px, ${e.clientY - d.y}px)`;
+    if (el) el.style.transform = '';
+    if (d.over) {
+      const [mx, my] = mouth();
+      const [cx, cy] = toyCenter(d.id);
+      sound.play('toybox-close-thud');
+      const finish = () => {
+        const left = toysOut.filter((g) => g !== d.id);
+        setToysOut(left);
+        if (!left.length) allAway();
+      };
+      if (el && !reducedMotion()) putAway(el, mx - cx, my - cy, 0, from).finished.then(finish, finish);
+      else finish();
+    } else if (el && !reducedMotion()) {
+      springBack(el, `${from} scale(1.05)`);
+    }
+  };
+
+  // the engine rolls onto the bridge while the leave dialog asks; out through the door on Confirm
+  function ride(url: string, from: HTMLElement | null) {
+    const still = reducedMotion();
+    cancelEngine.current();
+    if (!still) {
+      sound.play('train-chug-loop');
+      cancelEngine.current = flipbook(ENGINE_RIDE.slice(0, ONTO_BRIDGE), easedTimes(ONTO_BRIDGE, 1200), setEngine);
+    }
+    openLeave(
+      url,
+      'linkedin',
+      from,
+      () => {
+        sound.play('train-toot');
+        if (still) return;
+        cancelEngine.current();
+        const rest = ENGINE_RIDE.slice(ONTO_BRIDGE - 1);
+        cancelEngine.current = flipbook(rest, easedTimes(rest.length, 2200), setEngine, () => {
+          setTimeout(() => setEngine('parked'), 4000); // back at the start when the visitor returns
+        });
+      },
+      (went) => {
+        if (went || still) return;
+        cancelEngine.current();
+        const back = [...ENGINE_RIDE.slice(0, ONTO_BRIDGE)].reverse().concat('parked');
+        cancelEngine.current = flipbook(back, easedTimes(back.length, 900), setEngine);
+      },
+    );
+  }
+
+  // warm the frames the house will need, once it is idle
+  useEffect(() => {
+    const go = () => {
+      for (const l of Object.values(layers)) if (l.group === 'toybox' || TOY_GROUPS.has(l.group)) preload(l.file, width);
+    };
+    const id = setTimeout(go, 1500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mood, width]);
 
   // Escape closes the panel and returns focus
   useEffect(() => {
@@ -223,7 +412,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
 
   if (!ab) return <p className="house-missing">{data.name}</p>;
 
-  const hotObject = hot ? data.objects.find((o) => o.id === hot) : null;
+  const hotObject = dropHot ? (data.objects.find((o) => o.id === 'toybox') ?? null) : hot ? data.objects.find((o) => o.id === hot) : null;
   const hotLayer = hotObject ? (hotObject.mask ? layers[`mask__${hotObject.mask}`] : layerOf(hotObject.group)) : null;
   const outlineFile = hotObject?.mask ? hotLayer?.file : hotLayer?.cov;
   const hotAnchor = hotObject ? anchorOf(hotObject) : null;
@@ -237,7 +426,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
   const noteScale = dist(note[0], note[1]) / NOTE_W;
   const firstSentence = data.aboutIntro.match(/^.*?[.!?](\s|$)/)?.[0]?.trim() ?? data.aboutIntro;
   const noteFits = noteScale * 17 >= 12; // under 12 px on screen: show a sentence and "Read the welcome note"
-  const toyCount = objects.filter((o) => o.toy).length;
+  const toyCount = toysOut.length;
 
   return (
     <div className={`house${panel ? ' has-panel' : ''}`} data-artboard={artboard}>
@@ -292,7 +481,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
       <div className="house-backdrop" aria-hidden="true">
         <img src={`${base}/plate-${WIDTHS[artboard].at(-1)}.webp`} alt="" />
       </div>
-      <div className="house-stage" style={{ left: stage.left, top: stage.top, width: sw, height: sh }}>
+      <div className="house-stage" ref={stageEl} style={{ left: stage.left, top: stage.top, width: sw, height: sh }}>
         <svg width="0" height="0" className="sr-only" aria-hidden="true" focusable="false">
           <filter id="pf-ring" x="-10%" y="-10%" width="120%" height="120%">
             <feMorphology in="SourceAlpha" operator="dilate" radius="2.5" result="grown" />
@@ -301,10 +490,10 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
             <feComposite in="ring" in2="SourceAlpha" operator="out" />
           </filter>
         </svg>
-        <div className="house-art" aria-hidden="true">
+        <div className="house-art" aria-hidden="true" ref={art}>
           <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} />
           {drawn.map((l) => (
-            <Img key={l.file} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} />
+            <Img key={TOY_GROUPS.has(l.group) ? l.group : l.file} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} />
           ))}
           {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
         </div>
@@ -368,7 +557,17 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
                     sound.hover(o.id);
                   }}
                   onBlur={() => setHot((h) => (h === o.id ? null : h))}
-                  onClick={(e) => open(o, e.currentTarget)}
+                  onPointerDown={(e) => onToyDown(o, e)}
+                  onPointerMove={onToyMove}
+                  onPointerUp={onToyUp}
+                  onPointerCancel={onToyUp}
+                  onClick={(e) => {
+                    if (suppressClick.current) {
+                      suppressClick.current = false;
+                      return;
+                    }
+                    open(o, e.currentTarget);
+                  }}
                 >
                   <span className="sr-only">{o.label}</span>
                 </button>
@@ -394,7 +593,7 @@ export function House({ data, artboard }: { data: HouseData; artboard: ArtboardN
 
       {panel && <PanelView panel={panel} data={data} t={t} onClose={closePanel} onChoose={(id) => {
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
-        if (obj?.toy && !boxOpen) setBoxOpen(true);
+        if (obj?.toy && !toysOut.includes(obj.group)) openBox(); // the box opens first if the toy is inside
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
       }} />}
     </div>

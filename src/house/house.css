@@ -294,3 +294,31 @@ html[data-view='house'] body {
     transition: none;
   }
 }
+
+/* ---------- motion: transforms and opacity only ---------- */
+.house-panel {
+  animation: pf-panel-in 220ms ease-out;
+}
+@keyframes pf-panel-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+.house-layer.is-toy {
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+.house-object:active {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-panel {
+    animation: pf-fade-in 150ms ease-out;
+  }
+}
+@keyframes pf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
