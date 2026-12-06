@@ -76,7 +76,7 @@ Each choice with a one-line reason and the simplest alternative.
 | State | **zustand** | one small store shared by the plain view, 2D house, 3D room and audio, without context re-render storms | React context and `useReducer` |
 | Audio | **Web Audio API**, own small engine (~4 KB) | buses, voice caps, per-pair gains and impact-speed scaling need direct gain nodes | Howler.js (sprites and fallbacks built in, but no buses or per-voice control) |
 | GPU detection | **detect-gpu** | benchmark-based tiers; runs only on non-phones | a WebGL2 check only |
-| Offline cache | **Workbox** via `vite-plugin-pwa` (injectManifest) | precaches each view's files by build version, which is how the loading screen knows to skip | rely on HTTP caching (then the skip can't be detected) |
+| Offline cache | **A small hand-written service worker** (`dist/sw.js`, written by the prerender; as built in Step 3, #41, **proposed in place of Workbox, for the owner to approve**) | keeps the files a visit actually used in a cache named by build id (`pf-house2d-<build>`) and marks `pf:cached:house2d`, which is how the loading screen knows to skip. No dependency, about 1 KB, and it never precaches both artboards and both moods (several MB) on a phone | Workbox via `vite-plugin-pwa` (injectManifest), the Stage 2 choice; rely on HTTP caching (then the skip can't be detected) |
 | Hosting | **Vercel** (static build + one serverless function) | preview deployments per PR, environment settings, the default `*.vercel.app` URL ([#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/9)) | GitHub Pages (no serverless function for the mailbox) |
 | Mailbox | **Vercel function** `api/mailbox.ts` + **Resend** free plan (REST, no SDK) + rate limit | sends the letter to the owner without showing any email address; decided in [#22](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/22) | a third-party form service (another account, less control) |
 | Rate limit store | in-memory per instance, with Resend's own daily cap as the backstop; **Upstash Redis** (`@upstash/ratelimit`) optional later | no extra account needed now; the limits sit far below Resend's free quota | Vercel Firewall rate-limit rule |
@@ -144,10 +144,10 @@ One store, `src/state/store.ts`, with small slices: `view`, `theme`, `muted`, `o
 Exactly as DESIGN.md, Components, Loading screen.
 
 1. **When:** whenever a house view (2D house or 3D room) is loading and its files are not cached. Never for the plain view.
-2. **Cached check:** the service worker precaches each view's files into a cache named by build id (`pf-house2d-<build>`, `pf-room3d-<build>`). After a complete precache it writes `pf:cached:<view> = <build>` to localStorage. The boot script compares that to the current build id synchronously: equal means **skip the loading screen** and go straight in. If a "cached" file later fails, the failure state still applies.
-3. **Preload:** the loading layers are `<link rel="preload" as="image" fetchpriority="high">` in `<head>`, with `media` queries choosing the desktop or phone set, before any house art, JavaScript beyond the boot script, or audio.
+2. **Cached check:** once the house is in, the page hands the service worker the files the visit used; it keeps them in a cache named by build id (`pf-house2d-<build>`; `pf-room3d-<build>` in Step 5) and replies, and the page writes `pf:cached:<view> = <build>` to localStorage. The boot script compares that to the current build id synchronously: equal means **skip the loading screen** and go straight in. If a "cached" file later fails, the failure state still applies.
+3. **Preload:** the boot script adds the loading layers as `<link rel="preload" as="image" fetchpriority="high">` in `<head>` (the desktop or the phone set, by width) only when the loading screen will show, before any house art, JavaScript beyond the boot script, or audio. The layers are CSS backgrounds, so the plain HTML never downloads them.
 4. **Fixed view:** the layered stills sit in a fixed eye-level frame. Motion is CSS only (≤ 3 KB): 2 or 3 bird sprites, grass and flower sway. No camera movement. The sign text is one HTML element: "Ellison's House, 1.3KM Away".
-5. **Progress:** a 2 px line grows with real progress: bytes loaded over bytes expected, from a build-generated manifest of the view's files (`src/generated/manifest.json`). A "Loading" chip in `role="status"`. No percentage, no spinner. On completion the status says "Loaded".
+5. **Progress:** a 2 px line grows with real progress: the house's code (a quarter), then each of the first view's images as it arrives (as built, by file count rather than bytes). A "Loading" chip in `role="status"`. No percentage, no spinner. On completion the status says "Loaded".
 6. **Blur into the house:** the moment loading completes, the loading layer animates `filter: blur(0 → 12px)` and `opacity 1 → 0` over 700 ms while the house fades in below. No button. Focus moves to the wall sign `<h1>`.
 7. **Reduced motion:** one flattened still, no birds or sway, a 300 ms opacity crossfade, no blur.
 8. **Silent:** no audio code runs during loading. The audio unlock listener is attached only after the house shows.
@@ -351,7 +351,7 @@ Portfolio-Forge/
 
 1. Plain view with JavaScript off: every section present, links real, mailbox form posts.
 2. Default landing: 2D house (once it ships), no plain view toggle, "Skip to all sections" first in tab order.
-3. Toggle round trip keeps `#projects` open and moves focus to its heading.
+3. All sections opens the index; a section opened from it shows in a panel, and Escape returns focus to where it was.
 4. Phone viewport (390 × 844): lands in the 2D house, no 3D offered, **no 3D, GLB or KTX2 request**.
 5. `?view=3d` on a phone falls back to the 2D house.
 6. No audio request before the first click inside the house.

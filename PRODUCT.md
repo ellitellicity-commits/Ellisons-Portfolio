@@ -35,7 +35,7 @@ A personal portfolio for Ellison Naz, a Computer Science student (York Universit
 
 ## Positioning
 
-The portfolio is itself a crafted interactive piece: a house the visitor is welcomed into. In Ellison's bedroom a wooden toy box opens, toys spill onto a messy rug with sound, and each toy or room object (shelf trophies, desk papers, sticker-covered laptop, mailbox, folder box) is a section of the portfolio. Everything in the house is modelled in Blender: it comes first as a 2D room made of still renders, then as the same 3D diorama with real physics. It demonstrates illustration, interaction, audio, 3D and product care directly instead of claiming them. A plain view, one click away from every screen, carries exactly the same content in a conventional layout for skimmers, weak devices, search engines and assistive technology.
+The portfolio is itself a crafted interactive piece: a house the visitor is welcomed into. In Ellison's bedroom a wooden toy box opens, toys spill onto a messy rug with sound, and each toy or room object (shelf trophies, desk papers, sticker-covered laptop, mailbox, folder box) is a section of the portfolio. Everything in the house is modelled in Blender: it comes first as a 2D room made of still renders, then as the same 3D diorama with real physics. It demonstrates illustration, interaction, audio, 3D and product care directly instead of claiming them. Underneath, the same content is real, crawlable HTML in a conventional layout, for search engines, link previews and visitors without JavaScript; skimmers use the wall sign and the All sections index ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)).
 
 ## Operating Context
 
