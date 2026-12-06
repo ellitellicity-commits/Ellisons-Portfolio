@@ -5,14 +5,14 @@
  *   npx tsx scripts/compose-loading.ts [--quality 50]
  *
  * Writes, per artboard (desktop 1920 x 1080; phone = the central 9:16 strip at 1080 x 1920):
- * - public/art/loading/<artboard>/<layer>.avif and .webp (alpha), back to front
+ * - public/art/loading/<artboard>/back.avif/.webp (every static layer, flattened) and the moving
+ *   layers (foreground, petals_air) with alpha
  * - public/art/loading/<artboard>/birds.avif/.webp, the six flap frames side by side
- * - public/art/loading/<artboard>/still.avif/.webp, every layer flattened (reduced motion)
  * - src/generated/loading-layout.json: layer order, sign panel corners and bird frame size per
  *   artboard (fractions of the artboard)
  * and checks the totals against the budgets (desktop 120 KB, phone 70 KB, AVIF layers + birds).
  */
-import { mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp, { type OverlayOptions } from 'sharp';
 import { loadingCss } from './loading-css';
@@ -28,26 +28,41 @@ const [MW, MH] = m.size;
 const STRIP_W = Math.round((MH * 9) / 16);
 const STRIP_X = Math.round((MW - STRIP_W) / 2);
 
+// Only the grass and flowers sway and the petals drift (DESIGN.md, Loading screen, Motion), so every
+// other layer is flattened into one static "back" image: ten separate alpha layers cost three to five
+// times the bytes of one flattened picture of this lacy scene, far past the budgets. The CSS
+// stretches each image to the artboard, so the moving layers can be served smaller.
+const MOVING = ['foreground', 'petals_air'];
+const STATIC = m.layers.filter((l) => !MOVING.includes(l));
+const OUT_LAYERS = ['back', ...MOVING.filter((l) => m.layers.includes(l))];
 const ARTBOARDS = {
-  desktop: { w: 1920, h: 1080, crop: { left: 0, top: 0, width: MW, height: MH } },
-  phone: { w: 1080, h: 1920, crop: { left: STRIP_X, top: 0, width: STRIP_W, height: MH } },
+  desktop: { w: 1920, h: 1080, back: [1600, 900], moving: [1280, 720], q: [32, 25], crop: { left: 0, top: 0, width: MW, height: MH } },
+  phone: { w: 1080, h: 1920, back: [720, 1280], moving: [540, 960], q: [30, 22], crop: { left: STRIP_X, top: 0, width: STRIP_W, height: MH } },
 } as const;
 
-const layout: Record<string, unknown> = { generated_by: 'scripts/compose-loading.ts', layers: m.layers, artboards: {} };
+const layout: Record<string, unknown> = { generated_by: 'scripts/compose-loading.ts', layers: OUT_LAYERS, artboards: {} };
 
 for (const [name, ab] of Object.entries(ARTBOARDS) as [keyof typeof ARTBOARDS, (typeof ARTBOARDS)[keyof typeof ARTBOARDS]][]) {
   const dir = join('public/art/loading', name);
+  rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   let total = 0;
   const flat: OverlayOptions[] = [];
+  const crops: Record<string, Buffer> = {};
   for (const layer of m.layers) {
-    const img = sharp(join(RAW, `${layer}.png`)).extract(ab.crop).resize(ab.w, ab.h);
-    const png = await img.clone().png().toBuffer();
-    flat.push({ input: png });
-    await sharp(png).avif({ quality: QUALITY, effort: 6 }).toFile(join(dir, `${layer}.avif`));
-    await sharp(png).webp({ quality: QUALITY + 20, alphaQuality: 80 }).toFile(join(dir, `${layer}.webp`));
-    total += statSync(join(dir, `${layer}.avif`)).size;
+    crops[layer] = await sharp(join(RAW, `${layer}.png`)).extract(ab.crop).resize(ab.w, ab.h).png().toBuffer();
+    flat.push({ input: crops[layer] });
   }
+  const write = async (png: Buffer, file: string, [w, h]: readonly [number, number], q: number, alpha: boolean) => {
+    const img = sharp(png).resize(w, h);
+    await img.clone().avif({ quality: q, effort: 6 }).toFile(join(dir, `${file}.avif`));
+    await img.clone().webp({ quality: q + 25, ...(alpha ? { alphaQuality: 70 } : {}) }).toFile(join(dir, `${file}.webp`));
+    total += statSync(join(dir, `${file}.avif`)).size;
+  };
+  const back = await sharp({ create: { width: ab.w, height: ab.h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } })
+    .composite(STATIC.map((l) => ({ input: crops[l]! }))).flatten().png().toBuffer();
+  await write(back, 'back', ab.back, ab.q[0], false);
+  for (const l of MOVING) if (crops[l]) await write(crops[l], l, ab.moving, ab.q[1], true);
   // birds: six frames side by side, at the artboard's scale
   const scale = ab.w / ab.crop.width;
   const frames: Buffer[] = [];
@@ -64,12 +79,6 @@ for (const [name, ab] of Object.entries(ARTBOARDS) as [keyof typeof ARTBOARDS, (
       await sharp(sheet).webp({ quality: QUALITY + 20 }).toFile(join(dir, 'birds.webp'));
     });
   total += statSync(join(dir, 'birds.avif')).size;
-  // reduced motion: one flattened still
-  const still = await sharp({ create: { width: ab.w, height: ab.h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } })
-    .composite(flat).png().toBuffer();
-  await sharp(still).avif({ quality: QUALITY, effort: 6 }).toFile(join(dir, 'still.avif'));
-  await sharp(still).webp({ quality: QUALITY + 20 }).toFile(join(dir, 'still.webp'));
-
   const toAb = ([x, y]: [number, number]): [number, number] => {
     const px = x * MW - ab.crop.left, py = y * MH - ab.crop.top;
     return [+(px / ab.crop.width).toFixed(4), +(py / ab.crop.height).toFixed(4)];
@@ -80,7 +89,7 @@ for (const [name, ab] of Object.entries(ARTBOARDS) as [keyof typeof ARTBOARDS, (
     bird_frame: [fm.width, fm.height],
   };
   const ok = total <= BUDGET[name];
-  console.log(`${name}: layers + birds ${(total / 1024).toFixed(1)} KB (budget ${BUDGET[name] / 1024} KB) ${ok ? 'OK' : 'OVER'}; still ${(statSync(join(dir, 'still.avif')).size / 1024).toFixed(1)} KB`);
+  console.log(`${name}: back + moving layers + birds ${(total / 1024).toFixed(1)} KB (budget ${BUDGET[name] / 1024} KB) ${ok ? 'OK' : 'OVER'}`);
 }
 writeFileSync('src/generated/loading-layout.json', JSON.stringify(layout, null, 1));
 writeFileSync('src/generated/loading.css', loadingCss(m.layers, layout.artboards as Record<'desktop' | 'phone', { sign_panel: [number, number][]; bird_frame: [number, number]; size: [number, number] }>));

@@ -59,6 +59,9 @@ SAMPLES = int(arg("samples", 128))  # as the approved in-room previews (#41)
 ONLY = set(arg("only", "").split(",")) - {""}
 SKIP_PLATE = bool(arg("skip-plate", False))
 REFERENCE = bool(arg("reference", False))
+# --from <layer id>: resume a set that stopped part way, from that layer on (then every mask)
+FROM = arg("from", None)
+MIN_PX = 8  # a region narrower or shorter than this is out of frame (Cycles refuses it)
 assert ARTBOARD in ("desktop", "phone") and MOOD in ("lamplit", "daylight")
 OUT = f"{REPO}/art/exports/house2d/raw/{ARTBOARD}/{MOOD}"
 os.makedirs(OUT, exist_ok=True)
@@ -375,6 +378,8 @@ def project_rect(names, margin, min_margin=0.0):
     x0, x1 = max(0.0, x0 - m), min(1.0, x1 + m)
     y0, y1 = max(0.0, y0 - m * W_PX / H_PX), min(1.0, y1 + m * W_PX / H_PX)
     rect = (int(math.floor(x0 * W_PX)), int(math.floor(y0 * H_PX)), int(math.ceil(x1 * W_PX)), int(math.ceil(y1 * H_PX)))
+    if rect[2] - rect[0] < MIN_PX or rect[3] - rect[1] < MIN_PX:
+        return None, None  # e.g. the engine once it is out through the door
     return rect, sum(depth) / len(depth)
 
 
@@ -440,8 +445,13 @@ if REFERENCE:
     set_visible(default)
     render_region(f"{OUT}/reference.png", None)
 
+resuming = FROM is not None
 for group, state, pose in LAYERS:
     lid = f"{group}__{state}"
+    if resuming:
+        if lid != FROM:
+            continue
+        resuming = False
     if ONLY and group not in ONLY and lid not in ONLY:
         continue
     undo = pose() if pose else None

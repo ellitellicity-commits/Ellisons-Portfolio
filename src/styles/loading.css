@@ -28,20 +28,10 @@ html[data-view='house'][data-loading] #loading {
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
-/* gentle motion: the trees and grass sway (plus or minus 1 degree), the petals drift */
-.ll-trees_left,
-.ll-trees_right,
+/* gentle motion (DESIGN.md): the grass and flowers sway (plus or minus 1 degree), the petals drift */
 .ll-foreground {
   transform-origin: 50% 100%;
   animation: pf-sway 5.5s ease-in-out infinite alternate;
-}
-.ll-trees_right {
-  animation-duration: 4.3s;
-  animation-delay: -1.7s;
-}
-.ll-foreground {
-  animation-duration: 6.8s;
-  animation-delay: -3.1s;
 }
 @keyframes pf-sway {
   from {

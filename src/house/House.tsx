@@ -177,7 +177,13 @@ export function House({ data, artboard, hooks }: { data: HouseData; artboard: Ar
     },
     [lid, hot, panel, pressed, engine],
   );
-  const layerOf = (group: string) => layers[`${group}__${stateOf(group)}`] ?? layers[`${group}__${DEFAULT_STATE[group] ?? 'rest'}`];
+  const layerOf = (group: string) => {
+    const state = stateOf(group);
+    const l = layers[`${group}__${state}`];
+    // the engine's last track positions are out through the door, so they have no render: gone
+    if (!l && group === 'engine' && state.startsWith('path_')) return undefined;
+    return l ?? layers[`${group}__${DEFAULT_STATE[group] ?? 'rest'}`];
+  };
 
   // the drawn layers, far to near
   const groups = Object.keys(DEFAULT_STATE).filter((g) => !TOY_GROUPS.has(g) || toysOut.includes(g));
