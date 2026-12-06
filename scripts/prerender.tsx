@@ -61,7 +61,7 @@ const buildId = buildHash.digest('hex').slice(0, 12);
 
 // ---------- Boot script (inline, ≤ 2 KB) ----------
 const bootBuild = await build({
-  define: { __PF_BUILD__: JSON.stringify(buildId) },
+  define: { __PF_BUILD__: JSON.stringify(buildId), __PF_PLAIN_PARAM__: String(!production) },
   entryPoints: [resolve(root, 'src/boot/boot.ts')],
   bundle: true,
   minify: true,

@@ -1,0 +1,143 @@
+// The 2D house (Step 3, #41) against the built site. ?view=house works before and after the
+// house ships (HOUSE_SHIPPED), so these run either way.
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/** Open the house and wait until the loading screen has blurred away. */
+async function enter(page: Page, url = '/?view=house') {
+  await page.goto(url);
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'house');
+  await expect(page.locator('.house')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+}
+
+const objectButton = (page: Page, name: RegExp | string) => page.locator('.house-objects').getByRole('button', { name });
+
+test.describe('2D house', () => {
+  test('the loading screen shows the sign, then blurs into the house and focuses the wall sign', async ({ page }) => {
+    await page.goto('/?view=house');
+    await expect(page.locator('.loading-sign')).toHaveText("Ellison's House, 1.3KM Away");
+    await expect(page.locator('#loading-status')).toHaveAttribute('role', 'status');
+    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    await expect(page.locator('#loading-status')).toHaveText('Loaded');
+    await expect(page.locator('#house-title')).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ellison Naz');
+    // Nothing on the loading screen is interactive, and there is no plain view toggle (#40).
+    await expect(page.locator('#loading a, #loading button')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Plain view' })).toHaveCount(0);
+  });
+
+  test('"Skip to all sections" is first; it opens the index, and Escape returns focus', async ({ page }) => {
+    await enter(page);
+    await page.locator('body').focus();
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to all sections' });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    const index = page.getByRole('dialog', { name: 'All sections' });
+    await expect(index).toBeVisible();
+    await expect(index.getByRole('link', { name: 'Projects' })).toBeFocused();
+    await expect(index.getByRole('link')).toHaveCount(await page.locator('#main section[id]').count());
+    await page.keyboard.press('Escape');
+    await expect(index).toHaveCount(0);
+  });
+
+  test('All sections is always visible and opens each section as a panel', async ({ page }) => {
+    await enter(page);
+    await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
+    await page.getByRole('dialog', { name: 'All sections' }).getByRole('link', { name: 'Achievements' }).click();
+    const panel = page.getByRole('dialog', { name: 'Achievements' });
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('#achievements')).toBeVisible(); // the real prerendered section, moved in
+    await panel.getByRole('button', { name: 'Back to the room' }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(page.locator('#main #achievements')).toHaveCount(1); // and back home
+  });
+
+  test('the toy box opens, the toys come out as buttons, a block opens Projects, Tidy up puts them away', async ({ page }) => {
+    await enter(page);
+    const box = objectButton(page, /^Toy box/);
+    await expect(box).toHaveAttribute('aria-expanded', 'false');
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(0);
+    await box.click();
+    await expect(box).toHaveAttribute('aria-expanded', 'true');
+    const blocks = objectButton(page, /block · Projects$/);
+    await expect(blocks).toHaveCount(4);
+    await blocks.first().click();
+    const panel = page.getByRole('dialog', { name: 'Projects' });
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(blocks.first()).toBeFocused();
+    await page.getByRole('button', { name: 'Tidy up' }).click();
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(0, { timeout: 5000 });
+    await expect(box).toBeFocused();
+  });
+
+  test('every object is a button at least 44 x 44 px, named by its hover label', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Toy box/).click();
+    const sizes = await page.locator('.house-object').evaluateAll((els) =>
+      els.map((el) => ({ name: el.textContent ?? '', ...el.getBoundingClientRect().toJSON() })),
+    );
+    expect(sizes.length).toBeGreaterThan(20);
+    for (const s of sizes) {
+      expect(s.name.trim(), 'has a name').not.toBe('');
+      expect(Math.round(s.width), `${s.name} width`).toBeGreaterThanOrEqual(44);
+      expect(Math.round(s.height), `${s.name} height`).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('no sound file is fetched before the first click inside the house; mute shows from the first frame', async ({ page }) => {
+    const audio: string[] = [];
+    page.on('request', (r) => {
+      if (/\/audio\/|audio-.*\.js/.test(r.url())) audio.push(r.url());
+    });
+    await enter(page);
+    await expect(page.locator('.house-topbar').getByRole('button', { name: /^Sound/ })).toBeVisible();
+    await objectButton(page, /^Trophy shelf/).hover();
+    await page.waitForTimeout(300);
+    expect(audio).toEqual([]);
+    await objectButton(page, /^Toy box/).click();
+    await expect.poll(() => audio.some((u) => /sprite\.(webm|m4a)/.test(u))).toBe(true);
+  });
+
+  test('reduced motion: the toys are simply there when the box opens', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await objectButton(page, /^Toy box/).click();
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(4);
+    const animating = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+    expect(animating).toBe(0);
+  });
+
+  test('a failed render shows the failure card, Try again, and the plain HTML underneath', async ({ page }) => {
+    await page.route(/\/art\/house2d\//, (r) => r.abort());
+    await page.goto('/?view=house');
+    const card = page.getByRole('alert');
+    await expect(card).toContainText("The house didn't load. Here is everything as plain text.", { timeout: 20000 });
+    await expect(card.getByRole('button', { name: 'Try again' })).toBeFocused();
+    await expect(page.locator('html')).toHaveAttribute('data-view', 'plain');
+    await expect(page.locator('#projects')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('pf:view'))).not.toBe('plain'); // Try again retries the house
+  });
+
+  test('the house has no serious or critical axe violations', async ({ page }) => {
+    await enter(page);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
+  });
+});
+
+test.describe('2D house on phones @phone', () => {
+  test('lands in the phone artboard and never requests 3D files @phone', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await enter(page, '/?view=3d');
+    await expect(page.locator('.house')).toHaveAttribute('data-artboard', 'phone');
+    expect(requests.filter((u) => /room3d|\.glb|\.ktx2|three|rapier|detect-gpu/i.test(u))).toEqual([]);
+    expect(requests.filter((u) => /\/art\/house2d\/[^/]+\/desktop\//.test(u))).toEqual([]);
+    expect(requests.filter((u) => /\/art\/loading\/desktop\//.test(u))).toEqual([]);
+  });
+});

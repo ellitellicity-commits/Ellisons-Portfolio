@@ -46,6 +46,9 @@ describe('device routing', () => {
   it('never routes to the plain view once the house ships, even if it was saved or asked for (#40)', () => {
     expect(decideView({ ...desktop, houseShipped: true, saved: 'plain' }).view).toBe('house');
     expect(decideView({ ...desktop, houseShipped: true, param: 'plain' }).view).toBe('house');
+    // preview and dev builds keep ?view=plain for tests; it is never saved or linked
+    expect(decideView({ ...desktop, houseShipped: true, param: 'plain', plainParam: true }).view).toBe('plain');
+    expect(decideView({ ...desktop, houseShipped: true, saved: 'plain', plainParam: true }).view).toBe('house');
   });
 });
 

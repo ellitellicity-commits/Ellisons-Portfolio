@@ -1,4 +1,6 @@
 // Smoke tests against the built site (scripts/serve.ts, VERCEL_ENV=preview, mocked mail client).
+// Once the house ships nothing routes to the plain view (#40); preview builds keep ?view=plain so
+// these tests can still check the plain HTML with JavaScript on (it is also the failure state).
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -21,7 +23,7 @@ async function reset(page: Page, q = '') {
 test.describe('plain view', () => {
   test('loads with the first screen, the About intro, title and meta description', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/');
+    await page.goto('/?view=plain');
     await expect(page).toHaveTitle('Ellison Naz | Portfolio');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', DESCRIPTION);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ellison Naz');
@@ -39,14 +41,14 @@ test.describe('plain view', () => {
 
   test('everything on the first screen fits above the fold at 390 × 844 on a phone @phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 }); // the phone size DESIGN.md names
-    await page.goto('/');
+    await page.goto('/?view=plain');
     await expect(page.locator('html')).toHaveAttribute('data-phone', 'true');
     await expect(page.locator('.proof-lines li')).toHaveCount(3);
     await expectAboveFold(page, 844);
   });
 
   test('previews are noindex: meta tag, robots.txt and X-Robots-Tag header', async ({ page, request }) => {
-    const res = await page.goto('/');
+    const res = await page.goto('/?view=plain');
     expect(res!.headers()['x-robots-tag']).toBe('noindex, nofollow');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
@@ -57,7 +59,7 @@ test.describe('plain view', () => {
   });
 
   test('skip link is the first focusable element and moves focus to the content', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?view=plain');
     await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: 'Skip to plain view' });
     await expect(skip).toBeFocused();
@@ -66,54 +68,14 @@ test.describe('plain view', () => {
     await expect(page.locator('#main')).toBeFocused();
   });
 
-  test('the view toggle goes to the house placeholder and back, keeping the open section', async ({ page }) => {
-    await page.goto('/#projects');
-    const toHouse = page.locator('.topbar').getByRole('button', { name: 'Back to the house' });
-    await expect(toHouse).toBeVisible();
-    await expect(toHouse).toHaveAttribute('aria-pressed', 'true');
-    await toHouse.click();
-    await expect(page.locator('html')).toHaveAttribute('data-view', 'house');
-    const toPlain = page.locator('#house-root').getByRole('button', { name: 'Plain view' });
-    await expect(toPlain).toBeVisible();
-    await expect(page.locator('#house-root')).toContainText('The 2D house is being built. Plain view has everything.');
-    expect(await page.evaluate(() => localStorage.getItem('pf:view'))).toBe('house');
-    await toPlain.click();
-    await expect(page.locator('html')).toHaveAttribute('data-view', 'plain');
-    await expect(page.locator('#projects')).toBeFocused();
-    expect(new URL(page.url()).hash).toBe('#projects');
-  });
-
-  test('the house placeholder keeps "Skip to plain view" first and the toggle visible', async ({ page }) => {
-    await page.goto('/?view=house');
-    await expect(page.locator('#house-root').getByRole('button', { name: 'Plain view' })).toBeVisible();
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Skip to plain view' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('html')).toHaveAttribute('data-view', 'plain');
-    await expect(page.locator('#main')).toBeFocused();
-  });
-
   test('theme switch: Lamplit by default, Daylight persists', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?view=plain');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'lamplit');
     await page.locator('.topbar').getByRole('button', { name: 'Daylight' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
     await expect(page.locator('.topbar').getByRole('button', { name: 'Daylight' })).toHaveAttribute('aria-pressed', 'true');
-  });
-});
-
-test.describe('phones @phone', () => {
-  test('?view=3d on a phone lands in the 2D house placeholder and never requests 3D files @phone', async ({ page }) => {
-    const requests: string[] = [];
-    page.on('request', (r) => requests.push(r.url()));
-    await page.goto('/?view=3d');
-    await expect(page.locator('html')).toHaveAttribute('data-view', 'house');
-    await expect(page.locator('html')).toHaveAttribute('data-phone', 'true');
-    await expect(page.locator('#house-root').getByRole('button', { name: 'Plain view' })).toBeVisible();
-    await expect(page.getByText('See it in 3D')).toHaveCount(0);
-    expect(requests.filter((u) => /room3d|\.glb|\.ktx2|three|rapier|detect-gpu/i.test(u))).toEqual([]);
   });
 });
 
@@ -168,7 +130,7 @@ test.describe('without JavaScript', () => {
 test.describe('leave the site', () => {
   test('asks first with focus on "Stay here"; Escape stays; confirm opens a new tab with no opener', async ({ page, context }) => {
     await context.route(/^https:\/\/(github\.com|linkedin\.com|.*\.linkedin\.com)\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
-    await page.goto('/');
+    await page.goto('/?view=plain');
     const link = page.locator('.first-screen a[data-leave="github"]');
     await link.click();
     const dialog = page.getByRole('dialog');
@@ -194,7 +156,7 @@ test.describe('leave the site', () => {
   });
 
   test('every external link on the page goes through the leave dialog', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?view=plain');
     const external = page.locator('a[href^="http"]');
     const n = await external.count();
     expect(n).toBeGreaterThan(10);
@@ -210,7 +172,7 @@ test.describe('leave the site', () => {
 
 test.describe('mailbox icon', () => {
   test("the owner's envelope icon sits beside the Contact heading, never a Gmail logo (#27)", async ({ page }) => {
-    await page.goto('/#contact');
+    await page.goto('/?view=plain#contact');
     const icon = page.locator('#contact-title img.badge');
     await expect(icon).toHaveCount(1);
     await expect(icon).toHaveAttribute('src', '/brand/envelope-mail.svg');
@@ -220,7 +182,7 @@ test.describe('mailbox icon', () => {
   });
 
   test('the official LinkedIn and GitHub badges show beside their links, unstretched (#27)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?view=plain');
     for (const src of ['/brand/linkedin-in.png', '/brand/github-invertocat.svg']) {
       const imgs = page.locator(`img.badge[src="${src}"]`);
       expect(await imgs.count(), src).toBeGreaterThan(0);
@@ -234,7 +196,7 @@ test.describe('mailbox icon', () => {
 test.describe('mailbox (mocked mail client)', () => {
   test('field errors start with "Error:", focus the first problem, and keep the text', async ({ page }) => {
     await reset(page);
-    await page.goto('/#contact');
+    await page.goto('/?view=plain#contact');
     // Skip the browser's own checks so the server's validation answers.
     await page.evaluate(() => document.getElementById('mailbox-form')!.setAttribute('novalidate', ''));
     await page.evaluate(() => ((document.querySelector('input[name="shownAt"]') as HTMLInputElement).value = String(Date.now() - 10_000)));
@@ -253,7 +215,7 @@ test.describe('mailbox (mocked mail client)', () => {
 
   test('sends a letter and confirms it on the page', async ({ page }) => {
     await reset(page);
-    await page.goto('/#contact');
+    await page.goto('/?view=plain#contact');
     await page.evaluate(() => ((document.querySelector('input[name="shownAt"]') as HTMLInputElement).value = String(Date.now() - 10_000)));
     await page.fill('#mb-name', 'Ada');
     await page.fill('#mb-email', VISITOR);
@@ -273,7 +235,7 @@ test.describe('mailbox (mocked mail client)', () => {
     expect(sixth.status()).toBe(429);
     expect((await sixth.json()).error).toBe('The mailbox is full for now. Try again in a few minutes.');
     // The page shows the same message.
-    await page.goto('/#contact');
+    await page.goto('/?view=plain#contact');
     await page.evaluate(() => ((document.querySelector('input[name="shownAt"]') as HTMLInputElement).value = String(Date.now() - 10_000)));
     await page.route('**/api/mailbox', (r) => r.continue({ headers: { ...r.request().headers(), 'x-forwarded-for': '203.0.113.50' } }));
     await page.fill('#mb-name', 'Ada');
@@ -305,7 +267,7 @@ test.describe('mailbox (mocked mail client)', () => {
 test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
   for (const theme of ['lamplit', 'daylight'] as const) {
     test(`plain view has no serious or critical violations (${theme})`, async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/?view=plain');
       await page.evaluate((t) => localStorage.setItem('pf:theme', t), theme);
       await page.reload();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -315,17 +277,8 @@ test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
     });
   }
 
-  test('house placeholder has no serious or critical violations', async ({ page }) => {
-    await page.goto('/?view=house');
-    await expect(page.locator('#house-root').getByRole('button', { name: 'Plain view' })).toBeVisible();
-    await page.waitForTimeout(800); // the loading layer has faded
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-    const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    expect(bad.map((v) => v.id)).toEqual([]);
-  });
-
   test('keyboard: every link and button in the plain view can be reached and shows a focus ring', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?view=plain');
     const seen = new Set<string>();
     for (let i = 0; i < 40; i++) {
       await page.keyboard.press('Tab');

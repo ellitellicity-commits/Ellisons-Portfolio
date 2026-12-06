@@ -10,6 +10,9 @@ export type RouteInput = {
   saveData: boolean;
   deviceMemory: number | undefined;
   houseShipped: boolean; // false until the 2D house ships: the plain view is the default landing
+  /** Preview and dev builds only: ?view=plain still reaches the plain view with JavaScript on, for
+   *  tests and checking. Production never routes to it once the house ships (#40). */
+  plainParam?: boolean;
 };
 
 export type Route = { view: 'plain' | 'house'; phone: boolean; weak: boolean; offer3d: false };
@@ -28,7 +31,7 @@ export function decideView(i: RouteInput): Route {
   const phone = isPhone(i.width, i.coarse, i.shortSide);
   const weak = i.saveData || (i.deviceMemory !== undefined && i.deviceMemory <= 2);
   const views = i.houseShipped ? SHIPPED_VIEWS : VIEWS;
-  const param = i.param && views.includes(i.param) ? i.param : null; // unknown ?view= is ignored
+  const param = i.param && (views.includes(i.param) || (i.param === 'plain' && i.plainParam)) ? i.param : null; // unknown ?view= is ignored
   const saved = i.saved && views.includes(i.saved) ? i.saved : null;
 
   let view: string;

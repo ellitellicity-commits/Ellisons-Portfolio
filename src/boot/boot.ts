@@ -6,6 +6,8 @@ import { layers } from '../generated/loading-layout.json';
 
 /** The build id, set by the prerender (scripts/prerender.tsx). */
 declare const __PF_BUILD__: string;
+/** True on preview and dev builds (scripts/prerender.tsx): ?view=plain is honoured there only. */
+declare const __PF_PLAIN_PARAM__: boolean;
 
 const html = document.documentElement;
 const read = (k: string) => {
@@ -25,6 +27,7 @@ const route = decideView({
   saveData: Boolean(nav.connection?.saveData),
   deviceMemory: nav.deviceMemory,
   houseShipped: HOUSE_SHIPPED,
+  plainParam: __PF_PLAIN_PARAM__,
 });
 html.dataset.js = 'true';
 html.dataset.view = route.view;
