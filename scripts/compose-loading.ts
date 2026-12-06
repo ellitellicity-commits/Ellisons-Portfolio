@@ -14,7 +14,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
 
 const RAW = 'art/exports/loading/raw';
 const qi = process.argv.indexOf('--quality');
@@ -38,7 +38,7 @@ for (const [name, ab] of Object.entries(ARTBOARDS) as [keyof typeof ARTBOARDS, (
   const dir = join('public/art/loading', name);
   mkdirSync(dir, { recursive: true });
   let total = 0;
-  const flat: sharp.OverlayOptions[] = [];
+  const flat: OverlayOptions[] = [];
   for (const layer of m.layers) {
     const img = sharp(join(RAW, `${layer}.png`)).extract(ab.crop).resize(ab.w, ab.h);
     const png = await img.clone().png().toBuffer();

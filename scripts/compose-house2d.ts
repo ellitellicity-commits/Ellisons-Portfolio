@@ -15,7 +15,7 @@
  * Writes PNG layers, masks and layers.json to art/exports/house2d/<artboard>/<mood>/ (gitignored).
  * --check stacks the plate and the default layers and compares the result with reference.png.
  */
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
@@ -40,7 +40,7 @@ async function load(path: string): Promise<Img> {
   if (info.channels !== 4) throw new Error(`${path}: expected RGBA, got ${info.channels} channels`);
   const u16 = new Uint16Array(data.buffer, data.byteOffset, data.byteLength / 2);
   const f = new Float32Array(u16.length);
-  for (let i = 0; i < u16.length; i++) f[i] = u16[i] / 65535;
+  for (let i = 0; i < u16.length; i++) f[i] = u16[i]! / 65535;
   return { data: f, width: info.width, height: info.height };
 }
 
@@ -54,7 +54,7 @@ function crop(img: Img, [x0, y0, x1, y1]: Rect): Img {
   return { data: out, width: w, height: h };
 }
 
-const lum = (d: Float32Array, i: number) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+const lum = (d: Float32Array, i: number) => 0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]!;
 
 /** RGBA (straight alpha) layer from W, C and the plate crop. A cut-out (the door, drawn in front
  *  of the engine) is already in the plate, so it is just W where C covers, with no shadow. */
@@ -64,14 +64,14 @@ function makeLayer(W: Img, C: Img, P: Img, cutout = false): Img {
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;
-      const cov = C.data[i + 3];
+      const cov = C.data[i + 3]!;
       const edge = Math.min(1, Math.min(x, y, w - 1 - x, h - 1 - y) / EDGE_FEATHER);
       let sh = cutout ? 0 : 1 - lum(W.data, i) / Math.max(1e-4, lum(P.data, i));
       sh = sh < SHADOW_FLOOR ? 0 : Math.min(1, sh) * edge;
       const a = cov + (1 - cov) * sh;
       if (a <= 1 / 512) continue;
       for (let c = 0; c < 3; c++) {
-        const pre = W.data[i + c] - P.data[i + c] * (1 - a);
+        const pre = W.data[i + c]! - P.data[i + c]! * (1 - a);
         out[i + c] = Math.min(1, Math.max(0, pre / a));
       }
       out[i + 3] = a;
@@ -85,7 +85,7 @@ function trimBox(img: Img): Rect | null {
   let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1;
   for (let y = 0; y < img.height; y++)
     for (let x = 0; x < img.width; x++)
-      if (img.data[(y * img.width + x) * 4 + 3] > 1 / 255) {
+      if (img.data[(y * img.width + x) * 4 + 3]! > 1 / 255) {
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
       }
   return x1 < 0 ? null : [x0, y0, x1 + 1, y1 + 1];
@@ -93,7 +93,7 @@ function trimBox(img: Img): Rect | null {
 
 async function save(img: Img, path: string) {
   const u8 = Buffer.alloc(img.data.length);
-  for (let i = 0; i < img.data.length; i++) u8[i] = Math.round(Math.min(1, Math.max(0, img.data[i])) * 255);
+  for (let i = 0; i < img.data.length; i++) u8[i] = Math.round(Math.min(1, Math.max(0, img.data[i]!)) * 255);
   await sharp(u8, { raw: { width: img.width, height: img.height, channels: 4 } }).png().toFile(path);
 }
 
@@ -123,9 +123,33 @@ await save(plate, join(OUT, 'plate.png'));
 writeFileSync(join(OUT, 'layers.json'), JSON.stringify({ artboard, mood, size: manifest.size, layers: out }, null, 1));
 console.log(`composed ${Object.keys(out).length} layers and masks into ${OUT}`);
 
+// What the page loads: AVIF (WebP fallback) at the served widths. Desktop is rendered 2560 wide and
+// served at 1920 and 1280; the phone at its full 1080. Rects in the layout are fractions of the
+// artboard, so every width uses the same layout.
+const WIDTHS = artboard === 'desktop' ? [1920, 1280] : [1080];
+const PUB = join('public/art/house2d', mood, artboard);
+mkdirSync(PUB, { recursive: true });
+const DEFAULT_STATE: Record<string, string> = { toybox: 'closed', mailbox: 'closed', folder_box: 'rest', trophy_shelf: 'rest', papers_education: 'rest', papers_interests: 'rest', desk_laptop: 'rest', bridge: 'rest', engine: 'parked', door: 'ajar' };
+const firstView = new Set(['plate', ...Object.entries(out).filter(([id, l]) => !id.startsWith('mask__') && DEFAULT_STATE[l.group] === l.state).map(([id]) => id)]);
+const firstViewBytes: Record<number, number> = {};
+for (const [id, file] of [['plate', 'plate.png'] as const, ...Object.entries(out).map(([id, l]) => [id, l.file] as const)]) {
+  const src = join(OUT, file);
+  const meta = await sharp(src).metadata();
+  for (const width of WIDTHS) {
+    const w = Math.max(1, Math.round((meta.width! * width) / manifest.size[0]));
+    const img = sharp(src).resize(w, null, { kernel: 'lanczos3' });
+    const base = join(PUB, `${id}-${width}`);
+    await img.clone().avif({ quality: id === 'plate' ? 55 : 60, effort: 6 }).toFile(`${base}.avif`);
+    await img.clone().webp({ quality: 80, alphaQuality: 90 }).toFile(`${base}.webp`);
+    if (firstView.has(id)) firstViewBytes[width] = (firstViewBytes[width] ?? 0) + statSync(`${base}.avif`).size;
+  }
+}
+const BUDGET = artboard === 'desktop' ? 400 * 1024 : 220 * 1024;
+for (const [width, bytes] of Object.entries(firstViewBytes))
+  console.log(`first view ${artboard} ${mood} at ${width}: ${(bytes / 1024).toFixed(0)} KB AVIF (budget ${BUDGET / 1024} KB) ${bytes <= BUDGET ? 'OK' : 'OVER'}`);
+
 if (CHECK && existsSync(join(RAW, 'reference.png'))) {
   // The default view: every set piece in its rest state, toys still in the box. Far to near.
-  const DEFAULT_STATE: Record<string, string> = { toybox: 'closed', mailbox: 'closed', folder_box: 'rest', trophy_shelf: 'rest', papers_education: 'rest', papers_interests: 'rest', desk_laptop: 'rest', bridge: 'rest', engine: 'parked', door: 'ajar' };
   const stack = Object.entries(out)
     .filter(([id, l]) => !id.startsWith('mask__') && DEFAULT_STATE[l.group] === l.state)
     .sort((a, b) => b[1].depth - a[1].depth);
@@ -135,8 +159,8 @@ if (CHECK && existsSync(join(RAW, 'reference.png'))) {
     const [x0, y0] = l.rect;
     for (let y = 0; y < L.height; y++)
       for (let x = 0; x < L.width; x++) {
-        const s = (y * L.width + x) * 4, d = ((y0 + y) * comp.width + x0 + x) * 4, a = L.data[s + 3];
-        for (let c = 0; c < 3; c++) comp.data[d + c] = L.data[s + c] * a + comp.data[d + c] * (1 - a);
+        const s = (y * L.width + x) * 4, d = ((y0 + y) * comp.width + x0 + x) * 4, a = L.data[s + 3]!;
+        for (let c = 0; c < 3; c++) comp.data[d + c] = L.data[s + c]! * a + comp.data[d + c]! * (1 - a);
       }
     console.log('  stacked', id);
   }
@@ -144,7 +168,7 @@ if (CHECK && existsSync(join(RAW, 'reference.png'))) {
   let sum = 0, big = 0;
   const diff = { data: new Float32Array(comp.data.length), width: comp.width, height: comp.height };
   for (let i = 0; i < comp.data.length; i += 4) {
-    const d = (Math.abs(comp.data[i] - ref.data[i]) + Math.abs(comp.data[i + 1] - ref.data[i + 1]) + Math.abs(comp.data[i + 2] - ref.data[i + 2])) / 3;
+    const d = (Math.abs(comp.data[i]! - ref.data[i]!) + Math.abs(comp.data[i + 1]! - ref.data[i + 1]!) + Math.abs(comp.data[i + 2]! - ref.data[i + 2]!)) / 3;
     sum += d; if (d > 0.04) big++;
     diff.data[i] = diff.data[i + 1] = diff.data[i + 2] = Math.min(1, d * 8); diff.data[i + 3] = 1;
   }
