@@ -1,5 +1,6 @@
 /**
- * Toy glyphs for panels, the plain view and the index (ASSETS.md, "Other renders"; Step 3, #41).
+ * Toy glyphs for panels, the plain view and the index (ASSETS.md, "Other renders"; Step 3, #41),
+ * and the sticker art (each skill sticker without its label).
  * Input: art/exports/glyphs/raw/<section>.png (384 px masters from art/scripts/render_glyphs.py).
  * Output: public/art/glyphs/<section>-96 and -192, AVIF and PNG with alpha, trimmed to the
  * object and centred on a square so every glyph sits the same way.
@@ -31,4 +32,20 @@ for (const file of readdirSync(RAW).filter((f) => f.endsWith('.png'))) {
     await img.clone().png({ compressionLevel: 9, palette: true }).toFile(join(OUT, `${section}-${size}.png`));
   }
   console.log('glyph', section);
+}
+
+// Sticker art (checkpoint 3): each skill sticker without its label, which is always DOM text.
+// Two heights for the panels' sticker rows: 48 and 96 px, AVIF and PNG with alpha.
+const SRAW = 'art/exports/stickers/raw';
+const SOUT = 'public/art/stickers';
+mkdirSync(SOUT, { recursive: true });
+for (const file of readdirSync(SRAW).filter((f) => f.endsWith('.png'))) {
+  const id = file.replace(/\.png$/, '');
+  const trimmed = await sharp(join(SRAW, file)).trim({ threshold: 1 }).png().toBuffer();
+  for (const h of [48, 96]) {
+    const img = sharp(trimmed).resize(null, h, { kernel: 'lanczos3' });
+    await img.clone().avif({ quality: 60, effort: 6 }).toFile(join(SOUT, `${id}-${h}.avif`));
+    await img.clone().png({ compressionLevel: 9, palette: true }).toFile(join(SOUT, `${id}-${h}.png`));
+  }
+  console.log('sticker', id);
 }

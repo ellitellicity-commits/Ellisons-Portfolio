@@ -295,7 +295,8 @@ MASKS = [
     *[(t, "trophy_shelf", "rest", [t]) for t in ("trophy_1_cup", "trophy_2_bolt", "trophy_3_plaque", "trophy_4_medal")],
     *[(f, "folder_box", "rest", [f]) for f in FOLDERS],
     *[(o.name.replace("desk_laptop__", ""), "desk_laptop", "rest", [o.name])
-      for o in bpy.data.objects["desk_laptop"].children if o.name.startswith("desk_laptop__sticker_")],
+      for o in bpy.data.objects["desk_laptop"].children_recursive
+      if o.name.startswith("desk_laptop__sticker_") and o.parent and not o.parent.name.startswith("desk_laptop__sticker_")],
 ]
 POSES = {(g, s): p for g, s, p in LAYERS}
 

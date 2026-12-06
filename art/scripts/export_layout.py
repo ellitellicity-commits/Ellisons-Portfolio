@@ -13,6 +13,7 @@ Everything is projected through CAM_house2d_<artboard> and given as fractions of
 - labels: where each hover label anchors (top centre of the object's projected bounds)
 - pads: each toy's landing pad (its rest position on the rug) and the toy box mouth
 - engine_path: the bridge engine's path, from the curve bridge__engine_path
+- folder_tabs: the repo name printed on each hanging folder's tab
 """
 import json
 import os
@@ -106,7 +107,9 @@ for artboard in ("desktop", "phone"):
         ab["layers"][mood] = {
             k: {"rect": [r4(L[k]["rect"][0] / w), r4(L[k]["rect"][1] / h), r4(L[k]["rect"][2] / w), r4(L[k]["rect"][3] / h)],
                 "z": order.index(k), "group": L[k]["group"], "state": L[k]["state"],
-                "file": f"/art/house2d/{mood}/{artboard}/{L[k]['file'].rsplit('.', 1)[0]}"}
+                "kind": L[k].get("kind", "mask" if k.startswith("mask__") else "layer"),
+                "file": f"/art/house2d/{mood}/{artboard}/{L[k]['file'].rsplit('.', 1)[0]}",
+                **({"cov": f"/art/house2d/{mood}/{artboard}/{L[k]['cov'].rsplit('.', 1)[0]}"} if L[k].get("cov") else {})}
             for k in L}
     ab["quads"] = {"wall_sign": face_quad(cam, "wall_sign__board"),
                    "welcome_note": face_quad(cam, "wall_sign__welcome_note")}
@@ -126,6 +129,13 @@ for artboard in ("desktop", "phone"):
     pts = [curve.matrix_world @ Vector(pt.co[:3]) for s in curve.data.splines for pt in (s.points if len(s.points) else s.bezier_points)]
     ab["engine_path"] = [proj(cam, p) for p in pts]
     layout["artboards"][artboard] = ab
+
+# The repo names printed on the folder tabs in the renders: the house names each folder by what
+# the visitor sees, and the build warns when the GitHub order has moved on (re-print and re-render).
+layout["folder_tabs"] = {}
+for o in bpy.data.objects["folder_box"].children_recursive:
+    if o.name.endswith("__tab") and "tab_text" in o:
+        layout["folder_tabs"][o.name.removesuffix("__tab")] = o["tab_text"]
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(layout, open(OUT, "w"), indent=1)

@@ -1,0 +1,46 @@
+// The 2D house's clickable objects (Step 3, #41): every object has a real, unique name that
+// follows CONTENT.md's "Object · Section", and opens a section that exists.
+import { describe, expect, it } from 'vitest';
+import { site } from '../../content/site';
+import snapshot from '../../content/github.snapshot.json';
+import type { GithubData } from '../../src/content/github-types';
+import { houseObjects } from '../../src/house/objects';
+
+const objects = houseObjects(site, snapshot as GithubData);
+
+describe('house objects', () => {
+  it('has unique ids and unique accessible names', () => {
+    expect(new Set(objects.map((o) => o.id)).size).toBe(objects.length);
+    expect(new Set(objects.map((o) => o.label)).size).toBe(objects.length);
+  });
+
+  it('names every object "Object · Section", with no em dash and no unfilled {placeholder}', () => {
+    for (const o of objects) {
+      expect(o.label, o.id).toMatch(/^\S.* · \S.*$/);
+      expect(o.label, o.id).not.toMatch(/—|\{\w+\}/);
+    }
+  });
+
+  it('opens only sections that exist', () => {
+    const ids = new Set(site.sections.map((s) => s.id));
+    for (const o of objects) if (o.action.kind === 'section') expect(ids.has(o.action.section as never), o.id).toBe(true);
+  });
+
+  it('has the badged objects with their fixed labels and the toys in the box', () => {
+    const by = Object.fromEntries(objects.map((o) => [o.id, o]));
+    expect(by.bridge?.label).toBe('Toy bridge · LinkedIn');
+    expect(by.folder_box?.label).toBe('Folder box · GitHub');
+    expect(by.mailbox?.label).toBe('Mailbox · Contact');
+    expect(by.bridge?.action).toMatchObject({ kind: 'leave', url: site.person.links.linkedin });
+    expect(objects.filter((o) => o.toy).map((o) => o.id)).toEqual([
+      'block_golazo26', 'block_vault', 'block_floodnet-jamaica', 'block_pomodorocritter',
+      'flask_paper', 'flask_ra', 'controller', 'photo_prints',
+    ]);
+  });
+
+  it('gives each hanging folder a mask, up to twelve with the hero', () => {
+    const folders = objects.filter((o) => o.id.startsWith('folder_0') || o.id.startsWith('folder_1'));
+    expect(folders.length).toBeLessThanOrEqual(12);
+    for (const f of folders) expect(f.mask).toBe(f.id);
+  });
+});

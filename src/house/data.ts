@@ -1,0 +1,38 @@
+// What the prerender writes into the page for the house (<script type="application/json"
+// id="pf-house">), so the content file is never bundled into the house's JavaScript.
+import type { HouseObject } from './objects';
+
+export const HOUSE_UI_KEYS = [
+  'allSections',
+  'roomSettings',
+  'theme.lamplit',
+  'theme.daylight',
+  'sound.on',
+  'sound.off',
+  'backToRoom',
+  'readNote',
+  'house.skipLink',
+  'tidyUp',
+  'putBack',
+  'hintBox',
+  'live.boxOpen',
+  'live.allAway',
+] as const;
+
+export type HouseData = {
+  name: string;
+  roleLine: string;
+  aboutIntro: string;
+  sections: { id: string; title: string }[];
+  objects: HouseObject[];
+  ui: Record<string, string>;
+};
+
+export function readHouseData(): HouseData | null {
+  try {
+    const el = document.getElementById('pf-house');
+    return el ? (JSON.parse(el.textContent ?? '') as HouseData) : null;
+  } catch {
+    return null;
+  }
+}

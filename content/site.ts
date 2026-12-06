@@ -451,6 +451,28 @@ const siteData = {
     'label.bridge': 'Toy bridge · LinkedIn',
     'label.folderBox': 'Folder box · GitHub',
     'label.mailbox': 'Mailbox · Contact',
+    // Step 3 (#41): hover labels and accessible names for the 2D house, following CONTENT.md's
+    // "Object · Section". The nameplate, shelf and laptop labels are CONTENT.md's own examples;
+    // the rest are PROPOSED, for the owner to approve in the Step 3 PR.
+    'label.toybox': 'Toy box · Open it',
+    'label.nameplate': 'Nameplate · All sections',
+    'label.block': '{title} block · Projects',
+    'label.flaskPaper': 'Paper flask · Research',
+    'label.flaskRa': 'Research assistant flask · Research',
+    'label.controller': 'Controller · {section}',
+    'label.prints': 'Photo prints · Photos',
+    'label.shelf': 'Trophy shelf · Achievements',
+    'label.trophy': '{name} trophy · Achievements',
+    'label.papersEducation': 'Education papers · Education',
+    'label.papersInterests': 'Interests papers · Interests',
+    'label.laptop': 'Laptop · Coursework and extras',
+    'label.stickerLaptop': '{name} · Coursework and extras',
+    'label.heroFolder': 'Runonrise folder · Experience',
+    'label.folder': '{name} folder · GitHub',
+    // PROPOSED for #40 (CONTENT.md): the house's skip link and loading failure card.
+    'house.skipLink': 'Skip to all sections',
+    'house.loadFailed': "The house didn't load. Here is everything as plain text.",
+    tryAgain: 'Try again',
     credits: 'Credits',
     // Step 1, approved by the owner (#30): mailbox field errors. Each starts with "Error:" (never color alone).
     'mailbox.error.name': 'Error: add your name (up to 100 characters).',

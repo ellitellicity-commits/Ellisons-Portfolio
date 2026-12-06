@@ -10,6 +10,8 @@ import { site } from '../content/site';
 import type { GithubData } from '../src/content/github-types';
 import { CreditsPage, PlainPage, type GeneratedImage, type PageProps } from '../src/plain/App';
 import { CLIENT_UI_KEYS } from '../src/ui/strings';
+import { folderDrift, houseObjects } from '../src/house/objects';
+import { HOUSE_UI_KEYS, type HouseData } from '../src/house/data';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
@@ -113,9 +115,22 @@ if (!template.includes('<!--pf:head-->') || !template.includes('<!--pf:body-->')
 const page = (h: string, body: string) => template.replace('<!--pf:head-->', h).replace('<!--pf:body-->', body);
 
 const props: PageProps = { github, badges, photos, thumbs, runonriseMark: '/brand/runonrise-mark.png' };
+
+// ---------- The house's data (names, sign text, objects): JSON in the page, like the UI strings ----------
+const layout = readJson<{ folder_tabs?: Record<string, string> } | null>(resolve(root, 'src/generated/house2d-layout.json'), null);
+const houseData: HouseData = {
+  name: site.person.name,
+  roleLine: site.person.roleLine.value,
+  aboutIntro: site.person.aboutIntro.value,
+  sections: site.sections.map((x) => ({ id: x.id, title: x.title })),
+  objects: houseObjects(site, github, layout?.folder_tabs),
+  ui: Object.fromEntries(HOUSE_UI_KEYS.map((k) => [k, site.ui[k] ?? ''])),
+};
+for (const k of HOUSE_UI_KEYS) if (!site.ui[k]) throw new Error(`content/site.ts ui is missing "${k}" (used by the house)`);
+const houseJson = `<script type="application/json" id="pf-house">${jsonInScript(houseData)}</script>`;
 const description = site.meta.description.value;
 
-writeFileSync(resolve(dist, 'index.html'), page(head({ title: site.meta.siteTitle, path: '/', description }), renderToString(<PlainPage {...props} />)));
+writeFileSync(resolve(dist, 'index.html'), page(head({ title: site.meta.siteTitle, path: '/', description }), renderToString(<PlainPage {...props} />) + houseJson));
 
 mkdirSync(resolve(dist, 'credits'), { recursive: true });
 writeFileSync(
@@ -143,5 +158,7 @@ if (!photos.length) warnings.push('Photos section left out: no processed photos 
 if (!thumbs.length) warnings.push('Hackathon thumbnails left out: no processed thumbnails (run npm run photos).');
 for (const [k, v] of Object.entries(badges)) if (!v) warnings.push(`Brand badge "${k}" not shown: file not added yet (#27).`);
 if (github.source === 'snapshot') warnings.push(`GitHub data from the snapshot (${github.fetchedAt}).`);
+if (!layout) warnings.push('2D house layout missing: run the renders (art/scripts/render-all-2d.sh).');
+for (const d of folderDrift(github, layout?.folder_tabs ?? {})) warnings.push(`Folder tab out of date, re-print and re-render the folder box: ${d}`);
 for (const w of warnings) console.warn(`warning: ${w}`);
 console.log(`Prerendered / , /credits/ and 404 (${production ? 'production, indexable' : `${env}, noindex`}); boot script ${boot.length} bytes.`);

@@ -211,7 +211,7 @@ function Skills({ github }: { github: GithubData }) {
               {skills.map((s) => {
                 const used = s.placement === 'folderBox' ? [] : usedIn(s.id, github);
                 return (
-                  <li key={s.id}>
+                  <li key={s.id} id={`skill-${s.id}`}>
                     <span className={`sticker sticker-${s.category}`}>{s.label}</span>
                     {s.placement === 'folderBox' ? (
                       <span className="used-in">
@@ -227,13 +227,13 @@ function Skills({ github }: { github: GithubData }) {
           </div>
         );
       })}
-      <div className="skill-group">
+      <div className="skill-group" id="coursework">
         <h3 className="title">{ui.coursework}</h3>
         <ul className="skill-list">
           {site.skills
             .filter((s) => s.placement === 'laptop')
             .map((s) => (
-              <li key={s.id}>
+              <li key={s.id} id={`skill-${s.id}`}>
                 <span className={`sticker sticker-${s.category}`}>{s.label}</span>
                 {s.note && <span className="used-in">: {s.note}</span>}
               </li>
@@ -372,7 +372,7 @@ function Achievements() {
     <Section id="achievements" keyName="achievements">
       <ul className="cards cards-2 plain-list">
         {site.achievements.map((a) => (
-          <li key={a.id} className="card" data-key="achievements">
+          <li key={a.id} id={`achievement-${a.id}`} className="card" data-key="achievements">
             <p className="label">{a.label}</p>
             <p>{a.text}</p>
             <p className="engraving">

@@ -1,0 +1,296 @@
+/* The 2D house (Step 3, #41). The art is rendered; everything here is DOM over it. */
+
+/* The plain HTML's own skip link and content stay hidden while the house shows (#40). */
+html[data-view='house'] .skip-link:not(.house-skip) {
+  display: none;
+}
+html[data-view='house'] body {
+  overflow: hidden;
+}
+
+.house {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--room-paneling-deep);
+  color: var(--text);
+}
+
+/* Around the artboard, the room continues as a soft, darkened version of itself. */
+.house-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.house-backdrop img {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.6);
+}
+
+.house-stage {
+  position: absolute;
+}
+.house-art {
+  position: absolute;
+  inset: 0;
+  transition: filter 200ms ease;
+}
+.house.has-panel .house-art {
+  filter: brightness(0.75); /* the room stays visible and dims by 25% */
+}
+.house-layer,
+.house-outline {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* The hover and focus outline: the object's own silhouette, grown 2 px, ring only. */
+.house-outline {
+  filter: url('#pf-ring');
+}
+.house-ring-color {
+  flood-color: var(--focus);
+}
+
+/* ---------- objects: real buttons over the art ---------- */
+.house-objects {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  z-index: 400;
+}
+.house-object {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.house-object.is-part {
+  z-index: 1; /* nameplate, trophies, folders, stickers sit above their object's own button */
+}
+.house-object:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.house-label {
+  position: absolute;
+  z-index: 600;
+  transform: translate(-50%, calc(-100% - 10px));
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
+}
+
+/* ---------- the wall sign and welcome note: real text on the rendered boards ---------- */
+.house-sign,
+.house-note {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+  z-index: 300;
+  color: var(--room-paneling-deep);
+  overflow: hidden;
+}
+.house-sign-name {
+  margin: 0;
+  font: 800 72px/1 'Nunito', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+.house-sign-role {
+  margin: 8px 0 0;
+  font: 700 24px/1.25 'Nunito', system-ui, sans-serif;
+}
+.house-note {
+  padding: 24px 28px;
+}
+.house-note p {
+  margin: 0;
+  font: 600 17px/1.45 'Nunito', system-ui, sans-serif;
+}
+.house-note-more {
+  position: absolute;
+  z-index: 450;
+  max-width: min(420px, 90%);
+}
+.house-note-card {
+  margin-top: 8px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
+}
+.house-note-card p {
+  margin: 0;
+}
+
+/* ---------- top bar ---------- */
+.house .house-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 650;
+  padding: 12px 16px;
+  pointer-events: none;
+}
+.house .house-topbar > * {
+  pointer-events: auto;
+}
+.btn-house {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
+}
+.btn-house:hover {
+  background: var(--surface-pressed);
+}
+.btn-house:focus-visible {
+  outline-color: var(--focus);
+}
+.house-theme {
+  background: var(--surface);
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
+}
+.house-theme .seg {
+  color: var(--ink);
+}
+.room-settings {
+  position: relative;
+}
+.room-settings-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+}
+
+.house-tidy {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 450;
+}
+
+/* ---------- panels: the real sections, on linen ---------- */
+.house-panel {
+  position: fixed;
+  z-index: 700;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 24px rgb(8 12 18 / 0.35);
+  /* the sections are styled for the room's navy; on linen they use the ink pairs */
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --heading: var(--ink);
+  --rule: var(--ink-muted);
+  --focus: var(--focus-on-surface);
+}
+@media (min-width: 1024px) {
+  .house-panel {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 440px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .house-panel {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 60vh;
+    border-radius: 20px 20px 0 0;
+  }
+}
+@media (max-width: 767px) {
+  .house-panel {
+    inset: 0;
+  }
+}
+.house[data-artboard='phone'] .house-panel {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+}
+.house-panel-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  background: var(--surface);
+}
+.house-panel-body,
+.house-index {
+  padding: 0 20px 32px;
+}
+.house-panel .section {
+  display: block;
+  padding: 0;
+}
+.house-panel .section .container,
+.house-panel .container {
+  padding-inline: 0;
+}
+.house-panel [data-highlight='true'] {
+  outline: 3px solid var(--focus-on-surface);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.house-index ul {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.house-index a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+.house-index a:hover {
+  background: var(--surface-pressed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .house-art {
+    transition: none;
+  }
+}

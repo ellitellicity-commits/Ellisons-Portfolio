@@ -6,6 +6,7 @@ import './../styles/themes.css';
 import './../styles/base.css';
 import { store, type View } from '../state/store';
 import { readUi } from '../ui/strings';
+import { openLeave } from '../ui/leave';
 
 const ui = readUi();
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
@@ -50,7 +51,7 @@ async function enterHouse() {
   try {
     const mod = await import('../house/main');
     line.style.transform = 'scaleX(1)';
-    if (!houseLoaded) mod.mountHouse(root, () => switchView('plain'));
+    if (!houseLoaded && !mod.mountHouse(root)) throw new Error('house data missing');
     houseLoaded = true;
     clearTimeout(stall);
     status.textContent = ui.loaded!;
@@ -105,31 +106,11 @@ document.addEventListener('click', (e) => {
 if (store.getState().view === 'house' && $('#loading')) void enterHouse();
 
 // ---------- Leave dialog ----------
-const dialog = $('#leave-dialog') as HTMLDialogElement | null;
-let leaveUrl = '';
-let opener: HTMLElement | null = null;
-
 document.addEventListener('click', (e) => {
   const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-leave]');
-  if (!a || !dialog || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  leaveUrl = a.href;
-  opener = a;
-  const kind = a.dataset.leave ?? 'default';
-  const own = kind === 'default' ? undefined : ui[`leave.title.${kind}`];
-  $('#leave-title')!.textContent = own ?? ui['leave.title.default']!.replace('{host}', new URL(leaveUrl).hostname);
-  $('#leave-url')!.textContent = leaveUrl;
-  dialog.showModal();
-  $('#leave-stay')!.focus();
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (openLeave(a.href, a.dataset.leave ?? 'default', a)) e.preventDefault();
 });
-
-$('#leave-go')?.addEventListener('click', (e) => {
-  e.preventDefault();
-  // Opened from the confirm click itself (a user gesture), never an iframe.
-  window.open(leaveUrl, '_blank', 'noopener,noreferrer');
-  dialog?.close('go');
-});
-dialog?.addEventListener('close', () => opener?.focus());
 
 // ---------- Mailbox ----------
 const form = $('#mailbox-form') as HTMLFormElement | null;
