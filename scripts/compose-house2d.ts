@@ -98,7 +98,7 @@ async function save(img: Img, path: string) {
 }
 
 const plate = await load(join(RAW, 'plate.png'));
-const out: Record<string, { rect: Rect; depth: number; group: string; state: string; file: string; kind?: string }> = {};
+const out: Record<string, { rect: Rect; depth: number; group: string; state: string; file: string; cov?: string; kind?: string }> = {};
 
 for (const [id, e] of Object.entries(manifest.layers)) {
   const W = await load(join(RAW, `${id}__W.png`));
@@ -109,7 +109,11 @@ for (const [id, e] of Object.entries(manifest.layers)) {
   const trimmed = crop(layer, t);
   const rect: Rect = [e.rect[0] + t[0], e.rect[1] + t[1], e.rect[0] + t[2], e.rect[1] + t[3]];
   await save(trimmed, join(OUT, `${id}.png`));
-  out[id] = { rect, depth: e.depth, group: e.group, state: e.state, file: `${id}.png`, kind: e.kind ?? 'layer' };
+  // The object's own coverage, without its shadow, on the same rect: the hover outline traces it.
+  const cov = crop(C, t);
+  for (let i = 0; i < cov.data.length; i += 4) cov.data[i] = cov.data[i + 1] = cov.data[i + 2] = 1;
+  await save(cov, join(OUT, `${id}__cov.png`));
+  out[id] = { rect, depth: e.depth, group: e.group, state: e.state, file: `${id}.png`, cov: `${id}__cov.png`, kind: e.kind ?? 'layer' };
 }
 for (const [id, e] of Object.entries(manifest.masks)) {
   const C = await load(join(RAW, `mask__${id}.png`));
@@ -132,7 +136,12 @@ mkdirSync(PUB, { recursive: true });
 const DEFAULT_STATE: Record<string, string> = { toybox: 'closed', mailbox: 'closed', folder_box: 'rest', trophy_shelf: 'rest', papers_education: 'rest', papers_interests: 'rest', desk_laptop: 'rest', bridge: 'rest', engine: 'parked', door: 'ajar' };
 const firstView = new Set(['plate', ...Object.entries(out).filter(([id, l]) => !id.startsWith('mask__') && DEFAULT_STATE[l.group] === l.state).map(([id]) => id)]);
 const firstViewBytes: Record<number, number> = {};
-for (const [id, file] of [['plate', 'plate.png'] as const, ...Object.entries(out).map(([id, l]) => [id, l.file] as const)]) {
+const files: (readonly [string, string])[] = [['plate', 'plate.png']];
+for (const [id, l] of Object.entries(out)) {
+  files.push([id, l.file]);
+  if (l.cov) files.push([`${id}__cov`, l.cov]);
+}
+for (const [id, file] of files) {
   const src = join(OUT, file);
   const meta = await sharp(src).metadata();
   for (const width of WIDTHS) {
