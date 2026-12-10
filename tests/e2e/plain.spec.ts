@@ -34,7 +34,7 @@ test.describe('plain view', () => {
     // One h1; a real h2 per section, in the plain view order.
     await expect(page.locator('h1')).toHaveCount(1);
     const h2 = await page.locator('main h2').allTextContents();
-    expect(h2).toEqual(['Projects', 'Skills', 'Experience', 'Research', 'Hackathons & game jam', 'Achievements', 'Education', 'GitHub', 'Contact', 'Interests']);
+    expect(h2).toEqual(['Projects', 'Skills', 'Experience', 'Research', 'Hackathons & game jam', 'Achievements', 'Education', 'Photos', 'GitHub', 'Contact', 'Interests']);
   });
 
   test('everything on the first screen fits above the fold at 390 × 844 on a phone @phone', async ({ page }) => {

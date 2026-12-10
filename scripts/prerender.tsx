@@ -139,8 +139,8 @@ if (production && siteUrl) {
 }
 
 const warnings: string[] = [];
-if (!photos.length) warnings.push('Photos section left out: no processed photos yet (photo pipeline, a later step).');
-if (!thumbs.length) warnings.push('Hackathon thumbnails left out: no processed thumbnails yet (photo pipeline, a later step).');
+if (!photos.length) warnings.push('Photos section left out: no processed photos (run npm run photos).');
+if (!thumbs.length) warnings.push('Hackathon thumbnails left out: no processed thumbnails (run npm run photos).');
 for (const [k, v] of Object.entries(badges)) if (!v) warnings.push(`Brand badge "${k}" not shown: file not added yet (#27).`);
 if (github.source === 'snapshot') warnings.push(`GitHub data from the snapshot (${github.fetchedAt}).`);
 for (const w of warnings) console.warn(`warning: ${w}`);
