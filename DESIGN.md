@@ -155,14 +155,14 @@ The world is **realistic materials with a Blender toy feel**: real wood grain, y
 4. **One content truth.** All three views read the same content file and sit on the same real HTML; the 2D house panels, the 3D room panels and the plain view use the same text components.
 5. **Clickable things win.** Decoration (props, the toy pile) is smaller, quieter and less saturated than anything clickable, keeps clear of it, and never reacts to hover.
 6. **Credible over cute.** If a choice makes it feel younger without making it feel more crafted, don't do it.
-7. **Leave gently, wait patiently.** Leaving asks first and opens a new tab; the room freezes while the visitor is away and is exactly as they left it.
+7. **Leave gently, wait patiently.** Leaving asks first ("Leave the site?") and opens a new tab; the room freezes while the visitor is away and is exactly as they left it, except that a leave transition undoes itself (the fade lifts, the folder drops back, the engine is parked) so they come back to a calm room.
 
 **Key Characteristics:**
 - Deep navy field with warm lamplight and linen surfaces; lamp red used rarely and deliberately.
 - An original Blender diorama: soft-bevelled, slightly oversized wooden, textile and plastic toys under baked warm light.
 - A messy rug of loose bricks and small toys with clear space around every clickable toy.
 - Puffy 3D-looking headings with small per-letter bounces; calm, readable body text.
-- Physics and material-aware sound as the primary delight; no ornamental motion.
+- Physics and material-aware sound as the primary delight. Small reactions on every object, and a little quiet ambient motion within the [Ambient Motion Rule](#motion-and-reaction-details-owner-2026-12-10) (owner, 2026-12-10; this replaces "no ornamental motion").
 - A 2D house rendered from the same Blender room, and a plain view that reads like index cards pinned on paneling.
 - Skills as stickers on the GitHub folders, plus a sticker-covered laptop for coursework and extras.
 - Two themes through one token set: Lamplit Room (default) and Daylight Pastel, plus a scoped Runonrise theme for the hero folder.
@@ -214,6 +214,7 @@ The Runonrise hero folder (see the folder box) carries its own small theme, take
 
 - **Folder color:** `rr-indigo` (`#1B158F`), sampled from the indigo app tile in the PDF.
 - **Logo:** the three-sail mark, used exactly as supplied: [`assets/brand/runonrise-mark.png`](assets/brand/runonrise-mark.png) (transparent) and [`assets/brand/runonrise-app-tile-dark.png`](assets/brand/runonrise-app-tile-dark.png) (the dark tile, kept as a separate asset). It is never redrawn, recolored, outlined or restyled. The PDF holds only a raster, so these are high-res PNGs, not SVG (see the brand README).
+- **The three sails (the one exception, owner and Runonrise co-founder, 2026-12-10):** for the hero folder's opening cutscene only, each of the mark's three sails is a separate Blender object, matched in shape, proportion and color to the supplied file. The sails exist only **in motion**. When they come together in front of the folder, they hand over to the supplied mark file, and wherever the mark is shown **at rest** it is always the supplied file. See [the Runonrise cutscene](#runonrise-hero-folder-the-sail-cutscene-owner-2026-12-10).
 - **Sail gradient** (`rr-sail-*`, top to bottom: amber, orange, pink, magenta, purple, indigo, deep indigo) is recorded for reference only. It lives **inside the logo file** and is never rebuilt as a CSS or shader gradient anywhere else.
 - **Panel:** `rr-indigo` ground, `rr-text` body (12.28:1), `rr-text-2` secondary (7.26:1), `rr-gold-text` links (8.31:1), primary button `rr-gold` fill with `rr-obsidian` text (12.77:1), focus ring `rr-gold` (8.76:1). The gold echoes the amber tip of the tallest sail. The mark sits at the panel's top left, 48px tall, with the name "Runonrise" set as text beside it.
 - **Name:** "Runonrise (R.I.S.E CRM)" as text, approved for use.
@@ -583,9 +584,10 @@ Decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 - **Mute toggle:** a button with a drawn speaker glyph and visible text ("Sound on" / "Sound off"), `aria-pressed`, persisted (`localStorage: pf:muted`). Visible from the first frame, before audio is unlocked. Default: sound on, but nothing plays until the first click.
 
 ### Leave dialog (GitHub, LinkedIn, any external link)
-- Native `<dialog>`, `lg` radius, `--surface`. Title: "Open Ellison's GitHub?" (adapted per destination, e.g. "Open RetainIQ's original deployment?"). Body shows the full destination URL in Mono and "Opens in a new tab. The room will wait for you."
-- Actions: **Open in new tab** (primary) and **Stay here**. Escape = stay. Focus starts on "Stay here", so Enter can't leave by accident.
-- Opens with `window.open(url, '_blank', 'noopener,noreferrer')` from the confirm click (user gesture). No iframes, ever.
+- Native `<dialog>`, `lg` radius, `--surface`. **Title: "Leave the site?"** for every destination, with a capital L (owner, 2026-12-10). Under it, the destination line that was the old per-destination title ("Open Ellison's GitHub?", "Ride over to LinkedIn?", "Open the Runonrise website?", "Open RetainIQ's original deployment?"), then the full destination URL in Mono and "Opens in a new tab. The room will wait for you."
+- Actions (owner, 2026-12-10): **Off we go!** (primary) and **Cancel**. Escape = cancel. Focus starts on "Cancel", so Enter can't leave by accident.
+- Opens with `window.open(url, '_blank', 'noopener,noreferrer')` from the confirm click (user gesture). The browser brings the new tab to the front, and the site stays open in its own tab. Any transition before the tab opens is at most 800ms, so it stays inside the click's user activation (WebKit allows about 1s). See [Leaving from the folder box](#leaving-from-the-folder-box-open-fade-then-the-new-tab). No iframes, ever.
+- **Copy follows:** the `leave.title.*`, `leave.confirm` and `leave.stay` strings in [CONTENT.md](CONTENT.md) change to match when this is built.
 - Without JS (plain view), external links are ordinary `<a target="_blank" rel="noopener noreferrer">` with a visible "(opens in new tab)" hint. Crawlers see real links.
 
 ### Brand badges (LinkedIn, GitHub, mailbox)
@@ -594,7 +596,7 @@ Decided by the owner in Step 1 ([#26](https://github.com/ellitellicity-commits/P
 
 | Object | Badge | Colors | Prominence |
 |---|---|---|---|
-| **Toy bridge and engine** (LinkedIn) | a small flag on the side of the bridge carrying the official LinkedIn **[in]** mark, unmodified | the mark in official LinkedIn blue and white, as supplied; the track accents (rails, the flag pole cap) in LinkedIn blue | small, on the side; the bridge reads as a toy first |
+| **Toy bridge and engine** (LinkedIn) | a small flag on the side of the bridge that **is** the official LinkedIn **[in]** mark, unmodified: no white cloth around it (owner, 2026-12-10) | the mark in official LinkedIn blue and white, as supplied; the track accents (rails, the flag pole cap) in LinkedIn blue | small, on the side; the bridge reads as a toy first |
 | **Folder box** (GitHub) | the official **Invertocat** shape **carved into the front** of the box, unmodified in shape, the carved part filled solid black | the wood stays natural bamboo; only the carved part is colored (black) | **less prominent than the owner's name and the Runonrise hero folder**: smaller than the hero folder's emblem, never on the hero folder |
 | **Mailbox** (contact) | the mailbox **is** the owner's own **envelope icon** (`envelope-mail.svg`), built as a 3D toy (owner decision, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)), with the red felt flag. No Gmail or other company logo ([#27](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/27)) | the icon's colors softened toward the room: linen body, periwinkle `#4A69C2` trim (distinct from LinkedIn blue), pastel pink cheeks; the flat icon file stays unaltered wherever it is used as an image | the whole object; it still reads as a mailbox (post and flag) |
 
@@ -753,6 +755,7 @@ Shared rules for all clickable objects:
 - **Reference:** ToyBridges set, **shape language only**: elevated track on rust trestles, a tunnel hill. No Thomas characters, faces, logos or set-specific pieces.
 - **Placement:** fixed: a short elevated track along the rug's left edge running toward the ajar door, with a simple faceless toy engine parked on it.
 - **Badge:** a small flag on the side of the bridge with the official LinkedIn [in] mark, unmodified, in official blue and white; track accents in LinkedIn blue. Hover label "Toy bridge · LinkedIn". See [Brand badges](#brand-badges-linkedin-github-mailbox).
+- **The flag is the logo itself** (owner, 2026-12-10): the flag is a stiff panel cut to the [in] mark's own rounded-square outline, with the official file on its face, on the navy pole. It is not a picture on a white cloth. Nothing about the mark changes: uniform scale only. It never bends or flutters. When it moves (see [Motion and reaction details](#motion-and-reaction-details-owner-2026-12-10)), it swings as one rigid piece about its pole. *To rebuild:* the as-built white cloth flag (below) gets replaced in Blender.
 - **Hover/focus/tap:** wooden track click-clack (two quick ticks), 120ms.
 - **Click:** the engine starts rolling onto the bridge (soft chug loop) while the leave dialog opens ("Ride over to LinkedIn?"). **Confirm:** the new tab opens immediately (inside the click gesture) and the engine drives out through the door with a short toot. **Stay:** the engine rolls back and parks.
 - **Physics:** static; engine is animated along a spline.
@@ -803,8 +806,155 @@ Shared rules for all clickable objects:
 - **Content:** the skills with no public repo to sit on (see the sticker mapping in the folder box data model).
 - **Hover/focus/tap:** the vinyl sticker "tk" plus a soft plastic tap, 80ms.
 - **Click:** the laptop turns 10° toward the camera (250ms) and the panel opens: "Coursework and extras", the stickers as a focusable row, each with one line of context from the resume (no invented detail).
+- **The screen** (owner, 2026-12-10): when clicked, the laptop also **opens** and its screen comes on. At rest it stays **closed**, so the sticker-covered lid faces the room and recruiters see the skills at a glance. Opening turns the lid's stickers away, but the same stickers are in the panel's row, so nothing is lost. On close, the lid shuts and the laptop turns back. The screen is split in two:
+  - **Left half: live Java typing.** Real code typed out character by character in a small editor, from a public repo (PomodoroCritter's Java backend, [CONTENT.md](CONTENT.md)), never made-up code. Decorative: `aria-hidden`, no sound. Under reduced motion it shows the code already typed.
+  - **Right half: the plant game.** Grow a plant as fast as you can using bizarre methods (pour milk on it, for example). It starts only when the visitor presses **Play**, so it never gets in the way of the content. Rounds are short, the best time is kept in `localStorage` (`pf:plant-best`), every method is a real button (keyboard playable, at least 44 × 44 px), every sound has a visual change, and mute is respected. Every piece of game art (pot, plant growth stages, the milk carton and each other method) is rendered from Blender. The full method list and rules come in the game's own issue (owner to choose the methods).
+  - **Where it shows:** on desktop and tablet, the view frames the open laptop so its screen is large enough to play, as a DOM layer fitted to the screen area, with the sticker panel beside it. On phones the two halves stack inside the panel (typing above, game below). In the 3D room the same DOM screen is placed over the laptop's screen. Real text everywhere, readable at 200% zoom.
+  - **Plain HTML:** the game and the typing are a toy, not content, so the plain view needs nothing new. The stickers and their lines are already in the plain view (open question below).
 - **Physics:** static.
 - **Built** ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): all 19 skill stickers are modelled once in a hidden `STICKER_library` collection (for the atlas): a white die-cut vinyl base with a raised edge, the category fill inset slightly lower, and a raised original glyph in `--on-sticker` ink (a curly brace, a cylinder for MySQL, a gear, a three-node graph). Circles for one-word labels of five letters or fewer, rounded rectangles otherwise, with long labels split over two lines. The eight Coursework and extras stickers cover the laptop lid at ×1.22, overlapping only at their white edges and turned no more than ±4°, with one corner peeling up slightly on Recharts, plus a linen card taped on with two strips of matte tape and "Coursework and extras" written in Kalam. **The label text is not printed yet:** it waits for the Nunito font ([#34](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/34)); the atlas is rendered once the labels are in. `art/scripts/build_laptop_stickers.py` rebuilds the stickers.
+
+### Motion and reaction details (owner, 2026-12-10)
+
+The owner approved every planned motion and every new idea on the December 10 list, including the ambient ones, plus the refinements below. Each item lists the view(s) it plays in. **Both** = 2D house and 3D room. **3D** = the 3D room only, because it bends or changes the shape of something; the 2D house moves only flat layers (position, rotation, scale, opacity), so it gets one only if that item later gets its own rendered sprites. *(2D: …)* notes the extra layer or render the 2D house needs. *(planned)* = already in the toy spec above.
+
+**Rules every animation follows:**
+- Off under `prefers-reduced-motion` (the object simply ends in its final state).
+- Under 0.8s, skippable, and never blocks a click. **One exception:** the Runonrise sail cutscene (below) is longer, plays once per visit, and any click or key skips it.
+- Holds 60 fps on a mid-range phone in the 2D house: transforms and opacity only.
+- Every extra 2D layer or render named below counts against the 2D art budget (Performance Budget).
+- Sound follows the Sound system: nothing before the first click, and every sound has a visual change. A motion that plays before the first click plays silently.
+- Items driven by real collisions (bumps, throws, rolling, pile reactions) wait for the physics work ([#36](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/36), on hold).
+
+**The Ambient Motion Rule** (replaces "no decorative motion"): motion nobody triggered (the inviting rattle, the curtains, the chair, the wall sign's first swing) is allowed only if it is small, slow and rare. It plays at most once every 20s, never while a panel or dialog is open, never loops, is never bigger or louder than a clickable toy's reaction, and is off under reduced motion. Decoration still never reacts to hover (Principle 5). It may react to toy impacts.
+
+#### Toy box and nameplate
+- Hover: the lid lifts 2° and settles, with a small rattle *(planned)*. Both.
+- Click: the lid swings open with a creak and a 3° overshoot; toys spill in a burst *(planned)*. Both.
+- The rim glows lamplight under a dragged toy *(planned)*. Both.
+- After Tidy up, the lid closes with a slow creak *(planned)*. Both.
+- The box jolts slightly when the lid slams shut. Both.
+- The box gives a small hop when a toy is dropped in. Both.
+- The brass stays fold and unfold with the lid. 3D *(2D: the stays are already in the lid-open render)*.
+- The brass nameplate catches a glint on hover: a narrow highlight crosses it once in 400ms, clipped to the plate. Both.
+- On first open, the "Ellison's Toys" letters light up one by one, left to right. Both *(2D: one rendered mask of the engraving, swept by a highlight)*.
+- *(Ambient)* If nobody has opened the box after 8s, it rattles once to invite a click, at most three times in all, 20s apart, never after the first open. Silent until the first click. Both.
+
+#### Building blocks (Golazo26, V.A.U.L.T., FloodNet Jamaica, PomodoroCritter)
+- Spill, bounce, land, throw, drag; wave blocks rock on hover *(planned)*. Both (throws: 3D).
+- Click: the block lifts and turns toward the camera (at most 15°, 300ms) while the panel opens, and sets back down on close. Both.
+- Landing: the block wobbles on its edge before settling. Both.
+- Golazo26: the inlaid ball spins on hover (3D; the 2D hover stays the single rock). When thrown, the cube rolls like a ball (3D, physics).
+- V.A.U.L.T.: the vault dial spins on hover and on landing. Both *(2D: the dial is its own layer)*. On click, the vault door swings open a crack. Both *(2D: one "door ajar" render)*.
+- FloodNet Jamaica: on hover and after landing, the wave blocks rise and fall like a tide and the foam caps bob. Both *(2D: each wave block and cap is its own layer)*.
+- PomodoroCritter: the tomato dial winds up on hover and ticks back on click. Both *(2D: the dial is its own layer)*.
+- Tidy up: the blocks hop onto each other into a tower, then the tower drops into the box in one move, instead of arcing in one by one. Both.
+
+#### Crocheted flasks
+- Tiny squash on click; flops instead of bouncing *(planned)*. Both.
+- The bulb jiggles on hover. Both *(2D: a squash and stretch of the whole layer)*.
+- The stitched face blinks on hover and once after landing. Both *(2D: one "eyes closed" sprite per flask)*.
+- Leans toward the camera on keyboard focus. Both.
+- Wobbles side to side after landing, like a weighted toy. Both.
+
+#### Controller
+- A face button presses in on click *(planned)*. Both *(2D: the button is its own layer)*.
+- **The sticks lean toward the cursor** (owner refinement): while hovered, each stick leans up to 12° toward the pointer and follows it, then eases back over 250ms on leave. On touch, they lean toward the tap point. On keyboard focus, they make one small circle. Both *(2D: each stick cap is its own layer and shifts 1 to 3px toward the pointer)*.
+- A short vibration shake (±1px, 150ms) at the start of hover and on landing. Both.
+- A small status light on the top edge of the shell blinks on hover. Both *(2D: a lit-light sprite; the light is a new small part on the Blender model)*.
+- If it lands face down, a hard-plastic button click plays. 3D (2D landings are always face up).
+
+#### Photo prints
+- Spills as one stack and fans out *(planned)*. Both.
+- Click: the prints fly up from where they lie into their places in the gallery (400ms), with the fan-out sound *(planned sound; motion now set)*. Both.
+- On hover, the top two prints shuffle a few pixels past each other. Both *(2D: the top two prints are their own layers)*.
+- The top print lifts and curls at a corner. 3D.
+- When the gallery closes, the prints slide back into a neat stack, then fan again. Both.
+
+#### Mailbox
+- The flap opens with a synced creak; the letter slides up; after sending, the letter folds and slides in, the flap closes and the flag raises *(planned)*. Both.
+- The flap padding pulses on hover. Both.
+- The envelope face blinks on hover and smiles wider after a letter is sent. Both *(2D: an "eyes closed" sprite and a "wide smile" sprite)*.
+- The flag wobbles when a toy bumps the mailbox. 3D (physics).
+- If the visitor closes the letter without sending, the flap closes (a shorter creak). Both.
+
+#### Toy bridge and engine (LinkedIn)
+- The engine rolls onto the bridge; it drives out the door if the visitor confirms and rolls back if they stay *(planned)*. Both.
+- The wheels turn while it moves (Both, *2D: wheel sprites spin*); the side rods move with them (3D).
+- The engine rocks on its springs on hover. Both.
+- A puff of steam on the toot: a soft cotton-wool puff modelled in Blender that rises and fades. Both.
+- **The flag** (the [in] mark itself, see the bridge spec) swings once as one rigid piece about its pole as the engine passes, up to ±8°. It never bends or flutters, so the mark is never distorted. Both.
+- The track's level span dips slightly as the engine crosses. Both *(2D: the level span is its own layer)*.
+- When the visitor comes back to the tab, the engine is parked again. Both.
+
+#### Folder box and folders (GitHub)
+- The view frames the box; folders lift out; the hero folder glints on hover; tabs flick on hover *(planned)*. Both.
+- When the box opens, the folders ripple one after another (30ms apart). Both.
+- While "Leave the site?" is open, the chosen folder tilts toward the camera. Both.
+- On close, the folders drop back into place. Both.
+
+#### Leaving from the folder box: open, fade, then the new tab
+Owner, 2026-12-10. On **Off we go!** for a GitHub (or Runonrise) link:
+1. **0 to 600ms:** the chosen folder opens wide toward the camera and the screen fades to `room-paneling` navy (paper slide sound).
+2. **At 600ms:** the new tab opens with `window.open(url, '_blank', 'noopener,noreferrer')`. This still happens inside the click's user activation; the whole transition never goes past 800ms, because browsers (Safari first) block new tabs opened too long after a click.
+3. **If the tab was blocked:** `noopener` returns no window to check, so the page watches for losing focus instead. If it is still visible and focused 1s after step 2, the faded screen shows a real link, **"Open the link"** (`<a target="_blank" rel="noopener noreferrer">`), and **Cancel**, so the visitor can always finish with one more click.
+4. **Coming back:** when the tab becomes visible again, the fade lifts (300ms), the folder closes and drops back, and focus returns to the button that opened the dialog.
+5. **Reduced motion:** no folder motion and no fade; the tab opens straight from the click.
+
+The bridge keeps its own exit (the engine drives out the door, and the tab opens straight from the click).
+
+#### Runonrise hero folder: the sail cutscene (owner, 2026-12-10)
+- **Pieces:** the mark's three sails, each a separate Blender object (`folderbox__rr_sail_1` to `_3`), matched in shape, proportion and color to the supplied mark file (see [Scoped theme: Runonrise](#scoped-theme-runonrise-hero-folder-only)). In 2D they are three flat sprites rendered from Blender, so the whole cutscene uses position, rotation, scale and opacity only. That makes it **Both**.
+- **When:** the first time per visit that the visitor opens the hero folder (drill-in step 2). The cutscene plays here, on opening, rather than between "Off we go!" and the new tab, because a long animation there would get the tab blocked. "Visit Runonrise" then uses the normal short leave transition above.
+- **Sequence (about 1.6s):** the room dims; the three sails sweep in on curved paths toward the folder, one after another, each with a soft sail-cloth "fwip"; in front of the folder they slide into the mark's exact arrangement; on the last beat the Blender sails cross-fade into the **supplied mark file**, which settles onto the folder's emblem with a card thump; the folder lifts and the panel opens with the mark at its top left as usual.
+- **Rules:** any click, key or Escape skips to the end; it never blocks a click; later opens in the same visit use the normal 550ms lift (the once-per-visit flag is kept in `sessionStorage`); under reduced motion there is no cutscene and the mark simply fades in. The mark at rest is always the supplied file.
+
+#### Trophy shelf
+- On click, the trophy lifts 1 cm and turns 15° *(planned)*. On close, it sets back down. Both.
+- A light sweeps across the brass on hover (a highlight clipped to the trophy). Both.
+- The medal swings on its stand. Both *(2D: the medal is its own layer)*.
+- The ThunderHacks II bolt rocks once on its walnut block (the list said "the star spins a quarter turn", but the bolt replaced the star in [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)). Both.
+- The shelf gives a slight dip and spring as a trophy lifts off and sets down. Both *(2D: the shelf is its own layer)*.
+
+#### Paper stacks (Education, Interests)
+- On click, the top sheet slides toward the camera *(planned)*. On close, it slides back. Both.
+- The corners flutter on hover. 3D.
+- The Interests sheets fan out to show all five headings. Both *(2D: five sheet layers)*.
+
+#### Laptop and stickers
+- On click, the laptop turns 10° toward the camera *(planned)* and opens, and the screen comes on (see the laptop spec). On close, it shuts and turns back. Both *(2D: an "open" render with the screen area left for the DOM layer)*.
+- Stickers peel up at a corner on hover. 3D.
+- In the panel, the stickers light up one by one when it opens. Both.
+
+#### Toy pile (decoration; reacts to toys, never to hover)
+- Pieces are pushed aside by toys in the 3D room *(planned)*. 3D. (The planned 2D nudge never triggers: see the 2D house's pile note.)
+- A spinning top spins after being hit; the marble and the bouncy ball roll away; the small wooden car rolls a short way; a die tumbles and lands on a number; a peg doll tips over. 3D (physics).
+
+#### Room (not clickable)
+- The sconces click off and on with the theme switch, and the light shifts from lamplight to daylight (a 600ms cross-fade between the theme renders in 2D; a lighting blend in 3D). Both.
+- The door swings wider as the engine passes, then drifts back. Both *(2D: uses the door-open render)*.
+- *(Ambient)* The curtains move in a draft when the door swings. 3D.
+- The plant's leaves shiver when a toy lands nearby. 3D *(2D: the plant layer sways as one piece)*.
+- *(Ambient)* The desk chair turns slightly, rarely. 3D.
+- *(Ambient)* The wall sign swings once on first arrival; the sign art and its DOM text move together about the nail (±2°) so the text stays real and readable. Both.
+- *(Ambient)* The welcome note flutters on its pin. 3D *(2D: the note and its DOM text rock ±1° as one piece)*.
+
+#### Camera and view changes
+- The camera moves to frame a clicked object, and back on Escape; it shifts slightly with the mouse (±2°, 3D only); the room dims 25% when a panel opens *(planned)*.
+- Switching to 3D: the 2D still fades into the live 3D room. Switching back: the camera returns to its start, then fades to the flat house.
+- A short fade-in when the loading screen is skipped.
+
+#### Loading scene
+- Birds fly, trees sway, petals drift; a thin progress line fills; blur and fade into the house *(planned)*.
+- Clouds drift slowly. Light sparkles softly on the sea (slow and low in contrast, never a flash). Grass and flowers ripple in waves (2D: the grass layers sway with a small shear). The signpost text fades in.
+- Every new loading layer counts against the loading scene budget.
+
+#### On-screen interface
+- Heading letters bounce on hover; hover labels fade in and rise 4px; panels slide in *(planned)*.
+- The mute icon animates its sound waves on and off.
+- The theme switch gains a small glyph that turns from a lamp to a sun (the glyphs are rendered from Blender: the sconce and the loading scene's sun).
+- The "Tidy up" button pops in after the spill.
+- The first-visit hint bounces once, then settles.
 
 ### The mixed toy pile (decoration)
 
@@ -1004,10 +1154,10 @@ type Skill = {
 
 **Drilling in (2D house and 3D room; 2D uses the same steps with drawn folders):**
 1. **Box:** click frames the box; arrow keys or hover move along tabs.
-2. **Folder:** select → the folder lifts 15 cm out of the box (400ms, paper slide sound; the hero folder lifts slower, 550ms, with a heavier card sound) and opens toward the camera. Its front shows name, description, languages and the README excerpt (the hero shows role, dates and stack). Its **tabs** stick up along the top edge; its **papers** fan inside.
+2. **Folder:** select → the folder lifts 15 cm out of the box (400ms, paper slide sound; the hero folder lifts slower, 550ms, with a heavier card sound; the first time per visit, the [sail cutscene](#runonrise-hero-folder-the-sail-cutscene-owner-2026-12-10) plays first) and opens toward the camera. Its front shows name, description, languages and the README excerpt (the hero shows role, dates and stack). Its **tabs** stick up along the top edge; its **papers** fan inside.
 3. **Tab (directory):** select → that directory's contents slide forward as a new set of papers and sub-tabs. A breadcrumb in the panel shows `ellitellicity-commits / repo / dir / subdir`.
 4. **Paper (file):** select → a small card with name, path, size and **View on GitHub**. (Hero papers show the bullet text instead.)
-5. **Leaving:** "Open repo on GitHub" and "View on GitHub" both go through the leave dialog to a new tab.
+5. **Leaving:** "Open repo on GitHub" and "View on GitHub" both go through the leave dialog ("Leave the site?") to a new tab. While the dialog is open, the chosen folder tilts toward the camera. On **Off we go!**, the folder opens, the screen fades, and then the new tab opens: see [Leaving from the folder box](#leaving-from-the-folder-box-open-fade-then-the-new-tab).
 6. **Back:** Escape or the breadcrumb goes up one level. At the top, the folder drops back into the box (soft thump).
 
 **Plain view equivalent:** a GitHub section listing the folders as cards, the hero card first in its Runonrise theme with the mark. Each card shows its skill stickers as text items. Each repo expands into a nested `<details>` tree of directories and files with real links (crawlable, keyboard-native), plus "Updated <date>" from `fetchedAt`. The same Runonrise content also appears in the Experience section.
@@ -1070,7 +1220,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 - **Don't** make the 2D house a scrolling page with illustrations. It is a room you click around in; the only conventional layout is the hidden HTML underneath.
 - **Don't** use stock, downloaded or AI-generated 3D models, or stock illustrations and icon sets in the 2D house. All art comes from the one Blender scene.
 - **Don't** use gradient washes, mesh blobs, glassmorphism, neon glows or emoji. (The only gradient is inside the Runonrise logo file.)
-- **Don't** redraw, recolor, outline, filter or distort the Runonrise mark, or invent a Runonrise URL.
+- **Don't** redraw, recolor, outline, filter or distort the Runonrise mark, or invent a Runonrise URL. (The three Blender sails of the hero folder's cutscene are the one owner-approved exception; they exist only in motion and hand over to the supplied file.)
 - **Don't** put technology logos on skill stickers; use the skill name and an original glyph.
 - **Don't** use orange or blue pastel as text color, or white on orange.
 - **Don't** set body text, labels, buttons or form text in the puffy heading font.
@@ -1102,7 +1252,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 - **Touch targets:** at least 44 × 44 px for every control and every clickable object in the 2D house; clickable 3D objects get invisible hit volumes at least 44 px on screen (trophies, paper stacks and stickers included).
 - **Text:** works at 200% zoom and with user font-size changes; at 200% the 2D house artboard scales down and its text (wall sign, labels, panels) stays real text at full size. No text baked into images, except engravings, tab labels and sticker labels on objects, which are always duplicated in DOM labels.
 - **Images:** every photo and every hackathon thumbnail has written alt text; decorative toy glyphs have empty alt.
-- **Motion safety:** camera moves under 0.8s, no rotation over 15°, no flashing.
+- **Motion safety:** camera moves under 0.8s, no rotation over 15°, no flashing. Object animations stay under 0.8s; the one exception is the Runonrise sail cutscene (about 1.6s, once per visit, skipped by any click or key, absent under reduced motion). The plant game is timed by design; it is optional, and no content depends on it.
 
 ## Performance Budget
 
@@ -1214,7 +1364,24 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 | No visible plain view ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) | Visitors see only the 2D house and the 3D room. The plain HTML stays underneath, hidden; it shows without JavaScript, to crawlers and reader modes, and when the house fails to load. No toggle, no "Back to the house"; the skip link becomes "Skip to all sections" (opens the nameplate index); weak devices get the phone-light 2D house |
 | The 2D house matches the 3D room exactly | Owner, 2026-12-04: the 2D house is the 3D room in 2D, the same renders, materials, lighting and layout. Only a fixed camera, pre-rendered motion and DOM text over the art differ |
 
+## Decisions log (motion ideas, 2026-12-10)
+
+| Topic | Decision |
+|---|---|
+| Motion ideas | The owner approved every planned motion and every new idea, ambient ones included. Recorded in [Motion and reaction details](#motion-and-reaction-details-owner-2026-12-10); "no ornamental motion" becomes the Ambient Motion Rule. Nothing is built yet |
+| Controller sticks | They lean toward the cursor while hovered |
+| LinkedIn flag | The flag is the [in] mark itself (a rigid panel in the mark's outline), not a picture on a white cloth; it swings as one piece and never bends |
+| Leave dialog | Title "Leave the site?" (capital L); buttons "Off we go!" (primary) and "Cancel"; the old per-destination titles stay as a line under the title |
+| Leaving from the folder box | The folder opens and the screen fades (600ms, at most 800ms), then the new tab opens and comes to the front while the site stays open; a fallback link appears if the browser blocked the tab; everything resets on return |
+| Runonrise | A sail cutscene the first time the hero folder opens: three Blender sails fly to the folder and become the supplied mark (owner, as Runonrise co-founder, approves the sails as the one exception to the never-redraw rule) |
+| Laptop | Closed at rest; opens on click; its screen shows live Java typing (real public code) beside an optional plant-growing game |
+
 ## Open questions
+
+- **Plant game:** the list of bizarre growing methods and the scoring (owner). The game gets its own issue.
+- **Leave dialog:** keep the old per-destination line under "Leave the site?", or drop it? (assumed: keep it).
+- **Build order for these motions:** object by object, or change by change (owner).
+- These three get GitHub issues once the owner OKs opening them.
 
 - [#29](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/29): the project is linked and the environment variables are pushed; the production `SITE_URL` is set once the first production deployment exists.
 
