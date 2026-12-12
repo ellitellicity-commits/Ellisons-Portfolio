@@ -56,7 +56,7 @@ const siteData = {
     ],
     links: {
       github: 'https://github.com/ellitellicity-commits',
-      linkedin: 'https://linkedin.com/in/ellison-naz-8a2762388',
+      linkedin: 'https://www.linkedin.com/in/ellison-james-naz-8a2762388/', // owner, 2026-12-12: the old address 404s
     },
   },
 
