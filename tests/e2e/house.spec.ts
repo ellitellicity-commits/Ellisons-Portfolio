@@ -113,6 +113,18 @@ test.describe('2D house', () => {
     await expect(panel.locator('.folders > li:visible .title')).toHaveText('Golazo26');
   });
 
+  test('choosing a toy section in All sections leaves the toy box shut (#50)', async ({ page }) => {
+    await enter(page);
+    await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
+    await page.locator('#house-index').getByRole('link', { name: 'Projects' }).click();
+    await expect(page.locator('.house-panel #projects')).toBeVisible();
+    await page.waitForTimeout(1500); // the lid would have started to open by now (the bug opened it a moment later)
+    await expect(objectButton(page, /^Toy box/).first()).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Escape');
+    await expect(objectButton(page, /^Toy box/).first()).toHaveAttribute('aria-expanded', 'false');
+    await expect(objectButton(page, /block · Projects/)).toHaveCount(0);
+  });
+
   test('interests are boxes; Interests and Education titles are centred (#50)', async ({ page }) => {
     await page.goto('/?view=plain');
     await expect(page.locator('#interests .interest')).toHaveCount(5);

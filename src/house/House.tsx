@@ -883,8 +883,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       </div>
 
       {panel && <PanelView panel={panel} data={data} t={t} onClose={closePanel} onChoose={(id) => {
+        // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
-        if (obj?.toy && !toysOut.includes(obj.group)) openBox(); // the box opens first if the toy is inside
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
       }} />}
     </div>
