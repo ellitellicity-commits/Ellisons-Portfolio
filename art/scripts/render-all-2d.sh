@@ -16,6 +16,13 @@ for artboard in phone desktop; do
 done
 "$BLENDER" -b scene.blend --scene House2D --python art/scripts/export_layout.py 2>&1 | grep -E "wrote|Error|Traceback"
 npx tsx scripts/hit-shapes.ts  # tap outlines into the layout (#50); after export_layout, which rewrites it
+# close-ups for the drill-in (#50): the folder box's staircase, per artboard and mood
+for artboard in desktop phone; do
+  for mood in lamplit daylight; do
+    "$BLENDER" -b scene.blend --scene House2D --python art/scripts/render_closeup.py -- --closeup folder_box --artboard "$artboard" --mood "$mood" 2>&1 | grep -E "RENDERED|Error|Traceback"
+  done
+done
+npx tsx scripts/compose-closeups.ts
 "$BLENDER" -b scene.blend --scene Loading --python art/scripts/render_loading.py 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
 npx tsx scripts/compose-loading.ts
 "$BLENDER" -b scene.blend --scene House2D --python art/scripts/render_glyphs.py 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
