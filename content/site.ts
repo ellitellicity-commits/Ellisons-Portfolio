@@ -435,7 +435,7 @@ const siteData = {
     tidyUp: 'Tidy up',
     putBack: 'Put it back',
     backToRoom: 'Back to the room',
-    seeAll: 'See all', // proposed 2026-12-12 (#50): a block or folder opens its own card alone
+    seeAll: 'See all', // approved 2026-12-12 (#50): a block or folder opens its own card alone
     readNote: 'Read the welcome note',
     // Approved by the owner as written, 2026-12-11 (#46).
     hideNote: 'Hide note',
