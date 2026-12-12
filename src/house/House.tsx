@@ -78,11 +78,15 @@ const pct = (r: Rect) => ({
   height: `${(r[3] - r[1]) * 100}%`,
 });
 
-/** The button over an object: its drawing's bounds, and never smaller than 44 x 44 px. */
-function hitArea(r: Rect, sw: number, sh: number) {
+/** The button over an object: its drawing's bounds, and never smaller than 44 x 44 px. A part
+ *  inside a bigger object (the nameplate on the toy box, a trophy, a folder) grows upward from its
+ *  own bottom edge, so its pad never spreads over the middle of the object below it: a tap on the
+ *  middle of the toy box opens the box, not the index. */
+function hitArea(r: Rect, sw: number, sh: number, part = false) {
   const w = Math.max(44, (r[2] - r[0]) * sw), h = Math.max(44, (r[3] - r[1]) * sh);
   const cx = ((r[0] + r[2]) / 2) * sw, cy = ((r[1] + r[3]) / 2) * sh;
-  return { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
+  const top = part ? r[3] * sh - h : cy - h / 2;
+  return { left: cx - w / 2, top, width: w, height: h };
 }
 
 type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void };
@@ -726,7 +730,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   tabIndex={i === current ? 0 : -1}
                   aria-haspopup={o.action.kind === 'box' ? undefined : 'dialog'}
                   aria-expanded={o.action.kind === 'box' ? boxOpen : undefined}
-                  style={{ ...hitArea(r, sw, sh), zIndex: stackOf(o) }}
+                  style={{ ...hitArea(r, sw, sh, Boolean(o.mask)), zIndex: stackOf(o) }}
                   onPointerEnter={() => {
                     setHot(o.id);
                     warm(o);
