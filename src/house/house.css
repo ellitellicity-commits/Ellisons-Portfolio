@@ -496,8 +496,10 @@ html[data-view='house'] body {
   bottom: calc(100% + 6px);
   white-space: nowrap;
 }
+/* see-through, not display: none, which would take the name out of the button's accessible name */
 .house-closeup-part.is-hover .house-closeup-name {
-  display: none;
+  opacity: 0;
+  pointer-events: none;
 }
 .house-closeup-part.is-hover:hover,
 .house-closeup-part.is-hover:focus-visible {
@@ -505,7 +507,7 @@ html[data-view='house'] body {
 }
 .house-closeup-part.is-hover:hover .house-closeup-name,
 .house-closeup-part.is-hover:focus-visible .house-closeup-name {
-  display: block;
+  opacity: 1;
 }
 .house-closeup-back {
   position: fixed;

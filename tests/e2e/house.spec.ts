@@ -245,7 +245,7 @@ test.describe('2D house', () => {
     const sizes = await page.locator('.house-object').evaluateAll((els) =>
       els.map((el) => ({ name: el.textContent ?? '', ...el.getBoundingClientRect().toJSON() })),
     );
-    expect(sizes.length).toBeGreaterThan(14); // the folders are in the folder box's close-up (its own test checks their size)
+    expect(sizes.length).toBeGreaterThan(10); // the folders and stickers are in their close-ups (their own tests check their size)
     for (const s of sizes) {
       expect(s.name.trim(), 'has a name').not.toBe('');
       expect(Math.round(s.width), `${s.name} width`).toBeGreaterThanOrEqual(44);
