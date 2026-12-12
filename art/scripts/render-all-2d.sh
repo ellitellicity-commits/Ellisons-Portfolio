@@ -16,10 +16,12 @@ for artboard in phone desktop; do
 done
 "$BLENDER" -b scene.blend --scene House2D --python art/scripts/export_layout.py 2>&1 | grep -E "wrote|Error|Traceback"
 npx tsx scripts/hit-shapes.ts  # tap outlines into the layout (#50); after export_layout, which rewrites it
-# close-ups for the drill-in (#50): the folder box's staircase, per artboard and mood
-for artboard in desktop phone; do
-  for mood in lamplit daylight; do
-    "$BLENDER" -b scene.blend --scene House2D --python art/scripts/render_closeup.py -- --closeup folder_box --artboard "$artboard" --mood "$mood" 2>&1 | grep -E "RENDERED|Error|Traceback"
+# close-ups for the drill-in (#50): the folder box's staircase and the desk, per artboard and mood
+for closeup in folder_box desk; do
+  for artboard in desktop phone; do
+    for mood in lamplit daylight; do
+      "$BLENDER" -b scene.blend --scene House2D --python art/scripts/render_closeup.py -- --closeup "$closeup" --artboard "$artboard" --mood "$mood" 2>&1 | grep -E "RENDERED|Error|Traceback"
+    done
   done
 done
 npx tsx scripts/compose-closeups.ts

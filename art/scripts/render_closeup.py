@@ -10,9 +10,9 @@ Writes into art/exports/house2d/raw/closeup/<closeup>/<artboard>/<mood>/ (gitign
 - closeup.png    the full frame, through CAM_closeup_<closeup>_<artboard>, with the pose applied
 - manifest.json  the frame size and, per part, the rect of the part that shows (fractions, x0 y0 x1 y1)
 
-Parts come from the geometry, not from extra renders: for the folder staircase, each folder shows from
-its top (tab included) down to the top of the folder in front of it, which hides the rest; the front
-folder shows down to the bottom of the frame. scripts/compose-closeups.ts encodes the frame for the web
+Parts come from the geometry, not from extra renders: each part's screen box. For a stack (the folder
+staircase), each folder shows from its top (tab included) down to the top of the folder in front of
+it, which hides the rest; the front folder shows down to its own bottom. scripts/compose-closeups.ts encodes the frame for the web
 and puts the rects into the layout.
 """
 import json
@@ -93,12 +93,12 @@ def projected(name):
 
 
 parts = {}
-names = spec["parts"]()  # front to back
-boxes = [projected(n) for n in names]
-for k, (name, b) in enumerate(zip(names, boxes)):
-    # what shows: from its own top down to the top of the part in front (the front one: its bottom)
-    bottom = boxes[k - 1][1] if k > 0 else b[3]
-    parts[name] = [round(v, 4) for v in (b[0], b[1], b[2], max(b[1], bottom))]
+pairs = spec["parts"]()  # (part id, object name); for a stack, front to back
+boxes = [projected(name) for _, name in pairs]
+for k, ((pid, _), b) in enumerate(zip(pairs, boxes)):
+    # a stack: from its own top down to the top of the part in front (the front one: its bottom)
+    bottom = boxes[k - 1][1] if spec.get("stack") and k > 0 else b[3]
+    parts[pid] = [round(v, 4) for v in (b[0], b[1], b[2], max(b[1], bottom))]
 
 t = time.time()
 r.filepath = f"{OUT}/closeup.png"
