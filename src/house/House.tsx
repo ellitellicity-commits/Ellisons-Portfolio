@@ -598,25 +598,28 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const signScale = dist(sign[0], sign[1]) / SIGN_W;
   const signFits = signScale * 24 >= 14 && noteFits; // the role line at 14 px or more, and the note readable
   // the card hangs from the sign: centred on it, as wide as it or wider, never past the stage
-  const cardW = Math.min(Math.max(dist(sign[0], sign[1]), 320), 340, (typeof window === "undefined" ? sw : window.innerWidth) - 24);
-  const cardX = Math.min(Math.max(12, (sign[0][0] + sign[1][0]) / 2 - cardW / 2), sw - cardW - 12);
+  // the card is the paper's box; its render (with the tape and shadow) reaches OUT px past it all
+  // round (house.css), so it keeps OUT + 12 px from the screen's edges and the top bar
+  const OUT = (typeof window === 'undefined' ? sw : window.innerWidth) < 480 ? 25 : 33, M = OUT + 12;
+  const cardW = Math.min(Math.max(dist(sign[0], sign[1]), 320), 340, (typeof window === "undefined" ? sw : window.innerWidth) - 2 * M);
+  const cardX = Math.min(Math.max(M, (sign[0][0] + sign[1][0]) / 2 - cardW / 2), sw - cardW - M);
   // it grows up from just above the open toy box's lid, over the wall and the sign, never down
   // over the box (the lid opens up to there)
-  const openW = Math.min(460, sw - 24);
-  const BAR = 72; // below the top bar (one row on every screen)
+  const openW = Math.min(460, sw - 2 * M);
+  const BAR = 72 + OUT; // below the top bar (one row on every screen), with the tape clear of it
   const lidTop = layers['toybox__open']?.hit?.[1];
-  const cardBottom = lidTop !== undefined ? lidTop * sh - 10 : Math.max(sign[2][1], sign[3][1]) + 160;
+  const cardBottom = lidTop !== undefined ? lidTop * sh - 10 - OUT : Math.max(sign[2][1], sign[3][1]) + 160;
   const toyCount = toysOut.length;
   // the toy box's label says what a click does now: open it, or close it
   const labelOf = (o: HouseObject) => (o.id === 'toybox' && boxOpen ? t('label.toyboxClose') : o.label);
   // keep the card on screen even where the stage is wider than the screen
   const vw = typeof window === 'undefined' ? sw : window.innerWidth;
-  const cardLeft = Math.min(Math.max(cardX, 12 - stage.left), vw - stage.left - cardW - 12);
+  const cardLeft = Math.min(Math.max(cardX, M - stage.left), vw - stage.left - cardW - M);
   const cardRoom = cardBottom + stage.top - BAR; // space between the top bar and the open lid
-  const roomy = cardRoom >= 250; // room for the note's first sentence too
+  const roomy = cardRoom >= 250 - 2 * OUT; // room for the note's first sentence too
   // a short screen (a phone held sideways, a big zoom): no room above the box, so the card sits
   // under the top bar at the left, over the doorway (scenery), and scrolls if it must
-  const short = cardRoom < 200;
+  const short = cardRoom < 200 - 2 * OUT;
   const signBox = {
     left: Math.min(...sign.map((p) => p[0])),
     top: Math.min(...sign.map((p) => p[1])),
@@ -785,8 +788,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             )}
             <button
               type="button"
-              className="btn btn-house btn-small house-sign-tag"
-              style={{ left: Math.min(Math.max((signBox.left + signBox.right) / 2, 12 - stage.left + 70), vw - stage.left - 82), top: signBox.bottom + 6 }}
+              className="house-sign-tag"
+              style={{ left: Math.min(Math.max((signBox.left + signBox.right) / 2, 12 - stage.left + 84), vw - stage.left - 96), top: signBox.bottom + 6 }}
               onClick={() => {
                 setCardShut(false);
                 requestAnimationFrame(() => document.getElementById('house-title')?.focus({ preventScroll: true }));
@@ -800,9 +803,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               noteOpen
                 ? // open: the whole About intro, wider, from under the top bar down; it covers the box
                   // only while it is open
-                  { left: Math.min(Math.max(12 - stage.left, cardLeft + cardW / 2 - openW / 2), vw - stage.left - openW - 12), top: BAR - stage.top, width: openW, maxHeight: `calc(100dvh - ${BAR + 16}px)` }
+                  { left: Math.min(Math.max(M - stage.left, cardLeft + cardW / 2 - openW / 2), vw - stage.left - openW - M), top: BAR - stage.top, width: openW, maxHeight: `calc(100dvh - ${BAR + 16 + OUT}px)` }
                 : short
-                  ? { left: 12 - stage.left, top: BAR - stage.top, width: cardW, maxHeight: `calc(100dvh - ${BAR + 12}px)` }
+                  ? { left: M - stage.left, top: BAR - stage.top, width: cardW, maxHeight: `calc(100dvh - ${BAR + 12 + OUT}px)` }
                   : { left: cardLeft, bottom: sh - cardBottom, width: cardW, maxHeight: cardRoom }
             }>
             {!signFits && (
