@@ -13,7 +13,7 @@ import { sound } from './sound';
 import { easedTimes, flipbook, LID_FRAMES, LID_TIMES, putAway, spill, springBack } from './motion';
 import './house.css';
 
-type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; by: string };
+type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; one?: boolean; by: string };
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const announce = (text: string) => {
@@ -321,7 +321,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       opener.current = from;
       if (a.kind === 'index') setPanel({ kind: 'index' });
       else if (a.kind === 'section') {
-        setPanel({ kind: 'section', section: a.section, focus: a.focus, by: o.id });
+        setPanel({ kind: 'section', section: a.section, focus: a.focus, one: a.one, by: o.id });
         for (const [n, delay] of opensWith(o.id)) sound.play(n, { delay });
       }
       else if (a.kind === 'leave') ride(a.url, from);
@@ -918,12 +918,16 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
   const indexFirst = useRef<HTMLAnchorElement>(null);
   const sectionId = panel.kind === 'section' ? panel.section : null;
   const focusId = panel.kind === 'section' ? panel.focus : undefined;
+  // a project block or a folder opens its own card alone; See all shows the whole section (#50)
+  const [all, setAll] = useState(false);
+  const one = panel.kind === 'section' && panel.one && !all;
 
   // The real prerendered section moves into the panel while it is open, then goes home.
   useLayoutEffect(() => {
     if (!sectionId || !slot.current) return;
     const node = document.getElementById(sectionId);
     if (!node) return;
+    setAll(false);
     const home = document.createComment(`pf:${sectionId}`);
     node.before(home);
     slot.current.append(node);
@@ -933,13 +937,20 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
       if (target) {
         target.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
         target.dataset.highlight = 'true';
+        target.dataset.only = '';
         setTimeout(() => delete target.dataset.highlight, 2400);
       }
     }
     return () => {
+      if (focusId) delete document.getElementById(focusId)?.dataset.only;
       home.replaceWith(node);
     };
   }, [sectionId, focusId]);
+
+  // See all: the rest comes back, and the card that was open stays in view
+  useEffect(() => {
+    if (all && focusId) document.getElementById(focusId)?.scrollIntoView({ block: 'start' });
+  }, [all, focusId]);
 
   useEffect(() => {
     if (panel.kind === 'index') indexFirst.current?.focus();
@@ -949,6 +960,11 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
   return (
     <div className="house-panel" role="dialog" aria-labelledby={labelledBy}>
       <div className="house-panel-bar">
+        {one && (
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => setAll(true)}>
+            {t('seeAll')}
+          </button>
+        )}
         <button type="button" className="btn btn-secondary btn-small" onClick={onClose}>
           {t('backToRoom')}
         </button>
@@ -979,7 +995,7 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
           </nav>
         </div>
       ) : (
-        <div className="house-panel-body" ref={slot} />
+        <div className="house-panel-body" ref={slot} data-one={one || undefined} />
       )}
     </div>
   );

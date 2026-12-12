@@ -435,6 +435,7 @@ const siteData = {
     tidyUp: 'Tidy up',
     putBack: 'Put it back',
     backToRoom: 'Back to the room',
+    seeAll: 'See all', // proposed 2026-12-12 (#50): a block or folder opens its own card alone
     readNote: 'Read the welcome note',
     // Approved by the owner as written, 2026-12-11 (#46).
     hideNote: 'Hide note',
@@ -471,7 +472,7 @@ const siteData = {
     // the rest are PROPOSED, for the owner to approve in the Step 3 PR.
     'label.toybox': 'Toy box · Open it',
     'label.toyboxClose': 'Toy box · Close it',
-    showNames: 'Show names', // proposed 2026-12-12 (#50), awaiting owner approval // proposed 2026-12-11 (#50), awaiting owner approval
+    showNames: 'Show names', // approved 2026-12-12 (#50) // proposed 2026-12-11 (#50), awaiting owner approval
     'label.nameplate': 'Nameplate · All sections',
     'label.block': '{title} block · Projects',
     'label.flaskPaper': 'Paper flask · Research',

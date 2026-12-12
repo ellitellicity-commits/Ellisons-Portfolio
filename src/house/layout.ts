@@ -57,6 +57,9 @@ export async function loadArtboard(name: ArtboardName): Promise<Artboard | undef
   for (const [mood, layers] of Object.entries(ab.layers))
     for (const [id, l] of Object.entries(layers ?? {})) {
       const raw = l as LayerEntry & { cov?: string | number };
+      const [group, state] = id.split('__') as [string, string];
+      raw.group ??= group; // left out of the layout when the name already says it (hit-shapes.ts)
+      raw.state ??= state;
       raw.file = `/art/house2d/${mood}/${name}/${id}`;
       raw.cov = raw.cov ? `${raw.file}__cov` : undefined;
       const shape = ab.shapes?.[id]?.map((v) => v / 1000);

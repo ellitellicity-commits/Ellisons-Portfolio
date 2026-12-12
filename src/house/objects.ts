@@ -9,7 +9,7 @@ import { repoAnchor } from '../plain/App';
 export type HouseAction =
   | { kind: 'box' } // the toy box body: opens the lid and spills the toys
   | { kind: 'index' } // the nameplate: the full section index
-  | { kind: 'section'; section: string; focus?: string } // opens a panel (focus: an element id inside it)
+  | { kind: 'section'; section: string; focus?: string; one?: boolean } // opens a panel (focus: an element id inside it; one: only that item, with See all)
   | { kind: 'leave'; url: string; title: string }; // the bridge: the leave dialog
 
 export type HouseObject = {
@@ -60,7 +60,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
     objects.push({
       id: objectId, toy: true, group: objectId,
       label: fill(t('label.block'), { title: p.title }),
-      action: { kind: 'section', section: 'projects', focus: `project-${p.id}` },
+      action: { kind: 'section', section: 'projects', focus: `project-${p.id}`, one: true },
     });
   }
   objects.push({ id: 'flask_paper', toy: true, group: 'flask_paper', label: t('label.flaskPaper'), action: { kind: 'section', section: 'research' } });
@@ -94,7 +94,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
   github.folders.slice(0, site.github.maxFolders - 1).forEach((f, i) => {
     const mask = `folder_${String(i + 1).padStart(2, '0')}`;
     const name = folderTabs?.[mask] ?? f.name;
-    objects.push({ id: mask, group: 'folder_box', mask, label: fill(t('label.folder'), { name }), action: { kind: 'section', section: 'github', focus: repoAnchor(name) } });
+    objects.push({ id: mask, group: 'folder_box', mask, label: fill(t('label.folder'), { name }), action: { kind: 'section', section: 'github', focus: repoAnchor(name), one: true } });
   });
   objects.push({ id: 'mailbox', label: t('label.mailbox'), action: { kind: 'section', section: 'contact' }, group: 'mailbox' });
   objects.push({

@@ -72,7 +72,7 @@ for (const artboard of ['desktop', 'phone'] as const) {
     continue;
   }
   const manifest = JSON.parse(readFileSync(join(raw, 'manifest.json'), 'utf8')) as { size: [number, number]; layers: Record<string, { rect: Rect }> };
-  const layout = JSON.parse(readFileSync(layoutPath, 'utf8')) as { layers: Record<string, Record<string, { shape?: number[]; hit?: number[]; kind?: string }>>; shapes?: Record<string, number[]>; hits?: Record<string, number[]> };
+  const layout = JSON.parse(readFileSync(layoutPath, 'utf8')) as { layers: Record<string, Record<string, { shape?: number[]; hit?: number[]; kind?: string; group?: string; state?: string }>>; shapes?: Record<string, number[]>; hits?: Record<string, number[]> };
   const [W, H] = manifest.size;
   const shapes: Record<string, number[]> = {};
   for (const [id, e] of Object.entries(manifest.layers)) {
@@ -92,6 +92,11 @@ for (const artboard of ['desktop', 'phone'] as const) {
       delete l.shape;
       if (shapes[id] || NOT_BUTTONS.has(id.split('__')[0]!)) delete l.hit; // no button there: no button box
       if (l.kind === 'layer') delete l.kind; // the default: no need to ship it 88 times
+      // a layer named group__state needs neither spelled out: the loader reads them from the name
+      if (`${l.group}__${l.state}` === id) {
+        delete l.group;
+        delete l.state;
+      }
     }
   delete layout.hits;
   layout.shapes = shapes;

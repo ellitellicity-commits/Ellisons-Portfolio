@@ -83,6 +83,36 @@ test.describe('2D house', () => {
     expect(clip).toContain('polygon');
   });
 
+  test('a project block opens its own card alone, in one column; See all brings the rest back (#50)', async ({ page }) => {
+    await enter(page);
+    const box = objectButton(page, /^Toy box/).first();
+    await box.focus();
+    await page.keyboard.press('Enter');
+    const block = objectButton(page, /^Golazo26 block/);
+    await expect(block).toHaveCount(1, { timeout: 5000 });
+    await block.focus();
+    await page.keyboard.press('Enter');
+    const panel = page.locator('.house-panel');
+    await expect(panel.locator('#project-golazo26')).toBeVisible();
+    await expect(panel.locator('.cards > .card:visible')).toHaveCount(1);
+    await panel.getByRole('button', { name: 'See all' }).click();
+    expect(await panel.locator('.cards > .card:visible').count()).toBeGreaterThan(1);
+    // one column: every card starts at the same left edge
+    const lefts = await panel.locator('.cards > .card').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+    expect(new Set(lefts).size).toBe(1);
+    await expect(panel.getByRole('button', { name: 'See all' })).toHaveCount(0);
+  });
+
+  test('a folder opens only its own repo (#50)', async ({ page }) => {
+    await enter(page);
+    const folder = objectButton(page, /^Golazo26 folder/);
+    await folder.focus();
+    await page.keyboard.press('Enter');
+    const panel = page.locator('.house-panel');
+    await expect(panel.locator('.folders > li:visible')).toHaveCount(1);
+    await expect(panel.locator('.folders > li:visible .title')).toHaveText('Golazo26');
+  });
+
   test('interests are boxes; Interests and Education titles are centred (#50)', async ({ page }) => {
     await page.goto('/?view=plain');
     await expect(page.locator('#interests .interest')).toHaveCount(5);

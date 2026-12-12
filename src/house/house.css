@@ -314,10 +314,67 @@ html[data-view='house'] body {
 .house-panel .section {
   display: block;
   padding: 0;
+  margin-top: 0; /* the plain page's space between sections is not needed in a panel */
 }
 .house-panel .section .container,
 .house-panel .container {
   padding-inline: 0;
+}
+/* Sections in the panel (#50: "the project slides are all mushed up"): one roomy column, whatever
+   the screen's width (the plain page's 2 and 3 column grids are for the full page). */
+.house-panel .cards,
+.house-panel .folders {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+.house-panel .card,
+.house-panel .folder {
+  padding: 20px 22px;
+  /* a hairline sets the card off the linen; the coloured left edge stays */
+  border-top: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  box-shadow: none;
+}
+.house-panel .card .title,
+.house-panel .folder .title {
+  margin: 0;
+  line-height: 1.25;
+}
+.house-panel .card .subtitle {
+  margin: 4px 0 12px;
+  color: var(--ink-muted);
+}
+.house-panel .chips,
+.house-panel .stickers {
+  margin: 10px 0;
+}
+.house-panel .bullets {
+  margin: 14px 0 0;
+}
+.house-panel .bullets li {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.house-panel .headline {
+  margin: 0 0 20px;
+}
+/* scrolled to (See all, links between sections): the title lands below the sticky bar */
+.house-panel [id] {
+  scroll-margin-top: 80px;
+}
+
+/* A block or folder opens its own card alone (See all brings the rest back) */
+.house-panel-body[data-one] .section > :not(.headline):not(:has([data-only])),
+.house-panel-body[data-one] :has(> [data-only]) > :not([data-only]) {
+  display: none;
+}
+.house-panel-body[data-one] [data-only] {
+  outline: none;
+}
+.house-panel-bar {
+  gap: 8px;
 }
 .house-panel [data-highlight='true'] {
   outline: 3px solid var(--focus-on-surface);

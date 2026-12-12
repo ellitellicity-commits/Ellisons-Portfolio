@@ -635,7 +635,21 @@ a {
   min-height: 44px;
   display: flex;
   align-items: center;
+  gap: 8px;
   font-weight: 700;
+  list-style: none;
+}
+/* it opens: it looks it (the same + and minus as the interests) */
+.folder summary::-webkit-details-marker {
+  display: none;
+}
+.folder summary::after {
+  content: '+';
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+.folder details[open] > summary::after {
+  content: '\2212';
 }
 .tree {
   margin: 4px 0;

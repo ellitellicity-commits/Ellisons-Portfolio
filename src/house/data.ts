@@ -10,6 +10,7 @@ export const HOUSE_UI_KEYS = [
   'sound.on',
   'sound.off',
   'backToRoom',
+  'seeAll',
   'readNote',
   'label.toyboxClose',
   'showNames',
