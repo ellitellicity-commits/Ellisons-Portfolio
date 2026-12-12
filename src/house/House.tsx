@@ -178,7 +178,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   const layers = (ab?.layers[mood] ?? ab?.layers.lamplit ?? {}) as Record<string, LayerEntry>;
   const base = `/art/house2d/${mood}/${artboard}`;
-  const objects = useMemo(() => data.objects.filter((o) => !o.toy || toysOut.includes(o.group)), [data.objects, toysOut]);
+  // toys only once they are out; the nameplate only while the lid is shut (it is on the lid's front,
+  // so once the lid swings up it is no longer there, #50)
+  const objects = useMemo(
+    () => data.objects.filter((o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed')),
+    [data.objects, toysOut, lid],
+  );
 
   // which state each group shows
   const stateOf = useCallback(
