@@ -113,6 +113,7 @@ export const siteSchema = z.object({
   ),
   education: z.array(z.object({ school: z.string(), degree: z.string(), dates: z.string(), gpa: z.string().optional() })),
   interests: z.array(z.string()),
+  interestNotes: z.record(z.string(), z.object({ text: z.string().min(1), status, issue: z.number().int().optional() })).optional(),
   photos: z.array(
     z.object({
       file: z.string(),

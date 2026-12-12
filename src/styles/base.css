@@ -729,9 +729,53 @@ a {
 .interests li {
   background: var(--surface);
   color: var(--ink);
-  border-radius: 6px;
-  padding: 10px 16px;
+  border-radius: 12px;
+  padding: 0;
   font-weight: 700;
+  box-shadow: 0 2px 0 rgb(8 12 18 / 0.18);
+}
+.interests {
+  justify-content: center;
+}
+.interest-name,
+.interest summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+}
+.interest summary {
+  cursor: pointer;
+  list-style: none;
+  gap: 8px;
+}
+.interest summary::-webkit-details-marker {
+  display: none;
+}
+.interest summary::after {
+  content: '+';
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+.interest details[open] summary::after {
+  content: '\2212';
+}
+.interest details[open] {
+  max-width: 34ch;
+}
+.interest-note {
+  margin: 0;
+  padding: 0 16px 12px;
+  font-weight: 400;
+}
+.interest-note.is-placeholder {
+  font-style: italic;
+  color: var(--ink-muted);
+}
+/* Interests and Education: titles centred (owner, 2026-12-11, #50) */
+#interests > .headline,
+#education > .headline {
+  text-align: center;
 }
 
 .footer {

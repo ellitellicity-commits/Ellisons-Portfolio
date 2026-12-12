@@ -127,7 +127,7 @@ if (!template.includes('<!--pf:head-->') || !template.includes('<!--pf:body-->')
 }
 const page = (h: string, body: string) => template.replace('<!--pf:head-->', h).replace('<!--pf:body-->', body);
 
-const props: PageProps = { github, badges, photos, thumbs, runonriseMark: '/brand/runonrise-mark.png' };
+const props: PageProps = { github, badges, photos, thumbs, runonriseMark: '/brand/runonrise-mark.png', showPlaceholders: !production };
 
 // ---------- The house's data (names, sign text, objects): JSON in the page, like the UI strings ----------
 const layout = readJson<{ folder_tabs?: Record<string, string> } | null>(resolve(root, 'src/generated/house2d-layout.json'), null);

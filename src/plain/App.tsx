@@ -17,6 +17,8 @@ export type PageProps = {
   photos: (GeneratedImage & { file: string; avif: string; jpeg: string })[];
   thumbs: GeneratedImage[];
   runonriseMark: string | null;
+  /** Preview and dev builds: show placeholder items, marked (production leaves them out). */
+  showPlaceholders?: boolean;
 };
 
 const ui = site.ui;
@@ -568,13 +570,30 @@ function Contact({ badges }: { badges: PageProps['badges'] }) {
   );
 }
 
-function Interests() {
+/** Each interest is its own box; with a note, it opens to show it (a native <details>, so it works
+ *  without JavaScript). Placeholder notes (#52) show only on preview builds, marked as such. */
+function Interests({ showPlaceholders }: { showPlaceholders: boolean }) {
   return (
     <Section id="interests" keyName="interests">
       <ul className="interests">
-        {site.interests.map((i) => (
-          <li key={i}>{i}</li>
-        ))}
+        {site.interests.map((i) => {
+          const note = site.interestNotes?.[i];
+          const shown = note && (note.status !== 'placeholder' || showPlaceholders) ? note : undefined;
+          return (
+            <li key={i} className="interest">
+              {shown ? (
+                <details>
+                  <summary>{i}</summary>
+                  <p className={shown.status === 'placeholder' ? 'interest-note is-placeholder' : 'interest-note'}>
+                    {shown.status === 'placeholder' ? `Placeholder (#${shown.issue}): ${shown.text}` : shown.text}
+                  </p>
+                </details>
+              ) : (
+                <span className="interest-name">{i}</span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </Section>
   );
@@ -646,7 +665,7 @@ export function PlainPage(props: PageProps) {
           <Photos photos={props.photos} />
           <GitHub github={props.github} badges={props.badges} />
           <Contact badges={props.badges} />
-          <Interests />
+          <Interests showPlaceholders={Boolean(props.showPlaceholders)} />
         </div>
       </main>
       <Footer badges={props.badges} />
