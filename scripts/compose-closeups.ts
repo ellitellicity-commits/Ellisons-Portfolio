@@ -1,0 +1,53 @@
+/**
+ * Close-ups for the 2D house's drill-in (#50): encodes each render from art/scripts/render_closeup.py
+ * for the web, and puts each part's rect into the artboard's layout as `closeups`.
+ *
+ *   public/art/house2d/<mood>/<artboard>/closeup_<name>-<width>.(avif|webp)
+ *   src/generated/house2d-layout-<artboard>.json  closeups.<name>.parts.<part> = [x0, y0, x1, y1]
+ *   (thousandths of the frame; the same in both moods, from the lamplit manifest)
+ *
+ * Run after the close-up renders, and after export_layout.py (which rewrites the layout):
+ *   npx tsx scripts/compose-closeups.ts
+ */
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import sharp from 'sharp';
+
+const RAW = 'art/exports/house2d/raw/closeup';
+const WIDTHS = { desktop: [1920, 1280], phone: [1080] } as const;
+type Manifest = { size: [number, number]; parts: Record<string, [number, number, number, number]> };
+
+if (!existsSync(RAW)) {
+  console.log('no close-up renders yet');
+  process.exit(0);
+}
+for (const artboard of ['desktop', 'phone'] as const) {
+  const layoutPath = `src/generated/house2d-layout-${artboard}.json`;
+  const layout = JSON.parse(readFileSync(layoutPath, 'utf8')) as { closeups?: Record<string, { parts: Record<string, number[]> }> };
+  layout.closeups = {};
+  for (const name of readdirSync(RAW)) {
+    for (const mood of ['lamplit', 'daylight'] as const) {
+      const dir = join(RAW, name, artboard, mood);
+      if (!existsSync(join(dir, 'closeup.png'))) {
+        console.log(`${name} ${artboard} ${mood}: not rendered, skipped`);
+        continue;
+      }
+      const m = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as Manifest;
+      const pub = join('public/art/house2d', mood, artboard);
+      mkdirSync(pub, { recursive: true });
+      for (const width of WIDTHS[artboard]) {
+        // 16-bit PNG in, 8-bit for the web; quality as the room's plate (compose-house2d.ts)
+        const img = sharp(join(dir, 'closeup.png')).resize({ width }).toColourspace('srgb');
+        const base = join(pub, `closeup_${name}-${width}`);
+        await img.clone().avif({ quality: 55, effort: 6 }).toFile(`${base}.avif`);
+        await img.clone().webp({ quality: 80 }).toFile(`${base}.webp`);
+      }
+      if (mood === 'lamplit')
+        layout.closeups[name] = {
+          parts: Object.fromEntries(Object.entries(m.parts).map(([k, r]) => [k, r.map((v) => Math.round(v * 1000))])),
+        };
+      console.log(`${name} ${artboard} ${mood}: encoded`);
+    }
+  }
+  writeFileSync(layoutPath, JSON.stringify(layout));
+}

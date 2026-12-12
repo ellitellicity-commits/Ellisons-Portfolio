@@ -41,8 +41,12 @@ def camera(name, lens, frm, target, size):
 # ------------------------------------------------------------------ folder box
 FOLDER_DZ, FOLDER_BASE = 0.065, 0.03
 _fb = Vector((2.86, 2.06, 0.55))
-camera("CAM_closeup_folder_box_desktop", 35, _fb + Vector((-0.30, -1.75, 0.45)), _fb, (2560, 1600))
-camera("CAM_closeup_folder_box_phone", 30, _fb + Vector((-0.12, -1.15, 0.32)), _fb, (1080, 1920))
+# desktop: framed from inside the box (the Runonrise folder's face shows) to the top folder, so each
+# band is about 46 px tall on a 1280 x 800 screen (whole stack: 36 px, under the 44 px minimum)
+# the top folder clears the 68 px top bar
+camera("CAM_closeup_folder_box_desktop", 35, _fb + Vector((-0.268, -1.607, 0.40)), _fb + Vector((0, 0, 0.11)), (2560, 1600))
+# phone: 11% closer than the first framing, so each band is at least 44 px tall on a 390 x 844 screen
+camera("CAM_closeup_folder_box_phone", 30, _fb + Vector((-0.107, -1.024, 0.285)), _fb + Vector((0, 0, 0.03)), (1080, 1920))
 
 
 def folders():
