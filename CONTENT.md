@@ -486,6 +486,9 @@ No email address or phone number is shown anywhere.
 | `tidyUp` / `putBack` | Tidy up / Put it back |
 | `backToRoom` (phones) | Back to the room |
 | `readNote` (phones) | Read the welcome note |
+| `showNames` | Show names (owner, 2026-12-12, #50) |
+| `label.toyboxClose` | Toy box · Close it (owner, 2026-12-12, #50) |
+| `seeAll` | See all (a project block or folder opens its own card alone; owner, 2026-12-12, #50) |
 | `sign` (loading) | Ellison's House, 1.3KM Away |
 | `loading` / `loaded` | Loading / Loaded |
 | `loadFailed` / `tryAgain` | The house didn't load. Here is everything as plain text. / Try again (proposed for #40; owner to approve in the Step 3 PR) |
