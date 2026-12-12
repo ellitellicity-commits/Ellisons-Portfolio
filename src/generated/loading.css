@@ -4,7 +4,7 @@
   .ll-back { background-image: url(/art/loading/desktop/back.webp); background-image: image-set(url(/art/loading/desktop/back.avif) type('image/avif'), url(/art/loading/desktop/back.webp) type('image/webp')); }
   .ll-foreground { background-image: url(/art/loading/desktop/foreground.webp); background-image: image-set(url(/art/loading/desktop/foreground.avif) type('image/avif'), url(/art/loading/desktop/foreground.webp) type('image/webp')); }
   .ll-petals_air { background-image: url(/art/loading/desktop/petals_air.webp); background-image: image-set(url(/art/loading/desktop/petals_air.avif) type('image/avif'), url(/art/loading/desktop/petals_air.webp) type('image/webp')); }
-  .loading-sign { right: 37.900%; top: 44.730%; min-width: 6.020%; min-height: 3.840%; font-size: max(16px, calc(var(--lb-h) * 0.0161)); }
+  .loading-sign { right: max(37.900%, calc((var(--lb-w) - 100vw) / 2 + 8px)); top: 44.730%; min-width: 6.020%; min-height: 3.840%; font-size: max(16px, calc(var(--lb-h) * 0.0161)); }
   .bird { background-image: url(/art/loading/desktop/birds.webp); background-image: image-set(url(/art/loading/desktop/birds.avif) type('image/avif'), url(/art/loading/desktop/birds.webp) type('image/webp')); width: calc(var(--lb-w) * 0.0448); height: calc(var(--lb-w) * 0.0375); }
 }
 @media (max-width: 767px) {
@@ -12,6 +12,6 @@
   .ll-back { background-image: url(/art/loading/phone/back.webp); background-image: image-set(url(/art/loading/phone/back.avif) type('image/avif'), url(/art/loading/phone/back.webp) type('image/webp')); }
   .ll-foreground { background-image: url(/art/loading/phone/foreground.webp); background-image: image-set(url(/art/loading/phone/foreground.avif) type('image/avif'), url(/art/loading/phone/foreground.webp) type('image/webp')); }
   .ll-petals_air { background-image: url(/art/loading/phone/petals_air.webp); background-image: image-set(url(/art/loading/phone/petals_air.avif) type('image/avif'), url(/art/loading/phone/petals_air.webp) type('image/webp')); }
-  .loading-sign { right: 11.810%; top: 44.730%; min-width: 19.010%; min-height: 3.840%; font-size: max(16px, calc(var(--lb-h) * 0.0161)); }
+  .loading-sign { right: max(11.810%, calc((var(--lb-w) - 100vw) / 2 + 8px)); top: 44.730%; min-width: 19.010%; min-height: 3.840%; font-size: max(16px, calc(var(--lb-h) * 0.0161)); }
   .bird { background-image: url(/art/loading/phone/birds.webp); background-image: image-set(url(/art/loading/phone/birds.avif) type('image/avif'), url(/art/loading/phone/birds.webp) type('image/webp')); width: calc(var(--lb-w) * 0.1417); height: calc(var(--lb-w) * 0.1185); }
 }

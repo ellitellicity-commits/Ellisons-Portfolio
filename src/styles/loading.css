@@ -119,8 +119,8 @@ html[data-view='house'][data-loading] #loading {
   max-width: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1.2em;
+  justify-content: center;
+  gap: 0.3em; /* one sign: "Ellison's House," and "1.3KM Away" read as one line */
   padding: 0.3em 0.7em;
   box-sizing: border-box;
   border-radius: 3px;

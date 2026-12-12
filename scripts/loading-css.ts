@@ -4,7 +4,8 @@
  * nothing downloads unless the loading screen shows (plain view visitors and crawlers never fetch
  * them). The desktop set covers wide screens, the phone set (the central 9:16 strip) narrow ones.
  * The sign sits on the rendered panel: anchored at the panel's right end (the green arrow tab
- * stays visible) and as wide as the text needs at 16 px or more.
+ * stays visible) and as wide as the text needs at 16 px or more. Where the crop puts the panel's
+ * end near or past the screen's edge (narrow phones), the sign moves in to stay 8 px inside it.
  */
 export function loadingCss(layers: string[], abs: Record<'desktop' | 'phone', { sign_panel: [number, number][]; bird_frame: [number, number]; size: [number, number] }>): string {
   const bg = (set: string, file: string) =>
@@ -17,7 +18,7 @@ export function loadingCss(layers: string[], abs: Record<'desktop' | 'phone', { 
     const [bw, bh] = ab.bird_frame;
     return [
       ...layers.map((l) => `  .ll-${l} { ${bg(set, l)} }`),
-      `  .loading-sign { right: ${pct(1 - x1)}; top: ${pct((y0 + y1) / 2)}; min-width: ${pct(x1 - x0)}; min-height: ${pct(y1 - y0)}; font-size: max(16px, calc(var(--lb-h) * ${((y1 - y0) * 0.42).toFixed(4)})); }`,
+      `  .loading-sign { right: max(${pct(1 - x1)}, calc((var(--lb-w) - 100vw) / 2 + 8px)); top: ${pct((y0 + y1) / 2)}; min-width: ${pct(x1 - x0)}; min-height: ${pct(y1 - y0)}; font-size: max(16px, calc(var(--lb-h) * ${((y1 - y0) * 0.42).toFixed(4)})); }`,
       `  .bird { ${bg(set, 'birds')} width: calc(var(--lb-w) * ${(bw / ab.size[0]).toFixed(4)}); height: calc(var(--lb-w) * ${(bh / ab.size[0]).toFixed(4)}); }`,
     ].join('\n');
   };
