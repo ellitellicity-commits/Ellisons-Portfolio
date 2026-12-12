@@ -89,6 +89,35 @@ function hitArea(r: Rect, sw: number, sh: number, part = false) {
   return { left: cx - w / 2, top, width: w, height: h };
 }
 
+/** Distance in px from a point to a polygon (0 inside it). */
+function distToPoly(px: number, py: number, pts: [number, number][]): number {
+  let inside = false, best = Infinity;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i]!, [xj, yj] = pts[j]!;
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+    const dx = xj - xi, dy = yj - yi, len = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - xi) * dx + (py - yi) * dy) / len));
+    best = Math.min(best, Math.hypot(px - (xi + t * dx), py - (yi + t * dy)));
+  }
+  return inside ? 0 : best;
+}
+const NEAR_TAP = 24; // px: a tap this close to an object, with nothing closer, counts for it (#50)
+
+/** A button clipped to its object's outline (hit-shapes.ts), never smaller than 44 x 44 px. */
+function shapeArea(shape: number[], sw: number, sh: number) {
+  const xs: number[] = [], ys: number[] = [];
+  for (let i = 0; i < shape.length; i += 2) {
+    xs.push(shape[i]! * sw);
+    ys.push(shape[i + 1]! * sh);
+  }
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const w = Math.max(44, x1 - x0), h = Math.max(44, y1 - y0);
+  const left = (x0 + x1) / 2 - w / 2, top = (y0 + y1) / 2 - h / 2;
+  // under 44 px on an axis the whole box counts, so the button keeps its minimum size
+  const clip = w > x1 - x0 || h > y1 - y0 ? undefined : `polygon(${xs.map((x, i) => `${(x - left).toFixed(1)}px ${(ys[i]! - top).toFixed(1)}px`).join(', ')})`;
+  return { left, top, width: w, height: h, clipPath: clip };
+}
+
 type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void };
 function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
   return (
@@ -164,6 +193,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // The welcome card folds away when the visitor hides it or first opens the toy box; the small
   // "Welcome note" tag under the wall sign brings it back (#46).
   const [cardShut, setCardShut] = useState(false);
+  // "Show names": every object's label at once, for a quick skim (#50)
+  const [names, setNames] = useState(false);
   const autoShut = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
@@ -567,6 +598,31 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     bottom: Math.max(...sign.map((p) => p[1])),
   };
 
+  // "Show names": one tag per object, nudged up where two would overlap (the desk's three items)
+  const nameTags = () => {
+    const placed: { o: HouseObject; x: number; y: number; text: string; w: number }[] = [];
+    const tags = objects
+      .filter((o) => !o.mask && o.id !== hotObject?.id)
+      .map((o) => ({ o, a: anchorOf(o), text: o.id === 'toybox' ? labelOf(o).split(' · ')[0]! : (labelOf(o).split(' · ')[1] ?? labelOf(o)) }))
+      .filter((t): t is { o: HouseObject; a: Pt; text: string } => Boolean(t.a))
+      .sort((p, q) => q.a[1] - p.a[1]); // lowest first, so the ones above move up out of the way
+    const H = 34; // a tag's height with a little air (13 px text, 8 px padding)
+    for (const { o, a, text } of tags) {
+      const w = text.length * 7.6 + 28;
+      // kept on screen: the stage can be wider than the screen (cover), so a tag near its edge moves in
+      const x = Math.min(Math.max(a[0] * sw, -stage.left + w / 2 + 8), vw - stage.left - w / 2 - 8);
+      let y = a[1] * sh;
+      for (let n = 0; n < 6 && placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < H); n++) y -= H;
+      placed.push({ o, x, y, text, w });
+    }
+    return placed;
+  };
+
+  useEffect(() => {
+    // names over the room would hide behind the welcome card: it folds to its tag
+    if (names) setCardShut(true);
+  }, [names]);
+
   useEffect(() => {
     if (boxOpen && !autoShut.current) {
       autoShut.current = true;
@@ -602,6 +658,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           >
             {t('allSections')}
           </button>
+          {artboard !== 'phone' && (
+            <button type="button" className="btn btn-house btn-small" aria-pressed={names} onClick={() => setNames(!names)}>
+              {t('showNames')}
+            </button>
+          )}
         </div>
         <div className="house-right">
           {artboard === 'phone' ? (
@@ -612,6 +673,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               {settingsOpen && (
                 <div className="room-settings-menu">
                   <ThemeSwitch t={t} theme={theme} />
+                  <button type="button" className="btn btn-house btn-small" aria-pressed={names} onClick={() => setNames(!names)}>
+                    {t('showNames')}
+                  </button>
                 </div>
               )}
             </div>
@@ -628,7 +692,32 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       <div className="house-backdrop" aria-hidden="true">
         <img src={`${base}/plate-${WIDTHS[artboard].at(-1)}.webp`} alt="" />
       </div>
-      <div className="house-stage" ref={stageEl} style={{ left: stage.left, top: stage.top, width: sw, height: sh }}>
+      <div
+        className="house-stage"
+        ref={stageEl}
+        style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
+        onClick={(e) => {
+          // a tap that missed every button: the nearest object within NEAR_TAP px takes it
+          if ((e.target as HTMLElement).closest('button, a, .house-panel, .house-sign-card')) return;
+          const s = stageEl.current?.getBoundingClientRect();
+          if (!s) return;
+          const x = e.clientX - s.left, y = e.clientY - s.top;
+          let best: HouseObject | null = null, bestD = NEAR_TAP;
+          for (const o of objects) {
+            const shape = !o.mask ? entryOf(o)?.shape : undefined;
+            const r = rectOf(o);
+            const pts: [number, number][] = shape
+              ? Array.from({ length: shape.length / 2 }, (_, i) => [shape[2 * i]! * sw, shape[2 * i + 1]! * sh])
+              : r
+                ? [[r[0] * sw, r[1] * sh], [r[2] * sw, r[1] * sh], [r[2] * sw, r[3] * sh], [r[0] * sw, r[3] * sh]]
+                : [];
+            if (!pts.length) continue;
+            const d = distToPoly(x, y, pts);
+            if (d < bestD) [best, bestD] = [o, d];
+          }
+          if (best) open(best, buttons.current.get(best.id) ?? null);
+        }}
+      >
         <svg width="0" height="0" className="sr-only" aria-hidden="true" focusable="false">
           <filter id="pf-ring" x="-10%" y="-10%" width="120%" height="120%">
             <feMorphology in="SourceAlpha" operator="dilate" radius="2.5" result="grown" />
@@ -740,7 +829,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   tabIndex={i === current ? 0 : -1}
                   aria-haspopup={o.action.kind === 'box' ? undefined : 'dialog'}
                   aria-expanded={o.action.kind === 'box' ? boxOpen : undefined}
-                  style={{ ...hitArea(r, sw, sh, Boolean(o.mask)), zIndex: stackOf(o) }}
+                  style={{ ...(!o.mask && entryOf(o)?.shape ? shapeArea(entryOf(o)!.shape!, sw, sh) : hitArea(r, sw, sh, Boolean(o.mask))), zIndex: stackOf(o) }}
                   onPointerEnter={() => {
                     setHot(o.id);
                     warm(o);
@@ -773,6 +862,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           })}
         </ul>
 
+        {names && nameTags().map(({ o, x, y, text }) => (
+          <div key={o.id} className="house-label is-name" aria-hidden="true" style={{ left: x, top: y }}>
+            {text}
+          </div>
+        ))}
         {hotObject && hotAnchor && (
           <div className="house-label" aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
             {labelOf(hotObject)}

@@ -12,6 +12,7 @@ export const HOUSE_UI_KEYS = [
   'backToRoom',
   'readNote',
   'label.toyboxClose',
+  'showNames',
   'hideNote',
   'showNote',
   'house.skipLink',

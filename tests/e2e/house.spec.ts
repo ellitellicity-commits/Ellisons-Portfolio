@@ -64,6 +64,25 @@ test.describe('2D house', () => {
     await expect(objectButton(page, /Nameplate/)).toHaveCount(1);
   });
 
+  test('Show names labels every object at once (#50)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'on phones it sits in Room settings');
+    await enter(page);
+    const toggle = page.getByRole('button', { name: 'Show names' });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.locator('.house-label.is-name').count()).toBeGreaterThanOrEqual(7); // the room's objects; toys inside the shut box have none
+    await toggle.click();
+    await expect(page.locator('.house-label.is-name')).toHaveCount(0);
+  });
+
+  test('the bridge button is clipped to the bridge outline, not its whole box (#50)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'one artboard is enough');
+    await enter(page);
+    const bridge = objectButton(page, /^Toy bridge|LinkedIn/).first();
+    const clip = await bridge.evaluate((el) => getComputedStyle(el).clipPath);
+    expect(clip).toContain('polygon');
+  });
+
   test('interests are boxes; Interests and Education titles are centred (#50)', async ({ page }) => {
     await page.goto('/?view=plain');
     await expect(page.locator('#interests .interest')).toHaveCount(5);

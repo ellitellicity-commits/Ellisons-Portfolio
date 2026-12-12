@@ -470,7 +470,8 @@ const siteData = {
     // "Object · Section". The nameplate, shelf and laptop labels are CONTENT.md's own examples;
     // the rest are PROPOSED, for the owner to approve in the Step 3 PR.
     'label.toybox': 'Toy box · Open it',
-    'label.toyboxClose': 'Toy box · Close it', // proposed 2026-12-11 (#50), awaiting owner approval
+    'label.toyboxClose': 'Toy box · Close it',
+    showNames: 'Show names', // proposed 2026-12-12 (#50), awaiting owner approval // proposed 2026-12-11 (#50), awaiting owner approval
     'label.nameplate': 'Nameplate · All sections',
     'label.block': '{title} block · Projects',
     'label.flaskPaper': 'Paper flask · Research',
