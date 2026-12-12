@@ -15,7 +15,14 @@ const objectButton = (page: Page, name: RegExp | string) => page.locator('.house
 
 test.describe('2D house', () => {
   test('the loading screen shows the sign, then blurs into the house and focuses the wall sign', async ({ page }) => {
+    // Hold the room's renders back a moment, so the loading screen is on screen long enough to check.
+    await page.route('**/art/house2d/**', async (r) => {
+      await new Promise((s) => setTimeout(s, 1500));
+      await r.continue();
+    });
     await page.goto('/?view=house');
+    await expect(page.locator('#loading')).toBeVisible();
+    await expect(page.locator('.loading-sign')).toBeVisible();
     await expect(page.locator('.loading-sign')).toHaveText("Ellison's House, 1.3KM Away");
     await expect(page.locator('#loading-status')).toHaveAttribute('role', 'status');
     await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });

@@ -3,9 +3,11 @@
    interactive; it is silent; it lasts exactly as long as real loading. */
 
 /* The boot script sets data-loading when the house is chosen and not cached: the scene shows
-   from the first paint, before any other JavaScript. */
+   from the first paint, before any other JavaScript. The element keeps its hidden attribute (so it
+   stays hidden if this stylesheet fails), and base.css hides [hidden] with !important, so this
+   rule needs !important too: its higher specificity then wins. */
 html[data-view='house'][data-loading] #loading {
-  display: block;
+  display: block !important;
 }
 .loading {
   position: fixed;
