@@ -129,6 +129,41 @@ test.describe('2D house', () => {
     await expect(box).toBeFocused();
   });
 
+  test('the desk cuts to its close-up from the papers or the laptop; every sticker is a big target (#50)', async ({ page }) => {
+    await enter(page);
+    await expect(objectButton(page, /^PyTorch ·/)).toHaveCount(0); // reached in the close-up, not the crowded room
+    const laptop = objectButton(page, /^Laptop/);
+    await laptop.focus();
+    await page.keyboard.press('Enter');
+    const closeup = page.locator('.house-closeup');
+    await expect(closeup).toBeVisible();
+    await expect(closeup.locator('.house-closeup-part')).toHaveCount(11); // two papers, the laptop, eight stickers
+    await expect(closeup.locator('[data-id="desk_laptop"]')).toBeFocused(); // lands on what was clicked
+    const sizes = await closeup.locator('.house-closeup-part').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+    expect(Math.min(...sizes.map((r) => Math.min(r.width, r.height)))).toBeGreaterThanOrEqual(44);
+    // every sticker can be tapped where it shows: nothing else sits on its centre
+    for (const id of ['pytorch', 'cuda', 'recharts', 'pytorch-geometric', 'mysql', 'risc-v', 'gat', 'cs224w']) {
+      const hit = await closeup.locator(`[data-id="sticker_${id}"]`).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') === el;
+      });
+      expect(hit, `sticker_${id} takes the tap at its centre`).toBe(true);
+    }
+    await closeup.getByRole('button', { name: 'PyTorch · Coursework and extras' }).click();
+    const panel = page.locator('.house-panel');
+    await expect(panel.locator('#skill-pytorch')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await page.keyboard.press('Escape'); // back in the room, on the laptop
+    await expect(closeup).toHaveCount(0);
+    await expect(laptop).toBeFocused();
+    // the papers go the same way, landing on themselves; there they open their own section
+    await objectButton(page, /^Education papers/).click();
+    await expect(closeup.locator('[data-id="papers_education"]')).toBeFocused();
+    await closeup.getByRole('button', { name: 'Education papers · Education' }).click();
+    await expect(panel.locator('#education')).toBeVisible();
+  });
+
   test('choosing a toy section in All sections leaves the toy box shut (#50)', async ({ page }) => {
     await enter(page);
     await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();

@@ -196,8 +196,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // The welcome card folds away when the visitor hides it or first opens the toy box; the small
   // "Welcome note" tag under the wall sign brings it back (#46).
   const [cardShut, setCardShut] = useState(false);
-  // the drill-in close-up showing (an object id: folder_box), or none (#50)
+  // the drill-in close-up showing (folder_box, desk), or none (#50); cuFrom: the room object it came from
   const [closeup, setCloseup] = useState<string | null>(null);
+  const cuFrom = useRef('');
   // "Show names": every object's label at once, for a quick skim (#50)
   const [names, setNames] = useState(false);
   const autoShut = useRef(false);
@@ -216,11 +217,13 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const base = `/art/house2d/${mood}/${artboard}`;
   // toys only once they are out; the nameplate only while the lid is shut (it is on the lid's front,
   // so once the lid swings up it is no longer there, #50)
+  // the close-up an object leads to: its own (the folder box), or the one it is a part of (the desk's papers)
+  const cuOf = (id: string) => ab?.closeups && Object.keys(ab.closeups).find((k) => k === id || ab.closeups![k]!.parts[id]);
   const objects = useMemo(
     () =>
       data.objects.filter(
-        // a part with a close-up (each folder) is reached there, not in the crowded room
-        (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(o.mask && ab?.closeups?.[o.group]),
+        // a small part with a close-up (each folder, each sticker) is reached there, not in the crowded room
+        (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(o.mask && cuOf(o.id)),
       ),
     [data.objects, toysOut, lid, ab],
   );
@@ -315,9 +318,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const open = useCallback(
     (o: HouseObject, from: HTMLElement | null) => {
       sound.unlock();
-      if (ab?.closeups?.[o.id]) {
+      const cu = !closeup && cuOf(o.id);
+      if (cu) {
         // an object with a close-up cuts to it first (the folder box: its folders in a staircase)
-        setCloseup(o.id);
+        cuFrom.current = o.id;
+        setCloseup(cu);
         sound.play('folder-lift');
         return;
       }
@@ -342,14 +347,13 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       else if (a.kind === 'leave') ride(a.url, from);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boxOpen, data.objects, toysOut, ab],
+    [boxOpen, data.objects, toysOut, ab, closeup],
   );
   const leaveCloseup = useCallback(() => {
-    const id = closeup;
     setCloseup(null);
     sound.play('folder-drop');
-    requestAnimationFrame(() => id && buttons.current.get(id)?.focus());
-  }, [closeup]);
+    requestAnimationFrame(() => buttons.current.get(cuFrom.current)?.focus());
+  }, []);
 
   const closePanel = useCallback(() => {
     if (panel?.kind === 'section' && panel.by) {
@@ -896,6 +900,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               back={t('backToRoom')}
               onPick={(o, el) => open(o, el)}
               onBack={leaveCloseup}
+              focusId={cuFrom.current}
             />
           </Suspense>
         )}

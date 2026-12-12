@@ -485,6 +485,28 @@ html[data-view='house'] body {
 .house-closeup-part:hover .house-closeup-name {
   transform: translateY(-2px);
 }
+/* the laptop: its name above it, clear of the stickers; a sticker: its name above it on hover or focus */
+.house-closeup-part.is-above,
+.house-closeup-part.is-hover {
+  align-items: flex-start;
+}
+.house-closeup-part.is-above .house-closeup-name,
+.house-closeup-part.is-hover .house-closeup-name {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  white-space: nowrap;
+}
+.house-closeup-part.is-hover .house-closeup-name {
+  display: none;
+}
+.house-closeup-part.is-hover:hover,
+.house-closeup-part.is-hover:focus-visible {
+  z-index: 1;
+}
+.house-closeup-part.is-hover:hover .house-closeup-name,
+.house-closeup-part.is-hover:focus-visible .house-closeup-name {
+  display: block;
+}
 .house-closeup-back {
   position: fixed;
   top: 76px;
