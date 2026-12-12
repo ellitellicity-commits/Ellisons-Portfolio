@@ -15,6 +15,7 @@ for artboard in phone desktop; do
   done
 done
 "$BLENDER" -b scene.blend --scene House2D --python art/scripts/export_layout.py 2>&1 | grep -E "wrote|Error|Traceback"
+npx tsx scripts/hit-shapes.ts  # tap outlines into the layout (#50); after export_layout, which rewrites it
 "$BLENDER" -b scene.blend --scene Loading --python art/scripts/render_loading.py 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
 npx tsx scripts/compose-loading.ts
 "$BLENDER" -b scene.blend --scene House2D --python art/scripts/render_glyphs.py 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
