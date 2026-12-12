@@ -34,6 +34,22 @@ test.describe('2D house', () => {
     await expect(page.getByRole('button', { name: 'Plain view' })).toHaveCount(0);
   });
 
+  test('the welcome card hides and comes back, and folds away when the toy box opens (#46)', async ({ page }) => {
+    await enter(page);
+    const card = page.locator('.house-sign-card');
+    if (!(await card.count())) test.skip(true, 'the boards carry the text on this screen');
+    await page.getByRole('button', { name: 'Hide note' }).click();
+    await expect(card).toHaveCount(0);
+    await expect(page.locator('h1#house-title')).toHaveText('Ellison Naz'); // still the page's heading
+    await page.getByRole('button', { name: 'Welcome note' }).click();
+    await expect(card).toBeVisible();
+    await expect(page.locator('#house-title')).toBeFocused();
+    await objectButton(page, /toy box/i).first().focus();
+    await page.keyboard.press('Enter');
+    await expect(card).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Welcome note' })).toBeVisible();
+  });
+
   test('"Skip to all sections" is first; it opens the index, and Escape returns focus', async ({ page }) => {
     await enter(page);
     // focus lands on the wall sign after loading, so check page order directly: the skip link is

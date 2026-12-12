@@ -115,8 +115,14 @@ html[data-view='house'] body {
 }
 .house-sign-name {
   margin: 0;
-  font: 800 72px/1 'Nunito', system-ui, sans-serif;
+  /* the Display face (DESIGN.md, Hierarchy: "the name on the 2D house's wall sign"), with a small
+     solid oak extrusion like the painted toy box lettering; contrast is measured on the face */
+  font: 400 72px/1.05 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
   letter-spacing: 0.01em;
+  text-shadow:
+    1px 1px 0 var(--room-oak),
+    2px 2px 0 var(--room-oak),
+    3px 3px 0 var(--room-oak);
 }
 .house-sign-role {
   margin: 8px 0 0;
@@ -141,11 +147,34 @@ html[data-view='house'] body {
   box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
 }
 .house-sign-card .house-sign-name {
-  font: 800 1.625rem/1.1 'Nunito', system-ui, sans-serif;
+  font: 400 1.75rem/1.1 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
+  text-shadow:
+    1px 1px 0 var(--room-oak),
+    2px 2px 0 var(--room-oak);
 }
 .house-sign-card .house-sign-role {
   margin: 6px 0 0;
   font: 700 0.875rem/1.35 'Nunito', system-ui, sans-serif;
+}
+.house-sign-name:focus {
+  outline: none; /* a heading that receives focus on arrival, not a control: no ring */
+}
+.house-sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.house-sign-actions .btn-small {
+  padding: 8px 10px; /* both on one row in a 320 px card; they wrap only at a big zoom */
+  font-size: 0.875rem;
+}
+.house-sign-tag {
+  position: absolute;
+  z-index: 450;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 .house-sign-intro {
   margin: 10px 0 8px;
@@ -165,6 +194,23 @@ html[data-view='house'] body {
 }
 .house .house-topbar > * {
   pointer-events: auto;
+}
+.house .house-topbar,
+.house .house-right {
+  flex-wrap: nowrap; /* one row on every screen, so the room starts right under it */
+}
+@media (max-width: 479px) {
+  .house .house-topbar {
+    padding: 10px 8px;
+    gap: 6px;
+  }
+  .house .house-right {
+    gap: 6px;
+  }
+  .house .house-topbar .btn-small {
+    padding: 8px 10px;
+    font-size: 0.875rem;
+  }
 }
 .btn-house {
   background: var(--surface);
@@ -239,12 +285,6 @@ html[data-view='house'] body {
   .house-panel {
     inset: 0;
   }
-}
-.house[data-artboard='phone'] .house-panel {
-  inset: 0;
-  width: auto;
-  height: auto;
-  border-radius: 0;
 }
 .house-panel-bar {
   position: sticky;

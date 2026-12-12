@@ -7,7 +7,7 @@ import { store } from '../state/store';
 import { openLeave } from '../ui/leave';
 import type { HouseData } from './data';
 import type { HouseObject } from './objects';
-import { DEFAULT_STATE, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
+import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
 import { sound } from './sound';
 import { easedTimes, flipbook, LID_FRAMES, LID_TIMES, putAway, spill, springBack } from './motion';
@@ -22,20 +22,46 @@ const announce = (text: string) => {
 };
 
 // ---------------------------------------------------------------- stage size
-function useStage(ab: Artboard) {
-  const [w, h] = ab.size;
-  const measure = () => {
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const scale = Math.min(vw / w, vh / h);
-    return { width: w * scale, height: h * scale, left: (vw - w * scale) / 2, top: (vh - h * scale) / 2 };
+/** Room above the safe area for the top bar, and a small margin elsewhere (CSS px). */
+const INSET = { top: 68, side: 8, bottom: 8 };
+
+/**
+ * Where the artboard goes on screen. It covers the whole screen like a photo (no bars), unless that
+ * would crop part of the safe area (every clickable object and the wall sign, safeRect): then it
+ * shrinks just enough to keep the safe area in view, and the blurred room fills the rest. It is
+ * centred on the safe area, never leaving a gap at an edge it could cover.
+ */
+export function fitStage(size: [number, number], safe: Rect, vw: number, vh: number) {
+  const [w, h] = size;
+  const cover = Math.max(vw / w, vh / h);
+  const contain = Math.min(vw / w, vh / h);
+  const fitSafe = Math.min(
+    (vw - 2 * INSET.side) / ((safe[2] - safe[0]) * w),
+    (vh - INSET.top - INSET.bottom) / ((safe[3] - safe[1]) * h),
+  );
+  const scale = Math.max(contain, Math.min(cover, fitSafe));
+  const W = w * scale, H = h * scale;
+  const place = (view: number, size: number, center: number, lo: number, hi: number) => {
+    if (size <= view) return (view - size) / 2; // smaller than the screen on this axis: centre it
+    const target = lo + (view - lo - hi) / 2; // the middle of the free area, below the top bar
+    return Math.min(0, Math.max(view - size, target - center * size));
   };
+  const cx = (safe[0] + safe[2]) / 2, cy = (safe[1] + safe[3]) / 2;
+  const left = place(vw, W, cx, INSET.side, INSET.side);
+  const top = place(vh, H, cy, INSET.top, INSET.bottom);
+  return { width: W, height: H, left, top };
+}
+
+function useStage(ab: Artboard) {
+  const safe = useMemo(() => safeRect(ab), [ab]);
+  const measure = () => fitStage(ab.size, safe, window.innerWidth, window.innerHeight);
   const [box, setBox] = useState(measure);
   useEffect(() => {
     const on = () => setBox(measure());
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [w, h]);
+  }, [ab, safe]);
   return box;
 }
 
@@ -131,6 +157,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [current, setCurrent] = useState(0); // roving tabindex
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  // The welcome card folds away when the visitor hides it or first opens the toy box; the small
+  // "Welcome note" tag under the wall sign brings it back (#46).
+  const [cardShut, setCardShut] = useState(false);
+  const autoShut = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const art = useRef<HTMLDivElement>(null);
@@ -499,15 +529,37 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const signScale = dist(sign[0], sign[1]) / SIGN_W;
   const signFits = signScale * 24 >= 14 && noteFits; // the role line at 14 px or more, and the note readable
   // the card hangs from the sign: centred on it, as wide as it or wider, never past the stage
-  const cardW = Math.min(Math.max(dist(sign[0], sign[1]), 240), 300, sw - 24);
+  const cardW = Math.min(Math.max(dist(sign[0], sign[1]), 320), 340, (typeof window === "undefined" ? sw : window.innerWidth) - 24);
   const cardX = Math.min(Math.max(12, (sign[0][0] + sign[1][0]) / 2 - cardW / 2), sw - cardW - 12);
   // it grows up from just above the open toy box's lid, over the wall and the sign, never down
   // over the box (the lid opens up to there)
   const openW = Math.min(460, sw - 24);
-  const BAR = artboard === 'phone' ? 128 : 72; // below the top bar (two rows on phones)
+  const BAR = 72; // below the top bar (one row on every screen)
   const lidTop = layers['toybox__open']?.hit?.[1];
   const cardBottom = lidTop !== undefined ? lidTop * sh - 10 : Math.max(sign[2][1], sign[3][1]) + 160;
   const toyCount = toysOut.length;
+  // keep the card on screen even where the stage is wider than the screen
+  const vw = typeof window === 'undefined' ? sw : window.innerWidth;
+  const cardLeft = Math.min(Math.max(cardX, 12 - stage.left), vw - stage.left - cardW - 12);
+  const cardRoom = cardBottom + stage.top - BAR; // space between the top bar and the open lid
+  const roomy = cardRoom >= 250; // room for the note's first sentence too
+  // a short screen (a phone held sideways, a big zoom): no room above the box, so the card sits
+  // under the top bar at the left, over the doorway (scenery), and scrolls if it must
+  const short = cardRoom < 200;
+  const signBox = {
+    left: Math.min(...sign.map((p) => p[0])),
+    top: Math.min(...sign.map((p) => p[1])),
+    right: Math.max(...sign.map((p) => p[0])),
+    bottom: Math.max(...sign.map((p) => p[1])),
+  };
+
+  useEffect(() => {
+    if (boxOpen && !autoShut.current) {
+      autoShut.current = true;
+      setCardShut(true);
+      setNoteOpen(false);
+    }
+  }, [boxOpen]);
 
   return (
     <div className={`house${panel ? ' has-panel' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
@@ -595,13 +647,34 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           <div className="house-note" style={{ width: NOTE_W, height: NOTE_H, transform: quadMatrix(NOTE_W, NOTE_H, note) }}>
             <p>{data.aboutIntro}</p>
           </div>
+        ) : cardShut ? (
+          <>
+            {!signFits && (
+              <h1 className="sr-only" id="house-title" tabIndex={-1}>
+                {data.name}
+              </h1>
+            )}
+            <button
+              type="button"
+              className="btn btn-house btn-small house-sign-tag"
+              style={{ left: Math.min(Math.max((signBox.left + signBox.right) / 2, 12 - stage.left + 70), vw - stage.left - 82), top: signBox.bottom + 6 }}
+              onClick={() => {
+                setCardShut(false);
+                requestAnimationFrame(() => document.getElementById('house-title')?.focus({ preventScroll: true }));
+              }}
+            >
+              {t('showNote')}
+            </button>
+          </>
         ) : (
-          <div className="house-sign-card" style={
+          <div className={`house-sign-card${noteOpen ? ' is-open' : ''}`} style={
               noteOpen
                 ? // open: the whole About intro, wider, from under the top bar down; it covers the box
                   // only while it is open
-                  { left: Math.min(Math.max(12, cardX + cardW / 2 - openW / 2), sw - openW - 12), top: BAR - stage.top, width: openW, maxHeight: `calc(100dvh - ${BAR + 16}px)` }
-                : { left: cardX, bottom: sh - cardBottom, width: cardW, maxHeight: Math.max(160, cardBottom + stage.top - BAR) }
+                  { left: Math.min(Math.max(12 - stage.left, cardLeft + cardW / 2 - openW / 2), vw - stage.left - openW - 12), top: BAR - stage.top, width: openW, maxHeight: `calc(100dvh - ${BAR + 16}px)` }
+                : short
+                  ? { left: 12 - stage.left, top: BAR - stage.top, width: cardW, maxHeight: `calc(100dvh - ${BAR + 12}px)` }
+                  : { left: cardLeft, bottom: sh - cardBottom, width: cardW, maxHeight: cardRoom }
             }>
             {!signFits && (
               <>
@@ -611,13 +684,28 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                 <p className="house-sign-role">{data.roleLine}</p>
               </>
             )}
-            <p className="house-sign-intro">
-              {noteOpen ? data.aboutIntro : firstSentence}
-              {!noteOpen && <span className="sr-only">{data.aboutIntro.slice(firstSentence.length)}</span>}
-            </p>
-            <button type="button" className="btn btn-secondary btn-small" aria-expanded={noteOpen} onClick={() => setNoteOpen(!noteOpen)}>
-              {t('readNote')}
-            </button>
+            {(noteOpen || roomy || signFits) && (
+              <p className="house-sign-intro">
+                {noteOpen ? data.aboutIntro : firstSentence}
+                {!noteOpen && <span className="sr-only">{data.aboutIntro.slice(firstSentence.length)}</span>}
+              </p>
+            )}
+            {!noteOpen && !roomy && !signFits && <p className="sr-only">{data.aboutIntro}</p>}
+            <div className="house-sign-actions">
+              <button type="button" className="btn btn-secondary btn-small" aria-expanded={noteOpen} onClick={() => setNoteOpen(!noteOpen)}>
+                {t('readNote')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-small"
+                onClick={() => {
+                  setNoteOpen(false);
+                  setCardShut(true);
+                }}
+              >
+                {t('hideNote')}
+              </button>
+            </div>
           </div>
         )}
 

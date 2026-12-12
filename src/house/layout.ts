@@ -87,3 +87,30 @@ export const TOY_GROUPS = new Set([
   'block_golazo26', 'block_vault', 'block_floodnet-jamaica', 'block_pomodorocritter',
   'flask_paper', 'flask_ra', 'controller', 'photo_prints',
 ]);
+
+/**
+ * The part of the artboard that must always be on screen: every clickable object at rest (and the
+ * toy box open, the toys where they land), plus the wall sign. The stage covers the screen and
+ * crops the rest of the room as needed (useStage in House.tsx). The door is left out: it is
+ * scenery the engine drives through, at the very edge of the render.
+ */
+export function safeRect(ab: Artboard): Rect {
+  const layers = ab.layers.lamplit ?? Object.values(ab.layers)[0] ?? {};
+  const ids = Object.entries(DEFAULT_STATE)
+    .filter(([g]) => g !== 'door')
+    .map(([g, st]) => `${g}__${st}`)
+    .concat('toybox__open');
+  const r: Rect = [1, 1, 0, 0];
+  const add = (x0: number, y0: number, x1: number, y1: number) => {
+    r[0] = Math.min(r[0], x0); r[1] = Math.min(r[1], y0);
+    r[2] = Math.max(r[2], x1); r[3] = Math.max(r[3], y1);
+  };
+  for (const id of ids) {
+    const l = layers[id];
+    const h = l?.hit ?? l?.rect;
+    if (h) add(...h);
+  }
+  const sx = ab.quads.wall_sign.map((p) => p[0]), sy = ab.quads.wall_sign.map((p) => p[1]);
+  add(Math.min(...sx), Math.min(...sy), Math.max(...sx), Math.max(...sy));
+  return r[2] > r[0] ? r : [0, 0, 1, 1];
+}

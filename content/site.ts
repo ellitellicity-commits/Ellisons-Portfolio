@@ -427,6 +427,9 @@ const siteData = {
     putBack: 'Put it back',
     backToRoom: 'Back to the room',
     readNote: 'Read the welcome note',
+    // Proposed 2026-12-11 for the welcome card (#46), awaiting owner approval.
+    hideNote: 'Hide note',
+    showNote: 'Welcome note',
     sign: "Ellison's House, 1.3KM Away",
     loading: 'Loading',
     loaded: 'Loaded',
