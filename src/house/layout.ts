@@ -31,6 +31,8 @@ export type Artboard = {
   engine_path: Pt[];
   /** Tap outlines per layer id in thousandths, shared by both moods (scripts/hit-shapes.ts). */
   shapes?: Record<string, number[]>;
+  /** Drill-in close-ups (scripts/compose-closeups.ts): per object, its parts' rects in thousandths. */
+  closeups?: Record<string, { parts: Record<string, number[]> }>;
 };
 
 export type HouseLayout = {

@@ -435,3 +435,67 @@ html[data-view='house'] body {
     opacity: 0;
   }
 }
+
+/* The drill-in close-up (#50): the folder box's staircase, a cut (two choppy steps, like the
+   room's cartoon motion), each folder's band a big button with its name on a linen tag. */
+.house-closeup {
+  position: absolute;
+  inset: 0;
+  z-index: 500;
+  animation: pf-fade-in 160ms steps(2, jump-end) both;
+}
+.house-closeup-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.house-closeup-parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.house-closeup-part {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.house-closeup-part:hover,
+.house-closeup-part:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.house-closeup-name {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  box-shadow: 0 1px 0 rgb(8 12 18 / 0.25);
+}
+.house-closeup-part:hover .house-closeup-name {
+  transform: translateY(-2px);
+}
+.house-closeup-back {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  z-index: 650;
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-closeup {
+    animation: none;
+  }
+  .house-closeup-part:hover .house-closeup-name {
+    transform: none;
+  }
+}

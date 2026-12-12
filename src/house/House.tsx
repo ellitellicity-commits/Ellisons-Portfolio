@@ -1,7 +1,7 @@
 // The 2D house (Step 3, #41): the room rendered in Blender, as layers, under real DOM.
 // Every clickable object is a real <button> over its drawing, in one roving-tabindex list;
 // the wall sign and welcome note are real text; panels show the real prerendered sections.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useStore } from 'zustand';
 import { store } from '../state/store';
 import { openLeave } from '../ui/leave';
@@ -12,6 +12,9 @@ import { quadMatrix, type Pt } from './quad';
 import { sound } from './sound';
 import { easedTimes, flipbook, LID_FRAMES, LID_TIMES, putAway, spill, springBack } from './motion';
 import './house.css';
+
+// the folder box's close-up loads when it is first opened (#50)
+const CloseUp = lazy(() => import('./CloseUp'));
 
 type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; one?: boolean; by: string };
 
@@ -193,6 +196,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // The welcome card folds away when the visitor hides it or first opens the toy box; the small
   // "Welcome note" tag under the wall sign brings it back (#46).
   const [cardShut, setCardShut] = useState(false);
+  // the drill-in close-up showing (an object id: folder_box), or none (#50)
+  const [closeup, setCloseup] = useState<string | null>(null);
   // "Show names": every object's label at once, for a quick skim (#50)
   const [names, setNames] = useState(false);
   const autoShut = useRef(false);
@@ -212,8 +217,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // toys only once they are out; the nameplate only while the lid is shut (it is on the lid's front,
   // so once the lid swings up it is no longer there, #50)
   const objects = useMemo(
-    () => data.objects.filter((o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed')),
-    [data.objects, toysOut, lid],
+    () =>
+      data.objects.filter(
+        // a part with a close-up (each folder) is reached there, not in the crowded room
+        (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(o.mask && ab?.closeups?.[o.group]),
+      ),
+    [data.objects, toysOut, lid, ab],
   );
 
   // which state each group shows
@@ -306,6 +315,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const open = useCallback(
     (o: HouseObject, from: HTMLElement | null) => {
       sound.unlock();
+      if (ab?.closeups?.[o.id]) {
+        // an object with a close-up cuts to it first (the folder box: its folders in a staircase)
+        setCloseup(o.id);
+        sound.play('folder-lift');
+        return;
+      }
       const a = o.action;
       if (a.kind === 'box') {
         // the open box closes on a click too: any toys still out go back in first (#50)
@@ -327,8 +342,14 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       else if (a.kind === 'leave') ride(a.url, from);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boxOpen, data.objects, toysOut],
+    [boxOpen, data.objects, toysOut, ab],
   );
+  const leaveCloseup = useCallback(() => {
+    const id = closeup;
+    setCloseup(null);
+    sound.play('folder-drop');
+    requestAnimationFrame(() => id && buttons.current.get(id)?.focus());
+  }, [closeup]);
 
   const closePanel = useCallback(() => {
     if (panel?.kind === 'section' && panel.by) {
@@ -526,11 +547,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         e.preventDefault();
         closePanel();
       } else if (settingsOpen) setSettingsOpen(false);
+      else if (closeup) leaveCloseup();
       else if (noteOpen) setNoteOpen(false);
     };
     document.addEventListener('keydown', on);
     return () => document.removeEventListener('keydown', on);
-  }, [panel, settingsOpen, noteOpen, closePanel]);
+  }, [panel, settingsOpen, noteOpen, closePanel, closeup, leaveCloseup]);
 
   // roving tabindex: arrows move along the object list, Enter/Space open (native button)
   const onListKey = (e: ReactKeyboardEvent) => {
@@ -813,7 +835,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
 
         {/* the clickable objects: one roving-tabindex list */}
-        <ul className="house-objects" aria-label={t('allSections')} onKeyDown={onListKey}>
+        <ul className="house-objects" aria-label={t('allSections')} onKeyDown={onListKey} hidden={Boolean(closeup)}>
           {objects.map((o, i) => {
             const r = rectOf(o);
             if (!r) return null;
@@ -862,12 +884,27 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           })}
         </ul>
 
-        {names && nameTags().map(({ o, x, y, text }) => (
+        {closeup && ab?.closeups?.[closeup] && (
+          <Suspense fallback={null}>
+            <CloseUp
+              file={`/art/house2d/${mood}/${artboard}/closeup_${closeup}`}
+              width={width}
+              parts={ab.closeups[closeup].parts}
+              objects={data.objects}
+              sw={sw}
+              sh={sh}
+              back={t('backToRoom')}
+              onPick={(o, el) => open(o, el)}
+              onBack={leaveCloseup}
+            />
+          </Suspense>
+        )}
+        {names && !closeup && nameTags().map(({ o, x, y, text }) => (
           <div key={o.id} className="house-label is-name" aria-hidden="true" style={{ left: x, top: y }}>
             {text}
           </div>
         ))}
-        {hotObject && hotAnchor && (
+        {hotObject && hotAnchor && !closeup && (
           <div className="house-label" aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
             {labelOf(hotObject)}
           </div>
