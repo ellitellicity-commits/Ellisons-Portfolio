@@ -103,6 +103,9 @@ function head({ title, path, description }: { title: string; path: string; descr
     `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
     `<script>${boot}</script>`,
     `<title>${esc(title)}</title>`,
+    // the heading face and the reading face (src/styles/fonts.css): every view shows both at once
+    `<link rel="preload" as="font" type="font/woff2" href="/fonts/bagel-fat-one.woff2" crossorigin>`,
+    `<link rel="preload" as="font" type="font/woff2" href="/fonts/nunito.woff2" crossorigin>`,
     `<meta name="description" content="${esc(description)}">`,
     production ? '' : '<meta name="robots" content="noindex, nofollow">',
     url ? `<link rel="canonical" href="${esc(url)}">` : '',

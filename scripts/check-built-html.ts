@@ -1,5 +1,5 @@
 // Runs after prerender. Fails the build when the built pages break a content rule or a budget.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { checkHtml } from '../src/content/html-checks';
@@ -47,10 +47,14 @@ const houseJs = houseKey ? [...closure(houseKey)].filter((k) => !plainKeys.has(k
 const index = readFileSync(join(dist, 'index.html'), 'utf8');
 const boot = /<script>([\s\S]*?)<\/script>/.exec(index)?.[1] ?? '';
 
+const fileSize = (f: string) => (existsSync(f) ? statSync(f).size : Infinity);
 const budgets: [string, number, number][] = [
   ['plain view JS (gz)', plainJs, 10 * 1024],
   ['2D house JS (gz, on top of the plain view)', houseJs, 80 * 1024],
   ['inline boot script (raw)', Buffer.byteLength(boot), 2 * 1024],
+  // WOFF2 is already compressed: sizes as transferred (art/scripts/build_fonts.py)
+  ['heading font (WOFF2)', fileSize(join(dist, 'fonts/bagel-fat-one.woff2')), 35 * 1024],
+  ['preloaded fonts, heading + reading (WOFF2)', fileSize(join(dist, 'fonts/bagel-fat-one.woff2')) + fileSize(join(dist, 'fonts/nunito.woff2')), 60 * 1024],
 ];
 for (const [name, size, max] of budgets) {
   const line = `${name}: ${(size / 1024).toFixed(1)} KB of ${(max / 1024).toFixed(0)} KB`;

@@ -3,6 +3,7 @@
 // mailbox's in-page sending. The house placeholder is loaded only when the house view is chosen.
 import './../styles/tokens.css';
 import './../styles/themes.css';
+import './../styles/fonts.css';
 import './../styles/base.css';
 import './../styles/loading.css';
 import '../generated/loading.css';
