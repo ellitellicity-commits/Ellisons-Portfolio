@@ -111,24 +111,22 @@ html[data-view='house'][data-loading] #loading {
   }
 }
 
-/* the signpost's panel: real text, exactly "Ellison's House, 1.3KM Away" */
+/* the signpost's panel: real text, exactly "Ellison's House, 1.3KM Away", laid on the rendered
+   panel in two lines with no box of its own (#43): white Nunito 800 on the panel's navy, 11.59:1 */
 .loading-sign {
   position: absolute;
-  transform: translateY(-50%);
   margin: 0;
   max-width: none;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.3em; /* one sign: "Ellison's House," and "1.3KM Away" read as one line */
-  padding: 0.3em 0.7em;
   box-sizing: border-box;
-  border-radius: 3px;
-  background: var(--sign-panel);
   color: var(--sign-text);
   font-family: 'Nunito', system-ui, sans-serif;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.12;
+  text-align: center;
   white-space: nowrap;
 }
 
