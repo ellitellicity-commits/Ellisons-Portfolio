@@ -92,5 +92,5 @@ for (const [name, ab] of Object.entries(ARTBOARDS) as [keyof typeof ARTBOARDS, (
   console.log(`${name}: back + moving layers + birds ${(total / 1024).toFixed(1)} KB (budget ${BUDGET[name] / 1024} KB) ${ok ? 'OK' : 'OVER'}`);
 }
 writeFileSync('src/generated/loading-layout.json', JSON.stringify(layout, null, 1));
-writeFileSync('src/generated/loading.css', loadingCss(m.layers, layout.artboards as Record<'desktop' | 'phone', { sign_panel: [number, number][]; bird_frame: [number, number]; size: [number, number] }>));
+writeFileSync('src/generated/loading.css', loadingCss(OUT_LAYERS, layout.artboards as Record<'desktop' | 'phone', { sign_panel: [number, number][]; bird_frame: [number, number]; size: [number, number] }>));
 
