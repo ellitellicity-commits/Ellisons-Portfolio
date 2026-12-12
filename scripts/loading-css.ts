@@ -18,7 +18,9 @@ export function loadingCss(layers: string[], abs: Record<'desktop' | 'phone', { 
     const [bw, bh] = ab.bird_frame;
     return [
       ...layers.map((l) => `  .ll-${l} { ${bg(set, l)} }`),
-      `  .loading-sign { right: max(${pct(1 - x1)}, calc((var(--lb-w) - 100vw) / 2 + 8px)); top: ${pct((y0 + y1) / 2)}; min-width: ${pct(x1 - x0)}; min-height: ${pct(y1 - y0)}; font-size: max(16px, calc(var(--lb-h) * ${((y1 - y0) * 0.42).toFixed(4)})); }`,
+      // the text sits on the rendered panel itself, in two lines (#43): its box is the panel's face,
+      // the type 30% of the panel's height (never under 16 px: the panel fits that on a 375 px phone)
+      `  .loading-sign { left: ${pct(x0)}; top: ${pct(y0)}; width: ${pct(x1 - x0)}; height: ${pct(y1 - y0)}; font-size: max(16px, calc(var(--lb-h) * ${((y1 - y0) * 0.3).toFixed(4)})); }`,
       `  .bird { ${bg(set, 'birds')} width: calc(var(--lb-w) * ${(bw / ab.size[0]).toFixed(4)}); height: calc(var(--lb-w) * ${(bh / ab.size[0]).toFixed(4)}); }`,
     ].join('\n');
   };
