@@ -6,6 +6,9 @@
  *   src/generated/house2d-layout-<artboard>.json  closeups.<name>.parts.<part> = [x0, y0, x1, y1]
  *   (thousandths of the frame; the same in both moods, from the lamplit manifest)
  *
+ * The room's own data for those parts goes: their hover masks and lifted states play behind the
+ * close-up, which replaces them (the room shows the object at rest).
+ *
  * Run after the close-up renders, and after export_layout.py (which rewrites the layout):
  *   npx tsx scripts/compose-closeups.ts
  */
@@ -23,7 +26,11 @@ if (!existsSync(RAW)) {
 }
 for (const artboard of ['desktop', 'phone'] as const) {
   const layoutPath = `src/generated/house2d-layout-${artboard}.json`;
-  const layout = JSON.parse(readFileSync(layoutPath, 'utf8')) as { closeups?: Record<string, { parts: Record<string, number[]> }> };
+  const layout = JSON.parse(readFileSync(layoutPath, 'utf8')) as {
+    closeups?: Record<string, { parts: Record<string, number[]> }>;
+    layers: Record<string, Record<string, unknown>>;
+    shapes?: Record<string, number[]>;
+  };
   layout.closeups = {};
   for (const name of readdirSync(RAW)) {
     for (const mood of ['lamplit', 'daylight'] as const) {
@@ -46,6 +53,14 @@ for (const artboard of ['desktop', 'phone'] as const) {
         layout.closeups[name] = {
           parts: Object.fromEntries(Object.entries(m.parts).map(([k, r]) => [k, r.map((v) => Math.round(v * 1000))])),
         };
+      let dropped = 0;
+      for (const part of Object.keys(m.parts))
+        for (const id of [`mask__${part}`, `${name}__${part}_lifted`]) {
+          if (layout.layers[mood]?.[id]) dropped++;
+          delete layout.layers[mood]?.[id];
+          delete layout.shapes?.[id];
+        }
+      if (dropped) console.log(`  ${mood}: ${dropped} room layers replaced by the close-up, dropped`);
       console.log(`${name} ${artboard} ${mood}: encoded`);
     }
   }
