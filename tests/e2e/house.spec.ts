@@ -50,6 +50,30 @@ test.describe('2D house', () => {
     await expect(page.getByRole('button', { name: 'Welcome note' })).toBeVisible();
   });
 
+  test('the open toy box closes on a click, toys and all (#50)', async ({ page }) => {
+    await enter(page);
+    const box = objectButton(page, /^Toy box/).first();
+    await box.focus();
+    await page.keyboard.press('Enter');
+    await expect(box).toHaveAttribute('aria-expanded', 'true');
+    await expect(objectButton(page, 'Toy box · Close it')).toHaveCount(1);
+    await expect(objectButton(page, /Nameplate/)).toHaveCount(0); // the plate is on the raised lid
+    await page.keyboard.press('Enter');
+    await expect(box).toHaveAttribute('aria-expanded', 'false', { timeout: 5000 });
+    await expect(page.locator('.house-tidy')).toHaveCount(0);
+    await expect(objectButton(page, /Nameplate/)).toHaveCount(1);
+  });
+
+  test('interests are boxes; Interests and Education titles are centred (#50)', async ({ page }) => {
+    await page.goto('/?view=plain');
+    await expect(page.locator('#interests .interest')).toHaveCount(5);
+    await expect(page.locator('#interests > .headline')).toHaveCSS('text-align', 'center');
+    await expect(page.locator('#education > .headline')).toHaveCSS('text-align', 'center');
+    const first = page.locator('#interests summary').first();
+    await first.click();
+    await expect(page.locator('#interests details').first()).toHaveAttribute('open', '');
+  });
+
   test('"Skip to all sections" is first; it opens the index, and Escape returns focus', async ({ page }) => {
     await enter(page);
     // focus lands on the wall sign after loading, so check page order directly: the skip link is

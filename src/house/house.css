@@ -261,6 +261,7 @@ html[data-view='house'] body {
   --text: var(--ink);
   --text-muted: var(--ink-muted);
   --heading: var(--ink);
+  --heading-extrude: var(--room-oak); /* a dark edge under dark letters smudged on linen */
   --rule: var(--ink-muted);
   --focus: var(--focus-on-surface);
 }

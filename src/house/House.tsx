@@ -277,7 +277,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       sound.unlock();
       const a = o.action;
       if (a.kind === 'box') {
+        // the open box closes on a click too: any toys still out go back in first (#50)
         if (!boxOpen) openBox();
+        else if (toysOut.length) tidyUp();
+        else allAway();
         return;
       }
       if (o.id === 'controller') {
@@ -547,6 +550,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const lidTop = layers['toybox__open']?.hit?.[1];
   const cardBottom = lidTop !== undefined ? lidTop * sh - 10 : Math.max(sign[2][1], sign[3][1]) + 160;
   const toyCount = toysOut.length;
+  // the toy box's label says what a click does now: open it, or close it
+  const labelOf = (o: HouseObject) => (o.id === 'toybox' && boxOpen ? t('label.toyboxClose') : o.label);
   // keep the card on screen even where the stage is wider than the screen
   const vw = typeof window === 'undefined' ? sw : window.innerWidth;
   const cardLeft = Math.min(Math.max(cardX, 12 - stage.left), vw - stage.left - cardW - 12);
@@ -761,7 +766,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                     open(o, e.currentTarget);
                   }}
                 >
-                  <span className="sr-only">{o.label}</span>
+                  <span className="sr-only">{labelOf(o)}</span>
                 </button>
               </li>
             );
@@ -770,7 +775,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
         {hotObject && hotAnchor && (
           <div className="house-label" aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
-            {hotObject.label}
+            {labelOf(hotObject)}
           </div>
         )}
 

@@ -363,6 +363,15 @@ const siteData = {
   ],
 
   interests: ['Soccer', 'Volleyball', 'HCI', 'UI/UX Engineering', 'Hanging out with friends'],
+  // A short line on what makes each interest special (owner, 2026-12-11). Placeholders until the
+  // owner writes them (#52): shown only on preview builds, left out of production.
+  interestNotes: {
+    Soccer: { text: 'A short line on what makes soccer special (owner to write)', status: 'placeholder', issue: 52 },
+    Volleyball: { text: 'A short line on what makes volleyball special (owner to write)', status: 'placeholder', issue: 52 },
+    HCI: { text: 'A short line on what makes HCI special (owner to write)', status: 'placeholder', issue: 52 },
+    'UI/UX Engineering': { text: 'A short line on what makes UI/UX engineering special (owner to write)', status: 'placeholder', issue: 52 },
+    'Hanging out with friends': { text: 'A short line on what makes hanging out with friends special (owner to write)', status: 'placeholder', issue: 52 },
+  },
 
   photos,
   thumbnails,
@@ -461,6 +470,7 @@ const siteData = {
     // "Object · Section". The nameplate, shelf and laptop labels are CONTENT.md's own examples;
     // the rest are PROPOSED, for the owner to approve in the Step 3 PR.
     'label.toybox': 'Toy box · Open it',
+    'label.toyboxClose': 'Toy box · Close it', // proposed 2026-12-11 (#50), awaiting owner approval
     'label.nameplate': 'Nameplate · All sections',
     'label.block': '{title} block · Projects',
     'label.flaskPaper': 'Paper flask · Research',
