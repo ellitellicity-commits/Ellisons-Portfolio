@@ -4,7 +4,8 @@ A fixed, eye-level view (CAM_loading, 1.65 m above the path, horizon at 45 to 50
 path rising gently to a small navy cottage on a little island: sakura trees on both sides
 (the owner's choice, 2026-12-04, #33; fallen petals on the path) with gaps
 that show the sea, flowers and grass on the verges, sea at the horizon, a high sun on the left,
-a few soft clouds, three birds and the signpost (blank panel; its text is HTML).
+a few soft clouds, three birds and the signpost (a blank panel big enough for its text, which is
+HTML laid on it, #43).
 
 The path, house and signpost stay inside the central 9:16 safe area so phones can use a
 portrait crop of the same render. Collections are named after the 2D layers (ASSETS.md):
@@ -29,7 +30,8 @@ rng = random.Random(1300)          # fixed seed: the scene is the same every reb
 LENS = 28.0                        # 36 mm sensor width
 EYE = 1.65
 HOUSE_Y = 72.0                     # house at the vanishing point, ~10% of the frame height
-SIGN_Y = 15.0                      # signpost: right foreground, inside the 9:16 safe area
+SIGN_Y = 8.0                       # signpost: right foreground, inside the 9:16 safe area (#43: near
+                                   # enough that its panel carries the HTML text at 16 px or more)
 PATH_HALF = 0.85
 
 
@@ -184,6 +186,7 @@ M = {
     "sign_green": flat_mat("MAT_ld_sign_green", "#7CC644", 0.45),
     "sign_panel": flat_mat("MAT_ld_sign_panel", "#2F3A45", 0.5),
     "sign_arrow": flat_mat("MAT_ld_sign_arrow", "#1F2A33", 0.5),
+    "sign_border": flat_mat("MAT_ld_sign_border", "#F3ECE0", 0.5),
     # sky
     "bird_body": flat_mat("MAT_ld_bird_body", "#F4F1EA", 0.7),
     "bird_wing": flat_mat("MAT_ld_bird_wing", "#5C6670", 0.7),
@@ -876,29 +879,51 @@ def build_scatter(terrain):
 
 # ---------------------------------------------------------------- signpost
 def build_signpost():
+    """A street sign beside the path: grey pole, green cap, and one dark panel on an arm that
+    reaches out over the path's edge, ending in the green arrow tab. The panel is sized for its
+    text in two lines ("Ellison's House," over "1.3KM Away"), which is HTML laid on the render
+    (#43: the old 1.2 m panel at 15 m was too small, so the text sat on a box of its own)."""
     root = bpy.data.objects.new("loading_signpost", None)
     C["signpost"].objects.link(root)
-    px = path_x(SIGN_Y) + PATH_HALF + 0.22
+    px = path_x(SIGN_Y) + PATH_HALF + 0.15
     root.location = (px, SIGN_Y, ground(px, SIGN_Y)[0] - 0.05)
-    pw, ph = 1.62, 0.44                       # panel incl. the arrow tab
-    pz = 2.25
+    pw, ph = 2.0, 0.5                         # panel incl. the arrow tab
+    pz = 2.35                                 # the panel's bottom edge: clear of the cottage roof behind it
     bm = bmesh.new()
-    add_cyl(bm, (0, 0, 1.45), 0.055, 0.055, 2.9, segs=20, mat_index=0)          # grey pole
-    add_cyl(bm, (0, 0, 2.9 + 0.2), 0.065, 0.065, 0.4, segs=20, mat_index=1)     # green cap section
-    add_sphere(bm, (0, 0, 3.3), (0.065, 0.065, 0.03), subdiv=2, mat_index=1)
+    add_cyl(bm, (0, 0, 1.4), 0.055, 0.055, 2.8, segs=20, mat_index=0)            # grey pole
+    add_cyl(bm, (0, 0, 2.8 + 0.2), 0.065, 0.065, 0.4, segs=20, mat_index=1)      # green cap section
+    add_sphere(bm, (0, 0, 3.2), (0.065, 0.065, 0.03), subdiv=2, mat_index=1)
     pole = mesh_obj("loading_signpost__pole", bm, [M["pole"], M["sign_green"]], C["signpost"], smooth=True)
     pole.parent = root
-    tab = ph                                   # square arrow tab at the right end
+    tab = ph                                  # square arrow tab at the far (left) end
+    x1 = -0.07                                # the panel's right edge, at the pole
+    x0 = x1 - pw                              # the tab's left edge, over the path
     bm = bmesh.new()
-    add_box(bm, (0.07, -0.05, pz), (0.07 + pw - tab, 0.0, pz + ph), 0)
+    add_box(bm, (x0 + tab, -0.05, pz), (x1, 0.0, pz + ph), 0)
     panel = mesh_obj("loading_signpost__panel", bm, [M["sign_panel"]], C["signpost"], bevel=0.012)
     panel.parent = root
+    # a thin linen border inset on the panel's face, as street signs have
     bm = bmesh.new()
-    add_box(bm, (0.07 + pw - tab, -0.05, pz), (0.07 + pw, 0.0, pz + ph), 0)
+    ins, w, z = 0.035, 0.014, -0.053
+    for a, b in (((x0 + tab + ins, pz + ins), (x1 - ins, pz + ins + w)),
+                 ((x0 + tab + ins, pz + ph - ins - w), (x1 - ins, pz + ph - ins)),
+                 ((x0 + tab + ins, pz + ins), (x0 + tab + ins + w, pz + ph - ins)),
+                 ((x1 - ins - w, pz + ins), (x1 - ins, pz + ph - ins))):
+        add_box(bm, (a[0], z, a[1]), (b[0], z + 0.004, b[1]), 0)
+    border = mesh_obj("loading_signpost__border", bm, [M["sign_border"]], C["signpost"])
+    border.parent = root
+    bm = bmesh.new()
+    add_box(bm, (x0, -0.05, pz), (x0 + tab, 0.0, pz + ph), 0)
     t = mesh_obj("loading_signpost__arrow_tab", bm, [M["sign_green"]], C["signpost"], bevel=0.012)
     t.parent = root
+    # bracket: the arm the panel hangs on, from the pole
+    bm = bmesh.new()
+    add_box(bm, (x1, -0.03, pz + ph * 0.3), (0.0, -0.01, pz + ph * 0.3 + 0.04), 0)
+    add_box(bm, (x1, -0.03, pz + ph * 0.7 - 0.04), (0.0, -0.01, pz + ph * 0.7), 0)
+    br = mesh_obj("loading_signpost__bracket", bm, [M["pole"]], C["signpost"], bevel=0.004)
+    br.parent = root
     # dark arrow pointing up the path (straight ahead): shaft + head, slightly raised
-    cx, cz = 0.07 + pw - tab / 2, pz + ph / 2
+    cx, cz = x0 + tab / 2, pz + ph / 2
     bm = bmesh.new()
     s = tab * 0.62
     pts = [(-0.09, -0.5), (0.09, -0.5), (0.09, 0.05), (0.28, 0.05), (0.0, 0.5), (-0.28, 0.05), (-0.09, 0.05)]
@@ -914,7 +939,7 @@ def build_signpost():
     e.empty_display_type = "CUBE"
     e.empty_display_size = 0.5
     e.scale = ((pw - tab) / 1.0, 0.01, ph / 1.0)
-    e.location = (0.07 + (pw - tab) / 2, -0.06, pz + ph / 2)
+    e.location = (x0 + tab + (pw - tab) / 2, -0.06, pz + ph / 2)
     C["signpost"].objects.link(e)
     e.parent = root
     return root
