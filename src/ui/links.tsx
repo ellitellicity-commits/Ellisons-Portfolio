@@ -25,14 +25,18 @@ export function ExternalLink({ href, children, className }: { href: string; chil
   );
 }
 
-/** The leave dialog: native <dialog>, focus starts on "Stay here", Escape stays. */
+/** The leave dialog (DESIGN.md, Leave dialog): native <dialog>, "Leave the site?" for every
+ *  destination with a line saying where it goes; focus starts on "Cancel", Escape stays. */
 export function LeaveDialog() {
   return (
-    <dialog id="leave-dialog" className="leave-dialog" aria-labelledby="leave-title" aria-describedby="leave-body">
+    <dialog id="leave-dialog" className="leave-dialog" aria-labelledby="leave-title" aria-describedby="leave-dest leave-body">
       <form method="dialog">
         <h2 id="leave-title" className="leave-title">
-          {site.ui['leave.title.github']}
+          {site.ui['leave.heading']}
         </h2>
+        <p className="leave-dest" id="leave-dest">
+          {site.ui['leave.title.github']}
+        </p>
         <p className="leave-url mono" id="leave-url"></p>
         <p id="leave-body">{site.ui['leave.body']}</p>
         <div className="leave-actions">

@@ -128,26 +128,27 @@ test.describe('without JavaScript', () => {
 });
 
 test.describe('leave the site', () => {
-  test('asks first with focus on "Stay here"; Escape stays; confirm opens a new tab with no opener', async ({ page, context }) => {
+  test('asks first ("Leave the site?") with focus on "Cancel"; Escape stays; confirm opens a new tab with no opener', async ({ page, context }) => {
     await context.route(/^https:\/\/(github\.com|linkedin\.com|.*\.linkedin\.com)\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
     await page.goto('/?view=plain');
     const link = page.locator('.first-screen a[data-leave="github"]');
     await link.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading')).toHaveText("Open Ellison's GitHub?");
+    await expect(dialog.getByRole('heading')).toHaveText('Leave the site?');
+    await expect(dialog.locator('#leave-dest')).toHaveText("Open Ellison's GitHub?");
     await expect(dialog).toContainText('https://github.com/ellitellicity-commits');
     await expect(dialog).toContainText('Opens in a new tab. The room will wait for you.');
-    await expect(dialog.getByRole('button', { name: 'Stay here' })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(link).toBeFocused();
     expect(context.pages()).toHaveLength(1);
 
     await page.locator('.first-screen a[data-leave="linkedin"]').click();
-    await expect(dialog.getByRole('heading')).toHaveText('Ride over to LinkedIn?');
+    await expect(dialog.locator('#leave-dest')).toHaveText('Ride over to LinkedIn?');
     const popupPromise = context.waitForEvent('page');
-    await dialog.getByRole('button', { name: 'Open in new tab' }).click();
+    await dialog.getByRole('button', { name: 'Off we go!' }).click();
     const popup = await popupPromise;
     await popup.waitForLoadState();
     expect(popup.url()).toContain('linkedin.com/in/ellison-naz-8a2762388');

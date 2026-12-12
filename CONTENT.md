@@ -490,13 +490,14 @@ No email address or phone number is shown anywhere.
 | `loading` / `loaded` | Loading / Loaded |
 | `loadFailed` / `tryAgain` | The house didn't load. Here is everything as plain text. / Try again (proposed for #40; owner to approve in the Step 3 PR) |
 | `smoother` | The flat house will run smoother here. |
-| `leave.title.github` | Open Ellison's GitHub? |
+| `leave.heading` | Leave the site? (the dialog's title for every destination; owner, 2026-12-10) |
+| `leave.title.github` | Open Ellison's GitHub? (the destination line under the title) |
 | `leave.title.linkedin` | Ride over to LinkedIn? |
 | `leave.title.retainiq` | Open RetainIQ's original deployment? |
 | `leave.title.runonrise` | Open the Runonrise website? |
 | `visitRunonrise` | Visit Runonrise |
 | `leave.body` | Opens in a new tab. The room will wait for you. |
-| `leave.confirm` / `leave.stay` | Open in new tab / Stay here |
+| `leave.confirm` / `leave.stay` | Off we go! / Cancel (owner, 2026-12-10) |
 | `newTabHint` (no JS) | (opens in new tab) |
 | `coursework` | Coursework and extras |
 | `thumbCredit` | Team: Bytes of the Round Table |

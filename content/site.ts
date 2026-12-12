@@ -435,6 +435,8 @@ const siteData = {
     loaded: 'Loaded',
     loadFailed: "The house didn't load. Plain view has everything.",
     smoother: 'The flat house will run smoother here.',
+    // The dialog's title for every destination; the leave.title.* lines say where it goes (owner, 2026-12-10).
+    'leave.heading': 'Leave the site?',
     'leave.title.github': "Open Ellison's GitHub?",
     'leave.title.linkedin': 'Ride over to LinkedIn?',
     'leave.title.retainiq': "Open RetainIQ's original deployment?",
@@ -442,8 +444,8 @@ const siteData = {
     'leave.title.default': 'Open {host}?', // Step 1: for links with no title of their own
     visitRunonrise: 'Visit Runonrise',
     'leave.body': 'Opens in a new tab. The room will wait for you.',
-    'leave.confirm': 'Open in new tab',
-    'leave.stay': 'Stay here',
+    'leave.confirm': 'Off we go!', // owner, 2026-12-10
+    'leave.stay': 'Cancel', // owner, 2026-12-10
     newTabHint: '(opens in new tab)',
     coursework: 'Coursework and extras',
     thumbCredit: TEAM,

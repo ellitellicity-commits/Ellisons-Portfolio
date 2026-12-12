@@ -1,4 +1,4 @@
-// The leave dialog ("Ride over to LinkedIn?"), shared by the plain HTML's links and the house's
+// The leave dialog ("Leave the site?"), shared by the plain HTML's links and the house's
 // objects. Leaving always asks first and opens a new tab (noopener, noreferrer), never an iframe.
 import { readUi } from './strings';
 
@@ -47,7 +47,7 @@ export function openLeave(url: string, kind: string, from: HTMLElement | null, t
   onClose = closed ?? null;
   went = false;
   const own = kind === 'default' ? undefined : ui[`leave.title.${kind}`];
-  document.getElementById('leave-title')!.textContent = own ?? ui['leave.title.default']!.replace('{host}', new URL(url).hostname);
+  document.getElementById('leave-dest')!.textContent = own ?? ui['leave.title.default']!.replace('{host}', new URL(url).hostname);
   document.getElementById('leave-url')!.textContent = url;
   d.showModal();
   document.getElementById('leave-stay')?.focus();

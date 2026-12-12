@@ -755,8 +755,12 @@ a {
 .leave-title {
   font-family: var(--title-font);
   font-weight: var(--title-weight);
-  font-size: 1.25rem;
+  font-size: 1.375rem;
+  margin: 0 0 4px;
+}
+.leave-dest {
   margin: 0 0 8px;
+  font-weight: 700;
 }
 .leave-url {
   word-break: break-all;
