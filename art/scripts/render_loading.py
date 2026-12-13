@@ -135,7 +135,7 @@ def screen(p):
 
 manifest = {"size": [3840, 2160], "layers": list(LAYERS)}
 
-# the sign panel's corners (the HTML sign is placed on them)
+# the sign panel's corners (the page's unpainted copy of the rendered words lies on them)
 panel = bpy.data.objects["loading_signpost__panel"].evaluated_get(evaluated())
 me = panel.data
 face = max(me.polygons, key=lambda f: f.area)
