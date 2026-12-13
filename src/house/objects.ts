@@ -66,7 +66,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
     });
   }
   objects.push({ id: 'flask_paper', toy: true, group: 'flask_paper', label: t('label.flaskPaper'), action: { kind: 'section', section: 'research' } });
-  objects.push({ id: 'flask_ra', toy: true, group: 'flask_ra', label: t('label.flaskRa'), action: { kind: 'section', section: 'research' } });
+  objects.push({ id: 'flask_ra', toy: true, group: 'flask_ra', label: t('label.flaskRa'), action: { kind: 'section', section: 'experience', focus: 'research-assistant', one: true } }); // its own card, in Experience (owner, 2026-12-12)
   objects.push({ id: 'controller', toy: true, group: 'controller', label: fill(t('label.controller'), { section: title('hackathons') }), action: { kind: 'section', section: 'hackathons' } });
   objects.push({ id: 'photo_prints', toy: true, group: 'photo_prints', label: t('label.prints'), action: { kind: 'section', section: 'photos' } });
 
@@ -92,7 +92,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
     });
   }
   objects.push({ id: 'folder_box', label: t('label.folderBox'), action: { kind: 'section', section: 'github' }, group: 'folder_box' });
-  objects.push({ id: 'folder_00_runonrise', label: t('label.heroFolder'), action: { kind: 'section', section: 'experience', focus: 'runonrise' }, group: 'folder_box', mask: 'folder_00_runonrise' });
+  objects.push({ id: 'folder_00_runonrise', label: t('label.heroFolder'), action: { kind: 'section', section: 'experience', focus: 'runonrise', one: true }, group: 'folder_box', mask: 'folder_00_runonrise' }); // Runonrise alone, not the RA card too (owner, 2026-12-12)
   github.folders.slice(0, site.github.maxFolders - 1).forEach((f, i) => {
     const mask = `folder_${String(i + 1).padStart(2, '0')}`;
     const name = folderTabs?.[mask] ?? f.name;
