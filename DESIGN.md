@@ -407,7 +407,7 @@ The house comes in three views (see [the principle](#the-principle-the-visitor-i
 - **3D is opt-in, and never on phones.** The 3D room never loads on its own the first time. On laptops, desktops and tablets, "See it in 3D" appears in the house's top bar only with WebGL2 and GPU tier ≥ 1. Once a visitor chooses it, `pf:view` remembers it. On phones it is never offered, and `?view=3d` falls back to the 2D house.
 - **Phones (confirmed in [#12](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/12)).** A phone is any viewport under 768 CSS px wide, or a touch-first device (`pointer: coarse`) whose shorter screen side is under 500 CSS px, so a phone turned sideways still counts. Phones land in the 2D house, never 3D. They stay light:
   - **No 3D at all:** no 3D JavaScript chunk, no GPU detection, no GLB, KTX2 or HDR files are ever requested.
-  - **The lighter loading screen:** the 2D / phone version only, ≤ 70 KB.
+  - **The lighter loading screen:** the 2D / phone version only, ≤ 300 KB (full 1080 × 1920; #63).
   - **Compressed images:** phone-sized photo variants (1080px long edge, AVIF ≤ 120 KB with a JPEG ≤ 160 KB fallback) chosen through `srcset`/`sizes`, loaded only when the gallery opens.
   - **Minimal audio, after the first tap:** nothing downloads before the first tap. Then one small phone sprite (≤ 150 KB: one variant of each hover sound, the lid creak and the landing sounds); mechanism sounds (mailbox, train, folders) are fetched only when that object is first opened. Mute is visible from the first frame.
 - **No plain view toggle** ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). The only switch is between the 2D house and the 3D room ("See it in 3D" / "Flat house"), where the device allows 3D.
@@ -644,7 +644,7 @@ Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (th
 
 | Version | Used for | Made of | Budget (transferred, compressed) |
 |---|---|---|---|
-| **2D / phone** | arriving in the 2D house on every device; always on phones | **layered stills rendered from the same Blender scene and camera** (see the 2D art list) with light ambient motion: birds as sprites, gentle sway | desktop **≤ 120 KB** total (AVIF layers + bird sprite sheet); phones **≤ 70 KB**; motion in CSS, ≤ 3 KB JS |
+| **2D / phone** | arriving in the 2D house on every device; always on phones | **layered stills rendered from the same Blender scene and camera** (see the 2D art list) with light ambient motion: birds as sprites, gentle sway | desktop **≤ 340 KB** total (AVIF layers + bird sprite sheet); phones **≤ 300 KB**, every layer at the full 1920 × 1080 / 1080 × 1920 (owner, 2026-12-12, #63: "it has to be at least 1920 x 1080"); motion in CSS, ≤ 3 KB JS |
 | **3D scene** | loading the 3D room (tablets and up only; never phones) | a tiny realtime version of the same scene and camera | **≤ 450 KB** (GLB + KTX2) on top of the renderer core (three + r3f, ≤ 220 KB gz, which the room needs anyway); ≤ 60k triangles, ≤ 30 draw calls |
 
 - **Seamless start for 3D:** the 3D version first shows the 2D layered still (same camera, same render, usually cached from arrival) and swaps to realtime when its few files arrive, with no visible jump.
@@ -1280,7 +1280,7 @@ The room, furniture, props and pile are now part of the scene, so the 3D assets 
 - **Triangles on screen:** tier 3 ≤ 250k, tier 2 ≤ 180k, tier 1 ≤ 100k (the pile instance count is the main lever).
 - **Draw calls:** ≤ 90 (static room merged by material; one call per pile piece type).
 - **Plain HTML:** works with no JavaScript at all; the theme switch adds ≤ 10 KB JS gzipped. LCP ≤ 2.0s on a mid-range phone over 4G. The heading font subset is preloaded (≈35 KB).
-- **2D house** (on top of the plain view's HTML): ≤ 80 KB JS gzipped (house layer, choreography, sound engine), rendered art layers (AVIF) ≤ 400 KB for the first view on desktop and ≤ 220 KB on phones (budgets in [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets); Stage 2 replaced the earlier inline SVG budget), LCP ≤ 2.5s on a mid-range phone over 4G, 60 fps during the spill on a mid-range phone. Audio (≤ 600 KB) downloads only after the first gesture (phones: ≤ 150 KB sprite, rest on demand). No physics engine, no WebGL.
+- **2D house** (on top of the plain view's HTML): ≤ 80 KB JS gzipped (house layer, choreography, sound engine), rendered art layers (AVIF) ≤ 400 KB for the first view on desktop and ≤ 260 KB on phones (220 KB until #63), never below 1920 × 1080 (budgets in [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets); Stage 2 replaced the earlier inline SVG budget), LCP ≤ 2.5s on a mid-range phone over 4G, 60 fps during the spill on a mid-range phone. Audio (≤ 600 KB) downloads only after the first gesture (phones: ≤ 150 KB sprite, rest on demand). No physics engine, no WebGL.
 - **3D JS chunk** (three, r3f, rapier wasm): lazy-loaded only after the visitor chooses 3D, about 1.2 MB gz, never on the 2D house or plain path.
 - **GPU tier detection** (e.g. `detect-gpu`) runs only on non-phones, only to decide whether to offer "See it in 3D", and again before downloading 3D assets:
   - **Save-Data on, or `deviceMemory` ≤ 2:** the 2D house, phone-light (smallest layers, sound only after the first tap) ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)).

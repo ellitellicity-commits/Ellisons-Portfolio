@@ -139,9 +139,10 @@ writeFileSync(join(OUT, 'layers.json'), JSON.stringify({ artboard, mood, size: m
 console.log(`composed ${Object.keys(out).length} layers and masks into ${OUT}`);
 
 // What the page loads: AVIF (WebP fallback) at the served widths. Desktop is rendered 2560 wide and
-// served at 1920 and 1280; the phone at its full 1080. Rects in the layout are fractions of the
-// artboard, so every width uses the same layout.
-const WIDTHS = artboard === 'desktop' ? [1920, 1280] : [1080];
+// served at 2560 (sharp screens) and 1920; the phone at its full 1080 x 1920. Never below 1920 x 1080
+// (owner, 2026-12-12, #63). Rects in the layout are fractions of the artboard, so every width uses
+// the same layout.
+const WIDTHS = artboard === 'desktop' ? [2560, 1920] : [1080];
 const PUB = join('public/art/house2d', mood, artboard);
 mkdirSync(PUB, { recursive: true });
 const DEFAULT_STATE: Record<string, string> = { toybox: 'closed', mailbox: 'closed', folder_box: 'rest', trophy_shelf: 'rest', papers_education: 'rest', papers_interests: 'rest', desk_laptop: 'rest', bridge: 'rest', engine: 'parked', door: 'ajar' };
@@ -159,12 +160,12 @@ for (const [id, file] of files) {
     const w = Math.max(1, Math.round((meta.width! * width) / manifest.size[0]));
     const img = sharp(src).resize(w, null, { kernel: 'lanczos3' });
     const base = join(PUB, `${id}-${width}`);
-    await img.clone().avif({ quality: id === 'plate' ? 55 : 60, effort: 6 }).toFile(`${base}.avif`);
+    await img.clone().avif({ quality: id === 'plate' ? 62 : 66, effort: 6 }).toFile(`${base}.avif`);
     await img.clone().webp({ quality: 80, alphaQuality: 90 }).toFile(`${base}.webp`);
     if (firstView.has(id)) firstViewBytes[width] = (firstViewBytes[width] ?? 0) + statSync(`${base}.avif`).size;
   }
 }
-const BUDGET = artboard === 'desktop' ? 400 * 1024 : 220 * 1024;
+const BUDGET = artboard === 'desktop' ? 400 * 1024 : 260 * 1024; // phone was 220 KB; lighter compression (#63)
 for (const [width, bytes] of Object.entries(firstViewBytes))
   console.log(`first view ${artboard} ${mood} at ${width}: ${(bytes / 1024).toFixed(0)} KB AVIF (budget ${BUDGET / 1024} KB) ${bytes <= BUDGET ? 'OK' : 'OVER'}`);
 

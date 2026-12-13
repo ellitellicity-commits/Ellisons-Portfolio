@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 const RAW = 'art/exports/house2d/raw/closeup';
-const WIDTHS = { desktop: [1920, 1280], phone: [1080] } as const;
+const WIDTHS = { desktop: [2560, 1920], phone: [1080] } as const; // never below 1920 (#63)
 type Manifest = { size: [number, number]; parts: Record<string, [number, number, number, number]>; masks?: Record<string, [number, number, number, number]> };
 
 if (!existsSync(RAW)) {
@@ -46,7 +46,7 @@ for (const artboard of ['desktop', 'phone'] as const) {
         // 16-bit PNG in, 8-bit for the web; quality as the room's plate (compose-house2d.ts)
         const img = sharp(join(dir, 'closeup.png')).resize({ width }).toColourspace('srgb');
         const base = join(pub, `closeup_${name}-${width}`);
-        await img.clone().avif({ quality: 55, effort: 6 }).toFile(`${base}.avif`);
+        await img.clone().avif({ quality: 62, effort: 6 }).toFile(`${base}.avif`);
         await img.clone().webp({ quality: 80 }).toFile(`${base}.webp`);
       }
       if (mood === 'lamplit') {
