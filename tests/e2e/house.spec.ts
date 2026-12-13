@@ -22,8 +22,9 @@ async function goOutside(page: Page) {
   await expect(page.locator('.loading-sign')).toBeVisible();
 }
 
-/** The sign's box (the rendered board's face): its text must fit inside it, at 16 px or more, and
- *  the board must stand on the right, beside the path, fully on screen (owner, 2026-12-13, #65). */
+/** The sign's real text lies unpainted over the rendered Blender letters (owner, 2026-12-13, #65): in
+ *  the panel's box, in the same two lines, and the panel stands on the right, beside the path,
+ *  fully on screen. */
 async function checkSign(page: Page) {
   const sign = page.locator('.loading-sign');
   await expect(sign).toHaveText("Ellison's House, 1.3KM Away");
@@ -31,14 +32,14 @@ async function checkSign(page: Page) {
     const r = el.getBoundingClientRect();
     return {
       left: r.left, right: r.right, top: r.top, bottom: r.bottom,
-      font: parseFloat(getComputedStyle(el).fontSize),
+      color: getComputedStyle(el).color,
       overflowX: el.scrollWidth - el.clientWidth, overflowY: el.scrollHeight - el.clientHeight,
       lines: el.querySelectorAll('span').length,
       vw: innerWidth, vh: innerHeight,
     };
   });
-  expect(m.lines).toBe(3);
-  expect(m.font).toBeGreaterThanOrEqual(16);
+  expect(m.lines).toBe(2);
+  expect(m.color).toBe('rgba(0, 0, 0, 0)'); // the render shows the words; the page's copy is unpainted
   expect(m.overflowX).toBeLessThanOrEqual(0);
   expect(m.overflowY).toBeLessThanOrEqual(0);
   expect(m.left).toBeGreaterThan(m.vw / 2); // right of the path's centre line: beside it, not over it
