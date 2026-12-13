@@ -1,7 +1,7 @@
 """Rebuilds parts of the Loading scene in place, from art/scripts/build_loading.py's own functions.
 
   exec(open("art/scripts/rebuild_loading_parts.py").read())   # in Blender, with PARTS set
-  PARTS = {"signpost"}                                          # default: all
+  PARTS = {"signpost", "petal"}                                 # default: both
 
 build_loading.py builds the whole scene from scratch, which removes and recreates every LOADING_
 collection; the House2D outside view (build_outside_view.py) links some of them, so a full rebuild
@@ -9,6 +9,8 @@ would break the view through the door. This runs only the named builders, inside
 collections and with the existing materials, so everything else stays exactly as it is:
 
 - signpost: empties LOADING_signpost and runs build_signpost() (owner, 2026-12-13: beside the path)
+- petal: replaces the static field of petals in LOADING_petals_air with the one falling petal that
+  render_loading.py turns into a tumble sprite sheet (owner, 2026-12-13: petals fall to the grass)
 """
 import ast
 
@@ -16,7 +18,7 @@ import bpy
 
 REPO = "/Users/eldigardonaz/Portfolio-Forge"
 SRC = f"{REPO}/art/scripts/build_loading.py"
-PARTS = globals().get("PARTS") or {"signpost"}
+PARTS = globals().get("PARTS") or {"signpost", "petal"}
 SKIP = {"C", "M", "LIB", "LIB_GRASS", "LIB_PETAL"}      # these create collections and materials
 
 tree = ast.parse(open(SRC).read())
@@ -40,8 +42,9 @@ exec(compile(ast.Module(body=keep, type_ignores=[]), SRC, "exec"), ns)
 
 ns["C"] = {c.name[len("LOADING_"):]: c for c in bpy.data.collections if c.name.startswith("LOADING_")}
 MATS = {"pole": "MAT_ld_sign_pole", "sign_green": "MAT_ld_sign_green", "sign_panel": "MAT_ld_sign_panel",
-        "sign_arrow": "MAT_ld_sign_arrow", "sign_border": "MAT_ld_sign_border"}
+        "sign_arrow": "MAT_ld_sign_arrow", "sign_border": "MAT_ld_sign_border", "petal": "MAT_ld_fallen_petal"}
 ns["M"] = {k: bpy.data.materials[v] for k, v in MATS.items()}
+ns["LIB_PETAL"] = bpy.data.collections["LOADING_library_petal"]
 
 
 def empty(coll):
@@ -56,3 +59,9 @@ if "signpost" in PARTS:
     empty(ns["C"]["signpost"])
     ns["build_signpost"]()
     print("rebuilt the signpost at y", ns["SIGN_Y"])
+if "petal" in PARTS:
+    empty(ns["C"]["petals_air"])
+    for ng in [g for g in bpy.data.node_groups if g.name == "GN_loading_petals_air"]:
+        bpy.data.node_groups.remove(ng)
+    ns["build_falling_petal"]()
+    print("rebuilt the falling petal")

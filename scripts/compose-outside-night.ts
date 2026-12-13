@@ -2,7 +2,8 @@
  * The island at night, for going outside in the Lamplit mood (owner, 2026-12-12). Input:
  * art/exports/loading/raw_night/ from `render_loading.py -- --mood night` (no birds: owls are heard,
  * not seen). Output, at the loading screen's sizes and quality:
- * - public/art/loading/<artboard>/night/back, foreground, petals_air (.avif, .webp)
+ * - public/art/loading/<artboard>/night/back, foreground (.avif, .webp) and petals, the falling
+ *   petal's tumble frames by moonlight (owner, 2026-12-13: petals fall from the trees)
  * - src/generated/outside-night.css: the rules that swap the loading scene's layers for these, only
  *   while the visitor is outside at night. It loads with the house (never with the first paint), and
  *   a background image is fetched only when its rule applies, so nobody else downloads them.
@@ -11,12 +12,13 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { writePetalSheet } from './loading-petals';
 
 const RAW = 'art/exports/loading/raw_night';
 const m = JSON.parse(readFileSync(join(RAW, 'manifest.json'), 'utf8')) as { size: [number, number]; layers: string[] };
 const [MW, MH] = m.size;
 const STRIP_W = Math.round((MH * 9) / 16);
-const MOVING = ['foreground', 'petals_air'];
+const MOVING = ['foreground'];
 const STATIC = m.layers.filter((l) => !MOVING.includes(l));
 const Q0 = Number(process.env.Q0 ?? 50), Q1 = Number(process.env.Q1 ?? 45);
 const ARTBOARDS = {
@@ -42,10 +44,13 @@ for (const [name, ab] of Object.entries(ARTBOARDS)) {
     .composite(STATIC.map((l) => ({ input: crops[l]! }))).flatten().png().toBuffer();
   await write(back, 'back', ab.back, ab.q[0], false);
   for (const l of MOVING) if (crops[l]) await write(crops[l], l, ab.moving, ab.q[1], true);
+  await writePetalSheet(RAW, dir, 50);
+  total += statSync(join(dir, 'petals.avif')).size;
   const media = name === 'desktop' ? '(min-width: 768px)' : '(max-width: 767px)';
   const url = (f: string) => `background-image: url(/art/loading/${name}/night/${f}.webp); background-image: image-set(url(/art/loading/${name}/night/${f}.avif) type('image/avif'), url(/art/loading/${name}/night/${f}.webp) type('image/webp'));`;
   css.push(`@media ${media} {`);
   for (const f of ['back', ...MOVING]) css.push(`  html[data-outside][data-theme='lamplit'] .ll-${f} { ${url(f)} }`);
+  css.push(`  html[data-outside][data-theme='lamplit'] .petal i { ${url('petals')} }`);
   css.push('}');
   console.log(`${name}: night layers ${(total / 1024).toFixed(1)} KB (AVIF), loaded only outside at night`);
 }

@@ -621,7 +621,7 @@ Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (th
 - A sandy path starts at the visitor's feet and leads straight ahead, rising gently, to the house in the distance at the vanishing point.
 - **The house:** a simple cottage exterior that matches the bedroom inside: navy painted siding (`room-paneling`), linen trim, an oak-shingle roof, and, like the owner's own house (owner, 2026-12-04), a **front door in line with the path** (four panels in `room-lamp` red, brass knob, linen casing, a stone step where the path arrives) with the bedroom's window (same mullions, linen curtains) **to the left of the door** as seen from the path. It is the focal object, about 10% of the frame height.
 - **The signpost** stands in the right foreground beside the path (see below).
-- **Sakura trees** line both sides of the path (owner's choice and reference image, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): tall trees grown branch by branch (limbs that climb then spread, branches and twigs that arch over the path like a tunnel) with lacy blossom in small clusters along every twig, so the dark wood and the blue sky show through. **Petals drift down the avenue** and lie scattered on the path and in the grass, for a soft, ethereal walk. A short, fine, dense lawn fills the verges and sways gently, with only an occasional flower. Clouds are few, wide, flat and airy. Birds fly from tree to tree.
+- **Sakura trees** line both sides of the path (owner's choice and reference image, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): tall trees grown branch by branch (limbs that climb then spread, branches and twigs that arch over the path like a tunnel) with lacy blossom in small clusters along every twig, so the dark wood and the blue sky show through. **Petals fall from the trees to the grass** (owner, 2026-12-13, [#65](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/65)) and lie scattered on the path and in the grass, for a soft, ethereal walk. A short, fine, dense lawn fills the verges and sways gently, with only an occasional flower. Clouds are few, wide, flat and airy. Birds fly from tree to tree.
 - The sun shines high on the left; a few soft clouds; a big open sky over the top half.
 - The **sea shows only at the horizon** (a thin band) **and through gaps between the trees**, so it reads as an island without becoming a beach scene.
 - Palette (render only, not UI tokens): blue sky, teal sea, warm sand path, fresh greens, sakura pinks (soft pink and pinkish white blossom, dark bark). The flowers pick up the room's accents (lamp red, pastel yellow, pastel pink, chambray), so the walk and the room feel related. Always daylight, whatever the theme; the theme applies once inside.
@@ -638,7 +638,7 @@ Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (th
 
 **Failure state.** If a required file fails to load, or progress doesn't move for 15 seconds, the line and label are replaced by a `--surface` card announced with `role="alert"`: **"The house didn't load. Here is everything as plain text."** (proposed for [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40); owner to approve in the Step 3 PR), with **Try again** (primary, reloads the house). The loading layer then fades out and the plain HTML underneath is revealed, so the content is always reachable. When the 3D room fails, a second button, **Flat house**, goes to the 2D house instead.
 
-**Reduced motion.** A single **static still**: no birds, no sway, no drifting petals. A simple **crossfade** (opacity only, 300ms, no blur) into the house.
+**Reduced motion.** A single **static still**: no birds, no sway, no falling petals. A simple **crossfade** (opacity only, 300ms, no blur) into the house.
 
 **Two versions, both tiny, both loaded first:**
 
@@ -648,7 +648,7 @@ Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (th
 | **3D scene** | loading the 3D room (tablets and up only; never phones) | a tiny realtime version of the same scene and camera | **≤ 450 KB** (GLB + KTX2) on top of the renderer core (three + r3f, ≤ 220 KB gz, which the room needs anyway); ≤ 60k triangles, ≤ 30 draw calls |
 
 - **Seamless start for 3D:** the 3D version first shows the 2D layered still (same camera, same render, usually cached from arrival) and swaps to realtime when its few files arrive, with no visible jump.
-- **Motion:** 2D: 2 or 3 bird sprites (a 6-frame flap) glide between fixed tree positions every 6 to 10 seconds; the grass and flower layers sway with a ±1° skew on 4 to 7 second loops, out of phase; the drifting-petals layer slides slowly down and across (a few pixels over 8 to 12 seconds, looping). 3D: instanced grass and flowers sway in the vertex shader; birds are vertex-animated along fixed tree-to-tree curves.
+- **Motion:** 2D: 2 or 3 bird sprites (a 6-frame flap) glide between fixed tree positions every 6 to 10 seconds; the grass and flower layers sway with a ±1° skew on 4 to 7 second loops, out of phase; petals fall from the trees to the grass (#65): one Blender petal tumbling through eight frames is a sprite sheet, and about 26 petals on desktop (12 on phones) each let go of blossom the camera can see, sway down their path from the render over 6 to 16 seconds with a choppy tumble (a frame held a beat, like the birds), rest flat on the grass, fade and fall again, out of step. 3D: instanced grass and flowers sway in the vertex shader; birds are vertex-animated along fixed tree-to-tree curves.
 - **Phones** get the 2D version at phone sizes. The composition keeps the path, house and signpost inside a central 9:16 safe area, so phones use a portrait crop of the same render. Phones still land in the 2D house, never 3D.
 - **Load priority:** the loading scene's files are preloaded in the HTML head with `fetchpriority="high"`, before any house art, any JavaScript beyond the small loader, or any audio.
 
@@ -949,7 +949,7 @@ The bridge keeps its own exit (the engine drives out the door, and the tab opens
 - A short fade-in when the loading screen is skipped.
 
 #### Loading scene
-- Birds fly, trees sway, petals drift; a thin progress line fills; blur and fade into the house *(planned)*.
+- Birds fly, trees sway, petals fall from the trees to the grass; a thin progress line fills; blur and fade into the house *(planned)*.
 - Clouds drift slowly. Light sparkles softly on the sea (slow and low in contrast, never a flash). Grass and flowers ripple in waves (2D: the grass layers sway with a small shear). The signpost text fades in.
 - Every new loading layer counts against the loading scene budget.
 
