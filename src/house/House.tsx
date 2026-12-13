@@ -624,6 +624,29 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel, settingsOpen, closePanel, closeup, carousel, leaveCloseup]);
 
+  // Arrows always work (owner, 2026-12-12: "the arrow keys don't work"): after a click on empty space
+  // focus is on the page, not an object, so an arrow nobody handled is passed to whatever is showing,
+  // the carousel's middle folder, the close-up's first part or the room's current object
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!/^Arrow/.test(e.key) || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (panel || settingsOpen || document.querySelector('dialog[open]')) return;
+      const ae = document.activeElement;
+      if (ae?.closest('input, textarea, select, [contenteditable], [role="radio"], [role="radiogroup"], [role="slider"]')) return;
+      const to = carousel
+        ? document.querySelector<HTMLElement>('.house-carousel-card[aria-current="true"]')
+        : closeup
+          ? document.querySelector<HTMLElement>('.house-closeup-part')
+          : (buttons.current.get(objects[current]?.id ?? '') ?? null);
+      if (!to || to === ae) return;
+      e.preventDefault();
+      to.focus({ preventScroll: true });
+      to.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, bubbles: true, cancelable: true }));
+    };
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+  }, [panel, settingsOpen, carousel, closeup, objects, current]);
+
   // roving tabindex: arrows move along the object list, Enter/Space open (native button)
   const onListKey = (e: ReactKeyboardEvent) => {
     const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };

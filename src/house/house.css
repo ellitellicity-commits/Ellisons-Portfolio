@@ -135,6 +135,11 @@ html[data-view='house'] body {
     2px 2px 0 var(--room-oak),
     3px 3px 0 var(--room-oak);
 }
+/* the name is a heading, not a control: focus lands on it when the house opens (so a screen reader
+   starts there), but a ring drawn round it cut through the "E" (owner, 2026-12-12) */
+.house-sign-name:focus {
+  outline: none;
+}
 .house-sign-role {
   margin: 8px 0 0;
   font: 700 24px/1.25 'Nunito', system-ui, sans-serif;
@@ -389,7 +394,7 @@ html[data-view='house'] body {
 }
 
 /* A block or folder opens its own card alone (See all brings the rest back) */
-.house-panel-body[data-one] .section > :not(.headline):not(:has([data-only])),
+.house-panel-body[data-one] .section > :not(.headline):not([data-only]):not(:has([data-only])),
 .house-panel-body[data-one] :has(> [data-only]) > :not([data-only]) {
   display: none;
 }

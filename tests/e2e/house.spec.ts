@@ -53,6 +53,33 @@ test.describe('2D house', () => {
     await expect(onWall).toHaveCount(1);
   });
 
+  test('each flask and the Runonrise folder open their own card, alone (owner, 2026-12-12)', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Toy box/).click();
+    await objectButton(page, /^Research assistant flask/).click();
+    const panel = page.locator('.house-panel');
+    await expect(panel.locator('#research-assistant')).toBeVisible();
+    await expect(panel.locator('#runonrise')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await objectButton(page, /^Folder box/).click();
+    await page.locator('.house-carousel-card[aria-current="true"]').click(); // Runonrise, the first folder
+    await expect(panel.locator('#runonrise')).toBeVisible();
+    await expect(panel.locator('#research-assistant')).toBeHidden();
+  });
+
+  test('the arrow keys still move after a click on empty space (owner, 2026-12-12)', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Folder box/).click();
+    await expect(page.locator('.house-carousel-card[aria-current="true"]')).toBeFocused();
+    await page.mouse.click(640, 780); // the blurred room under the carousel, nothing there
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.house-carousel-count')).toHaveText('2 / 12');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(5, 400); // the room, off every object
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.house-objects button:focus')).toHaveCount(1);
+  });
+
   test('the open toy box closes on a click, toys and all (#50)', async ({ page }) => {
     await enter(page);
     const box = objectButton(page, /^Toy box/).first();
