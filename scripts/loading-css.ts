@@ -26,8 +26,9 @@ export function loadingCss(layers: string[], abs: Record<'desktop' | 'phone', Ar
     return [
       ...layers.map((l) => `  .ll-${l} { ${bg(set, l)} }`),
       // the unpainted text over the rendered words: its box is the panel's face (the arrow tab not
-      // included), two lines at 30% of the panel's height, as the Blender letters are
-      `  .loading-sign { left: ${pct(x0)}; top: ${pct(y0)}; width: ${pct(x1 - x0)}; height: ${pct(y1 - y0)}; font-size: calc(var(--lb-h) * ${((y1 - y0) * 0.3).toFixed(4)}); }`,
+      // included), two lines at 40% of the panel's height, the Blender letters' own size (0.224 m
+      // type on a 0.55 m panel)
+      `  .loading-sign { left: ${pct(x0)}; top: ${pct(y0)}; width: ${pct(x1 - x0)}; height: ${pct(y1 - y0)}; font-size: calc(var(--lb-h) * ${((y1 - y0) * 0.4).toFixed(4)}); }`,
       `  .bird { ${bg(set, 'birds')} width: calc(var(--lb-w) * ${(bw / ab.size[0]).toFixed(4)}); height: calc(var(--lb-w) * ${(bh / ab.size[0]).toFixed(4)}); }`,
       `  .petal i { ${bg(set, 'petals')} }`,
       ...ab.petals.map(
