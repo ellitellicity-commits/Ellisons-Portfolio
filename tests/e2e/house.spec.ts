@@ -173,6 +173,8 @@ test.describe('2D house', () => {
 
   test('the trophy shelf cuts to its close-up; each trophy opens its own achievement (#50)', async ({ page }) => {
     await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note covers the shelf until it goes back on the wall
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
     const shelf = objectButton(page, /^Trophy shelf/);
     await shelf.click();
     const closeup = page.locator('.house-closeup');

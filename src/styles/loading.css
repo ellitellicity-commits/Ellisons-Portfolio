@@ -175,8 +175,8 @@ html[data-view='house'][data-loading] #loading {
   filter: blur(12px);
   opacity: 0;
   transition:
-    filter 700ms ease,
-    opacity 700ms ease;
+    filter 1000ms ease,
+    opacity 1000ms ease;
 }
 .loading.leaving-reduced {
   opacity: 0;
