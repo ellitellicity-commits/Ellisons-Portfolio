@@ -3,9 +3,9 @@
 A fixed, eye-level view (CAM_loading, 1.65 m above the path, horizon at 45 to 50%) of a sandy
 path rising gently to a small navy cottage on a little island: sakura trees on both sides
 (the owner's choice, 2026-12-04, #33; fallen petals on the path) with gaps
-that show the sea, flowers and grass on the verges, sea at the horizon, a high sun on the left,
-a few soft clouds, three birds and the signpost (a blank panel big enough for its text, which is
-HTML laid on it, #43).
+that show the sea, flowers and grass out to the shore, sea at the horizon, a high sun on the left,
+a few soft clouds, three birds and the signpost (the original street sign beside the path, its
+words Blender letters; owner, 2026-12-13, #65).
 
 The path, house and signpost stay inside the central 9:16 safe area so phones can use a
 portrait crop of the same render. Collections are named after the 2D layers (ASSETS.md):
@@ -25,6 +25,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Quaternion, Vector, noise
 
+REPO = "/Users/eldigardonaz/Portfolio-Forge"
 SCENE = bpy.data.scenes["Loading"]
 rng = random.Random(1300)          # fixed seed: the scene is the same every rebuild
 
@@ -32,8 +33,9 @@ LENS = 28.0                        # 36 mm sensor width
 EYE = 1.65
 HOUSE_Y = 72.0                     # house at the vanishing point, ~10% of the frame height
 SIGN_Y = 20.0                      # signpost: on the right verge beside the path (owner, 2026-12-13), far
-                                   # enough that the phone crop shows the verge beside the path, near
-SIGN_W = 2.1                       # enough that its board carries the HTML text at 16 px (#43)
+                                   # enough that the phone crop shows the whole sign beside the path
+SIGN_W = 2.0                       # the street sign's panel, arrow tab included (the original design): its
+                                   # far end stays inside what a 360 px phone shows
 PATH_HALF = 0.85
 
 
@@ -303,6 +305,7 @@ def build_terrain():
     me = o.data
     attr = me.color_attributes.new("path", "FLOAT_COLOR", "POINT")
     verge = me.attributes.new("verge", "FLOAT", "POINT")
+    lawn = me.attributes.new("lawn", "FLOAT", "POINT")
     for v in me.vertices:
         p = path_vals[v.index]
         attr.data[v.index].color = (p, p, p, 1.0)
@@ -311,7 +314,19 @@ def build_terrain():
         near_path = 1.0 - smoothstep(4.0, 9.0, d)
         on_land = 1.0 if v.co.z > 0.25 else 0.0
         verge.data[v.index].value = (1.0 - p) * near_path * on_land * (1.0 - smoothstep(HOUSE_Y - 14, HOUSE_Y - 4, yv))
+        lawn.data[v.index].value = lawn_at(v.co.x, yv, v.co.z, p)
     return o
+
+
+def lawn_at(x, y, z, p):
+    """Where the grass grows: all the land, out to the shore on both sides (owner, 2026-12-13: "there
+    are grass patches on the side that haven't been covered"), thinning to 45% past 9 m from the
+    path, where the camera sees the lawn edge-on and fewer blades still cover it, and stopping short
+    of the cottage."""
+    d = abs(x - path_x(y))
+    on_land = smoothstep(0.03, 0.12, z)
+    far = 1.0 - 0.55 * smoothstep(7.0, 11.0, d)
+    return (1.0 - p) * on_land * far * (1.0 - smoothstep(HOUSE_Y - 10, HOUSE_Y - 4, y))
 
 
 def build_sea():
@@ -712,87 +727,6 @@ def build_scatter(terrain):
     for key in ("petal_red", "petal_yellow", "petal_pink", "petal_chambray"):
         flower("loading_proto__b_flower_" + key.split("_", 1)[1], key)
 
-    def scatter(name, coll, y_min, y_max, density, seed):
-        ng = bpy.data.node_groups.new("GN_loading_" + name, "GeometryNodeTree")
-        ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
-        ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
-        N, L = ng.nodes, ng.links
-        gout = N.new("NodeGroupOutput")
-        info = N.new("GeometryNodeObjectInfo")
-        info.inputs["Object"].default_value = terrain
-        info.transform_space = "RELATIVE"
-        verge = N.new("GeometryNodeInputNamedAttribute")
-        verge.data_type = "FLOAT"
-        verge.inputs["Name"].default_value = "verge"
-        # keep only the band of the island between y_min and y_max
-        pos = N.new("GeometryNodeInputPosition")
-        sep = N.new("ShaderNodeSeparateXYZ")
-        L.new(pos.outputs["Position"], sep.inputs["Vector"])
-        gt = N.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = y_min
-        lt = N.new("ShaderNodeMath"); lt.operation = "LESS_THAN"; lt.inputs[1].default_value = y_max
-        L.new(sep.outputs["Y"], gt.inputs[0]); L.new(sep.outputs["Y"], lt.inputs[0])
-        band = N.new("ShaderNodeMath"); band.operation = "MULTIPLY"
-        L.new(gt.outputs[0], band.inputs[0]); L.new(lt.outputs[0], band.inputs[1])
-        fac = N.new("ShaderNodeMath"); fac.operation = "MULTIPLY"
-        L.new(verge.outputs["Attribute"], fac.inputs[0]); L.new(band.outputs[0], fac.inputs[1])
-        dist = N.new("GeometryNodeDistributePointsOnFaces")
-        dist.distribute_method = "RANDOM"
-        dist.inputs["Seed"].default_value = seed
-        L.new(info.outputs["Geometry"], dist.inputs["Mesh"])
-        dens = N.new("ShaderNodeMath"); dens.operation = "MULTIPLY"; dens.inputs[1].default_value = density
-        L.new(fac.outputs[0], dens.inputs[0])
-        L.new(dens.outputs[0], next(sk for sk in dist.inputs if sk.name == "Density" and sk.enabled))
-        cinfo = N.new("GeometryNodeCollectionInfo")
-        cinfo.inputs["Collection"].default_value = LIB_GRASS
-        cinfo.inputs["Separate Children"].default_value = True
-        cinfo.inputs["Reset Children"].default_value = True
-        inst = N.new("GeometryNodeInstanceOnPoints")
-        inst.inputs["Pick Instance"].default_value = True
-        L.new(dist.outputs["Points"], inst.inputs["Points"])
-        L.new(cinfo.outputs["Instances"], inst.inputs["Instance"])
-        # weighted pick: grass clumps far more often than flowers (index 0-2 grass, 3-6 flowers)
-        rpick = N.new("FunctionNodeRandomValue"); rpick.data_type = "FLOAT"
-        fl = [s for s in rpick.inputs if s.enabled]
-        fl[0].default_value, fl[1].default_value = 0.0, 1.0
-        rpick.inputs["Seed"].default_value = seed + 1
-        isflower = N.new("ShaderNodeMath"); isflower.operation = "GREATER_THAN"; isflower.inputs[1].default_value = 0.992
-        L.new([s for s in rpick.outputs if s.enabled][0], isflower.inputs[0])
-        rg = N.new("FunctionNodeRandomValue"); rg.data_type = "INT"
-        ig = [s for s in rg.inputs if s.enabled]; ig[0].default_value, ig[1].default_value = 0, 2
-        rg.inputs["Seed"].default_value = seed + 2
-        rf = N.new("FunctionNodeRandomValue"); rf.data_type = "INT"
-        iff = [s for s in rf.inputs if s.enabled]; iff[0].default_value, iff[1].default_value = 3, 6
-        rf.inputs["Seed"].default_value = seed + 3
-        sw = N.new("GeometryNodeSwitch"); sw.input_type = "INT"
-        L.new(isflower.outputs[0], sw.inputs[0])
-        L.new([s for s in rg.outputs if s.enabled][0], sw.inputs[1])
-        L.new([s for s in rf.outputs if s.enabled][0], sw.inputs[2])
-        L.new(sw.outputs[0], inst.inputs["Instance Index"])
-        rrot = N.new("FunctionNodeRandomValue"); rrot.data_type = "FLOAT_VECTOR"
-        rv = [s for s in rrot.inputs if s.enabled]
-        rv[0].default_value, rv[1].default_value = (0, 0, 0), (0.12, 0.12, math.tau)
-        rrot.inputs["Seed"].default_value = seed + 4
-        L.new([s for s in rrot.outputs if s.enabled][0], inst.inputs["Rotation"])
-        rsc = N.new("FunctionNodeRandomValue"); rsc.data_type = "FLOAT"
-        rs = [s for s in rsc.inputs if s.enabled]; rs[0].default_value, rs[1].default_value = 0.75, 1.35
-        rsc.inputs["Seed"].default_value = seed + 5
-        L.new([s for s in rsc.outputs if s.enabled][0], inst.inputs["Scale"])
-        # sway attribute for the 3D version's vertex shader (phase 0..1 per instance)
-        store = N.new("GeometryNodeStoreNamedAttribute")
-        store.data_type = "FLOAT"
-        store.domain = "INSTANCE"
-        store.inputs["Name"].default_value = "sway"
-        rsw = N.new("FunctionNodeRandomValue"); rsw.data_type = "FLOAT"
-        rsw.inputs["Seed"].default_value = seed + 6
-        L.new(inst.outputs["Instances"], store.inputs["Geometry"])
-        L.new([s for s in rsw.outputs if s.enabled][0], store.inputs["Value"])
-        L.new(store.outputs["Geometry"], gout.inputs[0])
-        holder = bpy.data.objects.new("loading__" + name, bpy.data.meshes.new("loading__" + name))
-        coll.objects.link(holder)
-        md = holder.modifiers.new("Scatter", "NODES")
-        md.node_group = ng
-        return holder
-
     # fallen petals, mostly on the path and close to it, thinning toward the house
     bm = bmesh.new()
     add_sphere(bm, (0, 0, 0.006), (0.032, 0.022, 0.004), subdiv=1)
@@ -843,8 +777,92 @@ def build_scatter(terrain):
     C["path"].objects.link(holder)
     holder.modifiers.new("Scatter", "NODES").node_group = ng
 
-    scatter("grass_foreground", C["foreground"], -1.0, 9.0, 420.0, 11)
-    scatter("grass_verges", C["path"], 9.0, HOUSE_Y - 6, 150.0, 21)
+    scatter_grass(terrain, "grass_foreground", C["foreground"], -1.0, 9.0, 420.0, 11)
+    scatter_grass(terrain, "grass_verges", C["path"], 9.0, HOUSE_Y - 6, 150.0, 21)
+
+
+def scatter_grass(terrain, name, coll, y_min, y_max, density, seed, mask="lawn"):
+    """Grass clumps (and the odd flower) on the island between y_min and y_max, density per m²
+    times the terrain's `mask` attribute."""
+    ng = bpy.data.node_groups.new("GN_loading_" + name, "GeometryNodeTree")
+    ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    N, L = ng.nodes, ng.links
+    gout = N.new("NodeGroupOutput")
+    info = N.new("GeometryNodeObjectInfo")
+    info.inputs["Object"].default_value = terrain
+    info.transform_space = "RELATIVE"
+    verge = N.new("GeometryNodeInputNamedAttribute")
+    verge.data_type = "FLOAT"
+    verge.inputs["Name"].default_value = mask
+    # keep only the band of the island between y_min and y_max
+    pos = N.new("GeometryNodeInputPosition")
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(pos.outputs["Position"], sep.inputs["Vector"])
+    gt = N.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = y_min
+    lt = N.new("ShaderNodeMath"); lt.operation = "LESS_THAN"; lt.inputs[1].default_value = y_max
+    L.new(sep.outputs["Y"], gt.inputs[0]); L.new(sep.outputs["Y"], lt.inputs[0])
+    band = N.new("ShaderNodeMath"); band.operation = "MULTIPLY"
+    L.new(gt.outputs[0], band.inputs[0]); L.new(lt.outputs[0], band.inputs[1])
+    fac = N.new("ShaderNodeMath"); fac.operation = "MULTIPLY"
+    L.new(verge.outputs["Attribute"], fac.inputs[0]); L.new(band.outputs[0], fac.inputs[1])
+    dist = N.new("GeometryNodeDistributePointsOnFaces")
+    dist.distribute_method = "RANDOM"
+    dist.inputs["Seed"].default_value = seed
+    L.new(info.outputs["Geometry"], dist.inputs["Mesh"])
+    dens = N.new("ShaderNodeMath"); dens.operation = "MULTIPLY"; dens.inputs[1].default_value = density
+    L.new(fac.outputs[0], dens.inputs[0])
+    L.new(dens.outputs[0], next(sk for sk in dist.inputs if sk.name == "Density" and sk.enabled))
+    cinfo = N.new("GeometryNodeCollectionInfo")
+    cinfo.inputs["Collection"].default_value = LIB_GRASS
+    cinfo.inputs["Separate Children"].default_value = True
+    cinfo.inputs["Reset Children"].default_value = True
+    inst = N.new("GeometryNodeInstanceOnPoints")
+    inst.inputs["Pick Instance"].default_value = True
+    L.new(dist.outputs["Points"], inst.inputs["Points"])
+    L.new(cinfo.outputs["Instances"], inst.inputs["Instance"])
+    # weighted pick: grass clumps far more often than flowers (index 0-2 grass, 3-6 flowers)
+    rpick = N.new("FunctionNodeRandomValue"); rpick.data_type = "FLOAT"
+    fl = [s for s in rpick.inputs if s.enabled]
+    fl[0].default_value, fl[1].default_value = 0.0, 1.0
+    rpick.inputs["Seed"].default_value = seed + 1
+    isflower = N.new("ShaderNodeMath"); isflower.operation = "GREATER_THAN"; isflower.inputs[1].default_value = 0.992
+    L.new([s for s in rpick.outputs if s.enabled][0], isflower.inputs[0])
+    rg = N.new("FunctionNodeRandomValue"); rg.data_type = "INT"
+    ig = [s for s in rg.inputs if s.enabled]; ig[0].default_value, ig[1].default_value = 0, 2
+    rg.inputs["Seed"].default_value = seed + 2
+    rf = N.new("FunctionNodeRandomValue"); rf.data_type = "INT"
+    iff = [s for s in rf.inputs if s.enabled]; iff[0].default_value, iff[1].default_value = 3, 6
+    rf.inputs["Seed"].default_value = seed + 3
+    sw = N.new("GeometryNodeSwitch"); sw.input_type = "INT"
+    L.new(isflower.outputs[0], sw.inputs[0])
+    L.new([s for s in rg.outputs if s.enabled][0], sw.inputs[1])
+    L.new([s for s in rf.outputs if s.enabled][0], sw.inputs[2])
+    L.new(sw.outputs[0], inst.inputs["Instance Index"])
+    rrot = N.new("FunctionNodeRandomValue"); rrot.data_type = "FLOAT_VECTOR"
+    rv = [s for s in rrot.inputs if s.enabled]
+    rv[0].default_value, rv[1].default_value = (0, 0, 0), (0.12, 0.12, math.tau)
+    rrot.inputs["Seed"].default_value = seed + 4
+    L.new([s for s in rrot.outputs if s.enabled][0], inst.inputs["Rotation"])
+    rsc = N.new("FunctionNodeRandomValue"); rsc.data_type = "FLOAT"
+    rs = [s for s in rsc.inputs if s.enabled]; rs[0].default_value, rs[1].default_value = 0.75, 1.35
+    rsc.inputs["Seed"].default_value = seed + 5
+    L.new([s for s in rsc.outputs if s.enabled][0], inst.inputs["Scale"])
+    # sway attribute for the 3D version's vertex shader (phase 0..1 per instance)
+    store = N.new("GeometryNodeStoreNamedAttribute")
+    store.data_type = "FLOAT"
+    store.domain = "INSTANCE"
+    store.inputs["Name"].default_value = "sway"
+    rsw = N.new("FunctionNodeRandomValue"); rsw.data_type = "FLOAT"
+    rsw.inputs["Seed"].default_value = seed + 6
+    L.new(inst.outputs["Instances"], store.inputs["Geometry"])
+    L.new([s for s in rsw.outputs if s.enabled][0], store.inputs["Value"])
+    L.new(store.outputs["Geometry"], gout.inputs[0])
+    holder = bpy.data.objects.new("loading__" + name, bpy.data.meshes.new("loading__" + name))
+    coll.objects.link(holder)
+    md = holder.modifiers.new("Scatter", "NODES")
+    md.node_group = ng
+    return holder
 
 
 # ---------------------------------------------------------------- falling petals
@@ -919,47 +937,66 @@ def build_falling_petal():
 
 
 # ---------------------------------------------------------------- signpost
+SIGN_LINES = ("Ellison's House,", "1.3KM Away")    # exactly "Ellison's House, 1.3KM Away" (DESIGN.md)
+SIGN_FONT = "art/fonts/Nunito-ExtraBold-instance.ttf"  # Nunito 800, the sign's type (sign-text)
+
+
+def sign_font():
+    path = f"{REPO}/{SIGN_FONT}"
+    return next((f for f in bpy.data.fonts if bpy.path.abspath(f.filepath) == path), None) or bpy.data.fonts.load(path)
+
+
 def build_signpost():
-    """A trail sign standing on the right verge, beside the path, never over it (owner, 2026-12-13):
-    a dark board on two grey posts, the right post rising into a green arrow tab that points up the
-    path (on the right, so it stays clear of the cottage behind). The board is sized for its text in three short lines ("Ellison's" / "House," /
-    "1.3KM Away"), which is HTML laid on the render: beside the path there is room for a board about
-    120 px wide on a 360 px phone, enough for 16 px text in three lines but not in two (#43)."""
+    """The street sign from Sign_Reference.webp, its original design (owner, 2026-12-13: "revert the
+    sign back to its original design"): a grey pole with a green cap, and one dark panel with a thin
+    linen border on a two-arm bracket, ending in the square green arrow tab with a dark arrow pointing
+    up the path. It stands on the right verge beside the path, the panel reaching away from the path
+    (owner, 2026-12-13: beside the path, never over it), so the arrow tab is at its far, right end.
+    The words are Blender letters on the panel, in two lines, "Ellison's House," over "1.3KM Away":
+    white Nunito 800 (sign-text), raised a few millimetres off the panel like a real sign's lettering
+    (owner, 2026-12-13: "actual blender letters ... instead of letters typed onto it"). The page keeps
+    the same words as real text over them, unpainted, for screen readers and search."""
     root = bpy.data.objects.new("loading_signpost", None)
     C["signpost"].objects.link(root)
-    px = path_x(SIGN_Y) + PATH_HALF + 0.12          # the board's left edge: just off the path
-    root.location = (px, SIGN_Y, ground(px + SIGN_W / 2, SIGN_Y)[0] - 0.05)
-    pw, ph, pz = SIGN_W, 1.2, 0.75                  # board width, height, bottom edge above the verge
-    tab = 0.42                                      # the square green arrow tab above the right post
-    lx, rx = 0.22, pw - 0.22                        # the posts, inset from the board's ends
+    px = path_x(SIGN_Y) + PATH_HALF + 0.12          # the pole: just off the path's right edge
+    root.location = (px, SIGN_Y, ground(px, SIGN_Y)[0] - 0.05)
+    pw, ph = SIGN_W, 0.55                           # panel incl. the arrow tab
+    pz = 2.3                                        # the panel's bottom edge: a street sign's height
     bm = bmesh.new()
-    for x, top in ((lx, pz + ph - 0.05), (rx, pz + ph + tab + 0.08)):
-        add_cyl(bm, (x, 0.04, top / 2), 0.05, 0.05, top, segs=20, mat_index=0)   # grey posts
-    add_cyl(bm, (rx, 0.04, pz + ph + tab + 0.08 + 0.1), 0.06, 0.06, 0.2, segs=20, mat_index=1)  # green cap
-    add_sphere(bm, (rx, 0.04, pz + ph + tab + 0.28), (0.06, 0.06, 0.028), subdiv=2, mat_index=1)
+    add_cyl(bm, (0, 0, 1.4), 0.055, 0.055, 2.8, segs=20, mat_index=0)            # grey pole
+    add_cyl(bm, (0, 0, 2.8 + 0.2), 0.065, 0.065, 0.4, segs=20, mat_index=1)      # green cap section
+    add_sphere(bm, (0, 0, 3.2), (0.065, 0.065, 0.03), subdiv=2, mat_index=1)
     pole = mesh_obj("loading_signpost__pole", bm, [M["pole"], M["sign_green"]], C["signpost"], smooth=True)
     pole.parent = root
+    tab = ph                                        # square arrow tab at the far (right) end
+    x0 = 0.07                                       # the panel's left edge, at the pole
+    x1 = x0 + pw                                    # the tab's right edge, away from the path
     bm = bmesh.new()
-    add_box(bm, (0.0, -0.05, pz), (pw, 0.0, pz + ph), 0)
+    add_box(bm, (x0, -0.05, pz), (x1 - tab, 0.0, pz + ph), 0)
     panel = mesh_obj("loading_signpost__panel", bm, [M["sign_panel"]], C["signpost"], bevel=0.012)
     panel.parent = root
-    # a thin linen border inset on the board's face, as trail signs have
+    # a thin linen border inset on the panel's face, as street signs have
     bm = bmesh.new()
-    ins, w, z = 0.045, 0.016, -0.053
-    for a, b in (((ins, pz + ins), (pw - ins, pz + ins + w)),
-                 ((ins, pz + ph - ins - w), (pw - ins, pz + ph - ins)),
-                 ((ins, pz + ins), (ins + w, pz + ph - ins)),
-                 ((pw - ins - w, pz + ins), (pw - ins, pz + ph - ins))):
+    ins, w, z = 0.035, 0.014, -0.053
+    for a, b in (((x0 + ins, pz + ins), (x1 - tab - ins, pz + ins + w)),
+                 ((x0 + ins, pz + ph - ins - w), (x1 - tab - ins, pz + ph - ins)),
+                 ((x0 + ins, pz + ins), (x0 + ins + w, pz + ph - ins)),
+                 ((x1 - tab - ins - w, pz + ins), (x1 - tab - ins, pz + ph - ins))):
         add_box(bm, (a[0], z, a[1]), (b[0], z + 0.004, b[1]), 0)
     border = mesh_obj("loading_signpost__border", bm, [M["sign_border"]], C["signpost"])
     border.parent = root
-    tz = pz + ph + 0.06                             # the tab's bottom edge, just above the board
     bm = bmesh.new()
-    add_box(bm, (rx - tab / 2, -0.05, tz), (rx + tab / 2, 0.0, tz + tab), 0)
+    add_box(bm, (x1 - tab, -0.05, pz), (x1, 0.0, pz + ph), 0)
     t = mesh_obj("loading_signpost__arrow_tab", bm, [M["sign_green"]], C["signpost"], bevel=0.012)
     t.parent = root
-    # dark arrow on the tab, pointing up the path (straight ahead): shaft + head, slightly raised
-    cx, cz = rx, tz + tab / 2
+    # bracket: the arms the panel hangs on, from the pole
+    bm = bmesh.new()
+    add_box(bm, (0.0, -0.03, pz + ph * 0.3), (x0, -0.01, pz + ph * 0.3 + 0.04), 0)
+    add_box(bm, (0.0, -0.03, pz + ph * 0.7 - 0.04), (x0, -0.01, pz + ph * 0.7), 0)
+    br = mesh_obj("loading_signpost__bracket", bm, [M["pole"]], C["signpost"], bevel=0.004)
+    br.parent = root
+    # dark arrow pointing up the path (straight ahead): shaft + head, slightly raised
+    cx, cz = x1 - tab / 2, pz + ph / 2
     bm = bmesh.new()
     s = tab * 0.62
     pts = [(-0.09, -0.5), (0.09, -0.5), (0.09, 0.05), (0.28, 0.05), (0.0, 0.5), (-0.28, 0.05), (-0.09, 0.05)]
@@ -970,12 +1007,40 @@ def build_signpost():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     a = mesh_obj("loading_signpost__arrow", bm, [M["sign_arrow"]], C["signpost"])
     a.parent = root
-    # empty marking the board's text area, for the layout JSON (HTML text sits here)
+    # the words: Blender text, two centred lines, fitted inside the border with a margin
+    tx0, tx1 = x0 + ins + w + 0.06, x1 - tab - ins - w - 0.06
+    tz0, tz1 = pz + ins + w + 0.045, pz + ph - ins - w - 0.045
+    cu = bpy.data.curves.new("loading_signpost__words", "FONT")
+    cu.body = "\n".join(SIGN_LINES)
+    cu.font = sign_font()
+    cu.align_x, cu.align_y = "CENTER", "CENTER"
+    cu.size, cu.space_line = 1.0, 0.92
+    cu.extrude = 0.0025                             # raised lettering, a few millimetres deep
+    cu.bevel_depth, cu.bevel_resolution = 0.0006, 1
+    cu.resolution_u = 6
+    txt = bpy.data.objects.new("loading_signpost__words", cu)
+    C["signpost"].objects.link(txt)
+    txt.data.materials.append(bpy.data.materials.get("MAT_ld_sign_text") or flat_mat("MAT_ld_sign_text", "#FFFFFF", 0.45))
+    txt.rotation_euler = (math.radians(90), 0, 0)   # stood up, facing down the path (-y)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = txt.evaluated_get(dg).to_mesh()
+    xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]
+    txt.evaluated_get(dg).to_mesh_clear()
+    tw, th = max(xs) - min(xs), max(ys) - min(ys)
+    k = min((tx1 - tx0) / tw, (tz1 - tz0) / th)
+    cu.size = k
+    cu.extrude, cu.bevel_depth = 0.0025, 0.0006     # millimetres, whatever the size
+    # centre the letters' own box on the text area (align CENTER centres the em box, not the ink)
+    txt.location = ((tx0 + tx1) / 2 - k * (min(xs) + max(xs)) / 2, -0.0535,
+                    (tz0 + tz1) / 2 - k * (min(ys) + max(ys)) / 2)
+    txt.parent = root
+    # empty marking the panel's text area, for the layout JSON (the page's unpainted text sits here)
     e = bpy.data.objects.new("LBL_loading_sign_text", None)
     e.empty_display_type = "CUBE"
     e.empty_display_size = 0.5
-    e.scale = (pw / 1.0, 0.01, ph / 1.0)
-    e.location = (pw / 2, -0.06, pz + ph / 2)
+    e.scale = ((pw - tab) / 1.0, 0.01, ph / 1.0)
+    e.location = (x0 + (pw - tab) / 2, -0.06, pz + ph / 2)
     C["signpost"].objects.link(e)
     e.parent = root
     return root

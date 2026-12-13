@@ -11,7 +11,8 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 export const PETAL_FRAMES = 8;
-const CELL = 120; // px per frame, the render's own: petals show at up to about 50 CSS px, sharp at 2x
+const PETAL_SCALE = 1.6; // times a real sakura petal's size, at its own depth
+const CELL = 48; // px per frame: petals show at up to about 20 CSS px, sharp at 2x
 
 export interface PetalPath { from: [number, number]; to: [number, number]; depth: number; fall_m: number; sway: number; speed: number }
 /** One falling petal on an artboard: fractions of the artboard (x of its width, y and s of its
@@ -60,10 +61,11 @@ export function pickPetals(pool: PetalPath[], count: number, cellM: number, xMin
       y0: r4(p.from[1]),
       dx: r4((p.to[0] - p.from[0]) / width),
       dy: r4(p.to[1] - p.from[1]),
-      // larger than life, so a falling petal reads as one at a glance: the blossom the camera sees
-      // letting go is mostly 15 to 45 m away, where a true-size petal is a 4 to 10 px speck. A
-      // cell is 3.2 to 6% of the screen's height (26 to 49 px on an 810 px screen)
-      s: r4(Math.min(0.06, Math.max(0.032, (4 * cellM) / (p.depth * VFOV2)))),
+      // sized by how far away its tree is (owner, 2026-12-13: "the petals should also be a lot
+      // smaller, depending on where the tree is"): true perspective at 1.6 times life size, so a
+      // petal from a near tree (8 m) is a cell of about 16 px on an 810 px screen and one from the
+      // far avenue (45 m) about 4 px, never less
+      s: r4(Math.min(0.02, Math.max(0.005, (PETAL_SCALE * cellM) / (p.depth * VFOV2)))),
       sw: r4(p.sway / width),
       d: +d.toFixed(2),
       dl: -+(((i * 0.618034) % 1) * d).toFixed(2),
