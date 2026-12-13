@@ -2,12 +2,12 @@
 @media (min-width: 768px) {
   html[data-outside][data-theme='lamplit'] .ll-back { background-image: url(/art/loading/desktop/night/back.webp); background-image: image-set(url(/art/loading/desktop/night/back.avif) type('image/avif'), url(/art/loading/desktop/night/back.webp) type('image/webp')); }
   html[data-outside][data-theme='lamplit'] .ll-foreground { background-image: url(/art/loading/desktop/night/foreground.webp); background-image: image-set(url(/art/loading/desktop/night/foreground.avif) type('image/avif'), url(/art/loading/desktop/night/foreground.webp) type('image/webp')); }
-  html[data-outside][data-theme='lamplit'] .ll-petals_air { background-image: url(/art/loading/desktop/night/petals_air.webp); background-image: image-set(url(/art/loading/desktop/night/petals_air.avif) type('image/avif'), url(/art/loading/desktop/night/petals_air.webp) type('image/webp')); }
+  html[data-outside][data-theme='lamplit'] .petal i { background-image: url(/art/loading/desktop/night/petals.webp); background-image: image-set(url(/art/loading/desktop/night/petals.avif) type('image/avif'), url(/art/loading/desktop/night/petals.webp) type('image/webp')); }
 }
 @media (max-width: 767px) {
   html[data-outside][data-theme='lamplit'] .ll-back { background-image: url(/art/loading/phone/night/back.webp); background-image: image-set(url(/art/loading/phone/night/back.avif) type('image/avif'), url(/art/loading/phone/night/back.webp) type('image/webp')); }
   html[data-outside][data-theme='lamplit'] .ll-foreground { background-image: url(/art/loading/phone/night/foreground.webp); background-image: image-set(url(/art/loading/phone/night/foreground.avif) type('image/avif'), url(/art/loading/phone/night/foreground.webp) type('image/webp')); }
-  html[data-outside][data-theme='lamplit'] .ll-petals_air { background-image: url(/art/loading/phone/night/petals_air.webp); background-image: image-set(url(/art/loading/phone/night/petals_air.avif) type('image/avif'), url(/art/loading/phone/night/petals_air.webp) type('image/webp')); }
+  html[data-outside][data-theme='lamplit'] .petal i { background-image: url(/art/loading/phone/night/petals.webp); background-image: image-set(url(/art/loading/phone/night/petals.avif) type('image/avif'), url(/art/loading/phone/night/petals.webp) type('image/webp')); }
 }
 html[data-outside][data-theme='lamplit'] .loading { background: #0a1226; }
 html[data-outside][data-theme='lamplit'] .bird { display: none; }
