@@ -11,7 +11,8 @@ The path, house and signpost stay inside the central 9:16 safe area so phones ca
 portrait crop of the same render. Collections are named after the 2D layers (ASSETS.md):
 LOADING_sky, LOADING_sea, LOADING_house, LOADING_trees_back, LOADING_trees_left,
 LOADING_trees_right, LOADING_path, LOADING_foreground, LOADING_signpost, LOADING_birds,
-LOADING_petals_air (petals drifting down the avenue, added with the sakura).
+LOADING_petals_air (one petal tumbling through eight frames: the sprite for the petals that fall
+from the trees to the grass on the page; owner, 2026-12-13).
 Prototypes for instancing live in LOADING_library (excluded from render).
 
 Run inside Blender:  exec(open(".../art/scripts/build_loading.py").read())
@@ -842,40 +843,79 @@ def build_scatter(terrain):
     C["path"].objects.link(holder)
     holder.modifiers.new("Scatter", "NODES").node_group = ng
 
-    # petals drifting in the air down the avenue (their own layer, so they can drift in CSS)
-    ng = bpy.data.node_groups.new("GN_loading_petals_air", "GeometryNodeTree")
-    ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
-    ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
-    N, L = ng.nodes, ng.links
-    gout = N.new("NodeGroupOutput")
-    pts = N.new("GeometryNodePoints")
-    pts.inputs["Count"].default_value = 1100
-    rpos = N.new("FunctionNodeRandomValue"); rpos.data_type = "FLOAT_VECTOR"
-    rv = [sk for sk in rpos.inputs if sk.enabled]
-    rv[0].default_value, rv[1].default_value = (-6.5, 3.5, 0.6), (6.5, 48.0, 5.8)
-    rpos.inputs["Seed"].default_value = 61
-    L.new([sk for sk in rpos.outputs if sk.enabled][0], pts.inputs["Position"])
-    oinfo = N.new("GeometryNodeObjectInfo"); oinfo.inputs["Object"].default_value = petal
-    oinfo.inputs["As Instance"].default_value = True
-    inst = N.new("GeometryNodeInstanceOnPoints")
-    L.new(pts.outputs[0], inst.inputs["Points"])
-    L.new(oinfo.outputs["Geometry"], inst.inputs["Instance"])
-    rrot = N.new("FunctionNodeRandomValue"); rrot.data_type = "FLOAT_VECTOR"
-    rv = [sk for sk in rrot.inputs if sk.enabled]
-    rv[0].default_value, rv[1].default_value = (0, 0, 0), (math.tau, math.tau, math.tau)
-    rrot.inputs["Seed"].default_value = 62
-    L.new([sk for sk in rrot.outputs if sk.enabled][0], inst.inputs["Rotation"])
-    rsc = N.new("FunctionNodeRandomValue"); rsc.data_type = "FLOAT"
-    rs = [sk for sk in rsc.inputs if sk.enabled]; rs[0].default_value, rs[1].default_value = 0.9, 1.5
-    rsc.inputs["Seed"].default_value = 63
-    L.new([sk for sk in rsc.outputs if sk.enabled][0], inst.inputs["Scale"])
-    L.new(inst.outputs["Instances"], gout.inputs[0])
-    air = bpy.data.objects.new("loading__petals_air", bpy.data.meshes.new("loading__petals_air"))
-    C["petals_air"].objects.link(air)
-    air.modifiers.new("Drift", "NODES").node_group = ng
-
     scatter("grass_foreground", C["foreground"], -1.0, 9.0, 420.0, 11)
     scatter("grass_verges", C["path"], 9.0, HOUSE_Y - 6, 150.0, 21)
+
+
+# ---------------------------------------------------------------- falling petals
+PETAL_TUMBLE = [-15, 30, 75, 120, 165, 210, 255, 300]   # flip angle per frame: 8 frames, one turn
+
+
+def petal_fall_mat():
+    """Sakura pink, deeper at the base and paler at the notched tip, the sun glowing through it."""
+    m = new_mat("MAT_ld_petal_fall")
+    nt = m.node_tree
+    b = principled(m)
+    b.inputs["Roughness"].default_value = 0.6
+    b.inputs["Subsurface Weight"].default_value = 0.5
+    b.inputs["Subsurface Radius"].default_value = (0.05, 0.03, 0.03)
+    b.inputs["Sheen Weight"].default_value = 0.35
+    b.inputs["Emission Strength"].default_value = 0.15     # a petal is thin: light comes through it
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeMapRange")              # base (y = 0) to tip (y = 0.03)
+    ramp.inputs["From Max"].default_value = 0.03
+    nt.links.new(sep.outputs["Y"], ramp.inputs["Value"])
+    mix = nt.nodes.new("ShaderNodeValToRGB")
+    mix.color_ramp.elements[0].color = srgb("#EFA3BE")
+    mix.color_ramp.elements[1].color = srgb("#FCE3EC")
+    nt.links.new(ramp.outputs["Result"], mix.inputs["Fac"])
+    nt.links.new(mix.outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(mix.outputs["Color"], b.inputs["Emission Color"])
+    m.diffuse_color = srgb("#F6C4D4")
+    return m
+
+
+def build_falling_petal():
+    """Petals fall from the sakura to the grass (owner, 2026-12-13: "they should be falling down from
+    the Sakura Trees and to the grass, not static"). The page draws each falling petal from one
+    sprite sheet: a sakura petal (rounded, a notch at the tip, slightly cupped) tumbling through
+    eight frames, rendered by render_loading.py like the birds' flap. It hangs in sunlight in front
+    of the camera only to be rendered; render_loading.py works out where petals start (blossom in
+    the trees) and land (the ground straight below, a little downwind). Frame 1 is the petal lying
+    nearly flat, as it rests on the grass."""
+    bm = bmesh.new()
+    outline = []
+    for i in range(25):                              # half outline, base (0, 0) to tip (0, 0.03)
+        t = i / 24
+        y = 0.03 * t
+        w = 0.0115 * math.sin(math.pi * min(1.0, t * 0.92 + 0.08)) ** 0.7 * (1.0 - 0.25 * t)
+        outline.append((w, y))
+    notch = [(0.0035, 0.0302), (0.0, 0.0268)]        # the notch at the tip, as sakura petals have
+    right = outline[:-1] + notch[:1]
+    pts = right + [notch[1]] + [(-x, y) for x, y in reversed(right)]
+    vs = [bm.verts.new((x, y - 0.015, 0.0)) for x, y in pts[:-1]]
+    bm.faces.new(vs)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
+    for v in bm.verts:                               # cupped across, curled a little at the tip
+        v.co.z = 28.0 * v.co.x ** 2 + 5.0 * max(0.0, v.co.y) ** 2
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.0008)
+    me = bpy.data.meshes.new("loading_petal_fall")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(petal_fall_mat())
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new("loading_petal_fall", me)
+    C["petals_air"].objects.link(o)
+    o.location = (-0.45, 3.0, 2.0)
+    o.scale = (1.8, 1.8, 1.8)
+    for fr, ang in enumerate(PETAL_TUMBLE, start=1):
+        o.rotation_euler = (math.radians(ang), math.radians(12 * math.sin(fr)), math.radians(25 + 9 * fr))
+        o.keyframe_insert("rotation_euler", frame=fr)    # only whole frames are rendered
+    return o
 
 
 # ---------------------------------------------------------------- signpost
@@ -1144,6 +1184,7 @@ build_house()
 n_trees = build_trees()
 build_scatter(island)
 build_signpost()
+build_falling_petal()
 build_clouds()
 build_birds()
 build_camera_and_light()
