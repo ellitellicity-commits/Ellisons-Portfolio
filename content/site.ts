@@ -67,7 +67,7 @@ const siteData = {
     { id: 'skills', title: 'Skills' },
     { id: 'experience', title: 'Experience' },
     { id: 'research', title: 'Research' },
-    { id: 'hackathons', title: 'Hackathons & game jam' },
+    { id: 'hackathons', title: 'Hackathon Projects' }, // owner, 2026-12-12
     { id: 'achievements', title: 'Achievements' },
     { id: 'education', title: 'Education' },
     { id: 'photos', title: 'Photos' },
@@ -440,6 +440,11 @@ const siteData = {
     // Approved by the owner as written, 2026-12-11 (#46).
     hideNote: 'Hide note',
     showNote: 'Welcome note',
+    // New 2026-12-12 (#46), for the owner's OK: the note on the wall, and the keyboard-only way to pin it back.
+    pinNote: 'Pin the note back on the wall',
+    // New 2026-12-12 (#50), for the owner's OK: the folder carousel's arrows (their accessible names).
+    'carousel.prev': 'Previous folder',
+    'carousel.next': 'Next folder',
     sign: "Ellison's House, 1.3KM Away",
     loading: 'Loading',
     loaded: 'Loaded',
@@ -480,6 +485,7 @@ const siteData = {
     'label.controller': 'Controller · {section}',
     'label.prints': 'Photo prints · Photos',
     'label.shelf': 'Trophy shelf · Achievements',
+    'label.welcomeNote': 'Welcome note · Read it', // new 2026-12-12 (#46), for the owner's OK
     'label.trophy': '{name} trophy · Achievements',
     'label.papersEducation': 'Education papers · Education',
     'label.papersInterests': 'Interests papers · Interests',

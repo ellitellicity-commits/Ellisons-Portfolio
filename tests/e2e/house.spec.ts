@@ -34,20 +34,23 @@ test.describe('2D house', () => {
     await expect(page.getByRole('button', { name: 'Plain view' })).toHaveCount(0);
   });
 
-  test('the welcome card hides and comes back, and folds away when the toy box opens (#46)', async ({ page }) => {
+  test('the welcome note flies in, goes back on the wall at a touch, and pops out again (#46)', async ({ page }) => {
     await enter(page);
-    const card = page.locator('.house-sign-card');
-    if (!(await card.count())) test.skip(true, 'the boards carry the text on this screen');
-    await page.getByRole('button', { name: 'Hide note' }).click();
-    await expect(card).toHaveCount(0);
-    await expect(page.locator('h1#house-title')).toHaveText('Ellison Naz'); // still the page's heading
-    await page.getByRole('button', { name: 'Welcome note' }).click();
-    await expect(card).toBeVisible();
-    await expect(page.locator('#house-title')).toBeFocused();
-    await objectButton(page, /toy box/i).first().focus();
-    await page.keyboard.press('Enter');
-    await expect(card).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Welcome note' })).toBeVisible();
+    await expect(page.locator('h1#house-title')).toHaveText('Ellison Naz'); // on the sign, always
+    const note = page.locator('.house-note-pop');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("Hi, I'm Ellison, and welcome to my cozy little home.");
+    await page.keyboard.press('Escape'); // back on the wall
+    await expect(note).toHaveCount(0);
+    const onWall = objectButton(page, 'Welcome note · Read it');
+    await expect(onWall).toHaveCount(1);
+    await onWall.click(); // pops out again
+    await expect(note).toBeVisible();
+    await expect(note).toBeFocused();
+    await expect(onWall).toHaveCount(0);
+    await page.mouse.click(5, 400); // a touch elsewhere pins it back
+    await expect(note).toHaveCount(0);
+    await expect(onWall).toHaveCount(1);
   });
 
   test('the open toy box closes on a click, toys and all (#50)', async ({ page }) => {
@@ -103,30 +106,53 @@ test.describe('2D house', () => {
     await expect(panel.getByRole('button', { name: 'See all' })).toHaveCount(0);
   });
 
-  test('the folder box cuts to its close-up; a folder opens only its own repo; Escape goes back step by step (#50)', async ({ page }) => {
+  test('the folder box opens the folder carousel over the blurred room; arrows move; Escape goes back step by step (#50)', async ({ page }) => {
     await enter(page);
-    await expect(objectButton(page, /^Golazo26 folder/)).toHaveCount(0); // reached in the close-up, not the crowded room
+    await expect(objectButton(page, /^Golazo26 folder/)).toHaveCount(0); // reached in the carousel, not the crowded room
     const box = objectButton(page, /^Folder box/);
     await box.focus();
     await page.keyboard.press('Enter');
-    const closeup = page.locator('.house-closeup');
-    await expect(closeup).toBeVisible();
-    await expect(closeup.locator('.house-closeup-part')).toHaveCount(12);
+    const carousel = page.locator('.house-carousel');
+    await expect(carousel).toBeVisible();
+    await expect(page.locator('.house-art')).toHaveClass(/is-blurred/);
+    await expect(carousel.locator('.house-carousel-card')).toHaveCount(12);
     await expect(page.locator('.house-objects')).toBeHidden();
-    // every band is a real target: at least 44 px tall
-    const heights = await closeup.locator('.house-closeup-part').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
-    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
-    const folder = closeup.getByRole('button', { name: 'Golazo26 folder · GitHub' });
-    await folder.click();
+    const middle = carousel.locator('.house-carousel-card[aria-current="true"]');
+    await expect(middle).toBeFocused();
+    await expect(middle).toContainText('Runonrise');
+    await page.keyboard.press('ArrowRight');
+    await expect(carousel.locator('.house-carousel-count')).toHaveText('2 / 12');
+    await carousel.getByRole('button', { name: 'Previous folder' }).click();
+    await expect(carousel.locator('.house-carousel-count')).toHaveText('1 / 12');
+    // walk to Golazo26 and open it
+    for (let i = 0; i < 12; i++) {
+      if (/Golazo26/.test((await middle.textContent()) ?? '')) break;
+      await carousel.getByRole('button', { name: 'Next folder' }).click();
+    }
+    const box2 = middle;
+    const size = await box2.boundingBox();
+    expect(Math.min(size!.width, size!.height)).toBeGreaterThanOrEqual(44);
+    await box2.click();
     const panel = page.locator('.house-panel');
     await expect(panel.locator('.folders > li:visible')).toHaveCount(1);
     await expect(panel.locator('.folders > li:visible .title')).toHaveText('Golazo26');
     await page.keyboard.press('Escape'); // the panel closes: back on the folder
     await expect(panel).toHaveCount(0);
-    await expect(folder).toBeFocused();
-    await page.keyboard.press('Escape'); // the close-up closes: back on the folder box
-    await expect(closeup).toHaveCount(0);
+    await expect(middle).toBeFocused();
+    await page.keyboard.press('Escape'); // the carousel closes: back on the folder box
+    await expect(carousel).toHaveCount(0);
     await expect(box).toBeFocused();
+  });
+
+  test('the trophy shelf cuts to its close-up; each trophy opens its own achievement (#50)', async ({ page }) => {
+    await enter(page);
+    const shelf = objectButton(page, /^Trophy shelf/);
+    await shelf.click();
+    const closeup = page.locator('.house-closeup');
+    await expect(closeup).toBeVisible();
+    await expect(closeup.locator('.house-closeup-part')).toHaveCount(4);
+    await closeup.getByRole('button', { name: /^York University trophy/ }).click();
+    await expect(page.locator('.house-panel')).toBeVisible();
   });
 
   test('the desk cuts to its close-up from the papers or the laptop; every sticker is a big target (#50)', async ({ page }) => {
@@ -167,7 +193,7 @@ test.describe('2D house', () => {
   test('choosing a toy section in All sections leaves the toy box shut (#50)', async ({ page }) => {
     await enter(page);
     await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
-    await page.locator('#house-index').getByRole('link', { name: 'Projects' }).click();
+    await page.locator('#house-index').getByRole('link', { name: 'Projects', exact: true }).click();
     await expect(page.locator('.house-panel #projects')).toBeVisible();
     await page.waitForTimeout(1500); // the lid would have started to open by now (the bug opened it a moment later)
     await expect(objectButton(page, /^Toy box/).first()).toHaveAttribute('aria-expanded', 'false');
@@ -201,7 +227,7 @@ test.describe('2D house', () => {
     await page.keyboard.press('Enter');
     const index = page.getByRole('dialog', { name: 'All sections' });
     await expect(index).toBeVisible();
-    await expect(index.getByRole('link', { name: 'Projects' })).toBeFocused();
+    await expect(index.getByRole('link', { name: 'Projects', exact: true })).toBeFocused();
     await expect(index.getByRole('link')).toHaveCount(await page.locator('#main section[id]').count());
     await page.keyboard.press('Escape');
     await expect(index).toHaveCount(0);
@@ -229,7 +255,7 @@ test.describe('2D house', () => {
     const blocks = objectButton(page, /block · Projects$/);
     await expect(blocks).toHaveCount(4);
     await blocks.first().click();
-    const panel = page.getByRole('dialog', { name: 'Projects' });
+    const panel = page.getByRole('dialog', { name: 'Projects', exact: true });
     await expect(panel).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
@@ -242,6 +268,8 @@ test.describe('2D house', () => {
   test('every object is a button at least 44 x 44 px, named by its hover label', async ({ page }) => {
     await enter(page);
     await objectButton(page, /^Toy box/).click();
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(4); // the toys are out
+    await expect(objectButton(page, /^Welcome note/)).toHaveCount(1); // the note is back on the wall
     const sizes = await page.locator('.house-object').evaluateAll((els) =>
       els.map((el) => ({ name: el.textContent ?? '', ...el.getBoundingClientRect().toJSON() })),
     );

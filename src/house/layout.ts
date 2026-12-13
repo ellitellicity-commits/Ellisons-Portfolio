@@ -32,7 +32,9 @@ export type Artboard = {
   /** Tap outlines per layer id in thousandths, shared by both moods (scripts/hit-shapes.ts). */
   shapes?: Record<string, number[]>;
   /** Drill-in close-ups (scripts/compose-closeups.ts): per object, its parts' rects in thousandths. */
-  closeups?: Record<string, { parts: Record<string, number[]> }>;
+  closeups?: Record<string, { parts: Record<string, number[]>; masks?: Record<string, number[]> }>;
+  /** The folder carousel (scripts/compose-folder-cards.ts): the folders' ids, front of the box to back. */
+  carousels?: Record<string, { items: string[] }>;
 };
 
 export type HouseLayout = {
@@ -105,6 +107,7 @@ export const DEFAULT_STATE: Record<string, string> = {
   flask_ra: 'rest',
   controller: 'rest',
   photo_prints: 'rest',
+  welcome_note: 'rest',
 };
 
 export const TOY_GROUPS = new Set([

@@ -10,7 +10,8 @@ export type HouseAction =
   | { kind: 'box' } // the toy box body: opens the lid and spills the toys
   | { kind: 'index' } // the nameplate: the full section index
   | { kind: 'section'; section: string; focus?: string; one?: boolean } // opens a panel (focus: an element id inside it; one: only that item, with See all)
-  | { kind: 'leave'; url: string; title: string }; // the bridge: the leave dialog
+  | { kind: 'leave'; url: string; title: string } // the bridge: the leave dialog
+  | { kind: 'note' }; // the welcome note on the wall: pops it out (#46)
 
 export type HouseObject = {
   id: string;
@@ -52,6 +53,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
 
   objects.push({ id: 'toybox', label: t('label.toybox'), action: { kind: 'box' }, group: 'toybox' });
   objects.push({ id: 'nameplate', label: t('label.nameplate'), action: { kind: 'index' }, group: 'toybox', mask: 'nameplate__closed' });
+  objects.push({ id: 'welcome_note', label: t('label.welcomeNote'), action: { kind: 'note' }, group: 'welcome_note' });
 
   // Spilled toys (in the box until it opens)
   for (const [objectId, projectId] of BLOCKS) {

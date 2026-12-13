@@ -146,19 +146,20 @@ html[data-view='house'] body {
   margin: 0;
   font: 600 17px/1.45 'Nunito', system-ui, sans-serif;
 }
-/* The welcome note is a sheet of linen paper taped to the wall: a Blender render
-   (art/scripts/build_note_art.py), drawn in nine slices so the tape and the curled corner stay whole
-   at any size. The paper renders as room-linen, so the text is ink on linen in both moods (checked
-   on the render by scripts/compose-note.ts). No UI box (owner, 2026-12-11, #46). */
-.house-sign-card {
+/* The welcome note, popped off the wall (owner, 2026-12-12, #46): the same linen paper the room's
+   note is (art/scripts/build_note_art.py and build_wall_note.py), drawn in nine slices so the tape
+   and the curled corner stay whole at any size. It flies in on arrival, pins itself to the wall at
+   the first touch (its place in the room render takes over), and pops back out when the note on the
+   wall is clicked. The paper renders as room-linen, so the text is ink on linen in both moods
+   (checked on the render by scripts/compose-note.ts). No UI box, no buttons on it. */
+.house-note-pop {
   position: absolute;
-  z-index: 450;
-  overflow-y: auto; /* the full About intro on a short screen: it scrolls, never under the top bar */
-  padding: 22px 22px 12px;
+  z-index: 460;
+  overflow-y: auto; /* the whole About intro on a short screen: it scrolls, never under the top bar */
+  padding: 26px 26px 18px;
   color: var(--room-paneling-deep);
-  text-align: center;
-  /* slice 230 of 960 px (corner, tape and curl) drawn 80 px wide; the paper's edge is 96 px into
-     the render, so it sits 33 px out (the card's box is the paper) */
+  cursor: pointer;
+  transform-origin: 0 0;
   border-image-source: url(/art/house2d/ui/note-paper-960.webp);
   border-image-source: image-set(url(/art/house2d/ui/note-paper-960.avif) type('image/avif'), url(/art/house2d/ui/note-paper-960.webp) type('image/webp'));
   border-image-slice: 230 fill;
@@ -166,93 +167,53 @@ html[data-view='house'] body {
   border-image-outset: 33px;
 }
 @media (max-width: 479px) {
-  /* phones: the paper's edge drawn smaller, so the card keeps its width (OUT in House.tsx) */
-  .house-sign-card {
-    padding: 18px 14px 8px;
+  .house-note-pop {
+    padding: 20px 16px 12px;
     border-image-width: 60px;
     border-image-outset: 25px;
   }
-  .house-sign-card .house-sign-actions {
-    gap: 2px;
-  }
-  .house-sign-card .house-sign-actions .btn {
-    padding: 8px 6px;
-  }
 }
-.house-sign-card :focus-visible {
-  outline-color: var(--focus-on-surface);
+.house-note-pop:focus {
+  outline: none; /* the region takes focus so it is read out; the paper itself is the cue */
 }
-.house-sign-card .house-sign-name {
+.house-note-name {
+  margin: 0 0 6px;
   font: 400 1.75rem/1.1 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
+  text-align: center;
   text-shadow:
     1px 1px 0 var(--room-oak),
     2px 2px 0 var(--room-oak);
 }
-.house-sign-card .house-sign-role {
-  margin: 6px 0 0;
+.house-note-role {
+  margin: 0 0 10px;
   font: 700 0.875rem/1.35 'Nunito', system-ui, sans-serif;
+  text-align: center;
 }
-.house-sign-name:focus {
-  outline: none; /* a heading that receives focus on arrival, not a control: no ring */
+.house-note-intro {
+  margin: 0;
+  font: 600 0.9375rem/1.5 'Nunito', system-ui, sans-serif;
 }
-.house-sign-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 10px;
+/* for keyboards only: shown when focused, a way to pin the note back without a mouse */
+.house-note-pin:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-/* on the paper the actions are ink, underlined in oak, not boxes */
-.house-sign-card .house-sign-actions .btn {
+.house-note-pin:focus-visible {
+  display: block;
+  margin: 12px auto 0;
   padding: 8px 10px;
   border: 0;
   background: transparent;
   color: var(--room-paneling-deep);
+  font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
   text-decoration: underline 2px var(--room-oak);
   text-underline-offset: 5px;
-}
-.house-sign-card .house-sign-actions .btn:hover {
-  text-decoration-color: var(--room-lamp);
-}
-.house-sign-actions .btn-small {
-  padding: 8px 10px; /* both on one row in a 320 px card; they wrap only at a big zoom */
-  font-size: 0.875rem;
-}
-/* the "Welcome note" tag: a kraft luggage tag on a twine loop (build_note_art.py), the words on it */
-.house-sign-tag {
-  position: absolute;
-  z-index: 450;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 168px;
-  height: 72px;
-  padding: 0 18px 0 46px; /* clear of the hole and the twine */
-  border: 0;
-  background: url(/art/house2d/ui/note-tag-560.webp) center / 100% 100% no-repeat;
-  background-image: image-set(url(/art/house2d/ui/note-tag-560.avif) type('image/avif'), url(/art/house2d/ui/note-tag-560.webp) type('image/webp'));
-  color: var(--room-paneling-deep);
-  font: 800 0.875rem/1.1 'Nunito', system-ui, sans-serif;
-  white-space: nowrap;
-  cursor: pointer;
-  transform: translateX(-50%);
-  transform-origin: 19% 50%; /* the hole: it swings on its twine */
-  transition: transform 120ms steps(2, jump-end);
-}
-.house-sign-tag:hover {
-  transform: translateX(-50%) rotate(-4deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .house-sign-tag,
-  .house-sign-tag:hover {
-    transition: none;
-    transform: translateX(-50%);
-  }
-}
-.house-sign-intro {
-  margin: 10px 0 8px;
-  font: 600 0.9375rem/1.45 'Nunito', system-ui, sans-serif;
-  text-align: left;
+  outline: 3px solid var(--focus-on-surface);
+  outline-offset: 2px;
 }
 
 /* ---------- top bar ---------- */
@@ -558,6 +519,29 @@ html[data-view='house'] body {
   bottom: calc(100% + 6px);
   white-space: nowrap;
 }
+/* the trophies: names under them, on the shelf's front edge, so the plates and faces stay clear */
+.house-closeup-part.is-below {
+  align-items: flex-end;
+}
+.house-closeup-part.is-below .house-closeup-name {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  width: max-content;
+  max-width: max(100%, 7.5rem);
+  text-align: center;
+  translate: -50% 0;
+}
+.house-closeup-part.is-below.is-up {
+  align-items: flex-start;
+}
+.house-closeup-part.is-below.is-up .house-closeup-name {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.house-closeup-part.is-quiet .house-closeup-name {
+  opacity: 0;
+}
 /* see-through, not display: none, which would take the name out of the button's accessible name */
 .house-closeup-part.is-hover .house-closeup-name {
   opacity: 0;
@@ -584,4 +568,153 @@ html[data-view='house'] body {
   .house-closeup-part:hover .house-closeup-name {
     transform: none;
   }
+}
+
+/* The folder carousel (owner, 2026-12-12, #50): the room blurs behind it; one folder in the middle,
+   its neighbours smaller at the sides. Moves in four choppy steps, like the room's cartoon motion.
+   The owner asked for the blur: it is the one place the room goes soft (DESIGN.md, No-Wash Rule). */
+.house-art.is-blurred,
+.house-sign.is-blurred {
+  filter: blur(7px) brightness(0.72);
+  transition: filter 200ms steps(3, jump-end);
+}
+.house-carousel {
+  --card: min(54vh, 62vw, 520px);
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  touch-action: pan-y;
+  animation: pf-fade-in 160ms steps(2, jump-end) both;
+}
+.house-carousel-track {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.house-carousel-item {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: var(--card);
+  height: var(--card);
+  transform: translate(-50%, -50%) translateX(calc(var(--d) * var(--card) * 0.66)) scale(0.7);
+  transition:
+    transform 360ms steps(4, end),
+    opacity 360ms steps(4, end);
+  opacity: 0.8;
+}
+.house-carousel-item[data-d='0'] {
+  z-index: 3;
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+.house-carousel-item[data-d='-1'],
+.house-carousel-item[data-d='1'] {
+  z-index: 2;
+}
+.house-carousel-item[data-d='-2'],
+.house-carousel-item[data-d='2'] {
+  z-index: 1;
+  transform: translate(-50%, -50%) translateX(calc(var(--d) * var(--card) * 0.5)) scale(0.46);
+  opacity: 0.55;
+}
+.house-carousel-item[data-d='-3'],
+.house-carousel-item[data-d='3'] {
+  transform: translate(-50%, -50%) translateX(calc(var(--d) * var(--card) * 0.4)) scale(0.3);
+  opacity: 0;
+  pointer-events: none;
+}
+.house-carousel-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.house-carousel-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 22px rgb(8 12 18 / 0.45));
+}
+.house-carousel-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.house-carousel-name {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 800 1rem/1.2 'Nunito', system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 1px 0 rgb(8 12 18 / 0.25);
+}
+.house-carousel-item:not([data-d='0']) .house-carousel-name {
+  visibility: hidden;
+}
+.house-carousel-step {
+  position: fixed;
+  top: 52%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  transform: translateY(-50%);
+}
+.house-carousel-step.is-prev {
+  left: max(12px, calc(50% - var(--card) * 0.5 - 140px));
+}
+.house-carousel-step.is-next {
+  right: max(12px, calc(50% - var(--card) * 0.5 - 140px));
+}
+.house-carousel-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.house-carousel-count {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 4;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-carousel,
+  .house-carousel-item,
+  .house-art.is-blurred,
+  .house-sign.is-blurred {
+    animation: none;
+    transition: none;
+  }
+}
+/* a close-up part's outline: its own silhouette (owner, 2026-12-12), not a box */
+.house-closeup-part.has-shape:hover,
+.house-closeup-part.has-shape:focus-visible {
+  outline: none;
+}
+.house-closeup-ring {
+  position: absolute;
+  pointer-events: none;
+  filter: url('#pf-ring');
+  z-index: 1;
 }
