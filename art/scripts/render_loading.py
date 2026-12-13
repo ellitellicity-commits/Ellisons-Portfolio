@@ -192,6 +192,12 @@ if MOOD != "night" and (not ONLY or "birds" in ONLY):
 VFOV2 = 2 * math.tan(math.atan(cam.data.sensor_width * 9 / 16 / 2 / cam.data.lens))   # frame height / depth
 HFOV2 = VFOV2 * 16 / 9
 if not ONLY or "petals" in ONLY:
+    for name, lc in lcs.items():     # the whole scene back (the bird sheet left only the birds on)
+        if not name.startswith("LOADING_library"):
+            lc.exclude = name in SPRITES
+            lc.holdout = False
+    for o in bpy.data.collections["LOADING_birds"].all_objects:
+        o.hide_render = False
     sc.frame_set(1)
     dg = evaluated()
     cam_e = cam.evaluated_get(dg)
