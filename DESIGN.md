@@ -672,6 +672,7 @@ The same object opens the same section in the 2D house and the 3D room. In the p
 | Interests | paper stack on the desk | fixed, clickable | five sheets, one per interest ([#4](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/4)) |
 | GitHub | bamboo hanging-folder box | fixed, clickable | real public repo data; Runonrise hero folder first |
 | LinkedIn | toy bridge and engine | fixed, clickable | leaves through the door |
+| Outside (2026-12-12) | the front door | fixed, clickable | walks out onto the island; Go inside or Escape comes back |
 | Contact | mailbox | fixed, clickable | letter form |
 
 ### Signature component: the toy-by-toy spec
@@ -746,7 +747,7 @@ Shared rules for all clickable objects:
 - **Reference:** PhotoPrints.webp: white-bordered prints scattered on wood.
 - **Placement:** a stack of **5 prints** (the approved photos) spills as one compound body and fans out slightly on its pad. Each print is cut to its photo's own shape (three landscape, two portrait), so no photo is cropped to fit a print.
 - **Hover/focus/tap:** **subtle paper shuffle**, 200–300ms, 3 variants, quiet.
-- **Click:** opens the gallery, a 2D lightbox over the dimmed scene. Prints are laid out at ±2° rotation (0° in reduced motion). **Visible captions only on three photos** (final, [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)): ThunderHacks II 2, Beach and Research Assistant 1, word for word from [docs/content-notes.md](docs/content-notes.md), **in italics, never ending with a period** (a `<figcaption>` styled `font-style: italic`, Body size, `--ink-muted`). ThunderHacks II 1 and Bram-Hacks 2025 have **no visible caption**. All five keep their alt text. Arrow keys move, Escape closes, each image has written alt text. Opening plays a fan-out sound.
+- **Click:** opens the gallery, a 2D lightbox over the dimmed scene. Prints are laid out at ±2° rotation (0° in reduced motion). *As built (owner, 2026-12-12):* the panel shows the photos as **a pile of prints** to shuffle through (see the 2026-12-12 decisions log); every photo now has its caption (owner, 2026-12-12), which replaces the three-caption rule below. **Visible captions only on three photos** (final, [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)): ThunderHacks II 2, Beach and Research Assistant 1, word for word from [docs/content-notes.md](docs/content-notes.md), **in italics, never ending with a period** (a `<figcaption>` styled `font-style: italic`, Body size, `--ink-muted`). ThunderHacks II 1 and Bram-Hacks 2025 have **no visible caption**. All five keep their alt text. Arrow keys move, Escape closes, each image has written alt text. Opening plays a fan-out sound.
 - **Uncropped, everywhere:** the whole frame is always shown, in the prints, the lightbox (`object-fit: contain`, never `cover`, no zoom-to-fill) and the plain view's photo list (each image keeps its own aspect ratio). The Bram-Hacks photo keeps its photo-booth border.
 - **Which photos** (owner selection, [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)): ThunderHacks II 1, ThunderHacks II 2, Beach, Bram-Hacks 2025, Research Assistant 1. **Held back:** ThunderHacks II Win and Research Assistant 2. Held-back files are never copied into the repo or the build: `.gitignore` blocks their names in any format or size, and the photo build step reads an **allowlist** of the five approved files and fails if a held-back name appears. Captions and alt text are final in [docs/content-notes.md](docs/content-notes.md).
 - **Redactions (default in the photo build):** ThunderHacks II 1: the lanyard name badge is blurred so no name is legible. ThunderHacks II 2: the projected browser's tab strip, address bar and bookmarks bar are blurred so no tab titles, usernames or local addresses are legible; the dashboard stays visible. Bram-Hacks 2025: unchanged (the sponsor logos stay). Blur regions are defined **by position in the photo build config** (normalized to the oriented image, so they survive resizing), applied to the full-size pixels before any resize, with a Gaussian radius of at least 2% of the image width and a feathered edge (about 1% of the width) so it never reads as a hard box, and checked by eye at 200% zoom. Each photo entry says whether it **requires** redaction; **the build fails if a photo that requires a blur has no region.** The unblurred originals never enter the repo or the build. Starting regions are in [docs/content-notes.md](docs/content-notes.md).
@@ -1232,7 +1233,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 - **Don't** let pile pieces or props be brighter, bigger or more animated than the clickable toys, or let them react to hover.
 - **Don't** display a phone number or email address anywhere, including structured data and page metadata.
 - **Don't** embed external sites in iframes.
-- **Don't** play any sound before the first click, autoplay music, or loop ambience by default.
+- **Don't** play any sound before the first click, or autoplay music. *(Owner, 2026-12-12: the island's ambience does loop, after the first click only, outside in full and faintly in the room; mute stops it. See the 2026-12-12 decisions log.)*
 - **Don't** put content in any view (2D house, 3D room) that isn't also in the plain view and the HTML.
 - **Don't** use all-caps tracked labels or small mono eyebrows.
 - **Don't** use realtime shadows or real transmission on tier 1 devices.
@@ -1378,6 +1379,30 @@ Decided in [#9](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 | Leaving from the folder box | The folder opens and the screen fades (600ms, at most 800ms), then the new tab opens and comes to the front while the site stays open; a fallback link appears if the browser blocked the tab; everything resets on return |
 | Runonrise | A sail cutscene the first time the hero folder opens: three Blender sails fly to the folder and become the supplied mark (owner, as Runonrise co-founder, approves the sails as the one exception to the never-redraw rule) |
 | Laptop | Closed at rest; opens on click; its screen shows live Java typing (real public code) beside an optional plant-growing game |
+
+## Decisions log (2D polish, 2026-12-12)
+
+| Topic | Decision |
+|---|---|
+| Going outside | The front door is a clickable object ("Front door · Go outside"). Clicking it walks out: the room pushes toward the doorway in four choppy steps (480 ms) with a door-open sound, then the island from the loading scene shows (without its loading line), with **Go inside** at the top left. Go inside or Escape walks back in (door-close sound) and focus returns to the door. The room is inert meanwhile; the top bar stays usable. Reduced motion: a plain cut. A real door swing (rendered door frames) is left for later |
+| The island at night | In Lamplit, outside is the same Blender scene rendered at night (moon, stars, lit windows, a lantern by the sign; ASSETS.md). Its images are fetched only when someone goes outside at night |
+| Ambience | Owner: "When it's night it should be owls, crickets and the typical night noises, for the day time, it should be birds, slight breeze, and windchime sounds". Two original loops, one per mood, crossfaded when the mood changes; in full outside and faintly in the room (as if through the window). Nothing before the first click; mute fades it out at once. Its visual partner is the window and the island itself, which show the same time of day; it carries no information of its own |
+| Photo pile | Owner chose "photo pile now, camera move in 3D". In the panel, the photos lie as a pile of prints, each leaning up to 2° (straight under reduced motion). The top print shows its caption; Next sends it to the bottom of the pile, Previous brings the bottom one up, by the buttons, the arrow keys, a swipe or a click on the top print, with "Photo n of 5" read out. Prints under the top one are hidden from assistive technology. When the panel closes, the section goes back to the plain grid untouched |
+| Loading minimum | The loading scene shows for at least 4 s (owner: it "BARELY lasts a second"), any click or key skips it, and the blur into the room lasts 1 s |
+
+### Carrying the 2D house's best ideas into the 3D room (plan, owner 2026-12-12)
+
+Planned, not built: the 3D room is Step 5, which waits for the owner's go-ahead. Each 2D feature gets its 3D form, keeping the same content, strings, sounds and plain HTML:
+
+- **Close-ups become camera moves.** Where the 2D house cuts to a rendered close-up (the trophy shelf, the desk papers), the 3D camera dollies to the object and back (about 600 ms, eased; a cut under reduced motion). The photos get their own close-up here: the camera leans over the prints on the rug, and the pile shuffles as real cards.
+- **The photo pile** keeps its controls (Next, Previous, arrows, swipe, "Photo n of 5"), with the prints as physical cards that slide under the pile.
+- **The folder carousel and the README sheets:** the folder box's folders lift out one at a time in the same order; the card beside them carries the same README sheet.
+- **The welcome note** flies off the wall on arrival and pins itself back on the first touch; clicking it pops it out again.
+- **Shaped hover rings:** the outline follows each object's own silhouette (an outline pass), never a box.
+- **Going outside:** the door really swings open, the camera walks through it onto the island (day or night by mood), and Go inside walks back. The island is the same Blender scene.
+- **Ambience:** the same two loops; in 3D the level follows how close the camera is to the window and the door.
+- **The loading minimum** (4 s, skippable, 1 s blur) is shared as is.
+- **Arrow keys always work,** and every flask and the Runonrise folder open their own card alone, exactly as in 2D.
 
 ## Open questions
 

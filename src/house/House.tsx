@@ -10,13 +10,19 @@ import type { HouseObject } from './objects';
 import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
 import { sound } from './sound';
-import { easedTimes, flipbook, LID_FRAMES, LID_TIMES, putAway, spill, springBack } from './motion';
+import { easedTimes, flipbook, LID_FRAMES, LID_TIMES } from './motion';
+
+type ToyMotion = typeof import('./toys-motion');
+let toyMotion: ToyMotion | null = null;
+const loadToyMotion = () => import('./toys-motion').then((m) => (toyMotion = m));
 import './house.css';
 
 // the folder box's close-up loads when it is first opened (#50)
 const CloseUp = lazy(() => import('./CloseUp'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
+const Outside = lazy(() => import('./Outside'));
+const NameTags = lazy(() => import('./NameTags'));
 
 type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; one?: boolean; by: string };
 
@@ -209,6 +215,17 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [closeup, setCloseup] = useState<string | null>(null);
   // the folder carousel over the blurred room (#50; owner, 2026-12-12), and the folder it opened on
   const [carousel, setCarousel] = useState<string | null>(null);
+  const [outside, setOutside] = useState(false); // out the front door, on the island (owner, 2026-12-12)
+  // the island's ambience: night (crickets, owls) or day (birds, breeze, chimes), faint through the
+  // window in the room, in full outside; nothing before the first click (sound.ts)
+  // back inside: focus returns to the door once the room is no longer inert
+  const cameIn = useRef(false);
+  useEffect(() => {
+    if (outside || !cameIn.current) return;
+    cameIn.current = false;
+    buttons.current.get('door')?.focus();
+  }, [outside]);
+  useEffect(() => sound.ambience(mood === 'lamplit' ? 'ambience-night' : 'ambience-day', outside ? 1 : 0.2), [mood, outside]);
   const cuFrom = useRef('');
   // "Show names": every object's label at once, for a quick skim (#50)
   const [names, setNames] = useState(false);
@@ -345,6 +362,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         return;
       }
       settleNote(); // anything else in the room: the note goes back on the wall first
+      if (o.action.kind === 'outside') {
+        setOutside(true);
+        return;
+      }
       const car = !carousel && !closeup && carouselOf(o.id);
       if (car) {
         cuFrom.current = o.id;
@@ -476,13 +497,19 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     if (!list.length) return;
     spilling.current = [];
     const [mx, my] = mouth();
-    list.forEach((g, i) => {
-      const el = toyEl(g);
-      if (!el) return;
-      const [cx, cy] = toyCenter(g);
-      const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
-      spill(el, mx - cx, my - cy, i * 70, bounces, (n) => sound.play(snd, { tier: n === 1 ? 1 : 0 }));
-    });
+    const run = (m: ToyMotion) =>
+      list.forEach((g, i) => {
+        const el = toyEl(g);
+        if (!el) return;
+        el.style.removeProperty('opacity');
+        const [cx, cy] = toyCenter(g);
+        const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
+        m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => sound.play(snd, { tier: n === 1 ? 1 : 0 }));
+      });
+    if (toyMotion) return run(toyMotion);
+    // not here yet (a very quick first open): the toys wait out of sight, then spill
+    for (const g of list) toyEl(g)?.style.setProperty('opacity', '0');
+    void loadToyMotion().then(run);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toysOut]);
 
@@ -503,7 +530,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     out.forEach((g, i) => {
       const el = toyEl(g);
       const [cx, cy] = toyCenter(g);
-      if (el) putAway(el, mx - cx, my - cy, i * 120);
+      if (el) toyMotion?.putAway(el, mx - cx, my - cy, i * 120);
       sound.play('tidy-thunk', { delay: i * 120 + 380 }); // as each lands in the box, 120 ms apart
     });
     setTimeout(() => {
@@ -557,10 +584,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         setToysOut(left);
         if (!left.length) allAway();
       };
-      if (el && !reducedMotion()) putAway(el, mx - cx, my - cy, 0, from).finished.then(finish, finish);
+      if (el && !reducedMotion() && toyMotion) toyMotion.putAway(el, mx - cx, my - cy, 0, from).finished.then(finish, finish);
       else finish();
     } else if (el && !reducedMotion()) {
-      springBack(el, `${from} scale(1.05)`);
+      toyMotion?.springBack(el, `${from} scale(1.05)`);
     }
   };
 
@@ -600,6 +627,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // warm the frames the house will need, once it is idle
   useEffect(() => {
     const go = () => {
+      void loadToyMotion();
       for (const l of Object.values(layers)) if (l.group === 'toybox' || TOY_GROUPS.has(l.group)) preload(l.file, width);
     };
     const id = setTimeout(go, 1500);
@@ -690,25 +718,6 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // the toy box's label says what a click does now: open it, or close it
   const labelOf = (o: HouseObject) => (o.id === 'toybox' && boxOpen ? t('label.toyboxClose') : o.label);
 
-  // "Show names": one tag per object, nudged up where two would overlap (the desk's three items)
-  const nameTags = () => {
-    const placed: { o: HouseObject; x: number; y: number; text: string; w: number }[] = [];
-    const tags = objects
-      .filter((o) => !o.mask && o.id !== hotObject?.id)
-      .map((o) => ({ o, a: anchorOf(o), text: o.id === 'toybox' ? labelOf(o).split(' · ')[0]! : (labelOf(o).split(' · ')[1] ?? labelOf(o)) }))
-      .filter((t): t is { o: HouseObject; a: Pt; text: string } => Boolean(t.a))
-      .sort((p, q) => q.a[1] - p.a[1]); // lowest first, so the ones above move up out of the way
-    const H = 34; // a tag's height with a little air (13 px text, 8 px padding)
-    for (const { o, a, text } of tags) {
-      const w = text.length * 7.6 + 28;
-      // kept on screen: the stage can be wider than the screen (cover), so a tag near its edge moves in
-      const x = Math.min(Math.max(a[0] * sw, -stage.left + w / 2 + 8), vw - stage.left - w / 2 - 8);
-      let y = a[1] * sh;
-      for (let n = 0; n < 6 && placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < H); n++) y -= H;
-      placed.push({ o, x, y, text, w });
-    }
-    return placed;
-  };
 
   useEffect(() => {
     // names over the room would hide behind the note: it goes back on the wall
@@ -773,6 +782,25 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </div>
       </div>
 
+      {outside && (
+        <Suspense fallback={null}>
+          <Outside
+            stage={stageEl}
+            toward={(() => {
+              const d = layers['door__ajar'];
+              const r = d?.hit ?? d?.rect ?? [0, 0, 0.2, 0.8];
+              return [((r[0] + r[2]) / 2) * sw, ((r[1] + r[3]) / 2) * sh] as [number, number];
+            })()}
+            label={t('goInside')}
+            onStep={(out) => sound.play(out ? 'door-open' : 'door-close')}
+            onInside={() => {
+              cameIn.current = true;
+              setOutside(false);
+            }}
+          />
+        </Suspense>
+      )}
+
       {/* ---------- the room ---------- */}
       <div className="house-backdrop" aria-hidden="true">
         <img src={`${base}/plate-${WIDTHS[artboard].at(-1)}.webp`} alt="" />
@@ -780,6 +808,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       <div
         className="house-stage"
         ref={stageEl}
+        inert={outside}
         style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
         onClick={(e) => {
           // a tap that missed every button: the nearest object within NEAR_TAP px takes it
@@ -935,11 +964,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             />
           </Suspense>
         )}
-        {names && !closeup && !carousel && nameTags().map(({ o, x, y, text }) => (
-          <div key={o.id} className="house-label is-name" aria-hidden="true" style={{ left: x, top: y }}>
-            {text}
-          </div>
-        ))}
+        {names && !closeup && !carousel && (
+          <Suspense fallback={null}>
+            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} sw={sw} sh={sh} left={stage.left} vw={vw} />
+          </Suspense>
+        )}
         {hotObject && hotAnchor && !closeup && !carousel && (
           <div className="house-label" aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
             {labelOf(hotObject)}
@@ -1014,10 +1043,20 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
         setTimeout(() => delete target.dataset.highlight, 2400);
       }
     }
+    // the photos become a pile of prints to shuffle through (owner, 2026-12-12), loaded on demand
+    let unpile: (() => void) | null = null;
+    let closed = false;
+    if (sectionId === 'photos')
+      void import('./photo-pile').then((m) => {
+        if (!closed) unpile = m.pile(node, { next: t('photos.next'), prev: t('photos.prev'), count: t('photos.count') }, () => sound.play('prints-shuffle'));
+      });
     return () => {
+      closed = true;
+      unpile?.();
       if (focusId) delete document.getElementById(focusId)?.dataset.only;
       home.replaceWith(node);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sectionId, focusId]);
 
   // See all: the rest comes back, and the card that was open stays in view

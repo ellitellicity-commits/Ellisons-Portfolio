@@ -100,7 +100,7 @@ test.describe('2D house', () => {
     const toggle = page.getByRole('button', { name: 'Show names' });
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    expect(await page.locator('.house-label.is-name').count()).toBeGreaterThanOrEqual(7); // the room's objects; toys inside the shut box have none
+    await expect.poll(() => page.locator('.house-label.is-name').count()).toBeGreaterThanOrEqual(7); // the room's objects; toys inside the shut box have none
     await toggle.click();
     await expect(page.locator('.house-label.is-name')).toHaveCount(0);
   });
@@ -292,6 +292,53 @@ test.describe('2D house', () => {
     await page.getByRole('button', { name: 'Tidy up' }).click();
     await expect(objectButton(page, /block · Projects$/)).toHaveCount(0, { timeout: 5000 });
     await expect(box).toBeFocused();
+  });
+
+  test('the front door goes outside to the island; Go inside and Escape come back to the door', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    const door = objectButton(page, /Front door/);
+    await door.click();
+    await expect(page.locator('html')).toHaveAttribute('data-outside', '');
+    await expect(page.locator('#loading')).toBeVisible();
+    await expect(page.locator('.loading-sign')).toBeVisible();
+    await expect(page.locator('#loading-status')).toBeHidden();
+    const goIn = page.getByRole('button', { name: 'Go inside' });
+    await expect(goIn).toBeFocused();
+    await expect(page.locator('.house-stage')).toHaveAttribute('inert', '');
+    await goIn.click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-outside', /.*/);
+    await expect(page.locator('#loading')).toBeHidden();
+    await expect(door).toBeFocused();
+    // and Escape walks back in too
+    await door.press('Enter');
+    await expect(goIn).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(door).toBeFocused();
+    await expect(page.locator('html')).not.toHaveAttribute('data-outside', /.*/);
+  });
+
+  test('the photos open as a pile to shuffle through, and the plain grid comes back on close', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /Toy box/).click();
+    await objectButton(page, 'Photo prints · Photos').click();
+    const pile = page.locator('#photos .photos[data-pile]');
+    await expect(pile).toBeVisible();
+    const total = await pile.locator('.photo').count();
+    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo 1 of ${total}`);
+    await expect(pile.locator('.photo[data-top]')).toHaveCount(1);
+    await expect(pile.locator('.photo[aria-hidden="true"]')).toHaveCount(total - 1);
+    await page.getByRole('button', { name: 'Next photo' }).click();
+    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo 2 of ${total}`);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo 1 of ${total}`);
+    await page.keyboard.press('ArrowLeft'); // round to the bottom of the pile
+    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo ${total} of ${total}`);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#photos .photos')).not.toHaveAttribute('data-pile', /.*/);
+    await expect(page.locator('#photos .photo[style], #photos .photo[aria-hidden], #photos .photo[inert]')).toHaveCount(0);
+    await expect(page.locator('.photo-pile-controls')).toHaveCount(0);
   });
 
   test('every object is a button at least 44 x 44 px, named by its hover label', async ({ page }) => {

@@ -724,3 +724,82 @@ html[data-view='house'] body {
   filter: url('#pf-ring');
   z-index: 1;
 }
+
+/* Outside (owner, 2026-12-12): the island from the loading scene, without its loading status, comes
+   up in four choppy steps; Go inside sits where Back to the room does. */
+html[data-view='house'][data-outside] #loading {
+  display: block !important;
+  z-index: 0; /* under the house (later in the page), so the top bar and Go inside stay on top */
+  animation: pf-outside-in 400ms steps(4, end) both;
+}
+html[data-outside] .house {
+  background: none;
+}
+html[data-outside] .house > :not(.house-topbar):not(.house-outside):not(.house-skip):not(.sr-only) {
+  visibility: hidden;
+}
+html[data-outside] #loading .progress,
+html[data-outside] #loading .loading-status {
+  display: none;
+}
+@keyframes pf-outside-in {
+  from {
+    opacity: 0;
+  }
+}
+.house-outside-in {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  z-index: 660;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-view='house'][data-outside] #loading {
+    animation: none;
+  }
+}
+
+/* The photos as a pile of prints (owner, 2026-12-12; photo-pile.ts). Prints on the panel's own
+   surface with a pressed shadow (as the README sheets); captions --ink-muted on --surface (verified). */
+.house-panel-body .photos[data-pile] {
+  display: grid;
+  grid-template: 1fr / 1fr;
+  justify-items: center;
+  align-items: start;
+  padding: 8px 28px 36px;
+  touch-action: pan-y;
+}
+.house-panel-body .photos[data-pile] > .photo {
+  grid-area: 1 / 1;
+  width: min(100%, 520px);
+  padding: 10px 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--ink-muted);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--surface-pressed);
+  user-select: none;
+}
+.house-panel-body .photos[data-pile] > .photo[data-top] {
+  cursor: pointer;
+}
+.house-panel-body .photos[data-pile] > .photo:not([data-top]) .caption {
+  visibility: hidden;
+}
+.house-panel-body .photos[data-pile] .caption {
+  color: var(--ink-muted);
+}
+.photo-pile-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 4px;
+}
+.photo-pile-controls .btn {
+  min-height: 44px;
+}
+.photo-pile-count {
+  margin: 0;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
