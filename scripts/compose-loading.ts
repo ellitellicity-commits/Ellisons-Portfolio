@@ -20,7 +20,7 @@ import { loadingCss } from './loading-css';
 const RAW = 'art/exports/loading/raw';
 const qi = process.argv.indexOf('--quality');
 const QUALITY = qi > 0 ? Number(process.argv[qi + 1]) : 50;
-const BUDGET = { desktop: 120 * 1024, phone: 70 * 1024 };
+const BUDGET = { desktop: 340 * 1024, phone: 300 * 1024 }; // owner, 2026-12-12 (#63): full 1920 x 1080 / 1080 x 1920, quality first
 
 interface Manifest { size: [number, number]; layers: string[]; sign_panel: [number, number][]; bird_rect: [number, number, number, number] }
 const m: Manifest = JSON.parse(readFileSync(join(RAW, 'manifest.json'), 'utf8'));
@@ -35,9 +35,10 @@ const STRIP_X = Math.round((MW - STRIP_W) / 2);
 const MOVING = ['foreground', 'petals_air'];
 const STATIC = m.layers.filter((l) => !MOVING.includes(l));
 const OUT_LAYERS = ['back', ...MOVING.filter((l) => m.layers.includes(l))];
+const Q0 = Number(process.env.Q0 ?? 50), Q1 = Number(process.env.Q1 ?? 45);
 const ARTBOARDS = {
-  desktop: { w: 1920, h: 1080, back: [1600, 900], moving: [1280, 720], q: [32, 25], crop: { left: 0, top: 0, width: MW, height: MH } },
-  phone: { w: 1080, h: 1920, back: [720, 1280], moving: [540, 960], q: [30, 22], crop: { left: STRIP_X, top: 0, width: STRIP_W, height: MH } },
+  desktop: { w: 1920, h: 1080, back: [1920, 1080], moving: [1920, 1080], q: [Q0, Q1], crop: { left: 0, top: 0, width: MW, height: MH } },
+  phone: { w: 1080, h: 1920, back: [1080, 1920], moving: [1080, 1920], q: [Q0, Q1], crop: { left: STRIP_X, top: 0, width: STRIP_W, height: MH } },
 } as const;
 
 const layout: Record<string, unknown> = { generated_by: 'scripts/compose-loading.ts', layers: OUT_LAYERS, artboards: {} };
