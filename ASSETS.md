@@ -241,6 +241,7 @@ Blender glTF 2.0 exporter, per `GLB_*` collection (`art/scripts/export_glb.py` d
 - One master render at 3840 × 2160 per layer (so the central 9:16 crop is 1215 × 2160), transparent film per layer: sky + sun + clouds; sea band and far island; house and its rise; back trees; front trees left; front trees right; path and verges; foreground grass and flowers; signpost (blank panel).
 - Bird sprite sheet: 6 frames, transparent.
 - Outputs: desktop layers (1920 wide) and phone layers (the 9:16 crop at 1080 × 1920), AVIF with alpha, within 120 KB / 70 KB total. Reduced-motion still: all layers flattened into one image.
+- **Night (going outside in Lamplit, 2026-12-12):** `render_loading.py -- --mood night` applies `art/scripts/loading_night.py` for the render only and undoes it after (the saved scene stays daylight): the sun becomes a low cool moon, a night-sky world (deep blue to near black, stars, a moon disc), warm cottage windows and door lamp, a lantern by the signpost. No birds. Renders to `art/exports/loading/raw_night/`; `scripts/compose-outside-night.ts` writes `public/art/loading/<artboard>/night/` (desktop 83 KB, phone 45 KB AVIF) and `src/generated/outside-night.css`, whose images load only while someone is outside at night.
 
 ## Blender session rules
 
@@ -297,6 +298,9 @@ Every sound in the house. **Sources** (decided in [#21](https://github.com/ellit
 | `hero-folder-lift` | the hero folder lifts (550 ms) | 550 ms | heavier card |
 | `folder-drop` | a folder drops back | 150 ms | soft thump |
 | `gallery-fanout` | the gallery opens | 300 ms | prints fanning |
+| `door-open` / `door-close` | walking out of the front door / back in (2026-12-12) | 900 / 700 ms | Kenney RPG Audio `doorOpen_1`, `doorClose_1` |
+
+**Island ambience (owner, 2026-12-12):** two seamless 30 s loops on their own `ambience` bus, one at a time, crossfaded with the mood: `ambience-night` (crickets, two owls, a low night wind) in Lamplit and `ambience-day` (birdsong, a soft breeze, wind chimes) in Daylight. Full level outside, about a fifth of that in the room, as if through the window. Synthesized for this site by `scripts/synth-ambience.py` (seeded, so it rebuilds the same) into `art/sounds/src/original-ambience/`, because no CC0 owl recording was found on the allowed sources; `build-sounds.ts` levels them whole (never trimmed or faded, so the loop stays seamless) and logs them in the credits like every other sound.
 
 ### Collisions (collision and pile buses; 3D physics and 2D landings)
 

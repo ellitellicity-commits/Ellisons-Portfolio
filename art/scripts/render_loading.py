@@ -1,7 +1,11 @@
 """Renders the loading screen layers (ASSETS.md, "Render passes for the loading scene"; Step 3, #41).
 
   /Applications/Blender.app/Contents/MacOS/Blender -b scene.blend --scene Loading \
-      --python art/scripts/render_loading.py -- [--samples 128] [--only sky,house] [--percent 100]
+      --python art/scripts/render_loading.py -- [--samples 128] [--only sky,house] [--percent 100] [--mood night]
+
+--mood night (owner, 2026-12-12: going outside at night) renders the same layers by moonlight
+(art/scripts/loading_night.py, applied only for the render) into art/exports/loading/raw_night/,
+without the birds (owls are heard, not seen).
 
 One master render per layer at 3840 x 2160 from CAM_loading, into art/exports/loading/raw/
 (gitignored, 16-bit PNG): the sky layer is opaque and whole (world sky, sun disc, clouds); every
@@ -43,6 +47,12 @@ def arg(name, default=None):
 
 
 SAMPLES = int(arg("samples", 128))
+MOOD = arg("mood", "day")
+if MOOD == "night":
+    OUT = f"{REPO}/art/exports/loading/raw_night"
+    os.makedirs(OUT, exist_ok=True)
+    exec(open(f"{REPO}/art/scripts/loading_night.py").read())
+    undo_night = set_night(sc)  # noqa: F821
 PERCENT = int(arg("percent", 100))
 ONLY = set(arg("only", "").split(",")) - {""}
 
@@ -139,7 +149,7 @@ for layer in LAYERS:
     render(f"{OUT}/{layer}.png")
 
 # bird sprite sheet: bird_0 alone, six frames, cropped to its flap's bounds
-if not ONLY or "birds" in ONLY:
+if MOOD != "night" and (not ONLY or "birds" in ONLY):
     for name, lc in lcs.items():
         if not name.startswith("LOADING_library"):
             lc.exclude = name != "LOADING_birds"
@@ -173,4 +183,6 @@ if not ONLY or "birds" in ONLY:
         o.hide_render = False
 
 json.dump(manifest, open(f"{OUT}/manifest.json", "w"), indent=1)
+if MOOD == "night":
+    undo_night()  # noqa: F821
 print("DONE loading", flush=True)
