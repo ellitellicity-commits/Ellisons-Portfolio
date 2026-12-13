@@ -22,13 +22,11 @@ export type PageProps = {
 };
 
 const ui = site.ui;
-/** The sign reads exactly ui.sign ("Ellison's House, 1.3KM Away") in three short lines, so it fits
- *  the board beside the path on a narrow phone (owner, 2026-12-13): "Ellison's" / "House," / "1.3KM Away". */
+/** The sign reads exactly ui.sign ("Ellison's House, 1.3KM Away") in the two lines the Blender letters
+ *  on the rendered panel use (owner, 2026-12-13): "Ellison's House," / "1.3KM Away". */
 const signLines = ((): string[] => {
   const i = ui.sign!.indexOf(', ');
-  const place = ui.sign!.slice(0, i + 1);
-  const j = place.indexOf(' ');
-  return [...(j > 0 ? [place.slice(0, j), place.slice(j + 1)] : [place]), ui.sign!.slice(i + 2)];
+  return [ui.sign!.slice(0, i + 1), ui.sign!.slice(i + 2)];
 })();
 /** Falling petals (owner, 2026-12-13): as many as the artboard with the most; src/generated/loading.css
  *  gives each its path from the Blender render and hides the extras on phones. */

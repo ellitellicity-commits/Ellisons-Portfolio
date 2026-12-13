@@ -162,8 +162,9 @@ html[data-view='house'][data-loading] #loading {
   }
 }
 
-/* the signpost's panel: real text, exactly "Ellison's House, 1.3KM Away", laid on the rendered
-   panel in two lines with no box of its own (#43): white Nunito 800 on the panel's navy, 11.59:1 */
+/* the signpost's words are Blender letters in the render (owner, 2026-12-13, #65). This is the real
+   text, exactly "Ellison's House, 1.3KM Away", in the same two lines over them, unpainted: screen
+   readers, search and text selection read it, and the rendered letters are what the eye sees */
 .loading-sign {
   position: absolute;
   margin: 0;
@@ -173,10 +174,10 @@ html[data-view='house'][data-loading] #loading {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  color: var(--sign-text);
+  color: transparent;
   font-family: 'Nunito', system-ui, sans-serif;
   font-weight: 800;
-  line-height: 1.12;
+  line-height: 1;
   text-align: center;
   white-space: nowrap;
 }
