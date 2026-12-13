@@ -422,6 +422,7 @@ const siteData = {
     'github.projectLink': 'Read about the project',
     // Owner's wording, word for word (2026-12-04, #33).
     'github.comingSoon': 'COMING SOON!',
+    'github.readmeMore': 'Read the rest of the README on GitHub', // new 2026-12-12, for the owner's OK
     see3d: 'See it in 3D',
     flatHouse: 'Flat house',
     'theme.lamplit': 'Lamplit',

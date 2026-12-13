@@ -72,7 +72,7 @@ export function validateContent(input: unknown, approved: Approved): Result {
     if (!t.alt || t.alt.trim().length < 10) err('alt-required', `site.thumbnails[${i}].alt`, `missing alt text for ${t.id}`);
   });
 
-  // Captions: plain text (the component sets the italics), never ending with a period, exactly three.
+  // Captions: plain text (the component sets the italics), never ending with a period, one on every photo.
   let captioned = 0;
   site.photos.forEach((p, i) => {
     if (p.caption === null) return;
@@ -84,7 +84,8 @@ export function validateContent(input: unknown, approved: Approved): Result {
     }
     if (p.caption.trim() === '') err('caption-empty', field, 'use null for no caption');
   });
-  if (captioned !== 3) err('caption-count', 'site.photos', `exactly three photos have a caption (found ${captioned})`);
+  // every photo has a caption (owner, 2026-12-12; it was three of five before)
+  if (captioned !== site.photos.length) err('caption-count', 'site.photos', `every photo has a caption (found ${captioned} of ${site.photos.length})`);
 
   // About intro and Interests: word for word from docs/content-notes.md.
   if (site.person.aboutIntro.value !== approved.aboutIntro) {

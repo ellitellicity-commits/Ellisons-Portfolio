@@ -48,9 +48,9 @@ describe('content validation', () => {
     expect(rules(s)).toContain('caption-italic');
   });
 
-  it('fails unless exactly three photos have a caption', () => {
+  it('fails unless every photo has a caption (owner, 2026-12-12)', () => {
     const s = copy();
-    s.photos[0].caption = 'Another caption';
+    s.photos[0].caption = null;
     expect(rules(s)).toContain('caption-count');
   });
 

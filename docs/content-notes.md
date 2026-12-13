@@ -44,17 +44,17 @@ Source folder: `~/Desktop/Portfolio Pictures/` (never committed). None of these 
 
 ### Captions
 
-**Only three photos have a visible caption.** Each is shown **in italics** and **never ends with a period**. The text between the quotes is used exactly:
+**Every photo has a visible caption** (owner, 2026-12-12: the two ThunderHacks II 1 and Bram-Hacks captions added, with the people in them named by the owner, and "Naz" added to Research Assistant 1; spelling matched to the site's "ThunderHacks II" and "Bram-Hacks 2025"; earlier, only three had one). Each is shown **in italics** and **never ends with a period**. The text between the quotes is used exactly:
 
 | Photo | Visible caption |
 |---|---|
 | ThunderHacks II 2 | "Demoing V.A.U.L.T at ThunderHacks II, 2026" |
 | Beach | "At White Beach, Boracay Island, Philippines (Summer 2026)" |
-| Research Assistant 1 | "With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison (Right)" |
-| ThunderHacks II 1 | none |
-| Bram-Hacks 2025 | none |
+| Research Assistant 1 | "With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison Naz (Right)" |
+| ThunderHacks II 1 | "Sineru Mahamillage (Left), Ellison Naz (Center) and Jacob McGuire (Right) after successfully winning the sponsor awards at ThunderHacks II" |
+| Bram-Hacks 2025 | "Frank Zombre (Left), Ellison Naz (Center) and Thanesh (Right), attending Bram-Hacks 2025, Day 1" |
 
-Rendered as: *Demoing V.A.U.L.T at ThunderHacks II, 2026* · *At White Beach, Boracay Island, Philippines (Summer 2026)* · *With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison (Right)*
+Rendered as: *Demoing V.A.U.L.T at ThunderHacks II, 2026* · *At White Beach, Boracay Island, Philippines (Summer 2026)* · *With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison Naz (Right)* · *Sineru Mahamillage (Left), Ellison Naz (Center) and Jacob McGuire (Right) after successfully winning the sponsor awards at ThunderHacks II* · *Frank Zombre (Left), Ellison Naz (Center) and Thanesh (Right), attending Bram-Hacks 2025, Day 1*
 
 ### Alt text (all five keep it)
 
@@ -66,7 +66,7 @@ Rendered as: *Demoing V.A.U.L.T at ThunderHacks II, 2026* · *At White Beach, Bo
 | 4 | `Ellison_Bramhacks_2025.JPG` | portrait 2:3 (1200 × 1800) | A photo-booth print from Bram-Hacks 2025: three people holding takeout food containers, one giving a thumbs-up, inside a frame with the Bram-Hacks 2025 logo and the event sponsors' logos. |
 | 5 | `Ellison_ResearchAssistant_1.jpg` | landscape 4:3 (4096 × 3072) | Three people standing together in a seminar room in front of a screen showing a research slide: Dr. Ping Luo on the left, Dr. Sheng Huang in the middle and Ellison on the right. |
 
-People are never identified from their faces; Ellison is named only where the owner said so (photo 5) or where Ellison is the only person and the filename says so (photo 3).
+People are never identified from their faces; Ellison and the others are named only where the owner said so (photos 1, 4 and 5) or where Ellison is the only person and the filename says so (photo 3).
 
 ### Redactions (defaults for the photo build)
 
