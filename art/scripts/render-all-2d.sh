@@ -31,8 +31,11 @@ for mood in lamplit daylight; do
   "$BLENDER" -b scene.blend --scene House2D --python art/scripts/render_folder_cards.py -- --mood "$mood" 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
 done
 npx tsx scripts/compose-folder-cards.ts
-"$BLENDER" -b scene.blend --scene Loading --python art/scripts/render_loading.py 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
-npx tsx scripts/compose-loading.ts
+# the island has its own materials: SKIP_LOADING=1 keeps its renders when only the room changed
+if [ -z "$SKIP_LOADING" ]; then
+  "$BLENDER" -b scene.blend --scene Loading --python art/scripts/render_loading.py 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
+  npx tsx scripts/compose-loading.ts
+fi
 "$BLENDER" -b scene.blend --scene House2D --python art/scripts/render_glyphs.py 2>&1 | grep -E "RENDERED|DONE|Error|Traceback"
 npx tsx scripts/compose-glyphs.ts
 echo "ALL DONE"
