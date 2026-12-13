@@ -18,7 +18,7 @@ import sharp from 'sharp';
 
 const RAW = 'art/exports/house2d/raw/closeup';
 const WIDTHS = { desktop: [1920, 1280], phone: [1080] } as const;
-type Manifest = { size: [number, number]; parts: Record<string, [number, number, number, number]> };
+type Manifest = { size: [number, number]; parts: Record<string, [number, number, number, number]>; masks?: Record<string, [number, number, number, number]> };
 
 if (!existsSync(RAW)) {
   console.log('no close-up renders yet');
@@ -27,7 +27,7 @@ if (!existsSync(RAW)) {
 for (const artboard of ['desktop', 'phone'] as const) {
   const layoutPath = `src/generated/house2d-layout-${artboard}.json`;
   const layout = JSON.parse(readFileSync(layoutPath, 'utf8')) as {
-    closeups?: Record<string, { parts: Record<string, number[]> }>;
+    closeups?: Record<string, { parts: Record<string, number[]>; masks?: Record<string, number[]> }>;
     layers: Record<string, Record<string, unknown>>;
     shapes?: Record<string, number[]>;
   };
@@ -49,10 +49,26 @@ for (const artboard of ['desktop', 'phone'] as const) {
         await img.clone().avif({ quality: 55, effort: 6 }).toFile(`${base}.avif`);
         await img.clone().webp({ quality: 80 }).toFile(`${base}.webp`);
       }
-      if (mood === 'lamplit')
+      if (mood === 'lamplit') {
         layout.closeups[name] = {
           parts: Object.fromEntries(Object.entries(m.parts).map(([k, r]) => [k, r.map((v) => Math.round(v * 1000))])),
         };
+        // each part's own silhouette, for a hover and focus ring in its shape (owner, 2026-12-12):
+        // the coverage render (render_closeup.py), alpha kept, at the largest served width
+        if (m.masks) {
+          const mdir = join('public/art/house2d/masks', artboard);
+          mkdirSync(mdir, { recursive: true });
+          const masks: Record<string, number[]> = {};
+          for (const [part, r] of Object.entries(m.masks)) {
+            const src = join(dir, `mask__${part}.png`);
+            if (!existsSync(src)) continue;
+            const w = Math.max(8, Math.round((r[2] - r[0]) * WIDTHS[artboard][0]));
+            await sharp(src).resize({ width: w }).toColourspace('srgb').webp({ quality: 60, alphaQuality: 80 }).toFile(join(mdir, `closeup_${name}__${part}.webp`));
+            masks[part] = r.map((v) => Math.round(v * 1000));
+          }
+          layout.closeups[name].masks = masks;
+        }
+      }
       let dropped = 0;
       for (const part of Object.keys(m.parts))
         for (const id of [`mask__${part}`, `${name}__${part}_lifted`]) {
