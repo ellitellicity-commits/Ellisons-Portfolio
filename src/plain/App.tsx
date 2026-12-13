@@ -519,12 +519,11 @@ function GitHub({ github, badges }: { github: GithubData; badges: PageProps['bad
   );
 }
 
-function Contact({ badges }: { badges: PageProps['badges'] }) {
+function Contact() {
   const c = site.contact;
   return (
     <section id="contact" className="section" data-key="contact" aria-labelledby="contact-title" tabIndex={-1}>
       <h2 id="contact-title" className="headline">
-        <Badge src={badges.mailbox} />
         {title('contact')}
       </h2>
       <form className="letter" method="post" action="/api/mailbox" id="mailbox-form" noValidate={false}>
@@ -664,7 +663,7 @@ export function PlainPage(props: PageProps) {
           <Education />
           <Photos photos={props.photos} />
           <GitHub github={props.github} badges={props.badges} />
-          <Contact badges={props.badges} />
+          <Contact />
           <Interests showPlaceholders={Boolean(props.showPlaceholders)} />
         </div>
       </main>
