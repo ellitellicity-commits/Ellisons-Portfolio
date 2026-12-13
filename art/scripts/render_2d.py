@@ -125,6 +125,9 @@ GROUPS = {
     "engine": members(["bridge__engine"]),
     # the door, its casing and jambs: drawn above the engine as it leaves (door-front layer)
     "door": members(["door", "door__casing", "door__jambs"]),
+    # the welcome note on the wall (#46; owner 2026-12-12): its own layer, so the page can lift it off
+    # the wall when the note pops out (build_wall_note.py)
+    "welcome_note": members(["wall_sign__welcome_note"]),
     **{t: members([t]) for t in TOYS},
 }
 # The door stays in the plate: without it, daylight pours through the doorway and relights the
@@ -328,6 +331,7 @@ LAYERS = [
     # the ride: the engine at 20 points along its track, out through the door's 15 degree gap
     *[("engine", f"path_{k:02d}", engine_at(k)) for k in range(1, ENGINE_STEPS + 1)],
     ("door", "ajar", None),                            # the engine leaves through the 15 degree gap
+    ("welcome_note", "rest", None),
     *[(t, "rest", None) for t in TOYS],
     ("controller", "pressed", move_local("controller__button_south", dz=-0.002)),
     ("photo_prints", "fanned", fan_prints(6)),                  # placeholder: about ±12 degrees (#42)
