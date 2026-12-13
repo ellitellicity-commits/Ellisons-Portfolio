@@ -11,7 +11,8 @@ export type HouseAction =
   | { kind: 'index' } // the nameplate: the full section index
   | { kind: 'section'; section: string; focus?: string; one?: boolean } // opens a panel (focus: an element id inside it; one: only that item, with See all)
   | { kind: 'leave'; url: string; title: string } // the bridge: the leave dialog
-  | { kind: 'note' }; // the welcome note on the wall: pops it out (#46)
+  | { kind: 'note' } // the welcome note on the wall: pops it out (#46)
+  | { kind: 'outside' }; // the front door: out onto the island (owner, 2026-12-12)
 
 export type HouseObject = {
   id: string;
@@ -103,6 +104,9 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
     id: 'bridge', label: t('label.bridge'), group: 'bridge',
     action: { kind: 'leave', url: site.person.links.linkedin, title: t('leave.title.linkedin') },
   });
+  // the front door: hover it and click it to go outside (owner: "don't make it A BUTTON BUTTON"); no
+  // content out there, only the island, so the plain HTML needs no equivalent
+  objects.push({ id: 'door', label: t('label.door'), action: { kind: 'outside' }, group: 'door' });
   return objects;
 }
 

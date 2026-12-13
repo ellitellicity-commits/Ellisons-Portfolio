@@ -494,6 +494,10 @@ No email address or phone number is shown anywhere.
 | `label.welcomeNote` | Welcome note · Read it (the note on the wall; new 2026-12-12, #46, **for the owner's OK**) |
 | `pinNote` | Pin the note back on the wall (keyboard only, shown when focused; new 2026-12-12, #46, **for the owner's OK**) |
 | `carousel.prev` / `carousel.next` | Previous folder / Next folder (the carousel's arrows, their accessible names; new 2026-12-12, #50, **for the owner's OK**) |
+| `label.door` | Front door · Go outside (the door's hover label; new 2026-12-12, **for the owner's OK**) |
+| `goInside` | Go inside (outside, at the top left; Escape does the same; new 2026-12-12, **for the owner's OK**) |
+| `photos.prev` / `photos.next` | Previous photo / Next photo (the photo pile's buttons; new 2026-12-12, **for the owner's OK**) |
+| `photos.count` | Photo {n} of {total} (under the pile, read out as it changes; new 2026-12-12, **for the owner's OK**) |
 | `sign` (loading) | Ellison's House, 1.3KM Away |
 | `loading` / `loaded` | Loading / Loaded |
 | `loadFailed` / `tryAgain` | The house didn't load. Here is everything as plain text. / Try again (proposed for #40; owner to approve in the Step 3 PR) |

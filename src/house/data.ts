@@ -14,7 +14,7 @@ export const HOUSE_UI_KEYS = [
   'label.toyboxClose',
   'showNames',
   'showNote',
-  'pinNote',
+  'pinNote', 'goInside', 'photos.next', 'photos.prev', 'photos.count',
   'carousel.prev',
   'carousel.next',
   'house.skipLink',
