@@ -3,7 +3,7 @@
 // theme switch, leave dialog and mailbox niceties. The house views draw over this same HTML.
 import type { ReactNode } from 'react';
 import { site } from '../../content/site';
-import type { GithubData, GithubNode } from '../content/github-types';
+import type { GithubData, GithubFolder, GithubNode, ReadmeInline } from '../content/github-types';
 import type { SectionId, Skill } from '../content/types';
 import { Badge, ExternalLink, LeaveDialog } from '../ui/links';
 import loadingLayout from '../generated/loading-layout.json';
@@ -468,6 +468,85 @@ function Tree({ node, depth }: { node: GithubNode; depth: number }) {
   );
 }
 
+/** Inline README text: only text, bold, italic, code and https links ever come through. */
+function Inline({ c }: { c: ReadmeInline[] }) {
+  return (
+    <>
+      {c.map((s, i) =>
+        s.t === 'a' && s.href ? (
+          <ExternalLink key={i} href={s.href}>{s.v}</ExternalLink>
+        ) : s.t === 'b' ? (
+          <strong key={i}>{s.v}</strong>
+        ) : s.t === 'i' ? (
+          <em key={i}>{s.v}</em>
+        ) : s.t === 'code' ? (
+          <code key={i}>{s.v}</code>
+        ) : (
+          s.v
+        ),
+      )}
+    </>
+  );
+}
+
+/** A repo's README, the folder card's highlight (owner, 2026-12-12), on its own paper sheet.
+ *  Converted at build time to a fixed safe vocabulary (scripts/readme-blocks.ts). */
+function Readme({ folder }: { folder: GithubFolder }) {
+  const r = folder.readme!;
+  return (
+    <section className="readme-sheet" aria-label={`${folder.name} README`}>
+      <p className="readme-label mono" aria-hidden="true">
+        README.md
+      </p>
+      {r.blocks.map((b, i) => {
+        if (b.k === 'h') {
+          const H = `h${b.level}` as 'h4' | 'h5' | 'h6';
+          return (
+            <H key={i} className="readme-h">
+              <Inline c={b.c} />
+            </H>
+          );
+        }
+        if (b.k === 'p')
+          return (
+            <p key={i}>
+              <Inline c={b.c} />
+            </p>
+          );
+        if (b.k === 'quote')
+          return (
+            <blockquote key={i}>
+              <Inline c={b.c} />
+            </blockquote>
+          );
+        if (b.k === 'code')
+          return (
+            <pre key={i}>
+              <code>{b.v}</code>
+            </pre>
+          );
+        if (b.k === 'hr') return <hr key={i} />;
+        if (!('items' in b)) return null;
+        const L = b.k;
+        return (
+          <L key={i}>
+            {b.items.map((it, j) => (
+              <li key={j}>
+                <Inline c={it} />
+              </li>
+            ))}
+          </L>
+        );
+      })}
+      {r.more && (
+        <p className="readme-more">
+          <ExternalLink href={`${folder.url}#readme`}>{site.ui['github.readmeMore']}</ExternalLink>
+        </p>
+      )}
+    </section>
+  );
+}
+
 function GitHub({ github, badges }: { github: GithubData; badges: PageProps['badges'] }) {
   const updated = new Date(github.fetchedAt).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
@@ -497,11 +576,13 @@ function GitHub({ github, badges }: { github: GithubData; badges: PageProps['bad
               // Unfinished repo (#33): the handwritten note replaces the README and tree.
               <p className="coming-soon">{site.ui['github.comingSoon']}</p>
             ) : (
-              <details>
-                <summary>Folders and files</summary>
-                {f.readmeExcerpt && <p className="readme">{f.readmeExcerpt}</p>}
-                <Tree node={f.tree} depth={1} />
-              </details>
+              <>
+                {f.readme ? <Readme folder={f} /> : f.readmeExcerpt && <p className="readme">{f.readmeExcerpt}</p>}
+                <details>
+                  <summary>Folders and files</summary>
+                  <Tree node={f.tree} depth={1} />
+                </details>
+              </>
             )}
             {project && (
               <p className="project-link">

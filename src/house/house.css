@@ -579,7 +579,8 @@ html[data-view='house'] body {
    its neighbours smaller at the sides. Moves in four choppy steps, like the room's cartoon motion.
    The owner asked for the blur: it is the one place the room goes soft (DESIGN.md, No-Wash Rule). */
 .house-art.is-blurred,
-.house-sign.is-blurred {
+.house-sign.is-blurred,
+.house.has-panel .house-art.is-blurred {
   filter: blur(7px) brightness(0.72);
   transition: filter 200ms steps(3, jump-end);
 }
