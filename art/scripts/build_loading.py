@@ -30,8 +30,9 @@ rng = random.Random(1300)          # fixed seed: the scene is the same every reb
 LENS = 28.0                        # 36 mm sensor width
 EYE = 1.65
 HOUSE_Y = 72.0                     # house at the vanishing point, ~10% of the frame height
-SIGN_Y = 8.0                       # signpost: right foreground, inside the 9:16 safe area (#43: near
-                                   # enough that its panel carries the HTML text at 16 px or more)
+SIGN_Y = 20.0                      # signpost: on the right verge beside the path (owner, 2026-12-13), far
+                                   # enough that the phone crop shows the verge beside the path, near
+SIGN_W = 2.1                       # enough that its board carries the HTML text at 16 px (#43)
 PATH_HALF = 0.85
 
 
@@ -879,51 +880,46 @@ def build_scatter(terrain):
 
 # ---------------------------------------------------------------- signpost
 def build_signpost():
-    """A street sign beside the path: grey pole, green cap, and one dark panel on an arm that
-    reaches out over the path's edge, ending in the green arrow tab. The panel is sized for its
-    text in two lines ("Ellison's House," over "1.3KM Away"), which is HTML laid on the render
-    (#43: the old 1.2 m panel at 15 m was too small, so the text sat on a box of its own)."""
+    """A trail sign standing on the right verge, beside the path, never over it (owner, 2026-12-13):
+    a dark board on two grey posts, the right post rising into a green arrow tab that points up the
+    path (on the right, so it stays clear of the cottage behind). The board is sized for its text in three short lines ("Ellison's" / "House," /
+    "1.3KM Away"), which is HTML laid on the render: beside the path there is room for a board about
+    120 px wide on a 360 px phone, enough for 16 px text in three lines but not in two (#43)."""
     root = bpy.data.objects.new("loading_signpost", None)
     C["signpost"].objects.link(root)
-    px = path_x(SIGN_Y) + PATH_HALF + 0.15
-    root.location = (px, SIGN_Y, ground(px, SIGN_Y)[0] - 0.05)
-    pw, ph = 2.0, 0.5                         # panel incl. the arrow tab
-    pz = 2.35                                 # the panel's bottom edge: clear of the cottage roof behind it
+    px = path_x(SIGN_Y) + PATH_HALF + 0.12          # the board's left edge: just off the path
+    root.location = (px, SIGN_Y, ground(px + SIGN_W / 2, SIGN_Y)[0] - 0.05)
+    pw, ph, pz = SIGN_W, 1.2, 0.75                  # board width, height, bottom edge above the verge
+    tab = 0.42                                      # the square green arrow tab above the right post
+    lx, rx = 0.22, pw - 0.22                        # the posts, inset from the board's ends
     bm = bmesh.new()
-    add_cyl(bm, (0, 0, 1.4), 0.055, 0.055, 2.8, segs=20, mat_index=0)            # grey pole
-    add_cyl(bm, (0, 0, 2.8 + 0.2), 0.065, 0.065, 0.4, segs=20, mat_index=1)      # green cap section
-    add_sphere(bm, (0, 0, 3.2), (0.065, 0.065, 0.03), subdiv=2, mat_index=1)
+    for x, top in ((lx, pz + ph - 0.05), (rx, pz + ph + tab + 0.08)):
+        add_cyl(bm, (x, 0.04, top / 2), 0.05, 0.05, top, segs=20, mat_index=0)   # grey posts
+    add_cyl(bm, (rx, 0.04, pz + ph + tab + 0.08 + 0.1), 0.06, 0.06, 0.2, segs=20, mat_index=1)  # green cap
+    add_sphere(bm, (rx, 0.04, pz + ph + tab + 0.28), (0.06, 0.06, 0.028), subdiv=2, mat_index=1)
     pole = mesh_obj("loading_signpost__pole", bm, [M["pole"], M["sign_green"]], C["signpost"], smooth=True)
     pole.parent = root
-    tab = ph                                  # square arrow tab at the far (left) end
-    x1 = -0.07                                # the panel's right edge, at the pole
-    x0 = x1 - pw                              # the tab's left edge, over the path
     bm = bmesh.new()
-    add_box(bm, (x0 + tab, -0.05, pz), (x1, 0.0, pz + ph), 0)
+    add_box(bm, (0.0, -0.05, pz), (pw, 0.0, pz + ph), 0)
     panel = mesh_obj("loading_signpost__panel", bm, [M["sign_panel"]], C["signpost"], bevel=0.012)
     panel.parent = root
-    # a thin linen border inset on the panel's face, as street signs have
+    # a thin linen border inset on the board's face, as trail signs have
     bm = bmesh.new()
-    ins, w, z = 0.035, 0.014, -0.053
-    for a, b in (((x0 + tab + ins, pz + ins), (x1 - ins, pz + ins + w)),
-                 ((x0 + tab + ins, pz + ph - ins - w), (x1 - ins, pz + ph - ins)),
-                 ((x0 + tab + ins, pz + ins), (x0 + tab + ins + w, pz + ph - ins)),
-                 ((x1 - ins - w, pz + ins), (x1 - ins, pz + ph - ins))):
+    ins, w, z = 0.045, 0.016, -0.053
+    for a, b in (((ins, pz + ins), (pw - ins, pz + ins + w)),
+                 ((ins, pz + ph - ins - w), (pw - ins, pz + ph - ins)),
+                 ((ins, pz + ins), (ins + w, pz + ph - ins)),
+                 ((pw - ins - w, pz + ins), (pw - ins, pz + ph - ins))):
         add_box(bm, (a[0], z, a[1]), (b[0], z + 0.004, b[1]), 0)
     border = mesh_obj("loading_signpost__border", bm, [M["sign_border"]], C["signpost"])
     border.parent = root
+    tz = pz + ph + 0.06                             # the tab's bottom edge, just above the board
     bm = bmesh.new()
-    add_box(bm, (x0, -0.05, pz), (x0 + tab, 0.0, pz + ph), 0)
+    add_box(bm, (rx - tab / 2, -0.05, tz), (rx + tab / 2, 0.0, tz + tab), 0)
     t = mesh_obj("loading_signpost__arrow_tab", bm, [M["sign_green"]], C["signpost"], bevel=0.012)
     t.parent = root
-    # bracket: the arm the panel hangs on, from the pole
-    bm = bmesh.new()
-    add_box(bm, (x1, -0.03, pz + ph * 0.3), (0.0, -0.01, pz + ph * 0.3 + 0.04), 0)
-    add_box(bm, (x1, -0.03, pz + ph * 0.7 - 0.04), (0.0, -0.01, pz + ph * 0.7), 0)
-    br = mesh_obj("loading_signpost__bracket", bm, [M["pole"]], C["signpost"], bevel=0.004)
-    br.parent = root
-    # dark arrow pointing up the path (straight ahead): shaft + head, slightly raised
-    cx, cz = x0 + tab / 2, pz + ph / 2
+    # dark arrow on the tab, pointing up the path (straight ahead): shaft + head, slightly raised
+    cx, cz = rx, tz + tab / 2
     bm = bmesh.new()
     s = tab * 0.62
     pts = [(-0.09, -0.5), (0.09, -0.5), (0.09, 0.05), (0.28, 0.05), (0.0, 0.5), (-0.28, 0.05), (-0.09, 0.05)]
@@ -934,12 +930,12 @@ def build_signpost():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     a = mesh_obj("loading_signpost__arrow", bm, [M["sign_arrow"]], C["signpost"])
     a.parent = root
-    # empty marking the panel's text area, for the layout JSON (HTML text sits here)
+    # empty marking the board's text area, for the layout JSON (HTML text sits here)
     e = bpy.data.objects.new("LBL_loading_sign_text", None)
     e.empty_display_type = "CUBE"
     e.empty_display_size = 0.5
-    e.scale = ((pw - tab) / 1.0, 0.01, ph / 1.0)
-    e.location = (x0 + tab + (pw - tab) / 2, -0.06, pz + ph / 2)
+    e.scale = (pw / 1.0, 0.01, ph / 1.0)
+    e.location = (pw / 2, -0.06, pz + ph / 2)
     C["signpost"].objects.link(e)
     e.parent = root
     return root
