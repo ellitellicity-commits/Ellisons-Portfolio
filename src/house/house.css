@@ -106,6 +106,9 @@ html[data-view='house'] body {
   pointer-events: none;
   box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
 }
+.house-label.is-below {
+  transform: translate(-50%, 10px);
+}
 
 /* ---------- the wall sign and welcome note: real text on the rendered boards ---------- */
 .house-sign,
