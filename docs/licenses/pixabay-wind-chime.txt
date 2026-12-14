@@ -1,0 +1,16 @@
+Wind chime small
+by smand (Freesound), uploaded to Pixabay by freesound_community (id 64660, published 2022-07-15)
+https://pixabay.com/sound-effects/film-special-effects-wind-chime-small-64660/
+License: Pixabay Content License (https://pixabay.com/service/license-summary/; full terms https://pixabay.com/service/terms/)
+
+Chosen by the owner, 2026-12-14 ("Let's use this windchime sound instead"), for the day's island ambience.
+Terms checked 2026-12-14, from the license summary page:
+- free to use; no fee
+- attribution not required (it is credited on /credits anyway)
+- may be modified and adapted into new works
+- may not be sold or distributed on a standalone basis (unchanged, as offered on Pixabay)
+- not for immoral, illegal, misleading or deceptive use, nor as part of a trademark
+
+How it is used: never shipped on its own. scripts/synth-ambience.py high-passes it, limits its peaks,
+fades it and mixes it with the synthesized birdsong and breeze into ambience-day. The downloaded file
+stays in art/sounds/src/pixabay-wind-chime/ (gitignored), not in the public repository.
