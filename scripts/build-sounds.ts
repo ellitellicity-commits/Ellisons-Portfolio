@@ -21,7 +21,7 @@ const OUT = 'public/audio';
 const RATE = 44100;
 const GAP = 0.05; // silence between sprite entries
 const PEAK = -4.5; // dBFS ceiling before encoding (AAC overshoots by up to 1.4 dB; at most -3 dBFS after)
-const TARGET: Record<Bus, number> = { ui: -22, mech: -20, collision: -21 }; // mean level, dBFS
+const TARGET: Record<Bus, number> = { ui: -22, mech: -20, collision: -21, ambience: -24 }; // mean level, dBFS
 const TIER = [-8, -8, -4, -4, 0, 0]; // collision takes come soft, soft, medium, medium, hard, hard
 const ADDED = '2026-12-05';
 
@@ -86,6 +86,17 @@ for (const s of SOUNDS) {
   const packs = new Set(s.takes.map((t) => t.pack));
   if (packs.size !== 1) throw new Error(`${s.name}: takes from more than one pack`);
   const pack = PACKS[[...packs][0]!];
+  if (s.bus === 'ambience') {
+    // a seamless loop made whole (scripts/synth-ambience.py): levelled as it is, never cut or faded
+    const t = s.takes[0]!;
+    const lev = join(tmp, `${s.name}.wav`);
+    level(join(SRC, t.pack, t.file), lev, TARGET.ambience + (s.gain ?? 0));
+    encode(lev, s.name);
+    files[s.name] = { bus: s.bus, loop: true, files: [s.name] };
+    credits.push({ name: s.name, files: `${s.name}.webm (and .m4a)`, sourceUrl: pack.url, license: pack.license, author: pack.author, changes: s.changes, added: ADDED });
+    console.log('sound', s.name, 'loop');
+    continue;
+  }
   const levelled = s.takes.map((t, i) => {
     const raw = join(tmp, `${s.name}-${i}-raw.wav`);
     const lev = join(tmp, `${s.name}-${i}.wav`);
