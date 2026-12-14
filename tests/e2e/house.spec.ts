@@ -69,6 +69,21 @@ test.describe('2D house', () => {
     await expect(page.getByRole('button', { name: 'Plain view' })).toHaveCount(0);
   });
 
+  test('the loading screen shows again on a return visit, cached or not (owner, 2026-12-14)', async ({ page }) => {
+    await page.goto('/?view=house');
+    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    // what an older build left behind for a visitor whose files were cached: it no longer skips
+    await page.evaluate(() => localStorage.setItem('pf:cached:house2d', 'any-build'));
+    await page.route('**/art/house2d/**', async (r) => {
+      await new Promise((s) => setTimeout(s, 1500));
+      await r.continue();
+    });
+    await page.goto('/?view=house');
+    await expect(page.locator('#loading')).toBeVisible();
+    await expect(page.locator('.loading-sign')).toHaveText("Ellison's House, 1.3KM Away");
+    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+  });
+
   test('the welcome note flies in, goes back on the wall at a touch, and pops out again (#46)', async ({ page }) => {
     await enter(page);
     await expect(page.locator('h1#house-title')).toHaveText('Ellison Naz'); // on the sign, always
