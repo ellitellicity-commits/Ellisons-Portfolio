@@ -103,9 +103,49 @@ for k, ((pid, _), b) in enumerate(zip(pairs, boxes)):
 t = time.time()
 r.filepath = f"{OUT}/closeup.png"
 bpy.ops.render.render(write_still=True, scene=sc.name)
-undo()
 print(f"RENDERED closeup {CLOSEUP} {ARTBOARD} {MOOD} {time.time() - t:.0f}s", flush=True)
 
+
+def coverage(pid, name, box):
+    """The part's own silhouette (owner, 2026-12-12: the hover highlight should match the item's
+    shape, not a box): film transparent, every other object a holdout, glass hidden, cropped to the
+    part's box plus a little. The page draws its hover and focus ring from it (CloseUp.tsx)."""
+    own = {m.name for m in [bpy.data.objects[name], *bpy.data.objects[name].children_recursive]}
+    changed = []
+    for o in sc.objects:
+        if o.hide_render or o.name in own:
+            continue
+        if "glass" in o.name or "acrylic" in o.name or o.name.startswith("OUTSIDE_"):
+            o.hide_render = True
+            changed.append((o, "hide"))
+        elif o.type in ("MESH", "FONT", "CURVE"):
+            o.is_holdout = True
+            changed.append((o, "hold"))
+    m = 0.01
+    x0, y0, x1, y1 = max(0, box[0] - m), max(0, box[1] - m), min(1, box[2] + m), min(1, box[3] + m)
+    r.use_border, r.use_crop_to_border = True, True
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, 1 - y1, 1 - y0
+    saved = (r.film_transparent, sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces, r.image_settings.color_mode)
+    r.film_transparent, r.image_settings.color_mode = True, "RGBA"
+    sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces = 16, False, 0
+    r.filepath = f"{OUT}/mask__{pid}.png"
+    bpy.ops.render.render(write_still=True, scene=sc.name)
+    r.film_transparent, sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces, r.image_settings.color_mode = saved
+    r.use_border = False
+    for o, how in changed:
+        if how == "hide":
+            o.hide_render = False
+        else:
+            o.is_holdout = False
+    return [round(v, 4) for v in (x0, y0, x1, y1)]
+
+
+masks = {}
+for (pid, name), b in zip(pairs, boxes):
+    masks[pid] = coverage(pid, name, b)
+print(f"MASKS {len(masks)}", flush=True)
+undo()
+
 with open(f"{OUT}/manifest.json", "w") as f:
-    json.dump({"closeup": CLOSEUP, "artboard": ARTBOARD, "mood": MOOD, "size": [W_PX, H_PX], "parts": parts}, f, indent=1)
+    json.dump({"closeup": CLOSEUP, "artboard": ARTBOARD, "mood": MOOD, "size": [W_PX, H_PX], "parts": parts, "masks": masks}, f, indent=1)
 print("wrote", f"{OUT}/manifest.json", "parts:", len(parts))

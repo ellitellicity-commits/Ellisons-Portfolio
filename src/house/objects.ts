@@ -10,7 +10,9 @@ export type HouseAction =
   | { kind: 'box' } // the toy box body: opens the lid and spills the toys
   | { kind: 'index' } // the nameplate: the full section index
   | { kind: 'section'; section: string; focus?: string; one?: boolean } // opens a panel (focus: an element id inside it; one: only that item, with See all)
-  | { kind: 'leave'; url: string; title: string }; // the bridge: the leave dialog
+  | { kind: 'leave'; url: string; title: string } // the bridge: the leave dialog
+  | { kind: 'note' } // the welcome note on the wall: pops it out (#46)
+  | { kind: 'outside' }; // the front door: out onto the island (owner, 2026-12-12)
 
 export type HouseObject = {
   id: string;
@@ -52,6 +54,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
 
   objects.push({ id: 'toybox', label: t('label.toybox'), action: { kind: 'box' }, group: 'toybox' });
   objects.push({ id: 'nameplate', label: t('label.nameplate'), action: { kind: 'index' }, group: 'toybox', mask: 'nameplate__closed' });
+  objects.push({ id: 'welcome_note', label: t('label.welcomeNote'), action: { kind: 'note' }, group: 'welcome_note' });
 
   // Spilled toys (in the box until it opens)
   for (const [objectId, projectId] of BLOCKS) {
@@ -64,7 +67,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
     });
   }
   objects.push({ id: 'flask_paper', toy: true, group: 'flask_paper', label: t('label.flaskPaper'), action: { kind: 'section', section: 'research' } });
-  objects.push({ id: 'flask_ra', toy: true, group: 'flask_ra', label: t('label.flaskRa'), action: { kind: 'section', section: 'research' } });
+  objects.push({ id: 'flask_ra', toy: true, group: 'flask_ra', label: t('label.flaskRa'), action: { kind: 'section', section: 'experience', focus: 'research-assistant', one: true } }); // its own card, in Experience (owner, 2026-12-12)
   objects.push({ id: 'controller', toy: true, group: 'controller', label: fill(t('label.controller'), { section: title('hackathons') }), action: { kind: 'section', section: 'hackathons' } });
   objects.push({ id: 'photo_prints', toy: true, group: 'photo_prints', label: t('label.prints'), action: { kind: 'section', section: 'photos' } });
 
@@ -90,7 +93,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
     });
   }
   objects.push({ id: 'folder_box', label: t('label.folderBox'), action: { kind: 'section', section: 'github' }, group: 'folder_box' });
-  objects.push({ id: 'folder_00_runonrise', label: t('label.heroFolder'), action: { kind: 'section', section: 'experience', focus: 'runonrise' }, group: 'folder_box', mask: 'folder_00_runonrise' });
+  objects.push({ id: 'folder_00_runonrise', label: t('label.heroFolder'), action: { kind: 'section', section: 'experience', focus: 'runonrise', one: true }, group: 'folder_box', mask: 'folder_00_runonrise' }); // Runonrise alone, not the RA card too (owner, 2026-12-12)
   github.folders.slice(0, site.github.maxFolders - 1).forEach((f, i) => {
     const mask = `folder_${String(i + 1).padStart(2, '0')}`;
     const name = folderTabs?.[mask] ?? f.name;
@@ -101,6 +104,9 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
     id: 'bridge', label: t('label.bridge'), group: 'bridge',
     action: { kind: 'leave', url: site.person.links.linkedin, title: t('leave.title.linkedin') },
   });
+  // the front door: hover it and click it to go outside (owner: "don't make it A BUTTON BUTTON"); no
+  // content out there, only the island, so the plain HTML needs no equivalent
+  objects.push({ id: 'door', label: t('label.door'), action: { kind: 'outside' }, group: 'door' });
   return objects;
 }
 

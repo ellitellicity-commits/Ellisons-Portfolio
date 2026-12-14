@@ -8,6 +8,8 @@ one is a big, separate target. One camera per artboard; the pose is applied only
   one in front, so every folder shows its own coloured band (about 40 px or more on a phone).
 - desk: a flat lay of the desk from above: the Education and Interests papers, the laptop and each
   of its eight stickers (no pose: they all show as they lie).
+- trophy_shelf (owner, 2026-12-12: "a zoom in feature for the trophies"): the shelf face on, close
+  enough to read the engraved plates on a desktop; each trophy a button.
 
 Run inside Blender:  exec(open(".../art/scripts/build_closeups.py").read())
 Rebuilds only the cameras it owns. render_closeup.py imports POSES from here.
@@ -63,6 +65,14 @@ _dk = Vector((2.73, 3.2, 0.76))
 camera("CAM_closeup_desk_desktop", 38, _dk + Vector((0, -0.60, 0.80)), _dk + Vector((0, 0.03, 0)), (2560, 1600))
 camera("CAM_closeup_desk_phone", 36, _dk + Vector((-0.045, -0.30, 1.05)), _dk + Vector((-0.045, 0.01, 0)), (1080, 1920), roll=90)
 
+# ------------------------------------------------------------------ trophy shelf
+# face on, a little above the trophies' middle; desktop: the 0.9 m shelf fills about 80% of the width
+_ts = Vector((2.73, 3.40, 1.42))
+camera("CAM_closeup_trophy_shelf_desktop", 40, _ts + Vector((0, -1.12, 0.10)), _ts + Vector((0, 0, 0.02)), (2560, 1600))
+# phone: back far enough that all four fit inside a narrow phone's crop of the 9:16 frame
+camera("CAM_closeup_trophy_shelf_phone", 26, _ts + Vector((0, -1.90, 0.04)), _ts + Vector((0, 0, -0.04)), (1080, 1920))
+
+
 def folders():
     """The hanging folders, front (Runonrise) to back."""
     fb = bpy.data.objects["folder_box"]
@@ -106,5 +116,6 @@ def desk_parts():
 POSES = {
     "folder_box": {"pose": pose_folder_box, "parts": lambda: [(o.name, o.name) for o in folders()], "stack": True},
     "desk": {"pose": no_pose, "parts": desk_parts, "stack": False},
+    "trophy_shelf": {"pose": no_pose, "parts": lambda: [(t, t) for t in ("trophy_1_cup", "trophy_2_bolt", "trophy_3_plaque", "trophy_4_medal")], "stack": False},
 }
 print("close-up cameras built:", ", ".join(o.name for o in cams.objects if o.name.startswith("CAM_closeup_")))
