@@ -639,7 +639,7 @@ a {
   font-weight: 700;
   list-style: none;
 }
-/* it opens: it looks it (the same + and minus as the interests) */
+/* it opens: it looks it (a + that turns to a minus) */
 .folder summary::-webkit-details-marker {
   display: none;
 }
@@ -829,42 +829,27 @@ h6.readme-h {
   background: var(--surface);
   color: var(--ink);
   border-radius: 12px;
-  padding: 0;
+  padding: 12px 16px 14px;
   font-weight: 700;
   box-shadow: 0 2px 0 rgb(8 12 18 / 0.18);
 }
 .interests {
   justify-content: center;
 }
-.interest-name,
-.interest summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 10px 16px;
-}
-.interest summary {
-  cursor: pointer;
-  list-style: none;
-  gap: 8px;
-}
-.interest summary::-webkit-details-marker {
-  display: none;
-}
-.interest summary::after {
-  content: '+';
-  font-weight: 800;
-  color: var(--ink-muted);
-}
-.interest details[open] summary::after {
-  content: '\2212';
-}
-.interest details[open] {
+.interest {
   max-width: 34ch;
 }
-.interest-note {
+/* the interest's title: the headings' Bagel Fat One, without their shadow (owner, 2026-12-14) */
+.interest-name {
   margin: 0;
-  padding: 0 16px 12px;
+  font-family: 'Bagel Fat One', 'Nunito', system-ui, sans-serif;  /* color stays the card's --ink on --surface (a verified pair) */
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  text-shadow: none;
+}
+.interest-note {
+  margin: 8px 0 0;
   font-weight: 400;
 }
 .interest-note.is-placeholder {

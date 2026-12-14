@@ -8,8 +8,13 @@ scene (the loading screen) is never changed:
 
 - the sun becomes a low, cool moon
 - the world becomes a night sky: deep blue to near black, small stars, a moon disc where the moon is
-- the cottage windows glow warm, and so does the red lamp by its door
+- the cottage windows glow warm; the red door does not (its material is the door itself, so a glow
+  lit the whole door bright pink: owner, 2026-12-14, "the door starts glowing bright pink")
 - a warm lantern light by the signpost (its white text on the dark panel only gains contrast at night)
+- the street lamps along the path come on: their glass glows warm and a light inside each lantern
+  lays a pool on the path (owner, 2026-12-14: "on during night, off during the daytime")
+- the petals stop glowing: the slight glow that keeps them soft by day shone against the dark
+  (owner, 2026-12-14: "the petals are glowing in the night")
 """
 import math
 
@@ -140,7 +145,9 @@ def set_night(sc):
     sc.world = _night_world(tuple(moon_dir))
     undos.append(lambda: setattr(sc, "world", w_old))
 
-    for name, col, k in (("MAT_ld_window_glass", "#FFC27A", 6.0), ("MAT_ld_door_lamp_red", "#FF6B4A", 3.0)):
+    for name, col, k in (("MAT_ld_window_glass", "#FFC27A", 6.0),
+                         ("MAT_ld_lamp_glass", "#FFC27A", 9.0),
+                         ("MAT_ld_fallen_petal", "#FBD6E1", 0.0), ("MAT_ld_petal_fall", "#FBD6E1", 0.0)):
         u = _glow(name, col, k)
         if u:
             undos.append(u)
@@ -160,6 +167,19 @@ def set_night(sc):
         bpy.data.objects.remove(lamp, do_unlink=True)
         bpy.data.lights.remove(lamp_data)
     undos.append(undo_lamp)
+
+    # the street lamps: a warm light in each lantern (build_loading.py, build_street_lamps)
+    for b in [o for o in sc.objects if o.name.startswith("loading_lamp_") and o.name.endswith("__bulb")]:
+        d = bpy.data.lights.new(f"LIGHT_{b.name}", "POINT")
+        d.energy, d.color, d.shadow_soft_size = 300.0, (1.0, 0.74, 0.45), 0.1
+        lt = bpy.data.objects.new(f"LIGHT_{b.name}", d)
+        sc.collection.objects.link(lt)
+        lt.location = b.matrix_world.translation
+
+        def undo_bulb(lt=lt, d=d):
+            bpy.data.objects.remove(lt, do_unlink=True)
+            bpy.data.lights.remove(d)
+        undos.append(undo_bulb)
 
     ex = sc.view_settings.exposure
     sc.view_settings.exposure = 0.4

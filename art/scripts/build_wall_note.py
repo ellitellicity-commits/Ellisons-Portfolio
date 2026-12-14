@@ -12,6 +12,7 @@ better, and it gets popped OUT again when interacted or clicked on."
   ("Welcome note") that pops the note out, with the whole text as real text.
 - It renders as its own layer (render_2d.py, group "welcome_note"), so the page can lift it off
   the wall when it pops out.
+- It hangs 4 cm lower than first built, so its tape clears the board (owner, 2026-12-13).
 
 Run inside Blender:  exec(open(".../art/scripts/build_wall_note.py").read())   Idempotent.
 """
@@ -37,6 +38,15 @@ if not BOARD.get("widened"):
             side = 1 if (o.matrix_world @ o.data.vertices[0].co).x > CX else -1
             o.location.x += side * WIDEN
     BOARD["widened"] = WIDEN
+
+# ---------------------------------------------------------------- the note, a little lower
+# owner, 2026-12-13: "some sort of tape on the left of the E": the note's tape reached 1.2 cm up
+# behind the board, right under the name's "E". 4 cm lower, the tape clears the board by about 3 cm
+DROP = 0.04
+if not NOTE.get("lowered"):
+    NOTE.location.z -= DROP          # its tape, title and line are its children: they come with it
+    NOTE["lowered"] = DROP
+    bpy.context.view_layer.update()
 
 # ---------------------------------------------------------------- the note, as the popped-out paper
 for o in [o for o in NOTE.children_recursive if o.name.startswith("wall_sign__welcome_note__")]:

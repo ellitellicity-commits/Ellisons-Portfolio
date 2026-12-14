@@ -13,6 +13,41 @@ async function enter(page: Page, url = '/?view=house') {
 
 const objectButton = (page: Page, name: RegExp | string) => page.locator('.house-objects').getByRole('button', { name });
 
+/** Go out through the front door to the island (the loading scene, held still on screen). */
+async function goOutside(page: Page) {
+  await enter(page);
+  await page.keyboard.press('Escape'); // the welcome note
+  await objectButton(page, /Front door/).click();
+  await expect(page.locator('html')).toHaveAttribute('data-outside', '');
+  await expect(page.locator('.loading-sign')).toBeVisible();
+}
+
+/** The sign's real text lies unpainted over the rendered Blender letters (owner, 2026-12-13, #65): in
+ *  the panel's box, in the same two lines, and the panel stands on the right, beside the path,
+ *  fully on screen. */
+async function checkSign(page: Page) {
+  const sign = page.locator('.loading-sign');
+  await expect(sign).toHaveText("Ellison's House, 1.3KM Away");
+  const m = await sign.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+      color: getComputedStyle(el).color,
+      overflowX: el.scrollWidth - el.clientWidth, overflowY: el.scrollHeight - el.clientHeight,
+      lines: el.querySelectorAll('span').length,
+      vw: innerWidth, vh: innerHeight,
+    };
+  });
+  expect(m.lines).toBe(2);
+  expect(m.color).toBe('rgba(0, 0, 0, 0)'); // the render shows the words; the page's copy is unpainted
+  expect(m.overflowX).toBeLessThanOrEqual(0);
+  expect(m.overflowY).toBeLessThanOrEqual(0);
+  expect(m.left).toBeGreaterThan(m.vw / 2); // right of the path's centre line: beside it, not over it
+  expect(m.right).toBeLessThanOrEqual(m.vw);
+  expect(m.top).toBeGreaterThanOrEqual(0);
+  expect(m.bottom).toBeLessThanOrEqual(m.vh);
+}
+
 test.describe('2D house', () => {
   test('the loading screen shows the sign, then blurs into the house and focuses the wall sign', async ({ page }) => {
     // Hold the room's renders back a moment, so the loading screen is on screen long enough to check.
@@ -231,14 +266,19 @@ test.describe('2D house', () => {
     await expect(objectButton(page, /block · Projects/)).toHaveCount(0);
   });
 
-  test('interests are boxes; Interests and Education titles are centred (#50)', async ({ page }) => {
+  test('interests are boxes with their notes always shown; Interests and Education titles are centred (#50, #52)', async ({ page }) => {
     await page.goto('/?view=plain');
     await expect(page.locator('#interests .interest')).toHaveCount(5);
     await expect(page.locator('#interests > .headline')).toHaveCSS('text-align', 'center');
     await expect(page.locator('#education > .headline')).toHaveCSS('text-align', 'center');
-    const first = page.locator('#interests summary').first();
-    await first.click();
-    await expect(page.locator('#interests details').first()).toHaveAttribute('open', '');
+    // no open/close marker: each note shows under its title, no click needed
+    await expect(page.locator('#interests details, #interests summary')).toHaveCount(0);
+    await expect(page.locator('#interests .interest-note:visible')).toHaveCount(5);
+    await expect(page.locator('#interests .interest-note.is-placeholder')).toHaveCount(0);
+    const title = page.locator('#interests .interest-name').first();
+    await expect(title).toHaveText('Soccer');
+    await expect(title).toHaveCSS('font-family', /Bagel Fat One/);
+    await expect(title).toHaveCSS('text-shadow', 'none');
   });
 
   test('"Skip to all sections" is first; it opens the index, and Escape returns focus', async ({ page }) => {
@@ -391,6 +431,23 @@ test.describe('2D house', () => {
     expect(await page.evaluate(() => localStorage.getItem('pf:view'))).not.toBe('plain'); // Try again retries the house
   });
 
+  test('outside, the sign stands beside the path and petals fall from the trees (#65)', async ({ page }) => {
+    await goOutside(page);
+    await checkSign(page);
+    const petals = page.locator('.petal');
+    expect(await petals.count()).toBeGreaterThan(10);
+    const at = () => page.locator('.pt-1').evaluate((el) => getComputedStyle(el).transform);
+    const first = await at();
+    await page.waitForTimeout(700);
+    expect(await at()).not.toBe(first); // falling, not floating still
+  });
+
+  test('reduced motion: no petals fall outside', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await goOutside(page);
+    await expect(page.locator('.petal').first()).toBeHidden();
+  });
+
   test('the house has no serious or critical axe violations', async ({ page }) => {
     await enter(page);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -400,6 +457,22 @@ test.describe('2D house', () => {
 });
 
 test.describe('2D house on phones @phone', () => {
+  for (const [w, h] of [[360, 800], [390, 844]] as const) {
+    test(`at ${w} x ${h}, the sign stands beside the path, its text inside the board (#65) @phone`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      // phones have no front door in frame: check on the loading screen, the room's renders held back
+      await page.route('**/art/house2d/**', async (r) => {
+        await new Promise((s) => setTimeout(s, 8000));
+        await r.continue();
+      });
+      await page.goto('/?view=house');
+      await expect(page.locator('#loading')).toBeVisible();
+      await checkSign(page);
+      await expect(page.locator('.pt-12')).toBeAttached();
+      expect(await page.locator('.petal:visible').count()).toBe(12);
+    });
+  }
+
   test('lands in the phone artboard and never requests 3D files @phone', async ({ page }) => {
     const requests: string[] = [];
     page.on('request', (r) => requests.push(r.url()));
