@@ -327,7 +327,9 @@ See Experience above; the flask panel shows the same entry.
 
 ---
 
-## Hackathons and game jam (controller)
+## Hackathon Projects (controller)
+
+Section title "Hackathon Projects" (owner, 2026-12-12; was "Hackathons & game jam"). The resume wording of each result is unchanged.
 
 Sources: the resume (event names and the prize wording, kept verbatim), the public repos (read 2026-12-02) and the public Devpost pages (confirmed 2026-12-02, [#25](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/25) closed). Nothing else is stated. The site uses **"ThunderHacks II 2026"**, as the resume and Devpost do; the two teammate repo READMEs say "ThunderHacks 2026" and are the ones that differ.
 
@@ -489,6 +491,13 @@ No email address or phone number is shown anywhere.
 | `showNames` | Show names (owner, 2026-12-12, #50) |
 | `label.toyboxClose` | Toy box · Close it (owner, 2026-12-12, #50) |
 | `seeAll` | See all (a project block or folder opens its own card alone; owner, 2026-12-12, #50) |
+| `label.welcomeNote` | Welcome note · Read it (the note on the wall; new 2026-12-12, #46, **for the owner's OK**) |
+| `pinNote` | Pin the note back on the wall (keyboard only, shown when focused; new 2026-12-12, #46, **for the owner's OK**) |
+| `carousel.prev` / `carousel.next` | Previous folder / Next folder (the carousel's arrows, their accessible names; new 2026-12-12, #50, **for the owner's OK**) |
+| `label.door` | Front door · Go outside (the door's hover label; new 2026-12-12, **for the owner's OK**) |
+| `goInside` | Go inside (outside, at the top left; Escape does the same; new 2026-12-12, **for the owner's OK**) |
+| `photos.prev` / `photos.next` | Previous photo / Next photo (the photo pile's buttons; new 2026-12-12, **for the owner's OK**) |
+| `photos.count` | Photo {n} of {total} (under the pile, read out as it changes; new 2026-12-12, **for the owner's OK**) |
 | `sign` (loading) | Ellison's House, 1.3KM Away |
 | `loading` / `loaded` | Loading / Loaded |
 | `loadFailed` / `tryAgain` | The house didn't load. Here is everything as plain text. / Try again (proposed for #40; owner to approve in the Step 3 PR) |

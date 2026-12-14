@@ -42,8 +42,12 @@ function focusAfterSwitch(view: View) {
 }
 
 let houseLoaded = false;
-/** Into the house: the loading screen (if the boot script showed it) lasts exactly as long as real
- *  loading (the house's code, then the first view's images), then blurs into the room. */
+/** The loading scene stays at least this long (owner, 2026-12-12: "the cut scene BARELY lasts a
+ *  second"): long enough to see the birds cross and the grass sway. A click or key skips the rest. */
+const MIN_SHOW = 4000;
+
+/** Into the house: the loading screen (if the boot script showed it) lasts as long as real loading
+ *  (the house's code, then the first view's images), and at least MIN_SHOW, then blurs into the room. */
 async function enterHouse() {
   const html = document.documentElement;
   const loading = $('#loading')!;
@@ -53,16 +57,44 @@ async function enterHouse() {
   const showing = 'loading' in html.dataset;
   let lastMove = Date.now();
   let over = false;
+  // the line shows real progress, but fills no faster than the scene's minimum time
+  let real = 0;
+  let skipped = false;
+  const shownFor = () => (skipped ? 1 : Math.min(1, performance.now() / MIN_SHOW));
+  const draw = () => {
+    if (line) line.style.transform = `scaleX(${Math.max(0.04, Math.min(real, shownFor())).toFixed(3)})`;
+  };
   const progress = (f: number) => {
-    if (line) line.style.transform = `scaleX(${Math.max(0.04, Math.min(1, f)).toFixed(3)})`;
+    real = Math.min(1, f);
+    draw();
     lastMove = Date.now();
   };
+  const tick = () => {
+    draw();
+    if (showing && !over) requestAnimationFrame(tick);
+  };
+  if (showing) requestAnimationFrame(tick);
+  const skip = () => {
+    skipped = true;
+    draw();
+  };
+  if (showing) {
+    loading.addEventListener('pointerdown', skip, { once: true });
+    addEventListener('keydown', skip, { once: true });
+  }
   const stall = setInterval(() => {
     if (Date.now() - lastMove > 15000) fail(); // progress hasn't moved for 15 s
   }, 1000);
   const done = () => {
+    // loaded: wait out the rest of the scene's minimum time (or a skip), then go in
+    if (showing && !over && shownFor() < 1) {
+      real = 1;
+      setTimeout(done, 100);
+      return;
+    }
     if (over) return;
     over = true;
+    removeEventListener('keydown', skip);
     clearInterval(stall);
     progress(1);
     if (status) status.textContent = ui.loaded!;
@@ -73,7 +105,7 @@ async function enterHouse() {
       delete html.dataset.loading;
       loading.classList.remove('leaving', 'leaving-reduced');
       focusHouse();
-    }, reducedMotion() ? 300 : 700);
+    }, reducedMotion() ? 300 : 1000);
   };
   const fail = () => {
     if (over) return;

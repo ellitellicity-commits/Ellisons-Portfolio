@@ -1,7 +1,7 @@
 {
   "login": "ellitellicity-commits",
   "profileUrl": "https://github.com/ellitellicity-commits",
-  "fetchedAt": "2026-12-03T18:42:04.081Z",
+  "fetchedAt": "2026-12-13T02:01:11.384Z",
   "source": "snapshot",
   "folders": [
     {
@@ -19,6 +19,198 @@
         "TypeScript"
       ],
       "readmeExcerpt": "OLG Anti-Money Laundering A sports-betting risk-review tool that finds unusual player behaviour, compares it with the player's own history and with similar players, ranks it, and explains every flag in plain language. Built for ThunderHacks 2026, OLG sponsor challenge:…",
+      "readme": {
+        "blocks": [
+          {
+            "k": "h",
+            "level": 4,
+            "c": [
+              {
+                "t": "text",
+                "v": "OLG Anti-Money Laundering"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "b",
+                "v": "A sports-betting risk-review tool that finds unusual player behaviour, compares it with the player's own history and with similar players, ranks it, and explains every flag in plain language."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Built for ThunderHacks 2026, OLG sponsor challenge: "
+              },
+              {
+                "t": "i",
+                "v": "Intelligent Player Protection & Fraud Detection"
+              },
+              {
+                "t": "text",
+                "v": ". Our scope is sports betting only, using synthetic data."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "The Problem"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "OLG (Ontario Lottery and Gaming Corporation) has investigators in three teams. "
+              },
+              {
+                "t": "b",
+                "v": "Anti-Money Laundering"
+              },
+              {
+                "t": "text",
+                "v": " looks for criminal money moving through betting accounts. "
+              },
+              {
+                "t": "b",
+                "v": "Fraud"
+              },
+              {
+                "t": "text",
+                "v": " looks for stolen or misused accounts. "
+              },
+              {
+                "t": "b",
+                "v": "Safer Gambling"
+              },
+              {
+                "t": "text",
+                "v": " looks for players who may be harming themselves. Every day these teams review a very large number of transactions and alerts."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Most of those alerts come from fixed rules, such as \"deposit over $X\". Rules fire often, but they don't say "
+              },
+              {
+                "t": "i",
+                "v": "why"
+              },
+              {
+                "t": "text",
+                "v": " something looks suspicious, whether it is unusual "
+              },
+              {
+                "t": "i",
+                "v": "for this person"
+              },
+              {
+                "t": "text",
+                "v": ", or whether it deserves an investigator's time. A $5,000 deposit means something very different for a high earner with a long, steady history than for a student who usually deposits $50. Investigators end up spending their time sorting through noise instead of investigating."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Our Solution"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "The tool scores each player from 0 to 100, ranks them in one queue, and shows the evidence behind every score. It maps to the challenge's four requirements:"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "1. Detect unusual or suspicious activity · Rules, peer statistics, two unsupervised AI methods (behaviour clustering, Isolation Forest) and a supervised AI model (gradient boosting + SHAP) flag players; every transaction also gets its own flags; a watchlist surfaces unusual players no rule caught"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "2. Contextual risk assessment · Every flag compares the player with their own 90-day history, with demographic peers "
+                },
+                {
+                  "t": "b",
+                  "v": "and"
+                },
+                {
+                  "t": "text",
+                  "v": " with players who bet like them; the declared income is checked against the occupation"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "3. Investigation prioritization · One 0–100 score that keeps strong cases ordered (no pile-up at 100), a confidence rating with the reasons an alert may be innocent, and one ranked queue across AML, Fraud and Safer Gambling, sortable by risk, recency or AI probability and searchable in plain English"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "4. Investigator experience · Each alert opens on an Overview tab (AI summary, key facts, confidence, strongest reasons, recommended action), with Evidence, Activity, Network-graph and Ask-AI tabs, a printable case report, an audit trail with investigator names, and an Overview screen of queue-wide risk"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "All five bonus items are built: synthetic risky-player data, validation against those scenarios (including populations the AI never saw), automated recommendations, network analysis with a graph, and an integrated overview dashboard. For regulatory compliance, the tool flags FINTRAC-style indicators (structuring, the $10,000 24-hour rule), sanctions-screening matches, unverified identities and PEPs, third-party funding and U-turn withdrawals. "
+              },
+              {
+                "t": "a",
+                "v": "docs/DATAINTEGRATION.md",
+                "href": "https://github.com/ellitellicity-commits/V.A.U.L.T/blob/HEAD/docs/DATA_INTEGRATION.md"
+              },
+              {
+                "t": "text",
+                "v": " shows how it would run on real data. See "
+              },
+              {
+                "t": "a",
+                "v": "docs/SCOPE.md",
+                "href": "https://github.com/ellitellicity-commits/V.A.U.L.T/blob/HEAD/docs/SCOPE.md"
+              },
+              {
+                "t": "text",
+                "v": " for what's in and what's not."
+              }
+            ]
+          }
+        ],
+        "more": true
+      },
       "pushedAt": "2026-10-16T22:56:47Z",
       "stickers": [
         "python",
@@ -281,6 +473,349 @@
         "HTML"
       ],
       "readmeExcerpt": "FIRE IT UP → --- Overview (What This Is) Golazo26 is a broadcast-grade analytics ecosystem for the 2026 FIFA World Cup, built and deployed live during the actual tournament. It combines a machine-learning match predictor, a Monte Carlo tournament simulator, an interactive 3D…",
+      "readme": {
+        "blocks": [
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "a",
+                "v": "FIRE IT UP →",
+                "href": "https://world-cup-2026-analytics-xi.vercel.app"
+              }
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Overview (What This Is)"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Golazo26 is a broadcast-grade analytics ecosystem for the 2026 FIFA World Cup, built and deployed live during the actual tournament. It combines a machine-learning match predictor, a Monte Carlo tournament simulator, an interactive 3D globe encyclopedia, and real-time bracket/standings tracking into one cohesive, broadcast-desk-styled experience: not just a stats dashboard, a full companion for following the tournament."
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "b",
+                  "v": "Built during"
+                },
+                {
+                  "t": "text",
+                  "v": " · The live 2026 FIFA World Cup (USA · Canada · Mexico)"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Scope"
+                },
+                {
+                  "t": "text",
+                  "v": " · 48 nations, group stage through the Final"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Core disciplines"
+                },
+                {
+                  "t": "text",
+                  "v": " · Frontend engineering, 3D/WebGL, ML prediction, live data integration"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Author"
+                },
+                {
+                  "t": "text",
+                  "v": " · "
+                },
+                {
+                  "t": "a",
+                  "v": "Ellison N.",
+                  "href": "https://github.com/ellitellicity-commits"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Demo (See It In Action)"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "b",
+                "v": "Matchup Sandbox: Pregame Cutscene"
+              },
+              {
+                "t": "text",
+                "v": " Pick any two nations, any round. Watch the VS card, plane flight, stadium flyover, and referee whistle play out before the model delivers its call."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "b",
+                "v": "Live During the Real Tournament"
+              },
+              {
+                "t": "text",
+                "v": " The Predictor tab tracking the actual 3rd match, France vs England, with live ESPN-sourced stats, match events, and win probabilities updating in real time as the game played out."
+              }
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Features (What It Does)"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "b",
+                  "v": "Match Predictor"
+                },
+                {
+                  "t": "text",
+                  "v": " · Win / draw / loss probabilities for any fixture, group stage through the final"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Monte Carlo Simulator"
+                },
+                {
+                  "t": "text",
+                  "v": " · Simulates the full 48-team tournament 10,000 times. Who lifts the trophy? Run it and find out"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "The Atlas"
+                },
+                {
+                  "t": "text",
+                  "v": " · Spin an interactive 3D globe of all 48 nations. Click any country for its full story: squad, Elo, all-time record, group path. Host nations get bespoke animated mascots"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Matchup Sandbox"
+                },
+                {
+                  "t": "text",
+                  "v": " · Pick any two nations, any round. Watch a cinematic pregame cutscene, then get the model's call"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Live Group Standings"
+                },
+                {
+                  "t": "text",
+                  "v": " · Real tables rebuilt from live results with the full FIFA 2026 tiebreaker sequence applied, not an approximation"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Knockout Bracket"
+                },
+                {
+                  "t": "text",
+                  "v": " · Redraws in real time as results land, with the champion's path traced all the way through"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Championship Odds"
+                },
+                {
+                  "t": "text",
+                  "v": " · Every team's title shot, updated off the latest simulation run"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Tech Stack (Under the Hood)"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "Frontend framework · React 19, Vite"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "3D / animation · Three.js, React Three Fiber, GSAP"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Prediction model · XGBoost (gradient-boosted trees)"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Simulation engine · Monte Carlo, 10,000 runs per bracket"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Live match data · football-data.org (server-side key injection)"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Stats & lineups · ESPN API (keyless, CORS-open)"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Geography · Natural Earth, D3"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Deployment · Vercel (frontend), GitHub"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "AI Model (How Predictions Are Made)"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "Accuracy · ~46.2% on a three-class problem (win / draw / loss)"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Weakest class · Draws, the hardest outcome to call in football"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Train/test split · Date-based, not random. No leakage from future results"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "What it predicts · Outcomes only, not scorelines. Displayed scores are always real results"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Simulation depth · 10,000 Monte Carlo runs sampling from model probabilities per match"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Host advantage · Applied only where genuinely home (USA/Canada/Mexico), never on neutral-venue matches"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "quote",
+            "c": [
+              {
+                "t": "text",
+                "v": "A strong read on a football tournament. Not a crystal ball: predictions are for analysis, not wagering."
+              }
+            ]
+          }
+        ],
+        "more": true
+      },
       "pushedAt": "2026-08-22T04:20:13Z",
       "stickers": [
         "python",
@@ -659,6 +1194,322 @@
         "TeX"
       ],
       "readmeExcerpt": "GraphTCR-Mamba Heterogeneous Graph Learning with Mamba for TCR-Epitope Binding Prediction This repository holds the manuscript, results, and supporting materials for GraphTCR-Mamba , a heterogeneous graph framework for predicting T-cell receptor (TCR) to epitope binding. The…",
+      "readme": {
+        "blocks": [
+          {
+            "k": "h",
+            "level": 4,
+            "c": [
+              {
+                "t": "text",
+                "v": "GraphTCR-Mamba"
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 6,
+            "c": [
+              {
+                "t": "text",
+                "v": "Heterogeneous Graph Learning with Mamba for TCR-Epitope Binding Prediction"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "This repository holds the manuscript, results, and supporting materials for "
+              },
+              {
+                "t": "i",
+                "v": "GraphTCR-Mamba"
+              },
+              {
+                "t": "text",
+                "v": ", a heterogeneous graph framework for predicting T-cell receptor (TCR) to epitope binding. The work was completed during the summer of 2026 in the Department of Computer Science and Mathematics at Algoma University, and has been submitted to PSB for peer review."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Ellison Naz and Adam Fan developed the project under the supervision of Dr. Ping Luo, with contributions from Wenjun Lin."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Contents"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "The Problem"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Architecture"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Results at a Glance"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Repository Structure"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Related Repository"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Citation"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Acknowledgements"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "The Problem"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "T-cell receptors recognize peptide epitopes in adaptive immunity, but experimentally validating which TCRs bind which epitopes is slow and expensive. Only a small fraction of the possible interaction space has ever been characterized in the lab. Computational models fill that gap by learning from known interactions to prioritize candidates worth testing."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Most existing methods treat each TCR-Epitope pair in isolation, missing out on relational signal between sequences that behave similarly. GraphTCR-Mamba takes a different approach: it builds a heterogeneous graph over TCRs and epitopes, connects sequences by similarity, and layers in a Mamba selective state-space branch so information can propagate efficiently across the whole graph rather than pair by pair."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Architecture"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "TCR and epitope sequences are processed through parallel, domain-specific branches, pretrained language model embeddings augmented with Laplacian positional encodings, followed by similarity-graph construction and stacked Graph-Mamba blocks. The two branches then exchange information through bidirectional cross-attention before a final classifier scores each candidate pair."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Results at a Glance"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "b",
+                  "v": "IEDB"
+                },
+                {
+                  "t": "text",
+                  "v": " · 0.938 · 0.925"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "McPAS-TCR"
+                },
+                {
+                  "t": "text",
+                  "v": " · 0.943 · 0.947"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "VDJdb"
+                },
+                {
+                  "t": "text",
+                  "v": " · 0.993 · 0.992"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "quote",
+            "c": [
+              {
+                "t": "text",
+                "v": "Cold-start evaluation showed the model generalizes well to previously unseen TCRs, but performance declines when epitopes, or both interaction partners, are unseen. That gap between random pair-level and cold-start performance is one of the central findings of the paper."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Full cold-split and ablation results are available in "
+              },
+              {
+                "t": "a",
+                "v": "tables/",
+                "href": "https://github.com/ellitellicity-commits/GraphTCR-Mamba-Manuscript/blob/HEAD/tables/"
+              },
+              {
+                "t": "text",
+                "v": "."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Repository Structure"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "GraphTCR-Mamba-Manuscript/ ├── manuscript/ Final draft submitted to PSB ├── figures/ Architecture diagram and ROC/PR comparison charts ├── tables/ Cold-split and ablation results as CSV └── references/ Citation file in BibTeX format"
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Related Repository"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "The model implementation and training code are maintained separately at "
+              },
+              {
+                "t": "a",
+                "v": "GraphTCR-Mamba",
+                "href": "https://github.com/GenTensor/GraphTCR-Mamba"
+              },
+              {
+                "t": "text",
+                "v": "."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Citation"
+              }
+            ]
+          },
+          {
+            "k": "code",
+            "v": "@article{naz2026graphtcrmamba,\n author = {Naz, Ellison and Fan, Adam and Lin, Wenjun and Luo, Ping},\n title = {GraphTCR-Mamba: heterogeneous graph learning with Mamba for TCR-epitope binding prediction},\n journal = {Submitted to PSB},\n year = {2026}\n}"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Acknowledgements"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "This work is supported by the Algoma University Research Fund. Thank you to Dr. Ping Luo for the guidance and mentorship throughout this project."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "i",
+                "v": "Keywords: T-cell Receptor · Heterogeneous Graph · TCR-Epitope Prediction · Mamba · Laplacian Positional Encoding"
+              }
+            ]
+          }
+        ],
+        "more": false
+      },
       "pushedAt": "2026-08-08T22:52:28Z",
       "stickers": [
         "graph-mamba",
@@ -707,13 +1558,38 @@
       "description": "Ellison's Portfolio Website! (WORK IN PROGRESS)",
       "languages": [
         "JavaScript",
-        "Batchfile",
-        "Shell",
+        "TypeScript",
+        "Python",
         "CSS",
+        "Shell",
+        "Batchfile",
         "HTML"
       ],
       "readmeExcerpt": "A lightweight, single-page personal portfolio built with semantic HTML, vanilla CSS design tokens, and clean JavaScript. python3 -m http.server 5173",
-      "pushedAt": "2026-12-03T18:35:17Z",
+      "readme": {
+        "blocks": [
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "A lightweight, single-page personal portfolio built with semantic HTML, vanilla CSS design tokens, and clean JavaScript."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "python3 -m http.server 5173"
+              }
+            ]
+          }
+        ],
+        "more": false
+      },
+      "pushedAt": "2026-12-13T01:57:43Z",
       "stickers": [
         "javascript"
       ],
@@ -755,6 +1631,63 @@
             "truncated": false
           },
           {
+            "name": ".github",
+            "tabs": [
+              {
+                "name": "workflows",
+                "tabs": [],
+                "papers": [
+                  "checks.yml"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [],
+            "truncated": false
+          },
+          {
+            "name": "api",
+            "tabs": [],
+            "papers": [
+              "mailbox.ts"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "art",
+            "tabs": [
+              {
+                "name": "fonts",
+                "tabs": [],
+                "papers": [
+                  "BagelFatOne-Regular.ttf",
+                  "JetBrainsMono[wght].ttf",
+                  "Kalam-Regular.ttf",
+                  "OFL-BagelFatOne.txt",
+                  "OFL-JetBrainsMono.txt",
+                  "OFL-Kalam.txt"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "scripts",
+                "tabs": [],
+                "papers": [
+                  "backup-scene.sh",
+                  "build_cameras.py",
+                  "build_clutter.py",
+                  "build_envelope_mailbox.py",
+                  "build_laptop_stickers.py",
+                  "build_loading.py",
+                  "build_posters.py"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [],
+            "truncated": false
+          },
+          {
             "name": "assets",
             "tabs": [
               {
@@ -769,6 +1702,17 @@
               }
             ],
             "papers": [],
+            "truncated": false
+          },
+          {
+            "name": "content",
+            "tabs": [],
+            "papers": [
+              "github.snapshot.json",
+              "photos.config.ts",
+              "site.ts",
+              "thumbnails.config.ts"
+            ],
             "truncated": false
           },
           {
@@ -815,6 +1759,198 @@
               "index.html"
             ],
             "truncated": false
+          },
+          {
+            "name": "public",
+            "tabs": [
+              {
+                "name": "brand",
+                "tabs": [],
+                "papers": [
+                  "envelope-mail.svg",
+                  "github-invertocat.svg",
+                  "linkedin-in.png"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "photos",
+                "tabs": [],
+                "papers": [
+                  "bramhacks-2025-1080.avif",
+                  "bramhacks-2025-1080.jpg",
+                  "bramhacks-2025-1600.avif",
+                  "bramhacks-2025-1600.jpg",
+                  "on-the-beach-1080.avif",
+                  "on-the-beach-1080.jpg",
+                  "on-the-beach-1600.avif",
+                  "on-the-beach-1600.jpg",
+                  "research-assistant-1-1080.avif",
+                  "research-assistant-1-1080.jpg",
+                  "research-assistant-1-1600.avif",
+                  "research-assistant-1-1600.jpg",
+                  "thunderhacks-ii-1-1080.avif",
+                  "thunderhacks-ii-1-1080.jpg",
+                  "thunderhacks-ii-1-1600.avif",
+                  "thunderhacks-ii-1-1600.jpg",
+                  "thunderhacks-ii-2-1080.avif",
+                  "thunderhacks-ii-2-1080.jpg",
+                  "thunderhacks-ii-2-1284.avif",
+                  "thunderhacks-ii-2-1284.jpg"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "thumbs",
+                "tabs": [],
+                "papers": [
+                  "ascent-play.webp",
+                  "ascent-title.webp",
+                  "forest-menu.webp",
+                  "forest-play.webp",
+                  "vault-card.webp"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [],
+            "truncated": false
+          },
+          {
+            "name": "scripts",
+            "tabs": [],
+            "papers": [
+              "build-photos.ts",
+              "check-built-html.ts",
+              "env-push.ts",
+              "env.manifest.ts",
+              "fetch-github.ts",
+              "photo-pipeline.ts",
+              "prerender.tsx",
+              "serve.ts",
+              "setup-env.ts",
+              "validate-content.ts"
+            ],
+            "truncated": false
+          },
+          {
+            "name": "src",
+            "tabs": [
+              {
+                "name": "boot",
+                "tabs": [],
+                "papers": [
+                  "boot.ts",
+                  "flags.ts",
+                  "route.ts"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "content",
+                "tabs": [],
+                "papers": [
+                  "github-types.ts",
+                  "html-checks.ts",
+                  "rules.ts",
+                  "schema.ts",
+                  "types.ts",
+                  "validate.ts"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "generated",
+                "tabs": [],
+                "papers": [
+                  "photos.json",
+                  "thumbnails.json"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "house",
+                "tabs": [],
+                "papers": [
+                  "main.tsx"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "plain",
+                "tabs": [],
+                "papers": [
+                  "App.tsx",
+                  "enhance.ts"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "server",
+                "tabs": [],
+                "papers": [
+                  "mailbox.ts"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "state",
+                "tabs": [],
+                "papers": [
+                  "store.ts"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "styles",
+                "tabs": [],
+                "papers": [
+                  "base.css",
+                  "themes.css",
+                  "tokens.css"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "ui",
+                "tabs": [],
+                "papers": [
+                  "links.tsx",
+                  "strings.ts"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [],
+            "truncated": false
+          },
+          {
+            "name": "tests",
+            "tabs": [
+              {
+                "name": "e2e",
+                "tabs": [],
+                "papers": [
+                  "content-validation.spec.ts",
+                  "plain.spec.ts"
+                ],
+                "truncated": false
+              },
+              {
+                "name": "unit",
+                "tabs": [],
+                "papers": [
+                  "mailbox.test.ts",
+                  "photos.test.ts",
+                  "routing-and-html.test.ts",
+                  "tooling.test.ts",
+                  "validate.test.ts"
+                ],
+                "truncated": false
+              }
+            ],
+            "papers": [],
+            "truncated": false
           }
         ],
         "papers": [
@@ -825,9 +1961,18 @@
           "CONTENT.md",
           "DESIGN.md",
           "ENV.md",
+          "index.html",
+          "middleware.ts",
+          "package-lock.json",
+          "package.json",
+          "playwright.config.ts",
           "PRODUCT.md",
           "README.md",
-          "REFERENCES.md"
+          "REFERENCES.md",
+          "tsconfig.json",
+          "vercel.json",
+          "vite.config.ts",
+          "vitest.config.ts"
         ],
         "truncated": false
       }
@@ -838,6 +1983,20 @@
       "description": "A Repository to organize all my Lab Attempts and Lab Notes, and to reference, just in case!",
       "languages": [],
       "readmeExcerpt": "EECS-GeneralLabs A Repository to organize all my Lab Attempts and Lab Notes, and to reference, just in case!",
+      "readme": {
+        "blocks": [
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "A Repository to organize all my Lab Attempts and Lab Notes, and to reference, just in case!"
+              }
+            ]
+          }
+        ],
+        "more": false
+      },
       "pushedAt": "2026-10-27T18:46:18Z",
       "stickers": [],
       "tree": {
@@ -855,6 +2014,20 @@
       "description": "A Personal FinTech App! (IN PROGRESS)",
       "languages": [],
       "readmeExcerpt": "Quiltify A Personal FinTech App! (IN PROGRESS)",
+      "readme": {
+        "blocks": [
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "A Personal FinTech App! (IN PROGRESS)"
+              }
+            ]
+          }
+        ],
+        "more": false
+      },
       "pushedAt": "2026-09-15T19:20:53Z",
       "stickers": [],
       "tree": {
@@ -878,6 +2051,303 @@
         "JavaScript"
       ],
       "readmeExcerpt": "A pastel Pomodoro companion. A small ninja critter reacts to your focus sessions, sleepy when idle, brightening as sessions complete, glowing once momentum builds! How it works Pick a session length, hit Start, and watch the timer count down. Complete a full session and the…",
+      "readme": {
+        "blocks": [
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "A pastel Pomodoro companion. A small ninja critter reacts to your focus sessions, sleepy when idle, brightening as sessions complete, glowing once momentum builds!"
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "How it works"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Pick a session length, hit Start, and watch the timer count down. Complete a full session and the critter's mood shifts. Complete enough sessions and it reaches its most excited state. Break timer included too."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Session count and mood reset each day, so you always start fresh. Your all-time totals are never lost though, check the settings icon to see your lifetime stats."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Mood is also driven by total qualifying minutes, not by how many sessions you've completed:"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "Sleepy · 0 to 14"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Neutral · 15 to 44"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Happy · 45 to 74"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Glowing · 75+"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Stack"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "b",
+                  "v": "Backend"
+                },
+                {
+                  "t": "text",
+                  "v": ": Java, "
+                },
+                {
+                  "t": "code",
+                  "v": "com.sun.net.httpserver.HttpServer"
+                },
+                {
+                  "t": "text",
+                  "v": ", no external dependencies"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Frontend"
+                },
+                {
+                  "t": "text",
+                  "v": ": HTML, CSS, JavaScript, no build step"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Design system"
+                },
+                {
+                  "t": "text",
+                  "v": ": "
+                },
+                {
+                  "t": "a",
+                  "v": "Impeccable",
+                  "href": "https://impeccable.style"
+                },
+                {
+                  "t": "text",
+                  "v": ", see "
+                },
+                {
+                  "t": "code",
+                  "v": ".impeccable/design.json"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Testing"
+                },
+                {
+                  "t": "text",
+                  "v": ": Playwright CLI for end-to-end verification"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Running it"
+              }
+            ]
+          },
+          {
+            "k": "code",
+            "v": "javac -d out src/main/java/pomodorocritter/*.java\njava -cp out pomodorocritter.PomodoroServer"
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Then open "
+              },
+              {
+                "t": "code",
+                "v": "http://localhost:8080"
+              },
+              {
+                "t": "text",
+                "v": "."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Session length"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Pick a preset or set a custom time. Sessions under 15 minutes still count down and still take time off the clock, but only sessions of 15 minutes or longer log toward your session count and move the critter's mood forward. The app will let you know if your chosen length is too short to count."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Project structure"
+              }
+            ]
+          },
+          {
+            "k": "code",
+            "v": "PomodoroCritter/\n├── .impeccable/\n│ └── design.json (Design System)\n├── exports/\n│ ├── critter-sleepy.png\n│ ├── critter-neutral.png\n│ ├── critter-happy.png\n│ ├── critter-glowing.png\n│ ├── typography-reference.png\n│ └── readme-header.png\n├── src/main/java/pomodorocritter/\n│ ├── Critter.java (Mood + Session Count)\n│ ├── Mood.java (Sleepy, Neutral, Happy, Glowing)\n│ ├── SessionLog.java (Session Count Tracking)\n│ ├── PomodoroTimer.java (Countdown State Machine)\n│ ├── PomodoroServer.java (HTTP Server, Ticks The Timer, Serves The Frontend)\n..."
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Origin"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Originally built as a Java Swing desktop app, later rewritten with an HTML/CSS/JS frontend served by a lightweight Java backend. The original Swing files are kept in the repo, unused, as a record of that first pass."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Important Note"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Session count, total qualifying minutes, and mood live in the server's memory, not in a file or database. That means:"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "Closing the browser tab or reopening it doesn't lose anything, the server keeps the state running in the background."
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Stopping the Java server (closing the terminal it's running in, Ctrl+C, restarting your computer) resets everything back to zero, since nothing's saved to disk."
+                }
+              ]
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Keep the server running in the background if you want your stats to keep building across a full day of use."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "b",
+                "v": "Known issue:"
+              },
+              {
+                "t": "text",
+                "v": " lifetime stats don't yet persist across server restarts."
+              }
+            ]
+          }
+        ],
+        "more": false
+      },
       "pushedAt": "2026-08-26T11:34:02Z",
       "stickers": [
         "java",
@@ -1001,6 +2471,188 @@
         "HTML"
       ],
       "readmeExcerpt": "Bug Finder Sheet A personal field log of bugs found, diagnosed, and fixed while learning Java through... This isn't a tool or an app. It's a record: fifteen real bugs hit while working through lists, search logic, and loops, each one written down in plain words, with the…",
+      "readme": {
+        "blocks": [
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "A personal field log of bugs found, diagnosed, and fixed while learning Java through..."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "This isn't a tool or an app. It's a record: fifteen real bugs hit while working through lists, search logic, and loops, each one written down in plain words, with the reasoning behind the fix. The goal is to turn debugging mistakes into a pattern library that gets faster to recognize over time."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "What's inside"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Each entry in the log follows the same structure:"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "b",
+                  "v": "How it was found"
+                },
+                {
+                  "t": "text",
+                  "v": ", the debugging step that surfaced the problem (a print statement, an unexpected output, a re-read of the logic)"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "My own words"
+                },
+                {
+                  "t": "text",
+                  "v": ", the actual reasoning written down in the moment, not cleaned up after the fact"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "The lesson"
+                },
+                {
+                  "t": "text",
+                  "v": ", the underlying principle, generalized so it applies beyond the one bug"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "The fifteen specimens cover things like control-flow timing bugs, the difference between "
+              },
+              {
+                "t": "code",
+                "v": "=="
+              },
+              {
+                "t": "text",
+                "v": " and "
+              },
+              {
+                "t": "code",
+                "v": ".equals()"
+              },
+              {
+                "t": "text",
+                "v": " for strings, why "
+              },
+              {
+                "t": "code",
+                "v": "indexOf()"
+              },
+              {
+                "t": "text",
+                "v": " can't find duplicate values, an "
+              },
+              {
+                "t": "code",
+                "v": "else"
+              },
+              {
+                "t": "text",
+                "v": " branch that quietly broke a search loop, and a couple of classic off-by-one and scope mistakes."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "View it"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "The site lives in "
+              },
+              {
+                "t": "a",
+                "v": "/site",
+                "href": "https://github.com/ellitellicity-commits/Bug-Finder-Sheet/blob/HEAD/site"
+              },
+              {
+                "t": "text",
+                "v": " as a single self-contained HTML file. Open "
+              },
+              {
+                "t": "code",
+                "v": "site/Ellison-TheBugFinder.html"
+              },
+              {
+                "t": "text",
+                "v": " directly in a browser, no build step or dependencies required."
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Why this exists"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Most of these bugs took real time to track down and understand. Writing them down, in plain language, turns a frustrating afternoon into something reusable, the next time a similar bug shows up, it's recognized faster because it's already been named once."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "This repo will keep growing as new bugs get caught while working through the rest of the course."
+              }
+            ]
+          }
+        ],
+        "more": false
+      },
       "pushedAt": "2026-08-18T13:15:20Z",
       "stickers": [],
       "tree": {
@@ -1029,6 +2681,20 @@
         "HTML"
       ],
       "readmeExcerpt": "Ironhold Hold the keep! A Java-built Tower Defense (TD) game, one besieged keep, one last stand.",
+      "readme": {
+        "blocks": [
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Hold the keep! A Java-built Tower Defense (TD) game, one besieged keep, one last stand."
+              }
+            ]
+          }
+        ],
+        "more": false
+      },
       "pushedAt": "2026-07-30T02:55:21Z",
       "stickers": [],
       "tree": {
@@ -1111,6 +2777,409 @@
       "description": "Undergraduate ML researcher and hackathon builder, cancer diagnostics, NASA flood prediction, and real-time churn detection.",
       "languages": [],
       "readmeExcerpt": "Ellison Naz Machine Learning Researcher · Full-Stack Engineer · Founding Engineer @ RetainIQ Building systems at the intersection of AI, healthcare, and infrastructure. --- About Me I'm a second-year CS student and undergraduate ML researcher at Algoma University (transferring…",
+      "readme": {
+        "blocks": [
+          {
+            "k": "h",
+            "level": 4,
+            "c": [
+              {
+                "t": "text",
+                "v": "Ellison Naz"
+              }
+            ]
+          },
+          {
+            "k": "h",
+            "level": 6,
+            "c": [
+              {
+                "t": "text",
+                "v": "Machine Learning Researcher · Full-Stack Engineer · Founding Engineer @ RetainIQ"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "i",
+                "v": "Building systems at the intersection of AI, healthcare, and infrastructure."
+              }
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "About Me"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "I'm a second-year CS student and undergraduate ML researcher at Algoma University (transferring to York University's Lassonde School of Engineering in Fall 2026). I build high-stakes AI systems, from cancer diagnostic pipelines to real-time churn prediction engines, and I thrive at the intersection of research rigour and production engineering."
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "ML Research Assistant under "
+                },
+                {
+                  "t": "b",
+                  "v": "Prof. Ping Luo"
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Gold Sponsor Challenge Winner"
+                },
+                {
+                  "t": "text",
+                  "v": " - ThunderHacks 2026"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "NASA data integration · biomedical AI · B2B SaaS platforms"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Brampton, ON · Open to research collaborations and co-op opportunities"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Technical Arsenal"
+              }
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Featured Projects"
+              }
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 6,
+            "c": [
+              {
+                "t": "text",
+                "v": "RetainIQ - The Revenue Guardian"
+              }
+            ]
+          },
+          {
+            "k": "quote",
+            "c": [
+              {
+                "t": "i",
+                "v": "B2B churn prediction platform · ThunderHacks 2026 Gold Sponsor Winner"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "In SaaS, losing a single corporate client is a disaster. RetainIQ is an intelligent B2B retention engine that identifies high-risk subscriber accounts "
+              },
+              {
+                "t": "b",
+                "v": "in real-time"
+              },
+              {
+                "t": "text",
+                "v": " before churn becomes irreversible."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "b",
+                "v": "Highlights"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "Real-time risk scoring across corporate accounts using predictive ML models"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "One-click \"save-the-deal\" email trigger system built directly into the dashboard"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Engineered for B2B stakes - where one lost client can erase an entire quarter of revenue"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Built end-to-end with "
+                },
+                {
+                  "t": "b",
+                  "v": "Rishav Bawa"
+                },
+                {
+                  "t": "text",
+                  "v": " (Algoma University) and awarded the Gold Sponsor Challenge at ThunderHacks 2026"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 6,
+            "c": [
+              {
+                "t": "text",
+                "v": "Epitope-TCR Association AI - Private Research Repository"
+              }
+            ]
+          },
+          {
+            "k": "quote",
+            "c": [
+              {
+                "t": "i",
+                "v": "Deep learning pipeline · Supervised by Prof. Ping Luo"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "A cutting-edge deep learning pipeline that predicts T-cell receptor binding to cancer epitopes - offering a low-cost, scalable alternative to invasive, multi-million dollar diagnostic infrastructure."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "b",
+                "v": "Key Engineering Achievements"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "Designed and implemented a full bioinformatic data pipeline processing large-scale immunological datasets"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Architected a deep learning model for epitope-TCR binding affinity prediction"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Optimized model training for high-dimensional biological sequence data"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Produced structured experimental documentation across multiple research aims (CIFAR-10 baseline → 90%+ accuracy target)"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Conducted as an Undergraduate Research Assistant under "
+                },
+                {
+                  "t": "b",
+                  "v": "Prof. Ping Luo"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "quote",
+            "c": [
+              {
+                "t": "text",
+                "v": "Repository is private to protect unpublished research. Architecture and methodology available upon request."
+              }
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 6,
+            "c": [
+              {
+                "t": "text",
+                "v": "FloodNet Jamaica - The Island's Shield"
+              }
+            ]
+          },
+          {
+            "k": "quote",
+            "c": [
+              {
+                "t": "i",
+                "v": "NASA-integrated disaster early-warning system · Collaborative prototype"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Jamaica's topography gives residents near-zero evacuation time when flooding strikes. FloodNet Jamaica closes that gap by tapping NASA satellite data to forecast flood events before they happen."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "b",
+                "v": "Highlights"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "text",
+                  "v": "Integrated "
+                },
+                {
+                  "t": "b",
+                  "v": "NASA Global Precipitation Measurement (GPM)"
+                },
+                {
+                  "t": "text",
+                  "v": " satellite data for real-time weather pattern simulation"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Built predictive flood-event models calibrated to Jamaica's unique topographic risk profile"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Designed to surface actionable early warnings for vulnerable communities with minimal time to respond"
+                }
+              ],
+              [
+                {
+                  "t": "text",
+                  "v": "Collaborative prototype developed alongside "
+                },
+                {
+                  "t": "b",
+                  "v": "Frank Zombre"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "b",
+                  "v": "Jacob Dinkha"
+                }
+              ]
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "Soft Skills & Leadership"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "b",
+                "v": "Hackathon Leadership"
+              }
+            ]
+          }
+        ],
+        "more": true
+      },
       "pushedAt": "2026-07-02T17:27:39Z",
       "stickers": [],
       "tree": {
@@ -1130,6 +3199,255 @@
         "HTML"
       ],
       "readmeExcerpt": "AWS Study OS (Interactive CLF-C02 Environment) A comprehensive, single-file \"Operating System\" designed to facilitate active recall for the AWS Cloud Practitioner (CLF-C02) exam. This project moves beyond static documentation by providing a dynamic, stateful workspace for…",
+      "readme": {
+        "blocks": [
+          {
+            "k": "h",
+            "level": 4,
+            "c": [
+              {
+                "t": "text",
+                "v": "AWS Study OS (Interactive CLF-C02 Environment)"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "A comprehensive, single-file \"Operating System\" designed to facilitate active recall for the AWS Cloud Practitioner (CLF-C02) exam. This project moves beyond static documentation by providing a dynamic, stateful workspace for technical mastery."
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "b",
+                "v": "Live Instance:"
+              },
+              {
+                "t": "text",
+                "v": " "
+              },
+              {
+                "t": "a",
+                "v": "Launch AWS Study OS",
+                "href": "https://phenomenal-melomakarona-b73e70.netlify.app/"
+              }
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "⧉ Architectural Philosophy"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "Traditional study materials often lack technical context. "
+              },
+              {
+                "t": "b",
+                "v": "Study OS"
+              },
+              {
+                "t": "text",
+                "v": " bridges the gap between high-level cloud concepts and Computer Science fundamentals:"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "b",
+                  "v": "EC2 Instances"
+                },
+                {
+                  "t": "text",
+                  "v": " are contextualized as hypervisor-managed virtual machines."
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "DynamoDB"
+                },
+                {
+                  "t": "text",
+                  "v": " is modeled as a globally distributed key-value store."
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "AWS Lambda"
+                },
+                {
+                  "t": "text",
+                  "v": " is explored through the lens of event-driven, stateless execution."
+                }
+              ]
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "🛠 Functional Specifications"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "b",
+                  "v": "Domain Modules"
+                },
+                {
+                  "t": "text",
+                  "v": " · 13 structured units covering the full CLF-C02 syllabus with technical analogies."
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "SM-2 Engine"
+                },
+                {
+                  "t": "text",
+                  "v": " · A localized implementation of the SuperMemo-2 algorithm for optimized spaced-repetition."
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Infinite Canvas"
+                },
+                {
+                  "t": "text",
+                  "v": " · A low-latency spatial environment for architectural diagramming and note-taking."
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Examination Simulator"
+                },
+                {
+                  "t": "text",
+                  "v": " · A weighted assessment engine providing real-time accuracy tracking and rationale."
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "14-Day Protocol"
+                },
+                {
+                  "t": "text",
+                  "v": " · A high-intensity roadmap optimized for rapid information retention."
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Atomic Design"
+                },
+                {
+                  "t": "text",
+                  "v": " · Zero-dependency architecture; runs entirely within a single-file client-side environment."
+                }
+              ]
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "⎐ System Status (Beta)"
+              }
+            ]
+          },
+          {
+            "k": "p",
+            "c": [
+              {
+                "t": "text",
+                "v": "The environment is currently in active development. Users should be aware of the following internal behaviors:"
+              }
+            ]
+          },
+          {
+            "k": "ul",
+            "items": [
+              [
+                {
+                  "t": "b",
+                  "v": "Query Indexing:"
+                },
+                {
+                  "t": "text",
+                  "v": " The navigation search bar is currently a visual component and does not query the module database."
+                }
+              ],
+              [
+                {
+                  "t": "b",
+                  "v": "Session Persistence:"
+                },
+                {
+                  "t": "text",
+                  "v": " The mascot-integrated login interface is operational but may experience state resets upon hard refreshes."
+                }
+              ]
+            ]
+          },
+          {
+            "k": "hr"
+          },
+          {
+            "k": "h",
+            "level": 5,
+            "c": [
+              {
+                "t": "text",
+                "v": "⌁ Local Deployment"
+              }
+            ]
+          },
+          {
+            "k": "code",
+            "v": "git clone [https://github.com/ellitellicity-commits/aws-clf-study-guide.git](https://github.com/ellitellicity-commits/aws-clf-study-guide.git)\ncd aws-clf-study-guide\nopen index.html"
+          }
+        ],
+        "more": false
+      },
       "pushedAt": "2026-05-05T20:30:52Z",
       "stickers": [],
       "tree": {
