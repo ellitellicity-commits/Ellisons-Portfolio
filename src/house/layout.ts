@@ -85,7 +85,7 @@ function shapeBox(shape: number[], [w, h]: [number, number]): Rect {
 }
 
 /** The served widths of the renders (compose-house2d.ts). */
-export const WIDTHS: Record<ArtboardName, number[]> = { desktop: [1920, 1280], phone: [1080] };
+export const WIDTHS: Record<ArtboardName, number[]> = { desktop: [2560, 1920], phone: [1080] }; // never below 1920 (#63)
 
 /** The default view: every set piece at rest, toys in the box. */
 export const DEFAULT_STATE: Record<string, string> = {

@@ -10,6 +10,8 @@ export type Result = { errors: Issue[]; warnings: Issue[] };
 export type Approved = {
   aboutIntro: string;
   interests: string[];
+  /** Each interest's approved note (#52), word for word; absent until the owner approves them. */
+  interestNotes?: Record<string, string>;
   photoAllowlist: readonly string[];
 };
 
@@ -93,6 +95,12 @@ export function validateContent(input: unknown, approved: Approved): Result {
   }
   if (JSON.stringify(site.interests) !== JSON.stringify(approved.interests)) {
     err('interests-verbatim', 'site.interests', 'must be exactly the five approved interests, in order');
+  }
+  for (const [name, text] of Object.entries(approved.interestNotes ?? {})) {
+    const note = site.interestNotes?.[name];
+    if (!note || note.status === 'placeholder' || note.text !== text) {
+      err('interest-notes-verbatim', `site.interestNotes.${name}`, 'must equal the approved note in docs/content-notes.md exactly');
+    }
   }
 
   // Achievements: exactly four.
@@ -190,7 +198,7 @@ export function validateContent(input: unknown, approved: Approved): Result {
 }
 
 /** Pulls the approved About intro and Interests out of docs/content-notes.md. */
-export function parseContentNotes(md: string): { aboutIntro: string; interests: string[] } {
+export function parseContentNotes(md: string): { aboutIntro: string; interests: string[]; interestNotes: Record<string, string> } {
   const about = md.split('## About intro')[1]?.split('\n## ')[0] ?? '';
   const quote = about.split('\n').find((l) => l.startsWith('> '));
   const interestsBlock = md.split('## Interests')[1]?.split('\n## ')[0] ?? '';
@@ -198,5 +206,10 @@ export function parseContentNotes(md: string): { aboutIntro: string; interests: 
     .split('\n')
     .map((l) => /^\d+\.\s+(.*)$/.exec(l.trim())?.[1])
     .filter((x): x is string => Boolean(x));
-  return { aboutIntro: quote ? quote.slice(2).trim() : '', interests };
+  const interestNotes: Record<string, string> = {};
+  for (const l of (interestsBlock.split('### Notes')[1] ?? '').split('\n')) {
+    const m = /^- \*\*(.+?):\*\* (.+)$/.exec(l.trim());
+    if (m) interestNotes[m[1]!] = m[2]!;
+  }
+  return { aboutIntro: quote ? quote.slice(2).trim() : '', interests, interestNotes };
 }
