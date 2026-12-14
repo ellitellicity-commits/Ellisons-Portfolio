@@ -139,6 +139,13 @@ CLICKABLE = set().union(*(v for k, v in GROUPS.items() if k not in IN_PLATE))
 ORIG_HIDE = {n: bpy.data.objects[n].hide_render for n in ALL}
 GLASS = {n for n in ALL if "glass" in n or "acrylic" in n}
 OUTSIDE = {n for n in ALL if n.startswith("OUTSIDE_")}
+# The view through the door and window is the loading island, linked in by build_outside_view.py.
+# A loading-scene rebuild once dropped those links unnoticed (2026-12-13): never render without them.
+_src = bpy.data.collections.get("OUTSIDE_view_src")
+_missing = [n for n in ("LOADING_path", "LOADING_sea", "LOADING_trees_left", "LOADING_trees_right", "LOADING_foreground")
+            if _src is None or n not in _src.children]
+if _missing:
+    raise SystemExit(f"the outside view is missing {_missing}: run art/scripts/build_outside_view.py first")
 
 # ------------------------------------------------------------------ poses
 def look_dir():
