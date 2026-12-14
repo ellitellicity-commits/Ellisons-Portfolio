@@ -2,7 +2,7 @@
 // scripts/build-sounds.ts reads this, builds public/audio/ and writes the sounds log for /credits.
 // Sources live in art/sounds/src/<pack>/ (gitignored, like the texture sources); all are CC0.
 
-export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle';
+export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle' | 'original-ambience';
 
 export const PACKS: Record<Pack, { name: string; url: string; author: string; license: string }> = {
   'kenney-impact-sounds': { name: 'Kenney Impact Sounds', url: 'https://kenney.nl/assets/impact-sounds', author: 'Kenney', license: 'CC0 1.0' },
@@ -11,11 +11,13 @@ export const PACKS: Record<Pack, { name: string; url: string; author: string; li
   'kenney-casino-audio': { name: 'Kenney Casino Audio', url: 'https://kenney.nl/assets/casino-audio', author: 'Kenney', license: 'CC0 1.0' },
   'kenney-ui-audio': { name: 'Kenney UI Audio', url: 'https://kenney.nl/assets/ui-audio', author: 'Kenney', license: 'CC0 1.0' },
   'oga-steam-whistle': { name: 'Steam whistle (OpenGameArt)', url: 'https://opengameart.org/content/steam-whistle', author: 'bart', license: 'CC0 1.0' },
+  // synthesized for this site by scripts/synth-ambience.py (no recording: no CC0 owl on the allowed sources)
+  'original-ambience': { name: 'Island ambience, made for this site', url: 'https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-ambience.py', author: 'Portfolio Forge (synthesized)', license: 'CC0 (owner)' },
 };
 
 /** One variant: a source file, trimmed to `dur` seconds from `start`, optionally re-pitched and filtered. */
 export type Take = { pack: Pack; file: string; start?: number; dur: number; pitch?: number; lowpass?: number };
-export type Bus = 'ui' | 'mech' | 'collision';
+export type Bus = 'ui' | 'mech' | 'collision' | 'ambience';
 export type Sound = {
   name: string;
   bus: Bus;
@@ -77,6 +79,12 @@ export const SOUNDS: Sound[] = [
   { name: 'hero-folder-lift', bus: 'mech', takes: [rpg('bookOpen', 0.55)], changes: TRIM },
   { name: 'folder-drop', bus: 'mech', takes: [rpg('bookPlace3', 0.15)], changes: TRIM },
   { name: 'gallery-fanout', bus: 'mech', takes: [cas('card-fan-2', 0.3)], changes: TRIM },
+  // the island's ambience (owner, 2026-12-12): loops, outside in full and faintly in the room
+  { name: 'ambience-night', bus: 'ambience', loop: true, takes: [{ pack: 'original-ambience', file: 'ambience-night.wav', dur: 30 }], changes: 'synthesized: crickets, two owls, a low night wind; a seamless 30 s loop' },
+  { name: 'ambience-day', bus: 'ambience', loop: true, takes: [{ pack: 'original-ambience', file: 'ambience-day.wav', dur: 30 }], changes: 'synthesized: birdsong, a soft breeze, wind chimes; a seamless 30 s loop' },
+  // the front door (owner, 2026-12-12: going outside)
+  { name: 'door-open', bus: 'mech', gain: -3, takes: [rpg('doorOpen_1', 0.9)], changes: TRIM },
+  { name: 'door-close', bus: 'mech', gain: -3, takes: [rpg('doorClose_1', 0.7)], changes: TRIM },
 
   // ---------------------------------------------------------- collisions (soft, medium, hard; 2 each)
   { name: 'wood-knock', bus: 'collision', takes: tiers([imp('impactWood_light_000', 0.2, { lowpass: 3000 }), imp('impactWood_light_001', 0.2, { lowpass: 3000 })], [imp('impactWood_medium_000', 0.25), imp('impactWood_medium_001', 0.25)], [imp('impactWood_heavy_000', 0.3), imp('impactWood_heavy_001', 0.3)]), changes: TRIM },

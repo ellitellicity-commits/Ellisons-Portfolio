@@ -4,6 +4,7 @@
 // scripts/validate-content.ts checks this file before every build.
 import type { SiteContent } from '../src/content/types';
 import { soundCredits } from './sound-credits';
+import { textureCredits } from './texture-credits';
 import { photos } from './photos.config';
 import { thumbnails } from './thumbnails.config';
 
@@ -67,7 +68,7 @@ const siteData = {
     { id: 'skills', title: 'Skills' },
     { id: 'experience', title: 'Experience' },
     { id: 'research', title: 'Research' },
-    { id: 'hackathons', title: 'Hackathons & game jam' },
+    { id: 'hackathons', title: 'Hackathon Projects' }, // owner, 2026-12-12
     { id: 'achievements', title: 'Achievements' },
     { id: 'education', title: 'Education' },
     { id: 'photos', title: 'Photos' },
@@ -363,14 +364,14 @@ const siteData = {
   ],
 
   interests: ['Soccer', 'Volleyball', 'HCI', 'UI/UX Engineering', 'Hanging out with friends'],
-  // A short line on what makes each interest special (owner, 2026-12-11). Placeholders until the
-  // owner writes them (#52): shown only on preview builds, left out of production.
+  // What makes each interest special (#52): the owner's words, approved 2026-12-14, word for word
+  // as in docs/content-notes.md. A placeholder note would show only on preview builds.
   interestNotes: {
-    Soccer: { text: 'A short line on what makes soccer special (owner to write)', status: 'placeholder', issue: 52 },
-    Volleyball: { text: 'A short line on what makes volleyball special (owner to write)', status: 'placeholder', issue: 52 },
-    HCI: { text: 'A short line on what makes HCI special (owner to write)', status: 'placeholder', issue: 52 },
-    'UI/UX Engineering': { text: 'A short line on what makes UI/UX engineering special (owner to write)', status: 'placeholder', issue: 52 },
-    'Hanging out with friends': { text: 'A short line on what makes hanging out with friends special (owner to write)', status: 'placeholder', issue: 52 },
+    Soccer: { text: "I've come to believe soccer is really about people. I've seen the joy it brings out in them, the underdogs who refuse to quit, the fans who carry a team in their hearts. One match can turn strangers into friends, and there's a quiet beauty in that I never tire of." },
+    Volleyball: { text: "Volleyball moves fast, and it rewards a team that trusts itself. I love the explosiveness of it, how one good touch can turn a whole rally around! Japanese volleyball holds a special place for me, and like soccer, it never fails to bring joy out of the people who play it and the people who watch." },
+    HCI: { text: "I'll be honest: I'm still new here, and I haven't built much with it yet. But I already love what it does, turning raw code into something people can see and feel, and letting anyone shape an idea out of thin air! Some of the best roads in life start with simple curiosity." },
+    'UI/UX Engineering': { text: "Over the years I've learned that what I build matters most when it reaches people, whoever they are and wherever they come from. I want to make things that tell a story you can see, or that help someone along the way, in health, in business, or in any field where a person gets to express who they are." },
+    'Hanging out with friends': { text: "If life has taught me anything, it's that good friends bring out the best in you. Whether we're watching a match, out playing soccer, or just sitting with the old question of how life's been treating us, I'm always glad to see them, no matter what!" },
   },
 
   photos,
@@ -422,6 +423,7 @@ const siteData = {
     'github.projectLink': 'Read about the project',
     // Owner's wording, word for word (2026-12-04, #33).
     'github.comingSoon': 'COMING SOON!',
+    'github.readmeMore': 'Read the rest of the README on GitHub', // new 2026-12-12, for the owner's OK
     see3d: 'See it in 3D',
     flatHouse: 'Flat house',
     'theme.lamplit': 'Lamplit',
@@ -435,11 +437,16 @@ const siteData = {
     tidyUp: 'Tidy up',
     putBack: 'Put it back',
     backToRoom: 'Back to the room',
-    seeAll: 'See all', // proposed 2026-12-12 (#50): a block or folder opens its own card alone
+    seeAll: 'See all', // approved 2026-12-12 (#50): a block or folder opens its own card alone
     readNote: 'Read the welcome note',
     // Approved by the owner as written, 2026-12-11 (#46).
     hideNote: 'Hide note',
     showNote: 'Welcome note',
+    // New 2026-12-12 (#46), for the owner's OK: the note on the wall, and the keyboard-only way to pin it back.
+    pinNote: 'Pin the note back on the wall',
+    // New 2026-12-12 (#50), for the owner's OK: the folder carousel's arrows (their accessible names).
+    'carousel.prev': 'Previous folder',
+    'carousel.next': 'Next folder',
     sign: "Ellison's House, 1.3KM Away",
     loading: 'Loading',
     loaded: 'Loaded',
@@ -480,6 +487,12 @@ const siteData = {
     'label.controller': 'Controller · {section}',
     'label.prints': 'Photo prints · Photos',
     'label.shelf': 'Trophy shelf · Achievements',
+    'label.door': 'Front door · Go outside', // new 2026-12-12, for the owner's OK
+    goInside: 'Go inside', // new 2026-12-12, for the owner's OK
+    'photos.next': 'Next photo', // new 2026-12-12, for the owner's OK
+    'photos.prev': 'Previous photo', // new 2026-12-12, for the owner's OK
+    'photos.count': 'Photo {n} of {total}', // new 2026-12-12, for the owner's OK
+    'label.welcomeNote': 'Welcome note · Read it', // new 2026-12-12 (#46), for the owner's OK
     'label.trophy': '{name} trophy · Achievements',
     'label.papersEducation': 'Education papers · Education',
     'label.papersInterests': 'Interests papers · Interests',
@@ -507,7 +520,7 @@ const siteData = {
       'LinkedIn and GitHub logos belong to their owners and are used unmodified to mark links to those services.',
     ],
     sounds: soundCredits, // the sounds log, generated from scripts/sounds.recipe.ts
-    textures: [],
+    textures: textureCredits, // the CC0 texture inputs, generated by scripts/fetch-textures.ts (#63)
     fonts: [
       { name: 'Bagel Fat One', files: "the site's headings (a Latin WOFF2 subset), and the lettering on the toy box, its nameplate and the trophy engravings, cut in Blender", sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/bagelfatone', license: 'SIL Open Font License 1.1', author: 'The Bagel Fat Project Authors', changes: 'subset to Latin for the web; otherwise none', added: '2026-12-04' },
       { name: 'Nunito', files: 'all reading text, labels and buttons (Latin WOFF2 subsets, upright and italic)', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/nunito', license: 'SIL Open Font License 1.1', author: 'The Nunito Project Authors', changes: 'subset to Latin and weights 400 to 800 for the web', added: '2026-12-11' },
