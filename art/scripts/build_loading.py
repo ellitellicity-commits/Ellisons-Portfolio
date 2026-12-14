@@ -1053,7 +1053,9 @@ def build_signpost():
 # frosted glass is unlit; loading_night.py lights it and puts a warm light inside each lantern.
 LAMP_YS = {-1: (9.0, 22.0, 36.0, 52.0), 1: (48.0, 62.0)}   # the near right verge is the signpost's: there a lamp covers it
 LAMP_OFF = PATH_HALF + 0.45                                  # from the path's centre line to the post
-LAMP_BULB_Z = 3.33                                           # the light's height inside the lantern
+LAMP_DROP = 0.9    # owner, 2026-12-14: "a little shorter", they stood nearly as tall as the trees:
+                   # the post is 0.9 m shorter (the lamp 2.9 m, not 3.8 m), the lantern its own size
+LAMP_BULB_Z = 3.33 - LAMP_DROP                               # the light's height inside the lantern
 
 
 def lamp_square(bm, z, r_bottom, r_top, depth, mat_index):
@@ -1072,10 +1074,10 @@ def build_street_lamps():
     bm = bmesh.new()
     add_cyl(bm, (0, 0, 0.225), 0.13, 0.10, 0.45, segs=20)
     add_cyl(bm, (0, 0, 0.48), 0.075, 0.075, 0.06, segs=20)
-    add_cyl(bm, (0, 0, 1.725), 0.05, 0.04, 2.55, segs=16)
-    add_cyl(bm, (0, 0, 1.0), 0.062, 0.062, 0.05, segs=16)
-    add_cyl(bm, (0, 0, 2.95), 0.05, 0.08, 0.1, segs=16)
-    lamp_square(bm, 3.06, 0.05, 0.165, 0.12, 0)
+    add_cyl(bm, (0, 0, 1.725 - LAMP_DROP / 2), 0.05, 0.04, 2.55 - LAMP_DROP, segs=16)
+    add_cyl(bm, (0, 0, 0.9), 0.062, 0.062, 0.05, segs=16)
+    add_cyl(bm, (0, 0, 2.95 - LAMP_DROP), 0.05, 0.08, 0.1, segs=16)
+    lamp_square(bm, 3.06 - LAMP_DROP, 0.05, 0.165, 0.12, 0)
     frame = bmesh.new()
     lamp_square(frame, LAMP_BULB_Z, 0.157, 0.217, 0.42, 0)
     bmesh.ops.wireframe(frame, faces=frame.faces[:], thickness=0.014, use_replace=True)
@@ -1084,9 +1086,9 @@ def build_street_lamps():
     frame.free()
     bm.from_mesh(me_tmp)
     bpy.data.meshes.remove(me_tmp)
-    lamp_square(bm, 3.565, 0.23, 0.23, 0.03, 0)
-    lamp_square(bm, 3.66, 0.27, 0.03, 0.17, 0)
-    add_sphere(bm, (0, 0, 3.78), (0.035, 0.035, 0.035), subdiv=2)
+    lamp_square(bm, 3.565 - LAMP_DROP, 0.23, 0.23, 0.03, 0)
+    lamp_square(bm, 3.66 - LAMP_DROP, 0.27, 0.03, 0.17, 0)
+    add_sphere(bm, (0, 0, 3.78 - LAMP_DROP), (0.035, 0.035, 0.035), subdiv=2)
     me_iron = bpy.data.meshes.new("loading_lamp__iron")
     bm.to_mesh(me_iron)
     bm.free()
