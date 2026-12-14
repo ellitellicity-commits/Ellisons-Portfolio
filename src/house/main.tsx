@@ -1,52 +1,36 @@
-// The 2D house: PLACEHOLDER ONLY (Step 1). No art, no WebGL, no three.js, no audio.
-// It shows the house top bar over the wall sign (the plain view's first screen), so the
-// routing, toggle, theme and mute behave as they will once the Blender renders arrive.
+// The 2D house entry, loaded only when the house view is shown (src/plain/enhance.ts).
+// No visible plain view (#40): the plain HTML stays underneath, hidden, and the house's own
+// "Skip to all sections" and "All sections" lead to everything.
 import { createRoot } from 'react-dom/client';
-import { useStore } from 'zustand';
-import { store } from '../state/store';
-import { readUi } from '../ui/strings';
+import { readHouseData } from './data';
+import { House, type LoadHooks } from './House';
+import { loadArtboard, type ArtboardName } from './layout';
 
-const ui = readUi();
-
-function HouseTopBar({ onPlain }: { onPlain: () => void }) {
-  const theme = useStore(store, (s) => s.theme);
-  const muted = useStore(store, (s) => s.muted);
-  return (
-    <div className="house-topbar">
-      <div className="house-left">
-        {/* Always visible, never in a menu (DESIGN.md, View toggle). */}
-        <button type="button" className="btn btn-secondary btn-small" aria-pressed="false" onClick={onPlain}>
-          {ui['toggle.toPlain']}
-        </button>
-      </div>
-      <div className="house-right">
-        <div className="theme-switch" role="group" aria-label="Theme">
-          {(['lamplit', 'daylight'] as const).map((t) => (
-            <button key={t} type="button" className="seg" aria-pressed={theme === t} onClick={() => store.getState().setTheme(t)}>
-              {ui[`theme.${t}`]}
-            </button>
-          ))}
-        </div>
-        {/* Mute is visible from the first frame; no sound exists yet, and none plays before the first click. */}
-        <button type="button" className="btn btn-secondary btn-small" aria-pressed={muted} onClick={() => store.getState().setMuted(!muted)}>
-          {muted ? ui['sound.off'] : ui['sound.on']}
-        </button>
-      </div>
-    </div>
-  );
+/** The artboard follows the screen's shape, not the device: tall screens (phones and tablets held
+ *  upright) get the 9:16 phone render, wide ones (laptops, tablets and phones held sideways) the
+ *  16:10 desktop render, so the room fills the screen either way. */
+export function artboardFor(width: number, height: number): ArtboardName {
+  return width / height < 0.8 ? 'phone' : 'desktop';
 }
 
-function HousePlaceholder({ onPlain }: { onPlain: () => void }) {
-  return (
-    <>
-      <HouseTopBar onPlain={onPlain} />
-      <div className="house-placeholder" role="note">
-        <p>{ui['house.placeholder']}</p>
-      </div>
-    </>
-  );
-}
-
-export function mountHouse(root: HTMLElement, onPlain: () => void) {
-  createRoot(root).render(<HousePlaceholder onPlain={onPlain} />);
+export async function mountHouse(root: HTMLElement, hooks?: LoadHooks): Promise<boolean> {
+  const data = readHouseData();
+  let artboard = artboardFor(innerWidth, innerHeight);
+  const ab = data ? await loadArtboard(artboard) : undefined;
+  if (!data || !ab) return false; // no data or no renders: the loader fails over
+  const react = createRoot(root);
+  react.render(<House key={artboard} data={data} artboard={artboard} ab={ab} hooks={hooks} />);
+  // Turning the screen past the threshold swaps to the other render (its layout loads on demand).
+  let busy = false;
+  addEventListener('resize', async () => {
+    const next = artboardFor(innerWidth, innerHeight);
+    if (next === artboard || busy) return;
+    busy = true;
+    const nextAb = await loadArtboard(next);
+    busy = false;
+    if (!nextAb || artboardFor(innerWidth, innerHeight) !== next) return;
+    artboard = next;
+    react.render(<House key={next} data={data} artboard={next} ab={nextAb} />);
+  });
+  return true;
 }

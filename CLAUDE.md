@@ -1,6 +1,6 @@
 # CLAUDE.md: rules for Claude Code in Portfolio Forge
 
-Ellison Naz's portfolio: a house the visitor is welcomed into. Three views share one content file: the **2D house** (first), the **plain view** (alongside), the **3D room** (second; never on phones).
+Ellison Naz's portfolio: a house the visitor is welcomed into. Visitors see two views, both reading one content file: the **2D house** (first) and the **3D room** (second; never on phones). The **plain view** is the real HTML underneath, hidden whenever the house shows: there is no toggle to it (#40).
 
 ## Read first
 
@@ -44,13 +44,13 @@ Ellison Naz's portfolio: a house the visitor is welcomed into. Three views share
 - Achievements use the resume's exact wording. The About intro and Interests are word for word.
 - Captions are italic and never end with a period. Every photo has alt text. Never identify people from their faces.
 
-## Plain view parity
+## Plain HTML parity
 
-Every feature needs a Plain view equivalent. No content exists in the 2D house or the 3D room that isn't also in the plain view and the prerendered HTML. The plain view works with no JavaScript.
+Every feature needs a plain HTML equivalent. No content exists in the 2D house or the 3D room that isn't also in the prerendered HTML (the hidden plain view). It works with no JavaScript, and it is what crawlers, link previews and no-JS visitors read and what shows if the house fails to load. Visitors are never offered a toggle to it (#40).
 
 ## Accessibility checklist (WCAG 2.2 AA)
 
-- [ ] "Skip to plain view" is the first focusable element; the "Plain view" toggle is always visible.
+- [ ] "Skip to all sections" is the first focusable element (it opens the nameplate index); "All sections" is always visible in the top bar. No plain view toggle (#40).
 - [ ] Every clickable object is a real button (or a button in the 3D mirror list), ≥ 44 × 44 px, with its hover label as its name.
 - [ ] Keyboard: one roving-tabindex object list, Enter/Space opens, Escape closes and returns focus.
 - [ ] Visible focus ring on everything focusable.
@@ -61,7 +61,7 @@ Every feature needs a Plain view equivalent. No content exists in the 2D house o
 - [ ] Contrast pairs only from DESIGN.md's verified table; compute any new pair first.
 - [ ] Alt text on every photo; decorative art hidden from assistive technology.
 - [ ] Leaving asks first and opens a new tab (`noopener,noreferrer`); no iframes.
-- [ ] axe check passes on the plain view and the 2D house.
+- [ ] axe check passes on the plain HTML and the 2D house.
 
 ## Blender
 

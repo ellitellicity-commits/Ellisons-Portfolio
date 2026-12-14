@@ -2,7 +2,7 @@
 // renderToString, inlines the boot script, writes head metadata, robots.txt and sitemap.xml.
 // Previews (VERCEL_ENV !== "production") get noindex; production can be indexed.
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { renderToString } from 'react-dom/server';
@@ -10,6 +10,8 @@ import { site } from '../content/site';
 import type { GithubData } from '../src/content/github-types';
 import { CreditsPage, PlainPage, type GeneratedImage, type PageProps } from '../src/plain/App';
 import { CLIENT_UI_KEYS } from '../src/ui/strings';
+import { folderDrift, houseObjects } from '../src/house/objects';
+import { HOUSE_UI_KEYS, type HouseData } from '../src/house/data';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
@@ -48,8 +50,18 @@ const badges = {
 mkdirSync(resolve(dist, 'brand'), { recursive: true });
 copyFileSync(resolve(root, 'assets/brand/runonrise-mark.png'), resolve(dist, 'brand/runonrise-mark.png'));
 
+// ---------- Build id: names every cache the service worker fills (ARCHITECTURE.md, Loading screen flow) ----------
+const buildHash = createHash('sha256');
+for (const f of readdirSync(resolve(dist, 'assets')).sort()) buildHash.update(f);
+for (const f of ['house2d-layout.json', 'house2d-layout-desktop.json', 'house2d-layout-phone.json', 'loading-layout.json', 'sound-map.json']) {
+  const p = resolve(root, 'src/generated', f);
+  if (existsSync(p)) buildHash.update(readFileSync(p));
+}
+const buildId = buildHash.digest('hex').slice(0, 12);
+
 // ---------- Boot script (inline, ≤ 2 KB) ----------
 const bootBuild = await build({
+  define: { __PF_BUILD__: JSON.stringify(buildId), __PF_PLAIN_PARAM__: String(!production) },
   entryPoints: [resolve(root, 'src/boot/boot.ts')],
   bundle: true,
   minify: true,
@@ -91,6 +103,9 @@ function head({ title, path, description }: { title: string; path: string; descr
     `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
     `<script>${boot}</script>`,
     `<title>${esc(title)}</title>`,
+    // the heading face and the reading face (src/styles/fonts.css): every view shows both at once
+    `<link rel="preload" as="font" type="font/woff2" href="/fonts/bagel-fat-one.woff2" crossorigin>`,
+    `<link rel="preload" as="font" type="font/woff2" href="/fonts/nunito.woff2" crossorigin>`,
     `<meta name="description" content="${esc(description)}">`,
     production ? '' : '<meta name="robots" content="noindex, nofollow">',
     url ? `<link rel="canonical" href="${esc(url)}">` : '',
@@ -112,10 +127,23 @@ if (!template.includes('<!--pf:head-->') || !template.includes('<!--pf:body-->')
 }
 const page = (h: string, body: string) => template.replace('<!--pf:head-->', h).replace('<!--pf:body-->', body);
 
-const props: PageProps = { github, badges, photos, thumbs, runonriseMark: '/brand/runonrise-mark.png' };
+const props: PageProps = { github, badges, photos, thumbs, runonriseMark: '/brand/runonrise-mark.png', showPlaceholders: !production };
+
+// ---------- The house's data (names, sign text, objects): JSON in the page, like the UI strings ----------
+const layout = readJson<{ folder_tabs?: Record<string, string> } | null>(resolve(root, 'src/generated/house2d-layout.json'), null);
+const houseData: HouseData = {
+  name: site.person.name,
+  roleLine: site.person.roleLine.value,
+  aboutIntro: site.person.aboutIntro.value,
+  sections: site.sections.map((x) => ({ id: x.id, title: x.title })),
+  objects: houseObjects(site, github, layout?.folder_tabs),
+  ui: Object.fromEntries(HOUSE_UI_KEYS.map((k) => [k, site.ui[k] ?? ''])),
+};
+for (const k of HOUSE_UI_KEYS) if (!site.ui[k]) throw new Error(`content/site.ts ui is missing "${k}" (used by the house)`);
+const houseJson = `<script type="application/json" id="pf-house">${jsonInScript(houseData)}</script>`;
 const description = site.meta.description.value;
 
-writeFileSync(resolve(dist, 'index.html'), page(head({ title: site.meta.siteTitle, path: '/', description }), renderToString(<PlainPage {...props} />)));
+writeFileSync(resolve(dist, 'index.html'), page(head({ title: site.meta.siteTitle, path: '/', description }), renderToString(<PlainPage {...props} />) + houseJson));
 
 mkdirSync(resolve(dist, 'credits'), { recursive: true });
 writeFileSync(
@@ -125,6 +153,42 @@ writeFileSync(
 
 const notFound = `<a class="skip-link" href="#main">${esc(site.ui.skipLink!)}</a><main id="main" class="container credits" tabindex="-1"><h1 class="display">${esc(site.person.name)}</h1><p>This page is not in the house.</p><p><a href="/">${esc(site.meta.siteTitle)}</a></p></main>`;
 writeFileSync(resolve(dist, '404.html'), page(head({ title: site.meta.siteTitle, path: '/404', description }), notFound));
+
+// ---------- The service worker: keeps the house's files for this build, so the next visit skips
+// the loading screen. Only same-origin art, audio and built assets; never HTML or the mailbox. ----------
+writeFileSync(
+  resolve(dist, 'sw.js'),
+  `// Generated by scripts/prerender.tsx. Build ${buildId}.
+const BUILD = ${JSON.stringify(buildId)};
+const CACHE = 'pf-house2d-' + BUILD;
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('pf-') && k !== CACHE) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+const KEPT = /^\\/(assets|art|audio|fonts|brand)\\//;
+self.addEventListener('message', (e) => {
+  if (!e.data || e.data.type !== 'keep-house') return;
+  const urls = (e.data.urls || []).filter((u) => {
+    const x = new URL(u, self.location.origin);
+    return x.origin === self.location.origin && KEPT.test(x.pathname);
+  });
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(urls))
+      .then(() => e.source && e.source.postMessage({ type: 'kept', view: 'house2d', build: BUILD }))
+      .catch(() => {}),
+  );
+});
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin || !KEPT.test(u.pathname)) return;
+  e.respondWith(caches.open(CACHE).then((c) => c.match(e.request).then((r) => r || fetch(e.request))));
+});
+`,
+);
 
 // ---------- robots.txt and sitemap.xml ----------
 writeFileSync(
@@ -143,5 +207,7 @@ if (!photos.length) warnings.push('Photos section left out: no processed photos 
 if (!thumbs.length) warnings.push('Hackathon thumbnails left out: no processed thumbnails (run npm run photos).');
 for (const [k, v] of Object.entries(badges)) if (!v) warnings.push(`Brand badge "${k}" not shown: file not added yet (#27).`);
 if (github.source === 'snapshot') warnings.push(`GitHub data from the snapshot (${github.fetchedAt}).`);
+if (!layout) warnings.push('2D house layout missing: run the renders (art/scripts/render-all-2d.sh).');
+for (const d of folderDrift(github, layout?.folder_tabs ?? {})) warnings.push(`Folder tab out of date, re-print and re-render the folder box: ${d}`);
 for (const w of warnings) console.warn(`warning: ${w}`);
-console.log(`Prerendered / , /credits/ and 404 (${production ? 'production, indexable' : `${env}, noindex`}); boot script ${boot.length} bytes.`);
+console.log(`Prerendered / , /credits/ and 404 (${production ? 'production, indexable' : `${env}, noindex`}); boot script ${boot.length} bytes; build ${buildId}.`);

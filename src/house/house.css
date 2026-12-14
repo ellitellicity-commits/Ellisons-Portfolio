@@ -1,0 +1,808 @@
+/* The 2D house (Step 3, #41). The art is rendered; everything here is DOM over it. */
+
+/* The plain HTML's own skip link and content stay hidden while the house shows (#40). */
+html[data-view='house'] .skip-link:not(.house-skip) {
+  display: none;
+}
+html[data-view='house'] body {
+  overflow: hidden;
+}
+
+.house {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--room-paneling-deep);
+  color: var(--text);
+}
+
+/* Around the artboard, the room continues as a soft, darkened version of itself. */
+.house-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.house-backdrop img {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.6);
+}
+
+.house-stage {
+  position: absolute;
+}
+.house-art {
+  position: absolute;
+  inset: 0;
+  transition: filter 200ms ease;
+}
+.house.has-panel .house-art {
+  filter: brightness(0.75); /* the room stays visible and dims by 25% */
+}
+.house-layer,
+.house-outline {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* The hover and focus outline: the object's own silhouette, grown 2 px, ring only. */
+.house-outline {
+  filter: url('#pf-ring');
+}
+.house-ring-color {
+  flood-color: var(--focus);
+}
+
+/* ---------- objects: real buttons over the art ---------- */
+.house-objects {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  z-index: 400;
+}
+.house-object {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.house-object:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.house-label.is-name {
+  z-index: 590;
+  opacity: 0.94;
+  font-size: 0.8125rem;
+}
+.room-settings-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.house-label {
+  position: absolute;
+  z-index: 600;
+  transform: translate(-50%, calc(-100% - 10px));
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
+}
+.house-label.is-below {
+  transform: translate(-50%, 10px);
+}
+
+/* ---------- the wall sign and welcome note: real text on the rendered boards ---------- */
+.house-sign,
+.house-note {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+  z-index: 300;
+  color: var(--room-paneling-deep);
+  overflow: hidden;
+}
+.house-sign-name {
+  margin: 0;
+  /* the Display face (DESIGN.md, Hierarchy: "the name on the 2D house's wall sign"), with a small
+     solid oak extrusion like the painted toy box lettering; contrast is measured on the face */
+  font: 400 72px/1.05 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow:
+    1px 1px 0 var(--room-oak),
+    2px 2px 0 var(--room-oak),
+    3px 3px 0 var(--room-oak);
+}
+/* the name is a heading, not a control: focus lands on it when the house opens (so a screen reader
+   starts there), but a ring drawn round it cut through the "E" (owner, 2026-12-12) */
+.house-sign-name:focus {
+  outline: none;
+}
+.house-sign-role {
+  margin: 8px 0 0;
+  font: 700 24px/1.25 'Nunito', system-ui, sans-serif;
+}
+.house-note {
+  padding: 24px 28px;
+}
+.house-note p {
+  margin: 0;
+  font: 600 17px/1.45 'Nunito', system-ui, sans-serif;
+}
+/* The welcome note, popped off the wall (owner, 2026-12-12, #46): the same linen paper the room's
+   note is (art/scripts/build_note_art.py and build_wall_note.py), drawn in nine slices so the tape
+   and the curled corner stay whole at any size. It flies in on arrival, pins itself to the wall at
+   the first touch (its place in the room render takes over), and pops back out when the note on the
+   wall is clicked. The paper renders as room-linen, so the text is ink on linen in both moods
+   (checked on the render by scripts/compose-note.ts). No UI box, no buttons on it. */
+.house-note-pop {
+  position: absolute;
+  z-index: 460;
+  overflow-y: auto; /* the whole About intro on a short screen: it scrolls, never under the top bar */
+  padding: 26px 26px 18px;
+  color: var(--room-paneling-deep);
+  cursor: pointer;
+  transform-origin: 0 0;
+  border-image-source: url(/art/house2d/ui/note-paper-960.webp);
+  border-image-source: image-set(url(/art/house2d/ui/note-paper-960.avif) type('image/avif'), url(/art/house2d/ui/note-paper-960.webp) type('image/webp'));
+  border-image-slice: 230 fill;
+  border-image-width: 80px;
+  border-image-outset: 33px;
+}
+@media (max-width: 479px) {
+  .house-note-pop {
+    padding: 20px 16px 12px;
+    border-image-width: 60px;
+    border-image-outset: 25px;
+  }
+}
+.house-note-pop:focus {
+  outline: none; /* the region takes focus so it is read out; the paper itself is the cue */
+}
+.house-note-name {
+  margin: 0 0 6px;
+  font: 400 1.75rem/1.1 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
+  text-align: center;
+  text-shadow:
+    1px 1px 0 var(--room-oak),
+    2px 2px 0 var(--room-oak);
+}
+.house-note-role {
+  margin: 0 0 10px;
+  font: 700 0.875rem/1.35 'Nunito', system-ui, sans-serif;
+  text-align: center;
+}
+.house-note-intro {
+  margin: 0;
+  font: 600 0.9375rem/1.5 'Nunito', system-ui, sans-serif;
+}
+/* for keyboards only: shown when focused, a way to pin the note back without a mouse */
+.house-note-pin:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.house-note-pin:focus-visible {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--room-paneling-deep);
+  font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
+  text-decoration: underline 2px var(--room-oak);
+  text-underline-offset: 5px;
+  outline: 3px solid var(--focus-on-surface);
+  outline-offset: 2px;
+}
+
+/* ---------- top bar ---------- */
+.house .house-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 650;
+  padding: 12px 16px;
+  pointer-events: none;
+}
+.house .house-topbar > * {
+  pointer-events: auto;
+}
+.house .house-topbar,
+.house .house-right {
+  flex-wrap: nowrap; /* one row on every screen, so the room starts right under it */
+}
+@media (max-width: 479px) {
+  .house .house-topbar {
+    padding: 10px 8px;
+    gap: 6px;
+  }
+  .house .house-right {
+    gap: 6px;
+  }
+  .house .house-topbar .btn-small {
+    padding: 8px 10px;
+    font-size: 0.875rem;
+  }
+}
+.btn-house {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
+}
+.btn-house:hover {
+  background: var(--surface-pressed);
+}
+.btn-house:focus-visible {
+  outline-color: var(--focus);
+}
+.house-theme {
+  background: var(--surface);
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
+}
+.house-theme .seg {
+  color: var(--ink);
+}
+.room-settings {
+  position: relative;
+}
+.room-settings-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+}
+
+.house-tidy {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 450;
+}
+
+/* ---------- panels: the real sections, on linen ---------- */
+.house-panel {
+  position: fixed;
+  z-index: 700;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 24px rgb(8 12 18 / 0.35);
+  /* the sections are styled for the room's navy; on linen they use the ink pairs */
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --heading: var(--ink);
+  --heading-extrude: var(--room-oak); /* a dark edge under dark letters smudged on linen */
+  --rule: var(--ink-muted);
+  --focus: var(--focus-on-surface);
+}
+@media (min-width: 1024px) {
+  .house-panel {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 440px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .house-panel {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 60vh;
+    border-radius: 20px 20px 0 0;
+  }
+}
+@media (max-width: 767px) {
+  .house-panel {
+    inset: 0;
+  }
+}
+.house-panel-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  background: var(--surface);
+}
+.house-panel-body,
+.house-index {
+  padding: 0 20px 32px;
+}
+.house-panel .section {
+  display: block;
+  padding: 0;
+  margin-top: 0; /* the plain page's space between sections is not needed in a panel */
+}
+.house-panel .section .container,
+.house-panel .container {
+  padding-inline: 0;
+}
+/* Sections in the panel (#50: "the project slides are all mushed up"): one roomy column, whatever
+   the screen's width (the plain page's 2 and 3 column grids are for the full page). */
+.house-panel .cards,
+.house-panel .folders {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+.house-panel .card,
+.house-panel .folder {
+  padding: 20px 22px;
+  /* a hairline sets the card off the linen; the coloured left edge stays */
+  border-top: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  box-shadow: none;
+}
+.house-panel .card .title,
+.house-panel .folder .title {
+  margin: 0;
+  line-height: 1.25;
+}
+.house-panel .card .subtitle {
+  margin: 4px 0 12px;
+  color: var(--ink-muted);
+}
+.house-panel .chips,
+.house-panel .stickers {
+  margin: 10px 0;
+}
+.house-panel .bullets {
+  margin: 14px 0 0;
+}
+.house-panel .bullets li {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.house-panel .headline {
+  margin: 0 0 20px;
+}
+/* scrolled to (See all, links between sections): the title lands below the sticky bar */
+.house-panel [id] {
+  scroll-margin-top: 80px;
+}
+
+/* A block or folder opens its own card alone (See all brings the rest back) */
+.house-panel-body[data-one] .section > :not(.headline):not([data-only]):not(:has([data-only])),
+.house-panel-body[data-one] :has(> [data-only]) > :not([data-only]) {
+  display: none;
+}
+.house-panel-body[data-one] [data-only] {
+  outline: none;
+}
+.house-panel-bar {
+  gap: 8px;
+}
+.house-panel [data-highlight='true'] {
+  outline: 3px solid var(--focus-on-surface);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.house-index ul {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.house-index a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+.house-index a:hover {
+  background: var(--surface-pressed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .house-art {
+    transition: none;
+  }
+}
+
+/* ---------- motion: transforms and opacity only ---------- */
+.house-panel {
+  animation: pf-panel-in 220ms ease-out;
+}
+@keyframes pf-panel-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+.house-layer.is-toy {
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+.house-object:active {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-panel {
+    animation: pf-fade-in 150ms ease-out;
+  }
+}
+@keyframes pf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The drill-in close-up (#50): the folder box's staircase, a cut (two choppy steps, like the
+   room's cartoon motion), each folder's band a big button with its name on a linen tag. */
+.house-closeup {
+  position: absolute;
+  inset: 0;
+  z-index: 500;
+  animation: pf-fade-in 160ms steps(2, jump-end) both;
+}
+.house-closeup-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.house-closeup-parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.house-closeup-part {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.house-closeup-part:hover,
+.house-closeup-part:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.house-closeup-name {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  box-shadow: 0 1px 0 rgb(8 12 18 / 0.25);
+}
+.house-closeup-part:hover .house-closeup-name {
+  transform: translateY(-2px);
+}
+/* the laptop: its name above it, clear of the stickers; a sticker: its name above it on hover or focus */
+.house-closeup-part.is-above,
+.house-closeup-part.is-hover {
+  align-items: flex-start;
+}
+.house-closeup-part.is-above .house-closeup-name,
+.house-closeup-part.is-hover .house-closeup-name {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  white-space: nowrap;
+}
+/* the trophies: names under them, on the shelf's front edge, so the plates and faces stay clear */
+.house-closeup-part.is-below {
+  align-items: flex-end;
+}
+.house-closeup-part.is-below .house-closeup-name {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  width: max-content;
+  max-width: max(100%, 7.5rem);
+  text-align: center;
+  translate: -50% 0;
+}
+.house-closeup-part.is-below.is-up {
+  align-items: flex-start;
+}
+.house-closeup-part.is-below.is-up .house-closeup-name {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.house-closeup-part.is-quiet .house-closeup-name {
+  opacity: 0;
+}
+/* see-through, not display: none, which would take the name out of the button's accessible name */
+.house-closeup-part.is-hover .house-closeup-name {
+  opacity: 0;
+  pointer-events: none;
+}
+.house-closeup-part.is-hover:hover,
+.house-closeup-part.is-hover:focus-visible {
+  z-index: 1;
+}
+.house-closeup-part.is-hover:hover .house-closeup-name,
+.house-closeup-part.is-hover:focus-visible .house-closeup-name {
+  opacity: 1;
+}
+.house-closeup-back {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  z-index: 650;
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-closeup {
+    animation: none;
+  }
+  .house-closeup-part:hover .house-closeup-name {
+    transform: none;
+  }
+}
+
+/* The folder carousel (owner, 2026-12-12, #50): the room blurs behind it; one folder in the middle,
+   its neighbours smaller at the sides. Moves in four choppy steps, like the room's cartoon motion.
+   The owner asked for the blur: it is the one place the room goes soft (DESIGN.md, No-Wash Rule). */
+.house-art.is-blurred,
+.house-sign.is-blurred,
+.house.has-panel .house-art.is-blurred {
+  filter: blur(7px) brightness(0.72);
+  transition: filter 200ms steps(3, jump-end);
+}
+.house-carousel {
+  --card: min(54vh, 62vw, 520px);
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  touch-action: pan-y;
+  animation: pf-fade-in 160ms steps(2, jump-end) both;
+}
+.house-carousel-track {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.house-carousel-item {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: var(--card);
+  height: var(--card);
+  transform: translate(-50%, -50%) translateX(calc(var(--d) * var(--card) * 0.66)) scale(0.7);
+  transition:
+    transform 360ms steps(4, end),
+    opacity 360ms steps(4, end);
+  opacity: 0.8;
+}
+.house-carousel-item[data-d='0'] {
+  z-index: 3;
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+.house-carousel-item[data-d='-1'],
+.house-carousel-item[data-d='1'] {
+  z-index: 2;
+}
+.house-carousel-item[data-d='-2'],
+.house-carousel-item[data-d='2'] {
+  z-index: 1;
+  transform: translate(-50%, -50%) translateX(calc(var(--d) * var(--card) * 0.5)) scale(0.46);
+  opacity: 0.55;
+}
+.house-carousel-item[data-d='-3'],
+.house-carousel-item[data-d='3'] {
+  transform: translate(-50%, -50%) translateX(calc(var(--d) * var(--card) * 0.4)) scale(0.3);
+  opacity: 0;
+  pointer-events: none;
+}
+.house-carousel-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.house-carousel-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 22px rgb(8 12 18 / 0.45));
+}
+.house-carousel-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.house-carousel-name {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 800 1rem/1.2 'Nunito', system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 1px 0 rgb(8 12 18 / 0.25);
+}
+.house-carousel-item:not([data-d='0']) .house-carousel-name {
+  visibility: hidden;
+}
+.house-carousel-step {
+  position: fixed;
+  top: 52%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  transform: translateY(-50%);
+}
+.house-carousel-step.is-prev {
+  left: max(12px, calc(50% - var(--card) * 0.5 - 140px));
+}
+.house-carousel-step.is-next {
+  right: max(12px, calc(50% - var(--card) * 0.5 - 140px));
+}
+.house-carousel-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.house-carousel-count {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 4;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-carousel,
+  .house-carousel-item,
+  .house-art.is-blurred,
+  .house-sign.is-blurred {
+    animation: none;
+    transition: none;
+  }
+}
+/* a close-up part's outline: its own silhouette (owner, 2026-12-12), not a box */
+.house-closeup-part.has-shape:hover,
+.house-closeup-part.has-shape:focus-visible {
+  outline: none;
+}
+.house-closeup-ring {
+  position: absolute;
+  pointer-events: none;
+  filter: url('#pf-ring');
+  z-index: 1;
+}
+
+/* Outside (owner, 2026-12-12): the island from the loading scene, without its loading status, comes
+   up in four choppy steps; Go inside sits where Back to the room does. */
+html[data-view='house'][data-outside] #loading {
+  display: block !important;
+  z-index: 0; /* under the house (later in the page), so the top bar and Go inside stay on top */
+  animation: pf-outside-in 400ms steps(4, end) both;
+}
+html[data-outside] .house {
+  background: none;
+}
+html[data-outside] .house > :not(.house-topbar):not(.house-outside):not(.house-skip):not(.sr-only) {
+  visibility: hidden;
+}
+html[data-outside] #loading .progress,
+html[data-outside] #loading .loading-status {
+  display: none;
+}
+@keyframes pf-outside-in {
+  from {
+    opacity: 0;
+  }
+}
+.house-outside-in {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  z-index: 660;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-view='house'][data-outside] #loading {
+    animation: none;
+  }
+}
+
+/* The photos as a pile of prints (owner, 2026-12-12; photo-pile.ts). Prints on the panel's own
+   surface with a pressed shadow (as the README sheets); captions --ink-muted on --surface (verified). */
+.house-panel-body .photos[data-pile] {
+  display: grid;
+  grid-template: 1fr / 1fr;
+  justify-items: center;
+  align-items: start;
+  padding: 8px 28px 36px;
+  touch-action: pan-y;
+}
+.house-panel-body .photos[data-pile] > .photo {
+  grid-area: 1 / 1;
+  width: min(100%, 520px);
+  padding: 10px 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--ink-muted);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--surface-pressed);
+  user-select: none;
+}
+.house-panel-body .photos[data-pile] > .photo[data-top] {
+  cursor: pointer;
+}
+.house-panel-body .photos[data-pile] > .photo:not([data-top]) .caption {
+  visibility: hidden;
+}
+.house-panel-body .photos[data-pile] .caption {
+  color: var(--ink-muted);
+}
+.photo-pile-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 4px;
+}
+.photo-pile-controls .btn {
+  min-height: 44px;
+}
+.photo-pile-count {
+  margin: 0;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}

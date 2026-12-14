@@ -3,9 +3,13 @@
 // mailbox's in-page sending. The house placeholder is loaded only when the house view is chosen.
 import './../styles/tokens.css';
 import './../styles/themes.css';
+import './../styles/fonts.css';
 import './../styles/base.css';
+import './../styles/loading.css';
+import '../generated/loading.css';
 import { store, type View } from '../state/store';
 import { readUi } from '../ui/strings';
+import { openLeave } from '../ui/leave';
 
 const ui = readUi();
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
@@ -38,54 +42,155 @@ function focusAfterSwitch(view: View) {
 }
 
 let houseLoaded = false;
+/** The loading scene stays at least this long (owner, 2026-12-12: "the cut scene BARELY lasts a
+ *  second"): long enough to see the birds cross and the grass sway. A click or key skips the rest. */
+const MIN_SHOW = 4000;
+
+/** Into the house: the loading screen (if the boot script showed it) lasts as long as real loading
+ *  (the house's code, then the first view's images), and at least MIN_SHOW, then blurs into the room. */
 async function enterHouse() {
+  const html = document.documentElement;
   const loading = $('#loading')!;
-  const status = $('#loading-status')!;
-  const line = $('#loading-progress')!;
+  const line = $('#loading-progress');
+  const status = $('#loading-status');
   const root = $('#house-root')!;
-  loading.hidden = false;
-  status.textContent = ui.loading!;
-  line.style.transform = 'scaleX(0.15)';
-  const stall = setTimeout(() => fail(loading), 15000);
-  try {
-    const mod = await import('../house/main');
-    line.style.transform = 'scaleX(1)';
-    if (!houseLoaded) mod.mountHouse(root, () => switchView('plain'));
-    houseLoaded = true;
-    clearTimeout(stall);
-    status.textContent = ui.loaded!;
-    root.hidden = false;
+  const showing = 'loading' in html.dataset;
+  let lastMove = Date.now();
+  let over = false;
+  // the line shows real progress, but fills no faster than the scene's minimum time
+  let real = 0;
+  let skipped = false;
+  const shownFor = () => (skipped ? 1 : Math.min(1, performance.now() / MIN_SHOW));
+  const draw = () => {
+    if (line) line.style.transform = `scaleX(${Math.max(0.04, Math.min(real, shownFor())).toFixed(3)})`;
+  };
+  const progress = (f: number) => {
+    real = Math.min(1, f);
+    draw();
+    lastMove = Date.now();
+  };
+  const tick = () => {
+    draw();
+    if (showing && !over) requestAnimationFrame(tick);
+  };
+  if (showing) requestAnimationFrame(tick);
+  const skip = () => {
+    skipped = true;
+    draw();
+  };
+  if (showing) {
+    loading.addEventListener('pointerdown', skip, { once: true });
+    addEventListener('keydown', skip, { once: true });
+  }
+  const stall = setInterval(() => {
+    if (Date.now() - lastMove > 15000) fail(); // progress hasn't moved for 15 s
+  }, 1000);
+  const done = () => {
+    // loaded: wait out the rest of the scene's minimum time (or a skip), then go in
+    if (showing && !over && shownFor() < 1) {
+      real = 1;
+      setTimeout(done, 100);
+      return;
+    }
+    if (over) return;
+    over = true;
+    removeEventListener('keydown', skip);
+    clearInterval(stall);
+    progress(1);
+    if (status) status.textContent = ui.loaded!;
+    keepHouse();
+    if (!showing) return focusHouse();
     loading.classList.add(reducedMotion() ? 'leaving-reduced' : 'leaving');
     setTimeout(() => {
-      loading.hidden = true;
+      delete html.dataset.loading;
       loading.classList.remove('leaving', 'leaving-reduced');
-    }, reducedMotion() ? 300 : 700);
-    if (document.activeElement?.closest('#loading') == null) focusAfterSwitch('house');
+      focusHouse();
+    }, reducedMotion() ? 300 : 1000);
+  };
+  const fail = () => {
+    if (over) return;
+    over = true;
+    clearInterval(stall);
+    failOver(loading, root);
+  };
+  if (showing) progress(0.04);
+  try {
+    const mod = await import('../house/main');
+    progress(0.25);
+    if (houseLoaded) return done();
+    const ok = await mod.mountHouse(root, {
+      onProgress: (n, total) => progress(0.25 + (0.75 * n) / total),
+      onReady: done,
+      onError: fail,
+    });
+    if (!ok) throw new Error('house data or renders missing');
+    houseLoaded = true;
+    root.hidden = false; // under the loading screen, so the room is there as it dissolves
   } catch {
-    clearTimeout(stall);
-    fail(loading);
+    fail();
   }
 }
 
-function fail(loading: HTMLElement) {
-  if (loading.querySelector('[role="alert"]')) return;
-  loading.querySelector('.progress')?.remove();
-  loading.querySelector('#loading-status')?.remove();
+function focusHouse() {
+  $('#house-title')?.focus({ preventScroll: true });
+}
+
+/** A required file failed or loading stalled: say so, then reveal the plain HTML underneath. */
+function failOver(loading: HTMLElement, root: HTMLElement) {
+  const html = document.documentElement;
   const card = document.createElement('div');
   card.className = 'card fail-card';
   card.setAttribute('role', 'alert');
-  card.innerHTML = `<p></p><a class="btn btn-primary" href="#main" data-view-toggle="plain"></a>`;
-  card.querySelector('p')!.textContent = ui.loadFailed!;
-  card.querySelector('a')!.textContent = ui['toggle.toPlain']!;
-  loading.append(card);
+  const p = document.createElement('p');
+  p.textContent = ui['house.loadFailed']!;
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'btn btn-primary';
+  again.textContent = ui.tryAgain!;
+  again.addEventListener('click', () => location.reload());
+  card.append(p, again);
+  root.hidden = true;
+  html.dataset.view = 'plain'; // this visit only: the saved choice stays the house, so Try again retries it
+  $('#main')?.prepend(card);
+  loading.classList.add('leaving-reduced');
+  setTimeout(() => {
+    delete html.dataset.loading;
+    loading.classList.remove('leaving-reduced');
+    again.focus();
+  }, 300);
+}
+
+/** Hand the files this visit used to the service worker: once it holds them, the next visit to
+ *  this build skips the loading screen (the boot script checks pf:cached:house2d). */
+function keepHouse() {
+  if (import.meta.env.DEV || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.addEventListener('message', (e: MessageEvent<{ type?: string; build?: string }>) => {
+    if (e.data?.type !== 'kept' || !e.data.build) return;
+    try {
+      localStorage.setItem('pf:cached:house2d', e.data.build);
+    } catch {
+      /* private mode: the loading screen simply shows again */
+    }
+  });
+  navigator.serviceWorker
+    .register('/sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then((reg) => {
+      const urls = performance.getEntriesByType('resource').map((r) => r.name);
+      reg.active?.postMessage({ type: 'keep-house', urls });
+    })
+    .catch(() => {
+      /* no service worker: the loading screen shows each visit */
+    });
 }
 
 function switchView(view: View, focusTarget?: HTMLElement | null) {
   store.getState().setView(view);
   if (view === 'house') {
+    if (!houseLoaded) document.documentElement.dataset.loading = ''; // the path to the house shows while it loads
     void enterHouse();
   } else {
-    $('#loading')!.hidden = true;
+    delete document.documentElement.dataset.loading;
     $('#house-root')!.hidden = true;
     if (focusTarget) focusTarget.focus();
     else focusAfterSwitch('plain');
@@ -105,31 +210,11 @@ document.addEventListener('click', (e) => {
 if (store.getState().view === 'house' && $('#loading')) void enterHouse();
 
 // ---------- Leave dialog ----------
-const dialog = $('#leave-dialog') as HTMLDialogElement | null;
-let leaveUrl = '';
-let opener: HTMLElement | null = null;
-
 document.addEventListener('click', (e) => {
   const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-leave]');
-  if (!a || !dialog || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  leaveUrl = a.href;
-  opener = a;
-  const kind = a.dataset.leave ?? 'default';
-  const own = kind === 'default' ? undefined : ui[`leave.title.${kind}`];
-  $('#leave-title')!.textContent = own ?? ui['leave.title.default']!.replace('{host}', new URL(leaveUrl).hostname);
-  $('#leave-url')!.textContent = leaveUrl;
-  dialog.showModal();
-  $('#leave-stay')!.focus();
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (openLeave(a.href, a.dataset.leave ?? 'default', a)) e.preventDefault();
 });
-
-$('#leave-go')?.addEventListener('click', (e) => {
-  e.preventDefault();
-  // Opened from the confirm click itself (a user gesture), never an iframe.
-  window.open(leaveUrl, '_blank', 'noopener,noreferrer');
-  dialog?.close('go');
-});
-dialog?.addEventListener('close', () => opener?.focus());
 
 // ---------- Mailbox ----------
 const form = $('#mailbox-form') as HTMLFormElement | null;
