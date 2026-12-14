@@ -1,7 +1,7 @@
 // The plain view: the real, crawlable HTML of every section. Prerendered at build time
 // (scripts/prerender.tsx). It works with no JavaScript; src/plain/enhance.ts adds the toggle,
 // theme switch, leave dialog and mailbox niceties. The house views draw over this same HTML.
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { site } from '../../content/site';
 import type { GithubData, GithubFolder, GithubNode, ReadmeInline } from '../content/github-types';
 import type { SectionId, Skill } from '../content/types';
@@ -22,11 +22,15 @@ export type PageProps = {
 };
 
 const ui = site.ui;
-/** The sign reads exactly ui.sign ("Ellison's House, 1.3KM Away"): the place left, the distance right. */
-const signParts = ((): [string, string] => {
+/** The sign reads exactly ui.sign ("Ellison's House, 1.3KM Away") in the two lines the Blender letters
+ *  on the rendered panel use (owner, 2026-12-13): "Ellison's House," / "1.3KM Away". */
+const signLines = ((): string[] => {
   const i = ui.sign!.indexOf(', ');
   return [ui.sign!.slice(0, i + 1), ui.sign!.slice(i + 2)];
 })();
+/** Falling petals (owner, 2026-12-13): as many as the artboard with the most; src/generated/loading.css
+ *  gives each its path from the Blender render and hides the extras on phones. */
+const petalCount = Math.max(loadingLayout.artboards.desktop.petals.length, loadingLayout.artboards.phone.petals.length);
 const title = (id: SectionId) => site.sections.find((s) => s.id === id)!.title;
 const skillById = new Map<string, Skill>(site.skills.map((s) => [s.id, s]));
 
@@ -650,8 +654,9 @@ function Contact() {
   );
 }
 
-/** Each interest is its own box; with a note, it opens to show it (a native <details>, so it works
- *  without JavaScript). Placeholder notes (#52) show only on preview builds, marked as such. */
+/** Each interest is its own box: its name as a small title (Bagel Fat One, no shadow) and its note
+ *  under it, always shown, so nothing is hidden behind a click (owner, 2026-12-14, #52). Placeholder
+ *  notes show only on preview builds, marked as such. */
 function Interests({ showPlaceholders }: { showPlaceholders: boolean }) {
   return (
     <Section id="interests" keyName="interests">
@@ -661,15 +666,11 @@ function Interests({ showPlaceholders }: { showPlaceholders: boolean }) {
           const shown = note && (note.status !== 'placeholder' || showPlaceholders) ? note : undefined;
           return (
             <li key={i} className="interest">
-              {shown ? (
-                <details>
-                  <summary>{i}</summary>
-                  <p className={shown.status === 'placeholder' ? 'interest-note is-placeholder' : 'interest-note'}>
-                    {shown.status === 'placeholder' ? `Placeholder (#${shown.issue}): ${shown.text}` : shown.text}
-                  </p>
-                </details>
-              ) : (
-                <span className="interest-name">{i}</span>
+              <h3 className="interest-name">{i}</h3>
+              {shown && (
+                <p className={shown.status === 'placeholder' ? 'interest-note is-placeholder' : 'interest-note'}>
+                  {shown.status === 'placeholder' ? `Placeholder (#${shown.issue}): ${shown.text}` : shown.text}
+                </p>
               )}
             </li>
           );
@@ -704,14 +705,28 @@ function HouseShell() {
       <div id="loading" className="loading" hidden>
         <div className="loading-box" aria-hidden="true">
           {loadingLayout.layers.map((l) => (
-            <div key={l} className={`ll ll-${l}`} />
+            <Fragment key={l}>
+              {/* petals fall in front of the scene and settle into the swaying grass */}
+              {l === 'foreground' &&
+                Array.from({ length: petalCount }, (_, i) => (
+                  <div key={i} className={`petal pt-${i + 1}`}>
+                    <i />
+                  </div>
+                ))}
+              <div className={`ll ll-${l}`} />
+            </Fragment>
           ))}
           <div className="bird bird-1" />
           <div className="bird bird-2" />
         </div>
         <div className="loading-box">
           <p className="loading-sign">
-            <span>{signParts[0]}</span> <span>{signParts[1]}</span>
+            {signLines.map((line, i) => (
+              <Fragment key={i}>
+                {i > 0 && ' '}
+                <span>{line}</span>
+              </Fragment>
+            ))}
           </p>
         </div>
         <p className="loading-status" role="status" id="loading-status">
