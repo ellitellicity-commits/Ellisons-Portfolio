@@ -7,6 +7,8 @@ export const CLIENT_UI_KEYS = [
   'loading',
   'loaded',
   'loadFailed',
+  'house.loadFailed',
+  'tryAgain',
   'visitAnyway',
   'toggle.toPlain',
   'toggle.toHouse',

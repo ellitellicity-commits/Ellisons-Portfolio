@@ -1,9 +1,11 @@
 """Render cameras for the 2D art (ASSETS.md, "Render passes for the 2D art" and "Other renders").
 
 House2D scene (links the Room collections, so the objects are the same ones):
-- CAM_house2d_desktop: 16:10 straight-on cutaway (DESIGN.md, Composition), rendered 2560 x 1600.
-- CAM_house2d_phone: 9:16 portrait, rendered 1080 x 1920. Framing from the phone test the owner
-  approved on a real phone on 2026-12-04 (#33).
+- CAM_house2d_desktop: 16:10, rendered 2560 x 1600. Stands inside the room (owner, Step 3, #41):
+  the visitor feels in the room, not looking at a cutaway. Needs build_room_enclosure.py,
+  build_bookcase.py and build_outside_view.py (the island seen through the window and door).
+- CAM_house2d_phone: 9:16 portrait, rendered 1080 x 1920. Also inside the room, keeping framing
+  "option 2" (owner, #41): centred on the toy box, everything in frame.
 - CAM_glyph_<section>: one orthographic camera per section toy, for the 96/192 px glyphs.
 
 Resolution is a scene setting, so each camera carries its intended size in a "render_size"
@@ -19,12 +21,11 @@ from mathutils import Vector
 
 ROOM = bpy.data.scenes["Room"]
 H2D = bpy.data.scenes["House2D"]
-SKIP = {"ARCHIVE_mailbox_cedar", "ARCHIVE_floodnet_inlay"}
-
 for ch in ROOM.collection.children:
-    if ch.name not in SKIP and ch.name not in H2D.collection.children:
+    if not ch.name.startswith("ARCHIVE_") and ch.name not in H2D.collection.children:
         H2D.collection.children.link(ch)
-H2D.world = ROOM.world
+# build_outside_view.py gives House2D its own world (a sky seen through the window and door).
+H2D.world = bpy.data.worlds.get("WORLD_house2d") or ROOM.world
 try:
     H2D.render.engine = "CYCLES"
 except TypeError as e:
@@ -59,16 +60,21 @@ def camera(name, lens=50.0, ortho=None):
     return o
 
 
-d = camera("CAM_house2d_desktop", lens=38.0)
-d.location = (1.62, -4.7, 2.15)
-d.rotation_euler = (math.radians(76), 0, 0)
-d.data.shift_x, d.data.shift_y = -0.036, 0.075
+# In-room cameras (owner approved 2026-12-05, #41). Wide lenses from just inside the front of the
+# room; clip_end reaches the island outside the window and the open door.
+d = camera("CAM_house2d_desktop", lens=22.0)
+d.location = (1.78, -1.95, 1.60)
+d.rotation_euler = (math.radians(75.1254), 0, math.radians(2.3196))
+d.data.clip_end = 1000.0
 d["render_size"] = (2560, 1600)
 
-p = camera("CAM_house2d_phone", lens=26.5)
-p.location = (1.6, -0.75, 5.0)
-p.rotation_euler = (math.radians(28), 0, 0)
-p.data.shift_y = 0.085
+# Phone: "option 2" (centred on the toy box, rug and toys in the lower half, wall sign, trophy
+# shelf, desk, folder box, mailbox and bridge all in frame), now seen from inside the room.
+p = camera("CAM_house2d_phone", lens=19.0)
+p.location = (1.62, -0.45, 2.38)
+p.rotation_euler = (math.radians(46.9749), 0, 0)
+p.data.shift_y = 0.07
+p.data.clip_end = 1000.0
 p["render_size"] = (1080, 1920)
 
 H2D.camera = d

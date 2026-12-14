@@ -10,9 +10,9 @@ Neither version is a regular webpage. Whoever arrives is welcomed into a house.
 
 - **3D room:** a corner bedroom made in Blender. Click the toy box and the toys spill onto the rug.
 - **2D house:** the **same house** as still renders from the same Blender scene, shown as a flat room (toy box, rug, shelf, desk), with the same toys, the same sounds and the same sections. It is not a standard scrolling page.
-- **Plain view:** an always-visible toggle and a skip link lead to a conventional readable layout, for screen readers, keyboard users, recruiters in a hurry, weak devices and search engines.
+- **Plain view (hidden):** the real HTML underneath the house, never offered as a view ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). Crawlers, link previews and visitors without JavaScript read it, and it is revealed if the house fails to load. Skimmers use the wall sign and the **All sections** index inside the house.
 - **One content file** feeds all three views, with real, crawlable HTML underneath.
-- **Build order:** 2D house first, plain view alongside it, 3D room second.
+- **Build order:** 2D house first (with the plain HTML underneath it), 3D room second.
 
 ## Platform
 
@@ -35,18 +35,18 @@ A personal portfolio for Ellison Naz, a Computer Science student (York Universit
 
 ## Positioning
 
-The portfolio is itself a crafted interactive piece: a house the visitor is welcomed into. In Ellison's bedroom a wooden toy box opens, toys spill onto a messy rug with sound, and each toy or room object (shelf trophies, desk papers, sticker-covered laptop, mailbox, folder box) is a section of the portfolio. Everything in the house is modelled in Blender: it comes first as a 2D room made of still renders, then as the same 3D diorama with real physics. It demonstrates illustration, interaction, audio, 3D and product care directly instead of claiming them. A plain view, one click away from every screen, carries exactly the same content in a conventional layout for skimmers, weak devices, search engines and assistive technology.
+The portfolio is itself a crafted interactive piece: a house the visitor is welcomed into. In Ellison's bedroom a wooden toy box opens, toys spill onto a messy rug with sound, and each toy or room object (shelf trophies, desk papers, sticker-covered laptop, mailbox, folder box) is a section of the portfolio. Everything in the house is modelled in Blender: it comes first as a 2D room made of still renders, then as the same 3D diorama with real physics. It demonstrates illustration, interaction, audio, 3D and product care directly instead of claiming them. Underneath, the same content is real, crawlable HTML in a conventional layout, for search engines, link previews and visitors without JavaScript; skimmers use the wall sign and the All sections index ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)).
 
 ## Operating Context
 
 - Entry points: a link on the resume, LinkedIn or an outreach email.
-- The visitor lands in the 2D house (or the plain view, without JavaScript or on weak devices). The plain view is always one click away; the 3D room is offered on capable laptops, desktops and tablets and chosen, never forced. Phones always land in the 2D house and never load 3D (#12).
+- The visitor lands in the 2D house, on every device; without JavaScript they get the plain HTML. There is no plain view toggle ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)); every section is one click away through **All sections**. The 3D room is offered on capable laptops, desktops and tablets and chosen, never forced. Phones always land in the 2D house and never load 3D (#12).
 - Outbound destinations: GitHub (account and individual repos), LinkedIn. Leaving always asks first and opens a new tab.
 - Contact happens through a form (the "mailbox letter") sent by a serverless function. No email address or phone number is displayed.
 
 ## Capabilities and Constraints
 
-- Three views, one content source: the 2D house, the plain view and the 3D room read the same content file.
+- Two visible views, one content source: the 2D house and the 3D room read the same content file as the plain HTML underneath.
 - The page is real, crawlable HTML (the plain view); the house views are layers over it that open the same sections.
 - GitHub data is real and public only (account, public repos, their folders and files), fetched at build time and cached.
 - Sound and physics are core to the 3D experience, never required to read the content.
@@ -79,13 +79,13 @@ The portfolio is itself a crafted interactive piece: a house the visitor is welc
 
 ## Product Principles
 
-0. **Welcome them into a house.** No view is a regular webpage except the plain view, which exists so nobody is ever trapped in the house.
-1. **Thirty seconds is enough.** Name and role are on the house's wall sign, and every fact a skimmer needs is one click away in the plain view, in plain text, without art, sound or 3D.
+0. **Welcome them into a house.** No visible view is a regular webpage. The plain HTML underneath keeps the content reachable for crawlers, no-JS visitors and when the house fails.
+1. **Thirty seconds is enough.** Name, role and the About intro are on the house's wall sign and welcome note, and every section is one click away through **All sections**, as plain text links, without a spill, sound or 3D.
 2. **Play proves craft.** The toy room exists to demonstrate engineering and care. It never hides content or gates it behind a puzzle.
-3. **One truth, three views.** Content lives once and the 2D house, the plain view and the 3D room all read it; none drifts.
+3. **One truth, every view.** Content lives once and the 2D house, the 3D room and the plain HTML all read it; none drifts.
 4. **Honest by default.** Only facts from the resume and GitHub. Anything unverified is marked until confirmed.
 5. **Leave gently.** Visitors are asked before leaving, and the room waits for them.
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA in all three views: 4.5:1 text contrast, full keyboard access to every toy and sticker, `prefers-reduced-motion` skips the spill, a "Skip to plain view" link and an always-visible Plain view toggle, sound only after the first click with a persistent visible mute.
+WCAG 2.2 AA in all three views: 4.5:1 text contrast, full keyboard access to every toy and sticker, `prefers-reduced-motion` skips the spill, a "Skip to all sections" link and an always-visible All sections button, sound only after the first click with a persistent visible mute.

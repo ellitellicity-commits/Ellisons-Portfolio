@@ -1,0 +1,485 @@
+// The 2D house (Step 3, #41) against the built site. ?view=house works before and after the
+// house ships (HOUSE_SHIPPED), so these run either way.
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/** Open the house and wait until the loading screen has blurred away. */
+async function enter(page: Page, url = '/?view=house') {
+  await page.goto(url);
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'house');
+  await expect(page.locator('.house')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+}
+
+const objectButton = (page: Page, name: RegExp | string) => page.locator('.house-objects').getByRole('button', { name });
+
+/** Go out through the front door to the island (the loading scene, held still on screen). */
+async function goOutside(page: Page) {
+  await enter(page);
+  await page.keyboard.press('Escape'); // the welcome note
+  await objectButton(page, /Front door/).click();
+  await expect(page.locator('html')).toHaveAttribute('data-outside', '');
+  await expect(page.locator('.loading-sign')).toBeVisible();
+}
+
+/** The sign's real text lies unpainted over the rendered Blender letters (owner, 2026-12-13, #65): in
+ *  the panel's box, in the same two lines, and the panel stands on the right, beside the path,
+ *  fully on screen. */
+async function checkSign(page: Page) {
+  const sign = page.locator('.loading-sign');
+  await expect(sign).toHaveText("Ellison's House, 1.3KM Away");
+  const m = await sign.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+      color: getComputedStyle(el).color,
+      overflowX: el.scrollWidth - el.clientWidth, overflowY: el.scrollHeight - el.clientHeight,
+      lines: el.querySelectorAll('span').length,
+      vw: innerWidth, vh: innerHeight,
+    };
+  });
+  expect(m.lines).toBe(2);
+  expect(m.color).toBe('rgba(0, 0, 0, 0)'); // the render shows the words; the page's copy is unpainted
+  expect(m.overflowX).toBeLessThanOrEqual(0);
+  expect(m.overflowY).toBeLessThanOrEqual(0);
+  expect(m.left).toBeGreaterThan(m.vw / 2); // right of the path's centre line: beside it, not over it
+  expect(m.right).toBeLessThanOrEqual(m.vw);
+  expect(m.top).toBeGreaterThanOrEqual(0);
+  expect(m.bottom).toBeLessThanOrEqual(m.vh);
+}
+
+test.describe('2D house', () => {
+  test('the loading screen shows the sign, then blurs into the house and focuses the wall sign', async ({ page }) => {
+    // Hold the room's renders back a moment, so the loading screen is on screen long enough to check.
+    await page.route('**/art/house2d/**', async (r) => {
+      await new Promise((s) => setTimeout(s, 1500));
+      await r.continue();
+    });
+    await page.goto('/?view=house');
+    await expect(page.locator('#loading')).toBeVisible();
+    await expect(page.locator('.loading-sign')).toBeVisible();
+    await expect(page.locator('.loading-sign')).toHaveText("Ellison's House, 1.3KM Away");
+    await expect(page.locator('#loading-status')).toHaveAttribute('role', 'status');
+    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    await expect(page.locator('#loading-status')).toHaveText('Loaded');
+    await expect(page.locator('#house-title')).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ellison Naz');
+    // Nothing on the loading screen is interactive, and there is no plain view toggle (#40).
+    await expect(page.locator('#loading a, #loading button')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Plain view' })).toHaveCount(0);
+  });
+
+  test('the welcome note flies in, goes back on the wall at a touch, and pops out again (#46)', async ({ page }) => {
+    await enter(page);
+    await expect(page.locator('h1#house-title')).toHaveText('Ellison Naz'); // on the sign, always
+    const note = page.locator('.house-note-pop');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("Hi, I'm Ellison, and welcome to my cozy little home.");
+    await page.keyboard.press('Escape'); // back on the wall
+    await expect(note).toHaveCount(0);
+    const onWall = objectButton(page, 'Welcome note · Read it');
+    await expect(onWall).toHaveCount(1);
+    await onWall.click(); // pops out again
+    await expect(note).toBeVisible();
+    await expect(note).toBeFocused();
+    await expect(onWall).toHaveCount(0);
+    await page.mouse.click(5, 400); // a touch elsewhere pins it back
+    await expect(note).toHaveCount(0);
+    await expect(onWall).toHaveCount(1);
+  });
+
+  test('each flask and the Runonrise folder open their own card, alone (owner, 2026-12-12)', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Toy box/).click();
+    await objectButton(page, /^Research assistant flask/).click();
+    const panel = page.locator('.house-panel');
+    await expect(panel.locator('#research-assistant')).toBeVisible();
+    await expect(panel.locator('#runonrise')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await objectButton(page, /^Folder box/).click();
+    await page.locator('.house-carousel-card[aria-current="true"]').click(); // Runonrise, the first folder
+    await expect(panel.locator('#runonrise')).toBeVisible();
+    await expect(panel.locator('#research-assistant')).toBeHidden();
+  });
+
+  test('the arrow keys still move after a click on empty space (owner, 2026-12-12)', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Folder box/).click();
+    await expect(page.locator('.house-carousel-card[aria-current="true"]')).toBeFocused();
+    await page.mouse.click(640, 780); // the blurred room under the carousel, nothing there
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.house-carousel-count')).toHaveText('2 / 12');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(5, 400); // the room, off every object
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.house-objects button:focus')).toHaveCount(1);
+  });
+
+  test('the open toy box closes on a click, toys and all (#50)', async ({ page }) => {
+    await enter(page);
+    const box = objectButton(page, /^Toy box/).first();
+    await box.focus();
+    await page.keyboard.press('Enter');
+    await expect(box).toHaveAttribute('aria-expanded', 'true');
+    await expect(objectButton(page, 'Toy box · Close it')).toHaveCount(1);
+    await expect(objectButton(page, /Nameplate/)).toHaveCount(0); // the plate is on the raised lid
+    await page.keyboard.press('Enter');
+    await expect(box).toHaveAttribute('aria-expanded', 'false', { timeout: 5000 });
+    await expect(page.locator('.house-tidy')).toHaveCount(0);
+    await expect(objectButton(page, /Nameplate/)).toHaveCount(1);
+  });
+
+  test('Show names labels every object at once (#50)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'on phones it sits in Room settings');
+    await enter(page);
+    const toggle = page.getByRole('button', { name: 'Show names' });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.locator('.house-label.is-name').count()).toBeGreaterThanOrEqual(7); // the room's objects; toys inside the shut box have none
+    await toggle.click();
+    await expect(page.locator('.house-label.is-name')).toHaveCount(0);
+  });
+
+  test('the bridge button is clipped to the bridge outline, not its whole box (#50)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'one artboard is enough');
+    await enter(page);
+    const bridge = objectButton(page, /^Toy bridge|LinkedIn/).first();
+    const clip = await bridge.evaluate((el) => getComputedStyle(el).clipPath);
+    expect(clip).toContain('polygon');
+  });
+
+  test('a project block opens its own card alone, in one column; See all brings the rest back (#50)', async ({ page }) => {
+    await enter(page);
+    const box = objectButton(page, /^Toy box/).first();
+    await box.focus();
+    await page.keyboard.press('Enter');
+    const block = objectButton(page, /^Golazo26 block/);
+    await expect(block).toHaveCount(1, { timeout: 5000 });
+    await block.focus();
+    await page.keyboard.press('Enter');
+    const panel = page.locator('.house-panel');
+    await expect(panel.locator('#project-golazo26')).toBeVisible();
+    await expect(panel.locator('.cards > .card:visible')).toHaveCount(1);
+    await panel.getByRole('button', { name: 'See all' }).click();
+    expect(await panel.locator('.cards > .card:visible').count()).toBeGreaterThan(1);
+    // one column: every card starts at the same left edge
+    const lefts = await panel.locator('.cards > .card').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+    expect(new Set(lefts).size).toBe(1);
+    await expect(panel.getByRole('button', { name: 'See all' })).toHaveCount(0);
+  });
+
+  test('the folder box opens the folder carousel over the blurred room; arrows move; Escape goes back step by step (#50)', async ({ page }) => {
+    await enter(page);
+    await expect(objectButton(page, /^Golazo26 folder/)).toHaveCount(0); // reached in the carousel, not the crowded room
+    const box = objectButton(page, /^Folder box/);
+    await box.focus();
+    await page.keyboard.press('Enter');
+    const carousel = page.locator('.house-carousel');
+    await expect(carousel).toBeVisible();
+    await expect(page.locator('.house-art')).toHaveClass(/is-blurred/);
+    await expect(carousel.locator('.house-carousel-card')).toHaveCount(12);
+    await expect(page.locator('.house-objects')).toBeHidden();
+    const middle = carousel.locator('.house-carousel-card[aria-current="true"]');
+    await expect(middle).toBeFocused();
+    await expect(middle).toContainText('Runonrise');
+    await page.keyboard.press('ArrowRight');
+    await expect(carousel.locator('.house-carousel-count')).toHaveText('2 / 12');
+    await carousel.getByRole('button', { name: 'Previous folder' }).click();
+    await expect(carousel.locator('.house-carousel-count')).toHaveText('1 / 12');
+    // walk to Golazo26 and open it
+    for (let i = 0; i < 12; i++) {
+      if (/Golazo26/.test((await middle.textContent()) ?? '')) break;
+      await carousel.getByRole('button', { name: 'Next folder' }).click();
+    }
+    const box2 = middle;
+    const size = await box2.boundingBox();
+    expect(Math.min(size!.width, size!.height)).toBeGreaterThanOrEqual(44);
+    await box2.click();
+    const panel = page.locator('.house-panel');
+    await expect(panel.locator('.folders > li:visible')).toHaveCount(1);
+    await expect(panel.locator('.folders > li:visible .title')).toHaveText('Golazo26');
+    await page.keyboard.press('Escape'); // the panel closes: back on the folder
+    await expect(panel).toHaveCount(0);
+    await expect(middle).toBeFocused();
+    await page.keyboard.press('Escape'); // the carousel closes: back on the folder box
+    await expect(carousel).toHaveCount(0);
+    await expect(box).toBeFocused();
+  });
+
+  test('the trophy shelf cuts to its close-up; each trophy opens its own achievement (#50)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note covers the shelf until it goes back on the wall
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    const shelf = objectButton(page, /^Trophy shelf/);
+    await shelf.click();
+    const closeup = page.locator('.house-closeup');
+    await expect(closeup).toBeVisible();
+    await expect(closeup.locator('.house-closeup-part')).toHaveCount(4);
+    await closeup.getByRole('button', { name: /^York University trophy/ }).click();
+    await expect(page.locator('.house-panel')).toBeVisible();
+  });
+
+  test('the desk cuts to its close-up from the papers or the laptop; every sticker is a big target (#50)', async ({ page }) => {
+    await enter(page);
+    await expect(objectButton(page, /^PyTorch ·/)).toHaveCount(0); // reached in the close-up, not the crowded room
+    const laptop = objectButton(page, /^Laptop/);
+    await laptop.focus();
+    await page.keyboard.press('Enter');
+    const closeup = page.locator('.house-closeup');
+    await expect(closeup).toBeVisible();
+    await expect(closeup.locator('.house-closeup-part')).toHaveCount(11); // two papers, the laptop, eight stickers
+    await expect(closeup.locator('[data-id="desk_laptop"]')).toBeFocused(); // lands on what was clicked
+    const sizes = await closeup.locator('.house-closeup-part').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+    expect(Math.min(...sizes.map((r) => Math.min(r.width, r.height)))).toBeGreaterThanOrEqual(44);
+    // every sticker can be tapped where it shows: nothing else sits on its centre
+    for (const id of ['pytorch', 'cuda', 'recharts', 'pytorch-geometric', 'mysql', 'risc-v', 'gat', 'cs224w']) {
+      const hit = await closeup.locator(`[data-id="sticker_${id}"]`).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') === el;
+      });
+      expect(hit, `sticker_${id} takes the tap at its centre`).toBe(true);
+    }
+    await closeup.getByRole('button', { name: 'PyTorch · Coursework and extras' }).click();
+    const panel = page.locator('.house-panel');
+    await expect(panel.locator('#skill-pytorch')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await page.keyboard.press('Escape'); // back in the room, on the laptop
+    await expect(closeup).toHaveCount(0);
+    await expect(laptop).toBeFocused();
+    // the papers go the same way, landing on themselves; there they open their own section
+    await objectButton(page, /^Education papers/).click();
+    await expect(closeup.locator('[data-id="papers_education"]')).toBeFocused();
+    await closeup.getByRole('button', { name: 'Education papers · Education' }).click();
+    await expect(panel.locator('#education')).toBeVisible();
+  });
+
+  test('choosing a toy section in All sections leaves the toy box shut (#50)', async ({ page }) => {
+    await enter(page);
+    await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
+    await page.locator('#house-index').getByRole('link', { name: 'Projects', exact: true }).click();
+    await expect(page.locator('.house-panel #projects')).toBeVisible();
+    await page.waitForTimeout(1500); // the lid would have started to open by now (the bug opened it a moment later)
+    await expect(objectButton(page, /^Toy box/).first()).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Escape');
+    await expect(objectButton(page, /^Toy box/).first()).toHaveAttribute('aria-expanded', 'false');
+    await expect(objectButton(page, /block · Projects/)).toHaveCount(0);
+  });
+
+  test('interests are boxes with their notes always shown; Interests and Education titles are centred (#50, #52)', async ({ page }) => {
+    await page.goto('/?view=plain');
+    await expect(page.locator('#interests .interest')).toHaveCount(5);
+    await expect(page.locator('#interests > .headline')).toHaveCSS('text-align', 'center');
+    await expect(page.locator('#education > .headline')).toHaveCSS('text-align', 'center');
+    // no open/close marker: each note shows under its title, no click needed
+    await expect(page.locator('#interests details, #interests summary')).toHaveCount(0);
+    await expect(page.locator('#interests .interest-note:visible')).toHaveCount(5);
+    await expect(page.locator('#interests .interest-note.is-placeholder')).toHaveCount(0);
+    const title = page.locator('#interests .interest-name').first();
+    await expect(title).toHaveText('Soccer');
+    await expect(title).toHaveCSS('font-family', /Bagel Fat One/);
+    await expect(title).toHaveCSS('text-shadow', 'none');
+  });
+
+  test('"Skip to all sections" is first; it opens the index, and Escape returns focus', async ({ page }) => {
+    await enter(page);
+    // focus lands on the wall sign after loading, so check page order directly: the skip link is
+    // the first thing Tab reaches from the top
+    const first = await page.evaluate(() => {
+      const els = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')];
+      return els.find((e) => e.tabIndex >= 0 && e.getClientRects().length > 0)?.textContent?.trim();
+    });
+    expect(first).toBe('Skip to all sections');
+    const skip = page.getByRole('link', { name: 'Skip to all sections' });
+    await skip.focus();
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    const index = page.getByRole('dialog', { name: 'All sections' });
+    await expect(index).toBeVisible();
+    await expect(index.getByRole('link', { name: 'Projects', exact: true })).toBeFocused();
+    await expect(index.getByRole('link')).toHaveCount(await page.locator('#main section[id]').count());
+    await page.keyboard.press('Escape');
+    await expect(index).toHaveCount(0);
+  });
+
+  test('All sections is always visible and opens each section as a panel', async ({ page }) => {
+    await enter(page);
+    await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
+    await page.getByRole('dialog', { name: 'All sections' }).getByRole('link', { name: 'Achievements' }).click();
+    const panel = page.getByRole('dialog', { name: 'Achievements' });
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('#achievements')).toBeVisible(); // the real prerendered section, moved in
+    await panel.getByRole('button', { name: 'Back to the room' }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(page.locator('#main #achievements')).toHaveCount(1); // and back home
+  });
+
+  test('the toy box opens, the toys come out as buttons, a block opens Projects, Tidy up puts them away', async ({ page }) => {
+    await enter(page);
+    const box = objectButton(page, /^Toy box/);
+    await expect(box).toHaveAttribute('aria-expanded', 'false');
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(0);
+    await box.click();
+    await expect(box).toHaveAttribute('aria-expanded', 'true');
+    const blocks = objectButton(page, /block · Projects$/);
+    await expect(blocks).toHaveCount(4);
+    await blocks.first().click();
+    const panel = page.getByRole('dialog', { name: 'Projects', exact: true });
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(blocks.first()).toBeFocused();
+    await page.getByRole('button', { name: 'Tidy up' }).click();
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(0, { timeout: 5000 });
+    await expect(box).toBeFocused();
+  });
+
+  test('the front door goes outside to the island; Go inside and Escape come back to the door', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    const door = objectButton(page, /Front door/);
+    await door.click();
+    await expect(page.locator('html')).toHaveAttribute('data-outside', '');
+    await expect(page.locator('#loading')).toBeVisible();
+    await expect(page.locator('.loading-sign')).toBeVisible();
+    await expect(page.locator('#loading-status')).toBeHidden();
+    const goIn = page.getByRole('button', { name: 'Go inside' });
+    await expect(goIn).toBeFocused();
+    await expect(page.locator('.house-stage')).toHaveAttribute('inert', '');
+    await goIn.click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-outside', /.*/);
+    await expect(page.locator('#loading')).toBeHidden();
+    await expect(door).toBeFocused();
+    // and Escape walks back in too
+    await door.press('Enter');
+    await expect(goIn).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(door).toBeFocused();
+    await expect(page.locator('html')).not.toHaveAttribute('data-outside', /.*/);
+  });
+
+  test('the photos open as a pile to shuffle through, and the plain grid comes back on close', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /Toy box/).click();
+    await objectButton(page, 'Photo prints · Photos').click();
+    const pile = page.locator('#photos .photos[data-pile]');
+    await expect(pile).toBeVisible();
+    const total = await pile.locator('.photo').count();
+    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo 1 of ${total}`);
+    await expect(pile.locator('.photo[data-top]')).toHaveCount(1);
+    await expect(pile.locator('.photo[aria-hidden="true"]')).toHaveCount(total - 1);
+    await page.getByRole('button', { name: 'Next photo' }).click();
+    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo 2 of ${total}`);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo 1 of ${total}`);
+    await page.keyboard.press('ArrowLeft'); // round to the bottom of the pile
+    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo ${total} of ${total}`);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#photos .photos')).not.toHaveAttribute('data-pile', /.*/);
+    await expect(page.locator('#photos .photo[style], #photos .photo[aria-hidden], #photos .photo[inert]')).toHaveCount(0);
+    await expect(page.locator('.photo-pile-controls')).toHaveCount(0);
+  });
+
+  test('every object is a button at least 44 x 44 px, named by its hover label', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Toy box/).click();
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(4); // the toys are out
+    await expect(objectButton(page, /^Welcome note/)).toHaveCount(1); // the note is back on the wall
+    const sizes = await page.locator('.house-object').evaluateAll((els) =>
+      els.map((el) => ({ name: el.textContent ?? '', ...el.getBoundingClientRect().toJSON() })),
+    );
+    expect(sizes.length).toBeGreaterThan(10); // the folders and stickers are in their close-ups (their own tests check their size)
+    for (const s of sizes) {
+      expect(s.name.trim(), 'has a name').not.toBe('');
+      expect(Math.round(s.width), `${s.name} width`).toBeGreaterThanOrEqual(44);
+      expect(Math.round(s.height), `${s.name} height`).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('no sound file is fetched before the first click inside the house; mute shows from the first frame', async ({ page }) => {
+    const audio: string[] = [];
+    page.on('request', (r) => {
+      if (/\/audio\/|audio-.*\.js/.test(r.url())) audio.push(r.url());
+    });
+    await enter(page);
+    await expect(page.locator('.house-topbar').getByRole('button', { name: /^Sound/ })).toBeVisible();
+    await objectButton(page, /^Mailbox/).hover();
+    await page.waitForTimeout(300);
+    expect(audio).toEqual([]);
+    await objectButton(page, /^Toy box/).click();
+    await expect.poll(() => audio.some((u) => /sprite\.(webm|m4a)/.test(u))).toBe(true);
+  });
+
+  test('reduced motion: the toys are simply there when the box opens', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await objectButton(page, /^Toy box/).click();
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(4);
+    const animating = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+    expect(animating).toBe(0);
+  });
+
+  test('a failed render shows the failure card, Try again, and the plain HTML underneath', async ({ page }) => {
+    await page.route(/\/art\/house2d\//, (r) => r.abort());
+    await page.goto('/?view=house');
+    const card = page.getByRole('alert');
+    await expect(card).toContainText("The house didn't load. Here is everything as plain text.", { timeout: 20000 });
+    await expect(card.getByRole('button', { name: 'Try again' })).toBeFocused();
+    await expect(page.locator('html')).toHaveAttribute('data-view', 'plain');
+    await expect(page.locator('#projects')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('pf:view'))).not.toBe('plain'); // Try again retries the house
+  });
+
+  test('outside, the sign stands beside the path and petals fall from the trees (#65)', async ({ page }) => {
+    await goOutside(page);
+    await checkSign(page);
+    const petals = page.locator('.petal');
+    expect(await petals.count()).toBeGreaterThan(10);
+    const at = () => page.locator('.pt-1').evaluate((el) => getComputedStyle(el).transform);
+    const first = await at();
+    await page.waitForTimeout(700);
+    expect(await at()).not.toBe(first); // falling, not floating still
+  });
+
+  test('reduced motion: no petals fall outside', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await goOutside(page);
+    await expect(page.locator('.petal').first()).toBeHidden();
+  });
+
+  test('the house has no serious or critical axe violations', async ({ page }) => {
+    await enter(page);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
+  });
+});
+
+test.describe('2D house on phones @phone', () => {
+  for (const [w, h] of [[360, 800], [390, 844]] as const) {
+    test(`at ${w} x ${h}, the sign stands beside the path, its text inside the board (#65) @phone`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      // phones have no front door in frame: check on the loading screen, the room's renders held back
+      await page.route('**/art/house2d/**', async (r) => {
+        await new Promise((s) => setTimeout(s, 8000));
+        await r.continue();
+      });
+      await page.goto('/?view=house');
+      await expect(page.locator('#loading')).toBeVisible();
+      await checkSign(page);
+      await expect(page.locator('.pt-12')).toBeAttached();
+      expect(await page.locator('.petal:visible').count()).toBe(12);
+    });
+  }
+
+  test('lands in the phone artboard and never requests 3D files @phone', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await enter(page, '/?view=3d');
+    await expect(page.locator('.house')).toHaveAttribute('data-artboard', 'phone');
+    expect(requests.filter((u) => /room3d|\.glb|\.ktx2|three|rapier|detect-gpu/i.test(u))).toEqual([]);
+    expect(requests.filter((u) => /\/art\/house2d\/[^/]+\/desktop\//.test(u))).toEqual([]);
+    expect(requests.filter((u) => /\/art\/loading\/desktop\//.test(u))).toEqual([]);
+  });
+});

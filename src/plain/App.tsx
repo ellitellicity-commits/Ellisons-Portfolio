@@ -1,11 +1,12 @@
 // The plain view: the real, crawlable HTML of every section. Prerendered at build time
 // (scripts/prerender.tsx). It works with no JavaScript; src/plain/enhance.ts adds the toggle,
 // theme switch, leave dialog and mailbox niceties. The house views draw over this same HTML.
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { site } from '../../content/site';
-import type { GithubData, GithubNode } from '../content/github-types';
+import type { GithubData, GithubFolder, GithubNode, ReadmeInline } from '../content/github-types';
 import type { SectionId, Skill } from '../content/types';
 import { Badge, ExternalLink, LeaveDialog } from '../ui/links';
+import loadingLayout from '../generated/loading-layout.json';
 
 export type GeneratedImage = { id: string; src: string; width: number; height: number };
 
@@ -16,9 +17,20 @@ export type PageProps = {
   photos: (GeneratedImage & { file: string; avif: string; jpeg: string })[];
   thumbs: GeneratedImage[];
   runonriseMark: string | null;
+  /** Preview and dev builds: show placeholder items, marked (production leaves them out). */
+  showPlaceholders?: boolean;
 };
 
 const ui = site.ui;
+/** The sign reads exactly ui.sign ("Ellison's House, 1.3KM Away") in the two lines the Blender letters
+ *  on the rendered panel use (owner, 2026-12-13): "Ellison's House," / "1.3KM Away". */
+const signLines = ((): string[] => {
+  const i = ui.sign!.indexOf(', ');
+  return [ui.sign!.slice(0, i + 1), ui.sign!.slice(i + 2)];
+})();
+/** Falling petals (owner, 2026-12-13): as many as the artboard with the most; src/generated/loading.css
+ *  gives each its path from the Blender render and hides the extras on phones. */
+const petalCount = Math.max(loadingLayout.artboards.desktop.petals.length, loadingLayout.artboards.phone.petals.length);
 const title = (id: SectionId) => site.sections.find((s) => s.id === id)!.title;
 const skillById = new Map<string, Skill>(site.skills.map((s) => [s.id, s]));
 
@@ -211,7 +223,7 @@ function Skills({ github }: { github: GithubData }) {
               {skills.map((s) => {
                 const used = s.placement === 'folderBox' ? [] : usedIn(s.id, github);
                 return (
-                  <li key={s.id}>
+                  <li key={s.id} id={`skill-${s.id}`}>
                     <span className={`sticker sticker-${s.category}`}>{s.label}</span>
                     {s.placement === 'folderBox' ? (
                       <span className="used-in">
@@ -227,13 +239,13 @@ function Skills({ github }: { github: GithubData }) {
           </div>
         );
       })}
-      <div className="skill-group">
+      <div className="skill-group" id="coursework">
         <h3 className="title">{ui.coursework}</h3>
         <ul className="skill-list">
           {site.skills
             .filter((s) => s.placement === 'laptop')
             .map((s) => (
-              <li key={s.id}>
+              <li key={s.id} id={`skill-${s.id}`}>
                 <span className={`sticker sticker-${s.category}`}>{s.label}</span>
                 {s.note && <span className="used-in">: {s.note}</span>}
               </li>
@@ -372,7 +384,7 @@ function Achievements() {
     <Section id="achievements" keyName="achievements">
       <ul className="cards cards-2 plain-list">
         {site.achievements.map((a) => (
-          <li key={a.id} className="card" data-key="achievements">
+          <li key={a.id} id={`achievement-${a.id}`} className="card" data-key="achievements">
             <p className="label">{a.label}</p>
             <p>{a.text}</p>
             <p className="engraving">
@@ -460,6 +472,85 @@ function Tree({ node, depth }: { node: GithubNode; depth: number }) {
   );
 }
 
+/** Inline README text: only text, bold, italic, code and https links ever come through. */
+function Inline({ c }: { c: ReadmeInline[] }) {
+  return (
+    <>
+      {c.map((s, i) =>
+        s.t === 'a' && s.href ? (
+          <ExternalLink key={i} href={s.href}>{s.v}</ExternalLink>
+        ) : s.t === 'b' ? (
+          <strong key={i}>{s.v}</strong>
+        ) : s.t === 'i' ? (
+          <em key={i}>{s.v}</em>
+        ) : s.t === 'code' ? (
+          <code key={i}>{s.v}</code>
+        ) : (
+          s.v
+        ),
+      )}
+    </>
+  );
+}
+
+/** A repo's README, the folder card's highlight (owner, 2026-12-12), on its own paper sheet.
+ *  Converted at build time to a fixed safe vocabulary (scripts/readme-blocks.ts). */
+function Readme({ folder }: { folder: GithubFolder }) {
+  const r = folder.readme!;
+  return (
+    <section className="readme-sheet" aria-label={`${folder.name} README`}>
+      <p className="readme-label mono" aria-hidden="true">
+        README.md
+      </p>
+      {r.blocks.map((b, i) => {
+        if (b.k === 'h') {
+          const H = `h${b.level}` as 'h4' | 'h5' | 'h6';
+          return (
+            <H key={i} className="readme-h">
+              <Inline c={b.c} />
+            </H>
+          );
+        }
+        if (b.k === 'p')
+          return (
+            <p key={i}>
+              <Inline c={b.c} />
+            </p>
+          );
+        if (b.k === 'quote')
+          return (
+            <blockquote key={i}>
+              <Inline c={b.c} />
+            </blockquote>
+          );
+        if (b.k === 'code')
+          return (
+            <pre key={i}>
+              <code>{b.v}</code>
+            </pre>
+          );
+        if (b.k === 'hr') return <hr key={i} />;
+        if (!('items' in b)) return null;
+        const L = b.k;
+        return (
+          <L key={i}>
+            {b.items.map((it, j) => (
+              <li key={j}>
+                <Inline c={it} />
+              </li>
+            ))}
+          </L>
+        );
+      })}
+      {r.more && (
+        <p className="readme-more">
+          <ExternalLink href={`${folder.url}#readme`}>{site.ui['github.readmeMore']}</ExternalLink>
+        </p>
+      )}
+    </section>
+  );
+}
+
 function GitHub({ github, badges }: { github: GithubData; badges: PageProps['badges'] }) {
   const updated = new Date(github.fetchedAt).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
@@ -489,11 +580,13 @@ function GitHub({ github, badges }: { github: GithubData; badges: PageProps['bad
               // Unfinished repo (#33): the handwritten note replaces the README and tree.
               <p className="coming-soon">{site.ui['github.comingSoon']}</p>
             ) : (
-              <details>
-                <summary>Folders and files</summary>
-                {f.readmeExcerpt && <p className="readme">{f.readmeExcerpt}</p>}
-                <Tree node={f.tree} depth={1} />
-              </details>
+              <>
+                {f.readme ? <Readme folder={f} /> : f.readmeExcerpt && <p className="readme">{f.readmeExcerpt}</p>}
+                <details>
+                  <summary>Folders and files</summary>
+                  <Tree node={f.tree} depth={1} />
+                </details>
+              </>
             )}
             {project && (
               <p className="project-link">
@@ -511,12 +604,11 @@ function GitHub({ github, badges }: { github: GithubData; badges: PageProps['bad
   );
 }
 
-function Contact({ badges }: { badges: PageProps['badges'] }) {
+function Contact() {
   const c = site.contact;
   return (
     <section id="contact" className="section" data-key="contact" aria-labelledby="contact-title" tabIndex={-1}>
       <h2 id="contact-title" className="headline">
-        <Badge src={badges.mailbox} />
         {title('contact')}
       </h2>
       <form className="letter" method="post" action="/api/mailbox" id="mailbox-form" noValidate={false}>
@@ -562,13 +654,27 @@ function Contact({ badges }: { badges: PageProps['badges'] }) {
   );
 }
 
-function Interests() {
+/** Each interest is its own box: its name as a small title (Bagel Fat One, no shadow) and its note
+ *  under it, always shown, so nothing is hidden behind a click (owner, 2026-12-14, #52). Placeholder
+ *  notes show only on preview builds, marked as such. */
+function Interests({ showPlaceholders }: { showPlaceholders: boolean }) {
   return (
     <Section id="interests" keyName="interests">
       <ul className="interests">
-        {site.interests.map((i) => (
-          <li key={i}>{i}</li>
-        ))}
+        {site.interests.map((i) => {
+          const note = site.interestNotes?.[i];
+          const shown = note && (note.status !== 'placeholder' || showPlaceholders) ? note : undefined;
+          return (
+            <li key={i} className="interest">
+              <h3 className="interest-name">{i}</h3>
+              {shown && (
+                <p className={shown.status === 'placeholder' ? 'interest-note is-placeholder' : 'interest-note'}>
+                  {shown.status === 'placeholder' ? `Placeholder (#${shown.issue}): ${shown.text}` : shown.text}
+                </p>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </Section>
   );
@@ -590,17 +696,39 @@ function Footer({ badges }: { badges: PageProps['badges'] }) {
   );
 }
 
-/** Placeholders only: no art, no 3D. Shown by the boot script when the house view is chosen. */
+/** The loading screen (the path to the house) and the house's mount point. Hidden unless the
+ *  boot script chose the house: no art downloads for the plain HTML (the layers are CSS
+ *  backgrounds). Nothing here is interactive (#40). */
 function HouseShell() {
   return (
     <>
       <div id="loading" className="loading" hidden>
-        <a className="chip-link" href="#main" data-view-toggle="plain">
-          {ui['toggle.toPlain']}
-        </a>
-        <p className="sign">
-          <span>Ellison's House,</span> <span>1.3KM Away</span>
-        </p>
+        <div className="loading-box" aria-hidden="true">
+          {loadingLayout.layers.map((l) => (
+            <Fragment key={l}>
+              {/* petals fall in front of the scene and settle into the swaying grass */}
+              {l === 'foreground' &&
+                Array.from({ length: petalCount }, (_, i) => (
+                  <div key={i} className={`petal pt-${i + 1}`}>
+                    <i />
+                  </div>
+                ))}
+              <div className={`ll ll-${l}`} />
+            </Fragment>
+          ))}
+          <div className="bird bird-1" />
+          <div className="bird bird-2" />
+        </div>
+        <div className="loading-box">
+          <p className="loading-sign">
+            {signLines.map((line, i) => (
+              <Fragment key={i}>
+                {i > 0 && ' '}
+                <span>{line}</span>
+              </Fragment>
+            ))}
+          </p>
+        </div>
         <p className="loading-status" role="status" id="loading-status">
           {ui.loading}
         </p>
@@ -631,8 +759,8 @@ export function PlainPage(props: PageProps) {
           <Education />
           <Photos photos={props.photos} />
           <GitHub github={props.github} badges={props.badges} />
-          <Contact badges={props.badges} />
-          <Interests />
+          <Contact />
+          <Interests showPlaceholders={Boolean(props.showPlaceholders)} />
         </div>
       </main>
       <Footer badges={props.badges} />

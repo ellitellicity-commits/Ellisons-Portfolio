@@ -132,6 +132,40 @@ def build_sticker(sid, label, cat, gl):
     bev = o.modifiers.new('Soft edge', 'BEVEL'); bev.width = 0.0001; bev.segments = 2; bev.limit_method = 'ANGLE'
     return o, size
 
+# Nunito at 800 (DESIGN.md, stickers): a static instance of the variable font, made with fontTools
+# (python3 -m fontTools.varLib.instancer 'Nunito[wght].ttf' wght=800), since Blender reads a variable font at its default weight only
+NUNITO = bpy.data.fonts.load('/Users/eldigardonaz/Portfolio-Forge/art/fonts/Nunito-ExtraBold-instance.ttf', check_existing=True)
+
+def add_label(o, label, size):
+    """The sticker's name in Nunito, heavy, in ink (#34; owner 2026-12-12: the stickers looked empty).
+    Right of the glyph on a rectangle, under it on a circle. The file is Nunito's variable font,
+    at 800 (the static instance above)."""
+    lines = lines_of(label)
+    w, h = size
+    circle = (' ' not in label) and len(label) <= 5
+    T = 0.00025 + 0.00012
+    cu = bpy.data.curves.new(o.name + '__label', 'FONT')
+    cu.body = '\n'.join(lines); cu.font = NUNITO
+    cu.size = 0.0064 if circle else 0.0068
+    cu.space_line = 0.92; cu.extrude = 0.00002
+    cu.align_y = 'CENTER'
+    if circle:
+        cu.align_x = 'CENTER'; at = (0.0, -0.0062)
+    else:
+        cu.align_x = 'LEFT'; at = (-w/2 + 0.0205, -0.0004)
+    cu.materials.append(M_ink)
+    t = bpy.data.objects.new(o.name + '__label', cu)
+    o.users_collection[0].objects.link(t)
+    t.parent = o; t.matrix_parent_inverse.identity()
+    t.location = (at[0], at[1], T)
+    # fit inside the fill, leaving the die-cut edge clear
+    bpy.context.view_layer.update()
+    tw = t.dimensions.x
+    room = (w - 0.006) if circle else (w/2 - 0.0035 - at[0])
+    if tw > room:
+        k = room / tw; t.scale = (k, k, 1.0)
+    return t
+
 # ---------- library of all 19 stickers (for the atlas)
 lib = getcol('STICKER_library')
 for o in list(lib.objects): bpy.data.objects.remove(o, do_unlink=True)
@@ -166,6 +200,9 @@ for sid, lx, ly, rot in layout:
     o.parent = lid; o.matrix_parent_inverse.identity()
     o.location = (cx0 + lx, cy0 + ly, ztop + 0.00005 + 0.00008*layout.index((sid, lx, ly, rot)))
     o.rotation_euler = (0, 0, math.radians(rot)); o.scale = (LAPTOP_SCALE, LAPTOP_SCALE, 1.0)
+    add_label(o, src['label'], size)
+    o['label_pending'] = ''
+
     if sid == lifted:   # one corner peeling up slightly: its own copy of the mesh, bent
         me = src.data.copy(); me.name = 'desk_laptop__sticker_' + sid; o.data = me
         w, h = size

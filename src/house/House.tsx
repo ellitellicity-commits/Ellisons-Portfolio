@@ -1,0 +1,1120 @@
+// The 2D house (Step 3, #41): the room rendered in Blender, as layers, under real DOM.
+// Every clickable object is a real <button> over its drawing, in one roving-tabindex list;
+// the wall sign and welcome note are real text; panels show the real prerendered sections.
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useStore } from 'zustand';
+import { store } from '../state/store';
+import { openLeave } from '../ui/leave';
+import type { HouseData } from './data';
+import type { HouseObject } from './objects';
+import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
+import { quadMatrix, type Pt } from './quad';
+import { sound } from './sound';
+import { easedTimes, flipbook, LID_FRAMES, LID_TIMES } from './motion';
+
+type ToyMotion = typeof import('./toys-motion');
+let toyMotion: ToyMotion | null = null;
+const loadToyMotion = () => import('./toys-motion').then((m) => (toyMotion = m));
+import './house.css';
+
+// the folder box's close-up loads when it is first opened (#50)
+const CloseUp = lazy(() => import('./CloseUp'));
+const FolderCarousel = lazy(() => import('./FolderCarousel'));
+const WelcomeNote = lazy(() => import('./WelcomeNote'));
+const Outside = lazy(() => import('./Outside'));
+const NameTags = lazy(() => import('./NameTags'));
+
+type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; one?: boolean; by: string };
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const announce = (text: string) => {
+  const live = document.getElementById('live');
+  if (live) live.textContent = text;
+};
+
+// ---------------------------------------------------------------- stage size
+/** Room above the safe area for the top bar, and a small margin elsewhere (CSS px). */
+const INSET = { top: 68, side: 8, bottom: 8 };
+
+/**
+ * Where the artboard goes on screen. It covers the whole screen like a photo (no bars), unless that
+ * would crop part of the safe area (every clickable object and the wall sign, safeRect): then it
+ * shrinks just enough to keep the safe area in view, and the blurred room fills the rest. It is
+ * centred on the safe area, never leaving a gap at an edge it could cover.
+ */
+export function fitStage(size: [number, number], safe: Rect, vw: number, vh: number) {
+  const [w, h] = size;
+  const cover = Math.max(vw / w, vh / h);
+  const contain = Math.min(vw / w, vh / h);
+  const fitSafe = Math.min(
+    (vw - 2 * INSET.side) / ((safe[2] - safe[0]) * w),
+    (vh - INSET.top - INSET.bottom) / ((safe[3] - safe[1]) * h),
+  );
+  const scale = Math.max(contain, Math.min(cover, fitSafe));
+  const W = w * scale, H = h * scale;
+  const place = (view: number, size: number, center: number, lo: number, hi: number) => {
+    if (size <= view) return (view - size) / 2; // smaller than the screen on this axis: centre it
+    const target = lo + (view - lo - hi) / 2; // the middle of the free area, below the top bar
+    return Math.min(0, Math.max(view - size, target - center * size));
+  };
+  const cx = (safe[0] + safe[2]) / 2, cy = (safe[1] + safe[3]) / 2;
+  const left = place(vw, W, cx, INSET.side, INSET.side);
+  const top = place(vh, H, cy, INSET.top, INSET.bottom);
+  return { width: W, height: H, left, top };
+}
+
+function useStage(ab: Artboard) {
+  const safe = useMemo(() => safeRect(ab), [ab]);
+  const measure = () => fitStage(ab.size, safe, window.innerWidth, window.innerHeight);
+  const [box, setBox] = useState(measure);
+  useEffect(() => {
+    const on = () => setBox(measure());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ab, safe]);
+  return box;
+}
+
+function servedWidth(name: ArtboardName, stageWidth: number): number {
+  const widths = WIDTHS[name];
+  const need = stageWidth * (window.devicePixelRatio || 1);
+  return widths.filter((x) => x >= need * 0.9).at(-1) ?? widths[0]!;
+}
+
+const pct = (r: Rect) => ({
+  left: `${r[0] * 100}%`,
+  top: `${r[1] * 100}%`,
+  width: `${(r[2] - r[0]) * 100}%`,
+  height: `${(r[3] - r[1]) * 100}%`,
+});
+
+/** The button over an object: its drawing's bounds, and never smaller than 44 x 44 px. A part
+ *  inside a bigger object (the nameplate on the toy box, a trophy, a folder) grows upward from its
+ *  own bottom edge, so its pad never spreads over the middle of the object below it: a tap on the
+ *  middle of the toy box opens the box, not the index. */
+function hitArea(r: Rect, sw: number, sh: number, part = false) {
+  const w = Math.max(44, (r[2] - r[0]) * sw), h = Math.max(44, (r[3] - r[1]) * sh);
+  const cx = ((r[0] + r[2]) / 2) * sw, cy = ((r[1] + r[3]) / 2) * sh;
+  const top = part ? r[3] * sh - h : cy - h / 2;
+  return { left: cx - w / 2, top, width: w, height: h };
+}
+
+/** Distance in px from a point to a polygon (0 inside it). */
+function distToPoly(px: number, py: number, pts: [number, number][]): number {
+  let inside = false, best = Infinity;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i]!, [xj, yj] = pts[j]!;
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+    const dx = xj - xi, dy = yj - yi, len = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - xi) * dx + (py - yi) * dy) / len));
+    best = Math.min(best, Math.hypot(px - (xi + t * dx), py - (yi + t * dy)));
+  }
+  return inside ? 0 : best;
+}
+const NEAR_TAP = 24; // px: a tap this close to an object, with nothing closer, counts for it (#50)
+
+/** A button clipped to its object's outline (hit-shapes.ts), never smaller than 44 x 44 px. */
+function shapeArea(shape: number[], sw: number, sh: number) {
+  const xs: number[] = [], ys: number[] = [];
+  for (let i = 0; i < shape.length; i += 2) {
+    xs.push(shape[i]! * sw);
+    ys.push(shape[i + 1]! * sh);
+  }
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const w = Math.max(44, x1 - x0), h = Math.max(44, y1 - y0);
+  const left = (x0 + x1) / 2 - w / 2, top = (y0 + y1) / 2 - h / 2;
+  // under 44 px on an axis the whole box counts, so the button keeps its minimum size
+  const clip = w > x1 - x0 || h > y1 - y0 ? undefined : `polygon(${xs.map((x, i) => `${(x - left).toFixed(1)}px ${(ys[i]! - top).toFixed(1)}px`).join(', ')})`;
+  return { left, top, width: w, height: h, clipPath: clip };
+}
+
+type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void };
+function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
+  return (
+    <picture>
+      <source type="image/avif" srcSet={`${file}-${width}.avif`} />
+      <img
+        className={className}
+        src={`${file}-${width}.webp`}
+        alt=""
+        draggable={false}
+        decoding="async"
+        data-group={group}
+        style={{ ...pct(rect), zIndex: z }}
+        onLoad={onDone && (() => onDone(file, true))}
+        onError={onDone && (() => onDone(file, false))}
+      />
+    </picture>
+  );
+}
+
+/** The loader's hooks (src/plain/enhance.ts): real progress over the first view's images. */
+export type LoadHooks = { onProgress?: (done: number, total: number) => void; onReady?: () => void; onError?: () => void };
+
+const ENGINE_RIDE = Array.from({ length: 20 }, (_, i) => `path_${String(i + 1).padStart(2, '0')}`);
+const ONTO_BRIDGE = 6; // frames from parked to the top of the bridge
+/** Each toy's landing sound on the rug (ASSETS.md, Collisions) and how many times it bounces. */
+const LANDING: Record<string, [string, number]> = {
+  block_golazo26: ['wood-thud', 2],
+  block_vault: ['wood-thud', 2],
+  'block_floodnet-jamaica': ['wood-thud', 2],
+  block_pomodorocritter: ['wood-thud', 2],
+  flask_paper: ['plastic-clack', 1],
+  flask_ra: ['plastic-clack', 1],
+  controller: ['plastic-clack', 2],
+  photo_prints: ['paper-slap', 1],
+};
+/** The mechanism sounds an object's panel opens and closes with. */
+const OPENS: Record<string, [string, number][]> = {
+  mailbox: [['mailbox-creak-open', 0], ['letter-slide', 380]],
+  photo_prints: [['gallery-fanout', 0]],
+  folder_00_runonrise: [['hero-folder-lift', 0]],
+};
+const CLOSES: Record<string, string> = { mailbox: 'mailbox-creak-close', folder_00_runonrise: 'folder-drop' };
+const opensWith = (id: string) => OPENS[id] ?? (/^folder_\d\d$/.test(id) ? [['folder-lift', 0] as [string, number]] : []);
+const closesWith = (id: string) => CLOSES[id] ?? (/^folder_\d\d$/.test(id) ? 'folder-drop' : null);
+
+function preload(file: string, width: number) {
+  const i = new Image();
+  i.src = `${file}-${width}.avif`;
+}
+
+// ---------------------------------------------------------------- the house
+export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard: ArtboardName; ab: Artboard; hooks?: LoadHooks }) {
+  const theme = useStore(store, (s) => s.theme);
+  const muted = useStore(store, (s) => s.muted);
+  const mood: Mood = theme;
+  const stage = useStage(ab ?? { size: [16, 10] } as Artboard);
+  const width = servedWidth(artboard, stage.width);
+  const ui = data.ui;
+  const t = (k: string) => ui[k] ?? k;
+
+  const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
+  const [toysOut, setToysOut] = useState<string[]>([]);
+  const [engine, setEngine] = useState('parked');
+  const [dropHot, setDropHot] = useState(false);
+  const boxOpen = lid !== 'closed';
+  const [hot, setHot] = useState<string | null>(null);
+  const [pressed, setPressed] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [current, setCurrent] = useState(0); // roving tabindex
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // The welcome note (#46; owner, 2026-12-12: it comes in, then blends into the room, and pops out
+  // again when clicked): 'up', the paper over the room (it flies in on arrival), or 'wall', pinned in
+  // its place in the room render. noteAnim: the move playing.
+  const [note, setNote] = useState<'up' | 'wall'>('up');
+  const [noteAnim, setNoteAnim] = useState<'arrive' | 'pop' | 'settle' | null>('arrive');
+  const noteEl = useRef<HTMLDivElement>(null);
+  const noteNow = useRef({ note: 'up', anim: 'arrive' as string | null, refocus: false });
+  noteNow.current.note = note;
+  noteNow.current.anim = noteAnim;
+  // the art is in (the loading screen leaves): the note flies in only then
+  const [ready, setReady] = useState(false);
+  // the drill-in close-up showing (folder_box, desk), or none (#50); cuFrom: the room object it came from
+  const [closeup, setCloseup] = useState<string | null>(null);
+  // the folder carousel over the blurred room (#50; owner, 2026-12-12), and the folder it opened on
+  const [carousel, setCarousel] = useState<string | null>(null);
+  const [outside, setOutside] = useState(false); // out the front door, on the island (owner, 2026-12-12)
+  // the island's ambience: night (crickets, owls) or day (birds, breeze, chimes), faint through the
+  // window in the room, in full outside; nothing before the first click (sound.ts)
+  // back inside: focus returns to the door once the room is no longer inert
+  const cameIn = useRef(false);
+  useEffect(() => {
+    if (outside || !cameIn.current) return;
+    cameIn.current = false;
+    buttons.current.get('door')?.focus();
+  }, [outside]);
+  useEffect(() => sound.ambience(mood === 'lamplit' ? 'ambience-night' : 'ambience-day', outside ? 1 : 0.2), [mood, outside]);
+  const cuFrom = useRef('');
+  // "Show names": every object's label at once, for a quick skim (#50)
+  const [names, setNames] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const art = useRef<HTMLDivElement>(null);
+  const stageEl = useRef<HTMLDivElement>(null);
+  const spilling = useRef<string[]>([]);
+  const cancelLid = useRef<() => void>(() => {});
+  const cancelEngine = useRef<() => void>(() => {});
+  const drag = useRef<{ id: string; x: number; y: number; moved: boolean; over: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const allToys = useMemo(() => data.objects.filter((o) => o.toy).map((o) => o.group), [data.objects]);
+
+  const layers = (ab?.layers[mood] ?? ab?.layers.lamplit ?? {}) as Record<string, LayerEntry>;
+  const base = `/art/house2d/${mood}/${artboard}`;
+  // toys only once they are out; the nameplate only while the lid is shut (it is on the lid's front,
+  // so once the lid swings up it is no longer there, #50)
+  // the close-up an object leads to: its own (the folder box), or the one it is a part of (the desk's papers)
+  const cuOf = (id: string) => ab?.closeups && Object.keys(ab.closeups).find((k) => k === id || ab.closeups![k]!.parts[id]);
+  // the folder box and each folder open the carousel, where there is one (it replaces their close-up)
+  const carouselOf = (id: string) => ab?.carousels && Object.keys(ab.carousels).find((k) => k === id || ab.carousels![k]!.items.includes(id));
+  const objects = useMemo(
+    () =>
+      data.objects.filter(
+        // a small part with a close-up (each folder, each sticker) is reached there, not in the crowded room
+        // the note on the wall is a button only while it is there (not popped out)
+        (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(o.mask && (cuOf(o.id) || carouselOf(o.id))) && !(o.id === 'welcome_note' && note === 'up'),
+      ),
+    [data.objects, toysOut, lid, ab, note],
+  );
+
+  // which state each group shows
+  const stateOf = useCallback(
+    (group: string): string => {
+      const by = panel?.kind === 'section' ? panel.by : null;
+      switch (group) {
+        case 'toybox':
+          return lid !== 'closed' ? lid : hot === 'toybox' ? 'hover' : 'closed';
+        case 'mailbox':
+          return by === 'mailbox' ? 'letter_out' : 'closed';
+        case 'trophy_shelf':
+          return by?.startsWith('trophy_') ? `${by}_lifted` : 'rest';
+        case 'papers_education':
+        case 'papers_interests':
+          return by === group ? 'slid' : 'rest';
+        case 'desk_laptop':
+          return by === 'desk_laptop' || by?.startsWith('sticker_') ? 'turned' : 'rest';
+        case 'folder_box':
+          return by?.startsWith('folder_0') || by?.startsWith('folder_1') ? `${by}_lifted` : 'rest';
+        case 'controller':
+          return pressed === 'controller' ? 'pressed' : 'rest';
+        case 'photo_prints':
+          return by === 'photo_prints' ? 'fanned' : 'rest';
+        case 'engine':
+          return engine;
+        default:
+          return DEFAULT_STATE[group] ?? 'rest';
+      }
+    },
+    [lid, hot, panel, pressed, engine],
+  );
+  const layerOf = (group: string) => {
+    const state = stateOf(group);
+    const l = layers[`${group}__${state}`];
+    // the engine's last track positions are out through the door, so they have no render: gone
+    if (!l && group === 'engine' && state.startsWith('path_')) return undefined;
+    return l ?? layers[`${group}__${DEFAULT_STATE[group] ?? 'rest'}`];
+  };
+
+  // the drawn layers, far to near
+  const groups = Object.keys(DEFAULT_STATE).filter((g) => (!TOY_GROUPS.has(g) || toysOut.includes(g)) && !(g === 'welcome_note' && note === 'up'));
+  const drawn = groups.map((g) => layerOf(g)).filter((l): l is LayerEntry => Boolean(l));
+  drawn.sort((a, b) => a.z - b.z);
+
+  // the first view: the loading screen leaves once the plate and every default layer are in
+  const first = useRef<{ total: number; done: Set<string>; over: boolean } | null>(null);
+  if (!first.current) first.current = { total: drawn.length + 1, done: new Set(), over: false };
+  const artDone = useCallback(
+    (file: string, ok: boolean) => {
+      const f = first.current!;
+      if (f.over) return;
+      if (!ok) {
+        f.over = true;
+        console.warn(`house art failed: ${file}`);
+        hooks?.onError?.();
+        return;
+      }
+      f.done.add(file);
+      hooks?.onProgress?.(f.done.size, f.total);
+      if (f.done.size >= f.total) {
+        f.over = true;
+        hooks?.onReady?.();
+        setReady(true);
+      }
+    },
+    [hooks],
+  );
+
+  // where each object's button sits
+  const entryOf = (o: HouseObject): LayerEntry | undefined => (o.mask ? layers[`mask__${o.mask}`] : layerOf(o.group));
+  // the button covers the object itself (hit), not its soft shadow (rect)
+  const rectOf = (o: HouseObject): Rect | null => {
+    const e = entryOf(o);
+    return e ? (e.hit ?? e.rect) : null;
+  };
+  // nearer objects take the click where buttons overlap; a part (trophy, folder, sticker) sits just
+  // above the object it belongs to
+  const stackOf = (o: HouseObject): number => {
+    const own = entryOf(o)?.z ?? 0;
+    return o.mask ? Math.max(own, layerOf(o.group)?.z ?? 0) * 2 + 1 : own * 2;
+  };
+  // the welcome note's place on the wall (its layer; until it has one, just under the sign)
+  const wallNote = (): Rect => {
+    const l = layers['welcome_note__rest'];
+    if (l) return l.hit ?? l.rect;
+    const xs = ab!.quads.wall_sign.map((p) => p[0]), ys = ab!.quads.wall_sign.map((p) => p[1]);
+    const [x0, x1, y1] = [Math.min(...xs), Math.max(...xs), Math.max(...ys)], w = x1 - x0;
+    return [x0 + w * 0.3, y1 + 0.004, x1 - w * 0.3, y1 + w * 0.22];
+  };
+  // the welcome note hangs just under the "Ellison Naz" sign, so its label goes under the note:
+  // above it, the label covered the name (owner, 2026-12-13)
+  const labelBelow = (o: HouseObject) => o.id === 'welcome_note';
+  const anchorOf = (o: HouseObject): Pt | null => {
+    const a = ab?.labels[o.id];
+    if (a) return a;
+    const r = rectOf(o);
+    return r ? [(r[0] + r[2]) / 2, labelBelow(o) ? r[3] : r[1]] : null;
+  };
+
+  // ---------------------------------------------------------- actions
+  const open = useCallback(
+    (o: HouseObject, from: HTMLElement | null) => {
+      sound.unlock();
+      if (o.action.kind === 'note') {
+        popNote();
+        return;
+      }
+      settleNote(); // anything else in the room: the note goes back on the wall first
+      if (o.action.kind === 'outside') {
+        setOutside(true);
+        return;
+      }
+      const car = !carousel && !closeup && carouselOf(o.id);
+      if (car) {
+        cuFrom.current = o.id;
+        setCarousel(o.id);
+        sound.play('folder-lift');
+        return;
+      }
+      const cu = !carousel && !closeup && cuOf(o.id);
+      if (cu) {
+        // an object with a close-up cuts to it first (the folder box: its folders in a staircase)
+        cuFrom.current = o.id;
+        setCloseup(cu);
+        sound.play('folder-lift');
+        return;
+      }
+      const a = o.action;
+      if (a.kind === 'box') {
+        // the open box closes on a click too: any toys still out go back in first (#50)
+        if (!boxOpen) openBox();
+        else if (toysOut.length) tidyUp();
+        else allAway();
+        return;
+      }
+      if (o.id === 'controller') {
+        setPressed('controller');
+        setTimeout(() => setPressed(null), 160);
+      }
+      opener.current = from;
+      if (a.kind === 'index') setPanel({ kind: 'index' });
+      else if (a.kind === 'section') {
+        setPanel({ kind: 'section', section: a.section, focus: a.focus, one: a.one, by: o.id });
+        for (const [n, delay] of opensWith(o.id)) sound.play(n, { delay });
+      }
+      else if (a.kind === 'leave') ride(a.url, from);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [boxOpen, data.objects, toysOut, ab, closeup, carousel],
+  );
+  // the welcome note: back onto the wall, or off it again (#46)
+  function settleNote() {
+    const n = noteNow.current;
+    if (n.note !== 'up' || n.anim === 'settle') return;
+    n.refocus = Boolean(noteEl.current?.contains(document.activeElement));
+    setNoteAnim('settle');
+  }
+  function popNote() {
+    setNote('up');
+    setNoteAnim('pop');
+    sound.play('envelope-fold');
+  }
+  const noteDone = (move: string) => {
+    if (move === 'settle') {
+      setNote('wall');
+      if (noteNow.current.refocus) requestAnimationFrame(() => buttons.current.get('welcome_note')?.focus());
+    }
+    setNoteAnim(null);
+  };
+  useEffect(() => {
+    if (note !== 'up') return;
+    // a touch anywhere else pins it back (a touch on the paper does too: its own click)
+    const on = (e: PointerEvent) => {
+      if (!noteEl.current?.contains(e.target as Node)) settleNote();
+    };
+    document.addEventListener('pointerdown', on, true);
+    return () => document.removeEventListener('pointerdown', on, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [note]);
+
+  const leaveCloseup = useCallback(() => {
+    setCloseup(null);
+    setCarousel(null);
+    sound.play('folder-drop');
+    requestAnimationFrame(() => buttons.current.get(cuFrom.current)?.focus());
+  }, []);
+
+  const closePanel = useCallback(() => {
+    if (panel?.kind === 'section' && panel.by) {
+      const n = closesWith(panel.by);
+      if (n) sound.play(n);
+    }
+    setPanel(null);
+    const back = opener.current;
+    opener.current = null;
+    requestAnimationFrame(() => back?.focus());
+  }, [panel]);
+
+  // ---------------------------------------------------------- choreography
+  const px = (p: Pt): Pt => [p[0] * stage.width, p[1] * stage.height];
+  const mouth = (): Pt => px(ab?.pads.toybox_mouth ?? [0.5, 0.6]);
+  const toyEl = (g: string) => art.current?.querySelector<HTMLElement>(`img[data-group="${CSS.escape(g)}"]`) ?? null;
+  const toyCenter = (g: string): Pt => {
+    const r = layers[`${g}__rest`]?.rect ?? [0.5, 0.5, 0.5, 0.5];
+    return [((r[0] + r[2]) / 2) * stage.width, ((r[1] + r[3]) / 2) * stage.height];
+  };
+
+  function openBox() {
+    cancelLid.current();
+    sound.play('toybox-creak-open');
+    announce(t('live.boxOpen').replace('{n}', String(allToys.length)));
+    if (reducedMotion()) {
+      setLid('open');
+      setToysOut(allToys); // toys appear already on their pads
+      return;
+    }
+    cancelLid.current = flipbook(LID_FRAMES, LID_TIMES, setLid);
+    setTimeout(() => {
+      spilling.current = allToys;
+      setToysOut(allToys);
+    }, 250);
+  }
+
+  function closeBox(after?: () => void) {
+    cancelLid.current();
+    if (reducedMotion()) {
+      setLid('closed');
+      after?.();
+      return;
+    }
+    sound.play('toybox-creak-close');
+    cancelLid.current = flipbook([...LID_FRAMES].reverse(), [0, 80, 170, 280, 420], setLid, () => {
+      sound.play('toybox-close-thud');
+      after?.();
+    });
+  }
+
+  // toys that just came out of the box fly to their pads
+  useLayoutEffect(() => {
+    const list = spilling.current;
+    if (!list.length) return;
+    spilling.current = [];
+    const [mx, my] = mouth();
+    const run = (m: ToyMotion) =>
+      list.forEach((g, i) => {
+        const el = toyEl(g);
+        if (!el) return;
+        el.style.removeProperty('opacity');
+        const [cx, cy] = toyCenter(g);
+        const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
+        m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => sound.play(snd, { tier: n === 1 ? 1 : 0 }));
+      });
+    if (toyMotion) return run(toyMotion);
+    // not here yet (a very quick first open): the toys wait out of sight, then spill
+    for (const g of list) toyEl(g)?.style.setProperty('opacity', '0');
+    void loadToyMotion().then(run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toysOut]);
+
+  function allAway() {
+    announce(t('live.allAway'));
+    closeBox();
+    requestAnimationFrame(() => buttons.current.get('toybox')?.focus());
+  }
+
+  const tidyUp = () => {
+    const [mx, my] = mouth();
+    const out = [...toysOut];
+    if (reducedMotion()) {
+      setToysOut([]);
+      allAway();
+      return;
+    }
+    out.forEach((g, i) => {
+      const el = toyEl(g);
+      const [cx, cy] = toyCenter(g);
+      if (el) toyMotion?.putAway(el, mx - cx, my - cy, i * 120);
+      sound.play('tidy-thunk', { delay: i * 120 + 380 }); // as each lands in the box, 120 ms apart
+    });
+    setTimeout(() => {
+      setToysOut([]);
+      allAway();
+    }, 400 + out.length * 120);
+  };
+
+  // drag a spilled toy back into the box (the rim lights up)
+  const overBox = (clientX: number, clientY: number) => {
+    const r = layerOf('toybox')?.rect;
+    const s = stageEl.current?.getBoundingClientRect();
+    if (!r || !s) return false;
+    const x = (clientX - s.left) / s.width, y = (clientY - s.top) / s.height;
+    return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
+  };
+  const onToyDown = (o: HouseObject, e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!o.toy || e.button !== 0) return;
+    drag.current = { id: o.group, x: e.clientX, y: e.clientY, moved: false, over: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onToyMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 6) return;
+    d.moved = true;
+    const move = `translate(${dx}px, ${dy}px)`;
+    const el = toyEl(d.id);
+    if (el) el.style.transform = `${move} scale(1.05)`;
+    e.currentTarget.style.transform = move;
+    d.over = overBox(e.clientX, e.clientY);
+    setDropHot(d.over);
+  };
+  const onToyUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    setDropHot(false);
+    e.currentTarget.style.transform = '';
+    if (!d?.moved) return;
+    suppressClick.current = true;
+    const el = toyEl(d.id);
+    const from = `translate(${e.clientX - d.x}px, ${e.clientY - d.y}px)`;
+    if (el) el.style.transform = '';
+    if (d.over) {
+      const [mx, my] = mouth();
+      const [cx, cy] = toyCenter(d.id);
+      sound.play('tidy-thunk', { delay: 300 });
+      const finish = () => {
+        const left = toysOut.filter((g) => g !== d.id);
+        setToysOut(left);
+        if (!left.length) allAway();
+      };
+      if (el && !reducedMotion() && toyMotion) toyMotion.putAway(el, mx - cx, my - cy, 0, from).finished.then(finish, finish);
+      else finish();
+    } else if (el && !reducedMotion()) {
+      toyMotion?.springBack(el, `${from} scale(1.05)`);
+    }
+  };
+
+  // the engine rolls onto the bridge while the leave dialog asks; out through the door on Confirm
+  function ride(url: string, from: HTMLElement | null) {
+    const still = reducedMotion();
+    cancelEngine.current();
+    if (!still) {
+      sound.play('train-chug-loop');
+      cancelEngine.current = flipbook(ENGINE_RIDE.slice(0, ONTO_BRIDGE), easedTimes(ONTO_BRIDGE, 1200), setEngine, () => sound.stop('train-chug-loop'));
+    }
+    openLeave(
+      url,
+      'linkedin',
+      from,
+      () => {
+        sound.play('train-toot');
+        if (still) return;
+        cancelEngine.current();
+        sound.play('train-chug-loop');
+        const rest = ENGINE_RIDE.slice(ONTO_BRIDGE - 1);
+        cancelEngine.current = flipbook(rest, easedTimes(rest.length, 2200), setEngine, () => {
+          sound.stop('train-chug-loop');
+          setTimeout(() => setEngine('parked'), 4000); // back at the start when the visitor returns
+        });
+      },
+      (went) => {
+        if (went || still) return;
+        cancelEngine.current();
+        const back = [...ENGINE_RIDE.slice(0, ONTO_BRIDGE)].reverse().concat('parked');
+        sound.play('train-chug-loop');
+        cancelEngine.current = flipbook(back, easedTimes(back.length, 900), setEngine, () => sound.stop('train-chug-loop'));
+      },
+    );
+  }
+
+  // warm the frames the house will need, once it is idle
+  useEffect(() => {
+    const go = () => {
+      void loadToyMotion();
+      for (const l of Object.values(layers)) if (l.group === 'toybox' || TOY_GROUPS.has(l.group)) preload(l.file, width);
+    };
+    const id = setTimeout(go, 1500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mood, width]);
+
+  // Escape closes the panel and returns focus
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('dialog[open]')) return; // the leave dialog handles its own
+      if (panel) {
+        e.preventDefault();
+        closePanel();
+      } else if (settingsOpen) setSettingsOpen(false);
+      else if (closeup || carousel) leaveCloseup();
+      else if (noteNow.current.note === 'up') settleNote();
+    };
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel, settingsOpen, closePanel, closeup, carousel, leaveCloseup]);
+
+  // Arrows always work (owner, 2026-12-12: "the arrow keys don't work"): after a click on empty space
+  // focus is on the page, not an object, so an arrow nobody handled is passed to whatever is showing,
+  // the carousel's middle folder, the close-up's first part or the room's current object
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!/^Arrow/.test(e.key) || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (panel || settingsOpen || document.querySelector('dialog[open]')) return;
+      const ae = document.activeElement;
+      if (ae?.closest('input, textarea, select, [contenteditable], [role="radio"], [role="radiogroup"], [role="slider"]')) return;
+      const to = carousel
+        ? document.querySelector<HTMLElement>('.house-carousel-card[aria-current="true"]')
+        : closeup
+          ? document.querySelector<HTMLElement>('.house-closeup-part')
+          : (buttons.current.get(objects[current]?.id ?? '') ?? null);
+      if (!to || to === ae) return;
+      e.preventDefault();
+      to.focus({ preventScroll: true });
+      to.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, bubbles: true, cancelable: true }));
+    };
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+  }, [panel, settingsOpen, carousel, closeup, objects, current]);
+
+  // roving tabindex: arrows move along the object list, Enter/Space open (native button)
+  const onListKey = (e: ReactKeyboardEvent) => {
+    const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    let next = current;
+    if (e.key in keys) next = (current + keys[e.key]! + objects.length) % objects.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = objects.length - 1;
+    else return;
+    e.preventDefault();
+    setCurrent(next);
+    buttons.current.get(objects[next]!.id)?.focus();
+  };
+  useEffect(() => {
+    if (current >= objects.length) setCurrent(0);
+  }, [objects.length, current]);
+
+  // preload the states an object can show next
+  const warm = (o: HouseObject) => {
+    for (const [id, l] of Object.entries(layers)) if (l.group === o.group && !id.startsWith('mask__')) preload(l.file, width);
+  };
+
+  if (!ab) return <p className="house-missing">{data.name}</p>;
+
+  const hotObject = dropHot ? (data.objects.find((o) => o.id === 'toybox') ?? null) : hot ? data.objects.find((o) => o.id === hot) : null;
+  const hotLayer = hotObject ? (hotObject.mask ? layers[`mask__${hotObject.mask}`] : layerOf(hotObject.group)) : null;
+  const outlineFile = hotObject?.mask ? hotLayer?.file : hotLayer?.cov;
+  const hotAnchor = hotObject ? anchorOf(hotObject) : null;
+  const [sw, sh] = [stage.width, stage.height];
+  const toPx = (q: readonly Pt[]) => q.map(([x, y]) => [x * sw, y * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt];
+  const sign = toPx(ab.quads.wall_sign);
+  const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const SIGN_W = 640, SIGN_H = Math.max(80, (SIGN_W * dist(sign[0], sign[3])) / Math.max(1, dist(sign[0], sign[1])));
+  // the popped-out note: the paper's render (tape and shadow) reaches OUT px past its box all round
+  // (house.css), so it keeps OUT + 12 px from the screen's edges and the top bar
+  const vw = typeof window === 'undefined' ? sw : window.innerWidth;
+  const OUT = vw < 480 ? 25 : 33, M = OUT + 12;
+  const BAR = 72 + OUT; // below the top bar (one row on every screen), with the tape clear of it
+  const noteW = Math.min(440, vw - 2 * M);
+  const noteLeft = vw / 2 - stage.left - noteW / 2;
+  const toyCount = toysOut.length;
+  // the toy box's label says what a click does now: open it, or close it
+  const labelOf = (o: HouseObject) => (o.id === 'toybox' && boxOpen ? t('label.toyboxClose') : o.label);
+
+
+  useEffect(() => {
+    // names over the room would hide behind the note: it goes back on the wall
+    if (names) settleNote();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [names]);
+
+  return (
+    <div className={`house${panel ? ' has-panel' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+      <a
+        className="skip-link house-skip"
+        href="#house-index"
+        onClick={(e) => {
+          e.preventDefault();
+          opener.current = buttons.current.get('nameplate') ?? null;
+          setPanel({ kind: 'index' });
+        }}
+      >
+        {t('house.skipLink')}
+      </a>
+
+      {/* ---------- top bar (DOM over the art) ---------- */}
+      <div className="house-topbar">
+        <div className="house-left">
+          <button
+            type="button"
+            className="btn btn-house btn-small"
+            onClick={(e) => {
+              opener.current = e.currentTarget;
+              setPanel({ kind: 'index' });
+            }}
+          >
+            {t('allSections')}
+          </button>
+          {artboard !== 'phone' && (
+            <button type="button" className="btn btn-house btn-small" aria-pressed={names} onClick={() => setNames(!names)}>
+              {t('showNames')}
+            </button>
+          )}
+        </div>
+        <div className="house-right">
+          {artboard === 'phone' ? (
+            <div className="room-settings">
+              <button type="button" className="btn btn-house btn-small" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
+                {t('roomSettings')}
+              </button>
+              {settingsOpen && (
+                <div className="room-settings-menu">
+                  <ThemeSwitch t={t} theme={theme} />
+                  <button type="button" className="btn btn-house btn-small" aria-pressed={names} onClick={() => setNames(!names)}>
+                    {t('showNames')}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <ThemeSwitch t={t} theme={theme} />
+          )}
+          <button type="button" className="btn btn-house btn-small" aria-pressed={muted} onClick={() => store.getState().setMuted(!muted)}>
+            {muted ? t('sound.off') : t('sound.on')}
+          </button>
+        </div>
+      </div>
+
+      {outside && (
+        <Suspense fallback={null}>
+          <Outside
+            stage={stageEl}
+            toward={(() => {
+              const d = layers['door__ajar'];
+              const r = d?.hit ?? d?.rect ?? [0, 0, 0.2, 0.8];
+              return [((r[0] + r[2]) / 2) * sw, ((r[1] + r[3]) / 2) * sh] as [number, number];
+            })()}
+            label={t('goInside')}
+            onStep={(out) => sound.play(out ? 'door-open' : 'door-close')}
+            onInside={() => {
+              cameIn.current = true;
+              setOutside(false);
+            }}
+          />
+        </Suspense>
+      )}
+
+      {/* ---------- the room ---------- */}
+      <div className="house-backdrop" aria-hidden="true">
+        <img src={`${base}/plate-${WIDTHS[artboard].at(-1)}.webp`} alt="" />
+      </div>
+      <div
+        className="house-stage"
+        ref={stageEl}
+        inert={outside}
+        style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
+        onClick={(e) => {
+          // a tap that missed every button: the nearest object within NEAR_TAP px takes it
+          if ((e.target as HTMLElement).closest('button, a, .house-panel, .house-note-pop')) return;
+          const s = stageEl.current?.getBoundingClientRect();
+          if (!s) return;
+          const x = e.clientX - s.left, y = e.clientY - s.top;
+          let best: HouseObject | null = null, bestD = NEAR_TAP;
+          for (const o of objects) {
+            const shape = !o.mask ? entryOf(o)?.shape : undefined;
+            const r = rectOf(o);
+            const pts: [number, number][] = shape
+              ? Array.from({ length: shape.length / 2 }, (_, i) => [shape[2 * i]! * sw, shape[2 * i + 1]! * sh])
+              : r
+                ? [[r[0] * sw, r[1] * sh], [r[2] * sw, r[1] * sh], [r[2] * sw, r[3] * sh], [r[0] * sw, r[3] * sh]]
+                : [];
+            if (!pts.length) continue;
+            const d = distToPoly(x, y, pts);
+            if (d < bestD) [best, bestD] = [o, d];
+          }
+          if (best) open(best, buttons.current.get(best.id) ?? null);
+        }}
+      >
+        <svg width="0" height="0" className="sr-only" aria-hidden="true" focusable="false">
+          <filter id="pf-ring" x="-10%" y="-10%" width="120%" height="120%">
+            <feMorphology in="SourceAlpha" operator="dilate" radius="2.5" result="grown" />
+            <feFlood className="house-ring-color" result="color" />
+            <feComposite in="color" in2="grown" operator="in" result="ring" />
+            <feComposite in="ring" in2="SourceAlpha" operator="out" />
+          </filter>
+        </svg>
+        <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
+          <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} onDone={artDone} />
+          {drawn.map((l) => (
+            // one element per group, whatever its state: a browser keeps painting the old frame until
+            // the new one is in, so the toy box's lid (and every other swap) never blinks (owner,
+            // 2026-12-13: "the box also keeps flickering a little bit when opening")
+            <Img key={l.group} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
+          ))}
+          {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
+        </div>
+
+        {/* the name: real text laid on the rendered sign board above the bed (owner, 2026-12-12: part of
+            the room, not stuck on it). The board is blank in the render; the type fills half its height. */}
+        <div className={`house-sign${carousel ? ' is-blurred' : ''}`} style={{ width: SIGN_W, height: SIGN_H, transform: quadMatrix(SIGN_W, SIGN_H, sign) }}>
+          <h1 className="house-sign-name" id="house-title" tabIndex={-1} style={{ fontSize: Math.round(SIGN_H * 0.5) }}>
+            {data.name}
+          </h1>
+        </div>
+        {/* the welcome note off the wall: it flies in on arrival and goes back on the wall at the
+            first touch anywhere (or Escape); the note on the wall pops it out again (#46) */}
+        {note === 'up' && (ready || noteAnim !== 'arrive') && (
+          <Suspense fallback={null}>
+            <WelcomeNote
+              move={noteAnim}
+              name={data.name}
+              role={data.roleLine}
+              intro={data.aboutIntro}
+              label={t('showNote')}
+              pin={t('pinNote')}
+              style={{ left: noteLeft, top: BAR - stage.top, width: noteW, maxHeight: `calc(100dvh - ${BAR + 16 + OUT}px)` }}
+              elRef={noteEl}
+              wall={() => {
+                const w = wallNote(), s = stageEl.current?.getBoundingClientRect();
+                return s ? { x: w[0] * s.width + s.left, y: w[1] * s.height + s.top, w: (w[2] - w[0]) * s.width, h: (w[3] - w[1]) * s.height } : null;
+              }}
+              onSettle={settleNote}
+              onDone={noteDone}
+            />
+          </Suspense>
+        )}
+
+        {/* the clickable objects: one roving-tabindex list */}
+        <ul className="house-objects" aria-label={t('allSections')} onKeyDown={onListKey} hidden={Boolean(closeup || carousel)}>
+          {objects.map((o, i) => {
+            const r = rectOf(o);
+            if (!r) return null;
+            return (
+              <li key={o.id}>
+                <button
+                  ref={(el) => {
+                    if (el) buttons.current.set(o.id, el);
+                    else buttons.current.delete(o.id);
+                  }}
+                  type="button"
+                  className={`house-object${o.mask ? ' is-part' : ''}`}
+                  tabIndex={i === current ? 0 : -1}
+                  aria-haspopup={o.action.kind === 'box' || o.action.kind === 'note' ? undefined : 'dialog'}
+                  aria-expanded={o.action.kind === 'box' ? boxOpen : o.action.kind === 'note' ? false : undefined}
+                  style={{ ...(!o.mask && entryOf(o)?.shape ? shapeArea(entryOf(o)!.shape!, sw, sh) : hitArea(r, sw, sh, Boolean(o.mask))), zIndex: stackOf(o) }}
+                  onPointerEnter={() => {
+                    setHot(o.id);
+                    warm(o);
+                    sound.hover(o.id);
+                  }}
+                  onPointerLeave={() => setHot((h) => (h === o.id ? null : h))}
+                  onFocus={() => {
+                    settleNote();
+                    setCurrent(i);
+                    setHot(o.id);
+                    warm(o);
+                    sound.hover(o.id);
+                  }}
+                  onBlur={() => setHot((h) => (h === o.id ? null : h))}
+                  onPointerDown={(e) => onToyDown(o, e)}
+                  onPointerMove={onToyMove}
+                  onPointerUp={onToyUp}
+                  onPointerCancel={onToyUp}
+                  onClick={(e) => {
+                    if (suppressClick.current) {
+                      suppressClick.current = false;
+                      return;
+                    }
+                    open(o, e.currentTarget);
+                  }}
+                >
+                  <span className="sr-only">{labelOf(o)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {closeup && ab?.closeups?.[closeup] && (
+          <Suspense fallback={null}>
+            <CloseUp
+              file={`/art/house2d/${mood}/${artboard}/closeup_${closeup}`}
+              width={width}
+              parts={ab.closeups[closeup].parts}
+              objects={data.objects}
+              sw={sw}
+              sh={sh}
+              back={t('backToRoom')}
+              onPick={(o, el) => open(o, el)}
+              onBack={leaveCloseup}
+              focusId={cuFrom.current}
+              masks={ab.closeups[closeup].masks}
+              maskBase={`/art/house2d/masks/${artboard}/closeup_${closeup}`}
+              namesBelow={closeup === 'trophy_shelf'}
+            />
+          </Suspense>
+        )}
+        {carousel && ab?.carousels && (
+          <Suspense fallback={null}>
+            <FolderCarousel
+              items={(ab.carousels[carouselOf(carousel)!]?.items ?? []).map((id) => data.objects.find((o) => o.id === id)).filter((o): o is HouseObject => Boolean(o))}
+              dir={`/art/house2d/${mood}/folders`}
+              startId={carousel}
+              label={labelOf(data.objects.find((o) => o.id === 'folder_box') ?? data.objects[0]!)}
+              back={t('backToRoom')}
+              prev={t('carousel.prev')}
+              next={t('carousel.next')}
+              onPick={(o, el) => open(o, el)}
+              onBack={leaveCloseup}
+              onMove={() => sound.play('folder-lift')}
+            />
+          </Suspense>
+        )}
+        {names && !closeup && !carousel && (
+          <Suspense fallback={null}>
+            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} />
+          </Suspense>
+        )}
+        {hotObject && hotAnchor && !closeup && !carousel && (
+          <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
+            {labelOf(hotObject)}
+          </div>
+        )}
+
+        {boxOpen && toyCount > 0 && (
+          <div className="house-tidy">
+            <button type="button" className="btn btn-house btn-small" onClick={tidyUp}>
+              {t('tidyUp')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {panel && <PanelView panel={panel} data={data} t={t} onClose={closePanel} onChoose={(id) => {
+        // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
+        const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
+        setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
+      }} />}
+    </div>
+  );
+}
+
+function ThemeSwitch({ t, theme }: { t: (k: string) => string; theme: Mood }) {
+  return (
+    <div className="theme-switch house-theme" role="group" aria-label="Theme">
+      {(['lamplit', 'daylight'] as const).map((m) => (
+        <button key={m} type="button" className="seg" aria-pressed={theme === m} onClick={() => {
+            if (theme !== m) sound.play('theme-chain-tick');
+            store.getState().setTheme(m);
+          }}>
+          {t(`theme.${m}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- panels
+function PanelView({ panel, data, t, onClose, onChoose }: {
+  panel: Panel;
+  data: HouseData;
+  t: (k: string) => string;
+  onClose: () => void;
+  onChoose: (section: string) => void;
+}) {
+  const slot = useRef<HTMLDivElement>(null);
+  const indexFirst = useRef<HTMLAnchorElement>(null);
+  const sectionId = panel.kind === 'section' ? panel.section : null;
+  const focusId = panel.kind === 'section' ? panel.focus : undefined;
+  // a project block or a folder opens its own card alone; See all shows the whole section (#50)
+  const [all, setAll] = useState(false);
+  const one = panel.kind === 'section' && panel.one && !all;
+
+  // The real prerendered section moves into the panel while it is open, then goes home.
+  useLayoutEffect(() => {
+    if (!sectionId || !slot.current) return;
+    const node = document.getElementById(sectionId);
+    if (!node) return;
+    setAll(false);
+    const home = document.createComment(`pf:${sectionId}`);
+    node.before(home);
+    slot.current.append(node);
+    node.focus({ preventScroll: true });
+    if (focusId) {
+      const target = document.getElementById(focusId);
+      if (target) {
+        target.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+        target.dataset.highlight = 'true';
+        target.dataset.only = '';
+        setTimeout(() => delete target.dataset.highlight, 2400);
+      }
+    }
+    // the photos become a pile of prints to shuffle through (owner, 2026-12-12), loaded on demand
+    let unpile: (() => void) | null = null;
+    let closed = false;
+    if (sectionId === 'photos')
+      void import('./photo-pile').then((m) => {
+        if (!closed) unpile = m.pile(node, { next: t('photos.next'), prev: t('photos.prev'), count: t('photos.count') }, () => sound.play('prints-shuffle'));
+      });
+    return () => {
+      closed = true;
+      unpile?.();
+      if (focusId) delete document.getElementById(focusId)?.dataset.only;
+      home.replaceWith(node);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sectionId, focusId]);
+
+  // See all: the rest comes back, and the card that was open stays in view
+  useEffect(() => {
+    if (all && focusId) document.getElementById(focusId)?.scrollIntoView({ block: 'start' });
+  }, [all, focusId]);
+
+  useEffect(() => {
+    if (panel.kind === 'index') indexFirst.current?.focus();
+  }, [panel.kind]);
+
+  const labelledBy = panel.kind === 'index' ? 'house-index-title' : `${sectionId}-title`;
+  return (
+    <div className="house-panel" role="dialog" aria-labelledby={labelledBy}>
+      <div className="house-panel-bar">
+        {one && (
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => setAll(true)}>
+            {t('seeAll')}
+          </button>
+        )}
+        <button type="button" className="btn btn-secondary btn-small" onClick={onClose}>
+          {t('backToRoom')}
+        </button>
+      </div>
+      {panel.kind === 'index' ? (
+        <div className="house-index" id="house-index">
+          <h2 id="house-index-title" className="headline">
+            {t('allSections')}
+          </h2>
+          <p className="house-index-about">{data.aboutIntro}</p>
+          <nav aria-label={t('allSections')}>
+            <ul>
+              {data.sections.map((s, i) => (
+                <li key={s.id}>
+                  <a
+                    ref={i === 0 ? indexFirst : undefined}
+                    href={`#${s.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onChoose(s.id);
+                    }}
+                  >
+                    {s.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      ) : (
+        <div className="house-panel-body" ref={slot} data-one={one || undefined} />
+      )}
+    </div>
+  );
+}
