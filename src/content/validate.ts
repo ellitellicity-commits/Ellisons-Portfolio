@@ -10,6 +10,8 @@ export type Result = { errors: Issue[]; warnings: Issue[] };
 export type Approved = {
   aboutIntro: string;
   interests: string[];
+  /** Each interest's approved note (#52), word for word; absent until the owner approves them. */
+  interestNotes?: Record<string, string>;
   photoAllowlist: readonly string[];
 };
 
@@ -72,7 +74,7 @@ export function validateContent(input: unknown, approved: Approved): Result {
     if (!t.alt || t.alt.trim().length < 10) err('alt-required', `site.thumbnails[${i}].alt`, `missing alt text for ${t.id}`);
   });
 
-  // Captions: plain text (the component sets the italics), never ending with a period, exactly three.
+  // Captions: plain text (the component sets the italics), never ending with a period, one on every photo.
   let captioned = 0;
   site.photos.forEach((p, i) => {
     if (p.caption === null) return;
@@ -84,7 +86,8 @@ export function validateContent(input: unknown, approved: Approved): Result {
     }
     if (p.caption.trim() === '') err('caption-empty', field, 'use null for no caption');
   });
-  if (captioned !== 3) err('caption-count', 'site.photos', `exactly three photos have a caption (found ${captioned})`);
+  // every photo has a caption (owner, 2026-12-12; it was three of five before)
+  if (captioned !== site.photos.length) err('caption-count', 'site.photos', `every photo has a caption (found ${captioned} of ${site.photos.length})`);
 
   // About intro and Interests: word for word from docs/content-notes.md.
   if (site.person.aboutIntro.value !== approved.aboutIntro) {
@@ -92,6 +95,12 @@ export function validateContent(input: unknown, approved: Approved): Result {
   }
   if (JSON.stringify(site.interests) !== JSON.stringify(approved.interests)) {
     err('interests-verbatim', 'site.interests', 'must be exactly the five approved interests, in order');
+  }
+  for (const [name, text] of Object.entries(approved.interestNotes ?? {})) {
+    const note = site.interestNotes?.[name];
+    if (!note || note.status === 'placeholder' || note.text !== text) {
+      err('interest-notes-verbatim', `site.interestNotes.${name}`, 'must equal the approved note in docs/content-notes.md exactly');
+    }
   }
 
   // Achievements: exactly four.
@@ -189,7 +198,7 @@ export function validateContent(input: unknown, approved: Approved): Result {
 }
 
 /** Pulls the approved About intro and Interests out of docs/content-notes.md. */
-export function parseContentNotes(md: string): { aboutIntro: string; interests: string[] } {
+export function parseContentNotes(md: string): { aboutIntro: string; interests: string[]; interestNotes: Record<string, string> } {
   const about = md.split('## About intro')[1]?.split('\n## ')[0] ?? '';
   const quote = about.split('\n').find((l) => l.startsWith('> '));
   const interestsBlock = md.split('## Interests')[1]?.split('\n## ')[0] ?? '';
@@ -197,5 +206,10 @@ export function parseContentNotes(md: string): { aboutIntro: string; interests: 
     .split('\n')
     .map((l) => /^\d+\.\s+(.*)$/.exec(l.trim())?.[1])
     .filter((x): x is string => Boolean(x));
-  return { aboutIntro: quote ? quote.slice(2).trim() : '', interests };
+  const interestNotes: Record<string, string> = {};
+  for (const l of (interestsBlock.split('### Notes')[1] ?? '').split('\n')) {
+    const m = /^- \*\*(.+?):\*\* (.+)$/.exec(l.trim());
+    if (m) interestNotes[m[1]!] = m[2]!;
+  }
+  return { aboutIntro: quote ? quote.slice(2).trim() : '', interests, interestNotes };
 }
