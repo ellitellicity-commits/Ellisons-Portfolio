@@ -1254,4 +1254,9 @@ build_falling_petal()
 build_clouds()
 build_birds()
 build_camera_and_light()
+# The room's door and window look out on this island: build_outside_view.py links its LOADING_
+# collections into OUTSIDE_view_src. wipe_scene() removed them, so the links are made again here
+# (2026-12-13: a rebuild had left the doorway showing two trees on a blank sky).
+if bpy.data.collections.get("OUTSIDE_view_src"):
+    exec(open(f"{REPO}/art/scripts/build_outside_view.py").read(), {"__name__": "__main__"})
 print("loading scene built:", n_trees, "trees;", len(SCENE.objects), "objects")
