@@ -846,7 +846,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
           <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} onDone={artDone} />
           {drawn.map((l) => (
-            <Img key={TOY_GROUPS.has(l.group) ? l.group : l.file} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
+            // one element per group, whatever its state: a browser keeps painting the old frame until
+            // the new one is in, so the toy box's lid (and every other swap) never blinks (owner,
+            // 2026-12-13: "the box also keeps flickering a little bit when opening")
+            <Img key={l.group} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
           ))}
           {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
         </div>
