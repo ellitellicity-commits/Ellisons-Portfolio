@@ -44,3 +44,18 @@ describe('house objects', () => {
     for (const f of folders) expect(f.mask).toBe(f.id);
   });
 });
+
+describe('house layout', () => {
+  for (const artboard of ['desktop', 'phone'] as const) {
+    it(`${artboard}: the engine is always drawn over the bridge it rides on (#50)`, async () => {
+      const layout = (await import(`../../src/generated/house2d-layout-${artboard}.json`)).default as {
+        layers: Record<string, Record<string, { z: number }>>;
+      };
+      for (const [mood, layers] of Object.entries(layout.layers)) {
+        const bridge = layers['bridge__rest']!.z;
+        for (const [id, l] of Object.entries(layers))
+          if (id.startsWith('engine__')) expect(l.z, `${mood} ${id}`).toBeGreaterThan(bridge);
+      }
+    });
+  }
+});
