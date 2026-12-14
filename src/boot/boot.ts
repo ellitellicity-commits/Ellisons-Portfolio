@@ -2,7 +2,7 @@
 // decides the view, the phone flag and the theme, so there is no flash of the wrong view.
 import { decideView } from './route';
 import { HOUSE_SHIPPED } from './flags';
-import { layers } from '../generated/loading-layout.json';
+import { layers, v } from '../generated/loading-layout.json';
 
 /** The build id, set by the prerender (scripts/prerender.tsx). */
 declare const __PF_BUILD__: string;
@@ -47,7 +47,7 @@ if (route.view === 'house' && read('pf:cached:house2d') !== __PF_BUILD__) {
     k.rel = 'preload';
     k.as = 'image';
     k.type = 'image/avif';
-    k.href = `/art/loading/${set}/${l}.avif`;
+    k.href = `/art/loading/${set}/${l}.avif?v=${v}`; // the art's fingerprint: never last build's picture
     k.setAttribute('fetchpriority', 'high');
     document.head.append(k);
   }

@@ -17,13 +17,21 @@ Where it appears:
 
 ## Interests
 
-Approved 2026-12-02 ([#4](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/4)). Exactly these five, in this order, one per sheet in the Interests paper stack on the desk. Nothing else is added: no descriptions, no extra items.
+Approved 2026-12-02 ([#4](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/4)). Exactly these five, in this order, one per sheet in the Interests paper stack on the desk. No extra items. Each has the note below, approved 2026-12-14 ([#52](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/52)), used word for word: the owner's own words, set in a reflective voice, with a few exclamation points.
 
 1. Soccer
 2. Volleyball
 3. HCI
 4. UI/UX Engineering
 5. Hanging out with friends
+
+### Notes
+
+- **Soccer:** I've come to believe soccer is really about people. I've seen the joy it brings out in them, the underdogs who refuse to quit, the fans who carry a team in their hearts. One match can turn strangers into friends, and there's a quiet beauty in that I never tire of.
+- **Volleyball:** Volleyball moves fast, and it rewards a team that trusts itself. I love the explosiveness of it, how one good touch can turn a whole rally around! Japanese volleyball holds a special place for me, and like soccer, it never fails to bring joy out of the people who play it and the people who watch.
+- **HCI:** I'll be honest: I'm still new here, and I haven't built much with it yet. But I already love what it does, turning raw code into something people can see and feel, and letting anyone shape an idea out of thin air! Some of the best roads in life start with simple curiosity.
+- **UI/UX Engineering:** Over the years I've learned that what I build matters most when it reaches people, whoever they are and wherever they come from. I want to make things that tell a story you can see, or that help someone along the way, in health, in business, or in any field where a person gets to express who they are.
+- **Hanging out with friends:** If life has taught me anything, it's that good friends bring out the best in you. Whether we're watching a match, out playing soccer, or just sitting with the old question of how life's been treating us, I'm always glad to see them, no matter what!
 
 ## Trophy engravings
 
