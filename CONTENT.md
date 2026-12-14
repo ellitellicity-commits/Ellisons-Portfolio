@@ -154,7 +154,7 @@ type CreditRow = { name: string; files: string; sourceUrl: Url; license: string;
 | Role line (wall sign and plain view first screen) | Computer Science student at York University, Co-Founder and Lead Software Engineer at Runonrise (Since March 2026) | owner ([#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19)) | final |
 | Meta description (127 characters) | Ellison Naz: Computer Science student at York University, Co-Founder of Runonrise, PSB 2027 poster author and hackathon winner. | built from the approved role and proof lines ([#19](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/19)) | final |
 | GitHub | https://github.com/ellitellicity-commits | resume, GitHub | final |
-| LinkedIn | https://linkedin.com/in/ellison-naz-8a2762388 | resume | final |
+| LinkedIn | https://www.linkedin.com/in/ellison-james-naz-8a2762388/ | owner, 2026-12-12 (the resume's address 404s) | final |
 
 ### About intro (verbatim, owner, [#5](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/5))
 

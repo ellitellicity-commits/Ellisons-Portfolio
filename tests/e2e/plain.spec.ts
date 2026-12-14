@@ -151,7 +151,7 @@ test.describe('leave the site', () => {
     await dialog.getByRole('button', { name: 'Off we go!' }).click();
     const popup = await popupPromise;
     await popup.waitForLoadState();
-    expect(popup.url()).toContain('linkedin.com/in/ellison-naz-8a2762388');
+    expect(popup.url()).toContain('linkedin.com/in/ellison-james-naz-8a2762388');
     expect(await popup.evaluate(() => window.opener)).toBeNull();
     await expect(page.locator('iframe')).toHaveCount(0);
   });
