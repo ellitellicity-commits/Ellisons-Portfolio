@@ -1051,7 +1051,7 @@ def build_signpost():
 # Old-town street lamps along the path (owner, 2026-12-14: "Night Lights in Streets, on during
 # night, off during the daytime"): alternating verges, clear of the signpost. By day the lantern's
 # frosted glass is unlit; loading_night.py lights it and puts a warm light inside each lantern.
-LAMP_YS = {-1: (14.0, 34.0, 54.0), 1: (9.0, 48.0, 62.0)}     # left and right verge; never behind the sign (y 20)
+LAMP_YS = {-1: (9.0, 22.0, 36.0, 52.0), 1: (48.0, 62.0)}   # the near right verge is the signpost's: there a lamp covers it
 LAMP_OFF = PATH_HALF + 0.45                                  # from the path's centre line to the post
 LAMP_BULB_Z = 3.33                                           # the light's height inside the lantern
 
