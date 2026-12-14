@@ -654,8 +654,9 @@ function Contact() {
   );
 }
 
-/** Each interest is its own box; with a note, it opens to show it (a native <details>, so it works
- *  without JavaScript). Placeholder notes (#52) show only on preview builds, marked as such. */
+/** Each interest is its own box: its name as a small title (Bagel Fat One, no shadow) and its note
+ *  under it, always shown, so nothing is hidden behind a click (owner, 2026-12-14, #52). Placeholder
+ *  notes show only on preview builds, marked as such. */
 function Interests({ showPlaceholders }: { showPlaceholders: boolean }) {
   return (
     <Section id="interests" keyName="interests">
@@ -665,15 +666,11 @@ function Interests({ showPlaceholders }: { showPlaceholders: boolean }) {
           const shown = note && (note.status !== 'placeholder' || showPlaceholders) ? note : undefined;
           return (
             <li key={i} className="interest">
-              {shown ? (
-                <details>
-                  <summary>{i}</summary>
-                  <p className={shown.status === 'placeholder' ? 'interest-note is-placeholder' : 'interest-note'}>
-                    {shown.status === 'placeholder' ? `Placeholder (#${shown.issue}): ${shown.text}` : shown.text}
-                  </p>
-                </details>
-              ) : (
-                <span className="interest-name">{i}</span>
+              <h3 className="interest-name">{i}</h3>
+              {shown && (
+                <p className={shown.status === 'placeholder' ? 'interest-note is-placeholder' : 'interest-note'}>
+                  {shown.status === 'placeholder' ? `Placeholder (#${shown.issue}): ${shown.text}` : shown.text}
+                </p>
               )}
             </li>
           );
