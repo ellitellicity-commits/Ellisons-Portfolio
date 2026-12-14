@@ -1,8 +1,9 @@
 // Every sound in the house (ASSETS.md, "Sound list"): where it comes from and what is done to it.
 // scripts/build-sounds.ts reads this, builds public/audio/ and writes the sounds log for /credits.
-// Sources live in art/sounds/src/<pack>/ (gitignored, like the texture sources); all are CC0.
+// Sources live in art/sounds/src/<pack>/ (gitignored, like the texture sources); all are CC0 but the
+// day's wind chime, which the owner chose (Pixabay Content License; terms in docs/licenses/).
 
-export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle' | 'original-ambience';
+export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle' | 'original-ambience' | 'pixabay-wind-chime';
 
 export const PACKS: Record<Pack, { name: string; url: string; author: string; license: string }> = {
   'kenney-impact-sounds': { name: 'Kenney Impact Sounds', url: 'https://kenney.nl/assets/impact-sounds', author: 'Kenney', license: 'CC0 1.0' },
@@ -13,6 +14,10 @@ export const PACKS: Record<Pack, { name: string; url: string; author: string; li
   'oga-steam-whistle': { name: 'Steam whistle (OpenGameArt)', url: 'https://opengameart.org/content/steam-whistle', author: 'bart', license: 'CC0 1.0' },
   // synthesized for this site by scripts/synth-ambience.py (no recording: no CC0 owl on the allowed sources)
   'original-ambience': { name: 'Island ambience, made for this site', url: 'https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-ambience.py', author: 'Portfolio Forge (synthesized)', license: 'CC0 (owner)' },
+  // the owner's choice for the day's wind chimes (2026-12-14), mixed into ambience-day; terms checked
+  // 2026-12-14 (docs/licenses/pixabay-wind-chime.txt): free use, changes allowed, no attribution
+  // needed (credited anyway), never shipped on its own
+  'pixabay-wind-chime': { name: 'Wind chime small', url: 'https://pixabay.com/sound-effects/film-special-effects-wind-chime-small-64660/', author: 'smand (Freesound), via Pixabay', license: 'Pixabay Content License' },
 };
 
 /** One variant: a source file, trimmed to `dur` seconds from `start`, optionally re-pitched and filtered. */
@@ -27,6 +32,8 @@ export type Sound = {
   spread?: number;
   loop?: boolean;
   takes: Take[];
+  /** Recordings mixed into a made loop (scripts/synth-ambience.py): each gets its own credits row. */
+  mixedIn?: { pack: Pack; changes: string }[];
   /** Plain words for the log's "Changes made" column. */
   changes: string;
 };
@@ -81,7 +88,7 @@ export const SOUNDS: Sound[] = [
   { name: 'gallery-fanout', bus: 'mech', takes: [cas('card-fan-2', 0.3)], changes: TRIM },
   // the island's ambience (owner, 2026-12-12): loops, outside in full and faintly in the room
   { name: 'ambience-night', bus: 'ambience', loop: true, takes: [{ pack: 'original-ambience', file: 'ambience-night.wav', dur: 30 }], changes: 'synthesized: crickets, two owls, a low night wind; a seamless 30 s loop' },
-  { name: 'ambience-day', bus: 'ambience', loop: true, takes: [{ pack: 'original-ambience', file: 'ambience-day.wav', dur: 30 }], changes: 'synthesized: birdsong, a soft breeze, wind chimes; a seamless 30 s loop' },
+  { name: 'ambience-day', bus: 'ambience', loop: true, takes: [{ pack: 'original-ambience', file: 'ambience-day.wav', dur: 30 }], changes: 'synthesized: birdsong and a soft breeze, with a recorded wind chime mixed in; a seamless 30 s loop', mixedIn: [{ pack: 'pixabay-wind-chime', changes: 'mixed into ambience-day: mono, rumble under 500 Hz cut, peaks limited, faded in and out' }] },
   // the front door (owner, 2026-12-12: going outside)
   { name: 'door-open', bus: 'mech', gain: -3, takes: [rpg('doorOpen_1', 0.9)], changes: TRIM },
   { name: 'door-close', bus: 'mech', gain: -3, takes: [rpg('doorClose_1', 0.7)], changes: TRIM },
