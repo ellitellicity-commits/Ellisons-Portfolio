@@ -413,7 +413,7 @@ The house comes in three views (see [the principle](#the-principle-the-visitor-i
 - **No plain view toggle** ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). The only switch is between the 2D house and the 3D room ("See it in 3D" / "Flat house"), where the device allows 3D.
 - **Switching keeps your place.** The open section stays open (`#projects` and so on survive a switch), and focus moves to that section's heading in the new view. With no section open, focus goes to the new view's first heading.
 - **Skip link.** "Skip to all sections" is the first focusable element in the 2D house and the 3D room, visible on focus. It opens the nameplate index (a `<nav aria-label="All sections">` of real links) and moves focus to its first link, so keyboard and screen-reader users bypass the art in one step (WCAG 2.4.1).
-- **Arriving.** Before a house view appears, the visitor sees the loading screen: a fixed, eye-level view of an island path leading to the house, which dissolves into the room when loading ends, and is skipped when everything is cached (see Components, Loading screen).
+- **Arriving.** Before a house view appears, the visitor sees the loading screen: a fixed, eye-level view of an island path leading to the house, which dissolves into the room when loading ends. It shows on every visit, first or fiftieth (owner, 2026-12-14; see Components, Loading screen).
 
 ### 2D house (built first)
 
@@ -613,7 +613,7 @@ Rules:
 
 Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (the checkerboard-rug loader, percentages, "Unpacking the toy box", the 8-second message).
 
-**When it shows.** Whenever a house view is loading and its files are not already cached: arriving in the 2D house, and loading the 3D room (including switching to it from the flat house). Never for the plain view, which is plain HTML. **If everything is cached** (the service worker's precache holds the current build's files for that view, matched by build version), the loading screen is skipped and the visitor goes straight in. No minimum display time and no artificial delay: it lasts exactly as long as real loading. *Changed (owner, 2026-12-12: "the cut scene BARELY lasts a second, which is a problem"):* it now stays **at least 4 seconds** (long enough to see the birds cross and the grass sway), its progress line fills over that time rather than jumping, a click or a key skips the rest once loading is done, and the blur into the room takes 1 s. A skip is not an audio unlock.
+**When it shows.** Whenever a house view is loading and its files are not already cached: arriving in the 2D house, and loading the 3D room (including switching to it from the flat house). Never for the plain view, which is plain HTML. *Changed (owner, 2026-12-14: "it should be for everyone, no matter how many times someone visits"):* it shows **on every visit**, cached or not; it was skipped when the service worker already held the build's files. The cache still makes a return visit's files load faster; the 4-second minimum below keeps the scene on screen either way. No minimum display time and no artificial delay: it lasts exactly as long as real loading. *Changed (owner, 2026-12-12: "the cut scene BARELY lasts a second, which is a problem"):* it now stays **at least 4 seconds** (long enough to see the birds cross and the grass sway), its progress line fills over that time rather than jumping, a click or a key skips the rest once loading is done, and the blur into the room takes 1 s. A skip is not an audio unlock.
 
 **Point of view.** First person at eye level (camera 1.65 m above the path, horizon at 45 to 50% of the frame height), a **fixed view**, as if standing on the path with the house ahead. **Never** an aerial, zoomed-out or sky view. No walking, no camera movement, no camera path, no parallax.
 
@@ -946,7 +946,7 @@ The bridge keeps its own exit (the engine drives out the door, and the tab opens
 #### Camera and view changes
 - The camera moves to frame a clicked object, and back on Escape; it shifts slightly with the mouse (±2°, 3D only); the room dims 25% when a panel opens *(planned)*.
 - Switching to 3D: the 2D still fades into the live 3D room. Switching back: the camera returns to its start, then fades to the flat house.
-- A short fade-in when the loading screen is skipped.
+- A short fade-in when the house shows without the loading screen (never in the 2D house since 2026-12-14: the loading screen shows on every visit).
 
 #### Loading scene
 - Birds fly, trees sway, petals fall from the trees to the grass; a thin progress line fills; blur and fade into the house *(planned)*.
