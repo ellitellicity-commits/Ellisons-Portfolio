@@ -3,7 +3,7 @@
 @media (min-width: 768px) {
   .ll-back { background-image: url(/art/loading/desktop/back.webp); background-image: image-set(url(/art/loading/desktop/back.avif) type('image/avif'), url(/art/loading/desktop/back.webp) type('image/webp')); }
   .ll-foreground { background-image: url(/art/loading/desktop/foreground.webp); background-image: image-set(url(/art/loading/desktop/foreground.avif) type('image/avif'), url(/art/loading/desktop/foreground.webp) type('image/webp')); }
-  .loading-sign { left: 54.330%; top: 42.700%; width: 5.560%; height: 3.640%; font-size: calc(var(--lb-h) * 0.0146); }
+  .loading-sign { left: 54.330%; top: 42.700%; width: 5.560%; height: 3.640%; font-size: calc(var(--lb-h) * 0.0131); }
   .bird { background-image: url(/art/loading/desktop/birds.webp); background-image: image-set(url(/art/loading/desktop/birds.avif) type('image/avif'), url(/art/loading/desktop/birds.webp) type('image/webp')); width: calc(var(--lb-w) * 0.0448); height: calc(var(--lb-w) * 0.0375); }
   .petal i { background-image: url(/art/loading/desktop/petals.webp); background-image: image-set(url(/art/loading/desktop/petals.avif) type('image/avif'), url(/art/loading/desktop/petals.webp) type('image/webp')); }
   .pt-1 { --x0: 35.730%; --y0: 29.060%; --dx: calc(var(--lb-w) * -0.0199); --dy: calc(var(--lb-h) * 0.2797); --s: calc(var(--lb-h) * 0.0056); --sw: calc(var(--lb-w) * 0.0139); --d: 11.43s; --dl: 0s; }
@@ -37,7 +37,7 @@
   .loading-box { --lb-w: max(100vw, calc(100vh * 9 / 16)); --lb-h: max(100vh, calc(100vw * 16 / 9)); }
   .ll-back { background-image: url(/art/loading/phone/back.webp); background-image: image-set(url(/art/loading/phone/back.avif) type('image/avif'), url(/art/loading/phone/back.webp) type('image/webp')); }
   .ll-foreground { background-image: url(/art/loading/phone/foreground.webp); background-image: image-set(url(/art/loading/phone/foreground.avif) type('image/avif'), url(/art/loading/phone/foreground.webp) type('image/webp')); }
-  .loading-sign { left: 63.660%; top: 42.700%; width: 17.560%; height: 3.640%; font-size: calc(var(--lb-h) * 0.0146); }
+  .loading-sign { left: 63.660%; top: 42.700%; width: 17.560%; height: 3.640%; font-size: calc(var(--lb-h) * 0.0131); }
   .bird { background-image: url(/art/loading/phone/birds.webp); background-image: image-set(url(/art/loading/phone/birds.avif) type('image/avif'), url(/art/loading/phone/birds.webp) type('image/webp')); width: calc(var(--lb-w) * 0.1417); height: calc(var(--lb-w) * 0.1185); }
   .petal i { background-image: url(/art/loading/phone/petals.webp); background-image: image-set(url(/art/loading/phone/petals.avif) type('image/avif'), url(/art/loading/phone/petals.webp) type('image/webp')); }
   .pt-1 { --x0: 32.470%; --y0: 36.050%; --dx: calc(var(--lb-w) * -0.0017); --dy: calc(var(--lb-h) * 0.1917); --s: calc(var(--lb-h) * 0.005); --sw: calc(var(--lb-w) * 0.0265); --d: 9.27s; --dl: 0s; }
