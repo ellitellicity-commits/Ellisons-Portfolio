@@ -5,9 +5,9 @@ import type { Petal } from './loading-petals';
  * The loading scene's stylesheet (DESIGN.md, Loading screen). Layers are CSS backgrounds, so
  * nothing downloads unless the loading screen shows (plain view visitors and crawlers never fetch
  * them). The desktop set covers wide screens, the phone set (the central 9:16 strip) narrow ones.
- * The sign sits on the rendered panel: anchored at the panel's right end (the green arrow tab
- * stays visible) and as wide as the text needs at 16 px or more. Where the crop puts the panel's
- * end near or past the screen's edge (narrow phones), the sign moves in to stay 8 px inside it.
+ * The sign's words are Blender letters in the render (owner, 2026-12-13); the page's own copy of
+ * them (real text, for screen readers, search and selection) lies unpainted exactly over the
+ * rendered panel, in the same two lines at about the same size.
  * Each falling petal (.pt-N) gets its path from the render: where it lets go, how far it falls and
  * drifts, its size, sway and timing; the phone set has fewer, so the rest are hidden there.
  */
@@ -25,10 +25,10 @@ export function loadingCss(layers: string[], abs: Record<'desktop' | 'phone', Ar
     const hidden = Array.from({ length: most - ab.petals.length }, (_, i) => `.pt-${ab.petals.length + i + 1}`);
     return [
       ...layers.map((l) => `  .ll-${l} { ${bg(set, l)} }`),
-      // the text sits on the rendered board itself, in three lines (#43; beside the path since
-      // 2026-12-13): its box is the board's face, the type 24% of the board's height (never under
-      // 16 px: the board fits that on a 360 px phone)
-      `  .loading-sign { left: ${pct(x0)}; top: ${pct(y0)}; width: ${pct(x1 - x0)}; height: ${pct(y1 - y0)}; font-size: max(16px, calc(var(--lb-h) * ${((y1 - y0) * 0.24).toFixed(4)})); }`,
+      // the unpainted text over the rendered words: its box is the panel's face (the arrow tab not
+      // included), two lines at 40% of the panel's height, the Blender letters' own size (0.224 m
+      // type on a 0.55 m panel)
+      `  .loading-sign { left: ${pct(x0)}; top: ${pct(y0)}; width: ${pct(x1 - x0)}; height: ${pct(y1 - y0)}; font-size: calc(var(--lb-h) * ${((y1 - y0) * 0.4).toFixed(4)}); }`,
       `  .bird { ${bg(set, 'birds')} width: calc(var(--lb-w) * ${(bw / ab.size[0]).toFixed(4)}); height: calc(var(--lb-w) * ${(bh / ab.size[0]).toFixed(4)}); }`,
       `  .petal i { ${bg(set, 'petals')} }`,
       ...ab.petals.map(
