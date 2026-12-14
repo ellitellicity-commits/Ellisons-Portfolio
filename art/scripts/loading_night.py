@@ -8,7 +8,8 @@ scene (the loading screen) is never changed:
 
 - the sun becomes a low, cool moon
 - the world becomes a night sky: deep blue to near black, small stars, a moon disc where the moon is
-- the cottage windows glow warm, and so does the red lamp by its door
+- the cottage windows glow warm; the red door does not (its material is the door itself, so a glow
+  lit the whole door bright pink: owner, 2026-12-14, "the door starts glowing bright pink")
 - a warm lantern light by the signpost (its white text on the dark panel only gains contrast at night)
 - the street lamps along the path come on: their glass glows warm and a light inside each lantern
   lays a pool on the path (owner, 2026-12-14: "on during night, off during the daytime")
@@ -144,7 +145,7 @@ def set_night(sc):
     sc.world = _night_world(tuple(moon_dir))
     undos.append(lambda: setattr(sc, "world", w_old))
 
-    for name, col, k in (("MAT_ld_window_glass", "#FFC27A", 6.0), ("MAT_ld_door_lamp_red", "#FF6B4A", 3.0),
+    for name, col, k in (("MAT_ld_window_glass", "#FFC27A", 6.0),
                          ("MAT_ld_lamp_glass", "#FFC27A", 9.0),
                          ("MAT_ld_fallen_petal", "#FBD6E1", 0.0), ("MAT_ld_petal_fall", "#FBD6E1", 0.0)):
         u = _glow(name, col, k)
