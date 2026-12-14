@@ -1,9 +1,13 @@
 """The island's ambience, synthesized for this site (owner, 2026-12-12): "When it's night it should
 be owls, crickets and the typical night noises, for the day time, it should be birds, slight breeze,
 and windchime sounds". No recording on the allowed CC0 sources fit (no CC0 owl at all), so both
-loops are made here from sine waves and filtered noise: original, the owner's to license.
+loops are made here from sine waves and filtered noise: original, the owner's to license. The one
+recording is the day's wind chime, which the owner chose (2026-12-14: "Let's use this windchime sound
+instead"): "Wind chime small" by smand (Freesound), from Pixabay under the Pixabay Content License
+(docs/licenses/pixabay-wind-chime.txt), mixed in here and never shipped on its own.
 
     python3 scripts/synth-ambience.py      -> art/sounds/src/original-ambience/ambience-{day,night}.wav
+    (needs ffmpeg, and the chime at art/sounds/src/pixabay-wind-chime/wind-chime-small.mp3)
 
 Each loop is 30 s and wraps seamlessly: the noise beds are filtered in the frequency domain over the
 whole loop (so they are periodic), every slow swell has a whole number of cycles in the loop, and
@@ -11,6 +15,7 @@ every event (a chirp, a hoot, a chime) is written modulo the loop's length, so o
 end carries on at the start. Seeded, so the same file comes out every time.
 """
 import os
+import subprocess
 import wave
 
 import numpy as np
@@ -19,6 +24,7 @@ SR = 44100
 SEC = 30.0
 N = int(SR * SEC)
 OUT = os.path.join(os.path.dirname(__file__), "..", "art", "sounds", "src", "original-ambience")
+CHIME = os.path.join(os.path.dirname(__file__), "..", "art", "sounds", "src", "pixabay-wind-chime", "wind-chime-small.mp3")
 rng = np.random.default_rng(1212)
 t_all = np.arange(N) / SR
 
@@ -157,15 +163,16 @@ def bird_song(buf, at, voice, level):
         t += dur + rng.uniform(*voice["gap"])
 
 
-def chime(buf, at, f, level):
-    """One wind chime tube: its inharmonic partials, ringing down over a few seconds."""
-    n = int(3.5 * SR)
-    tt = np.arange(n) / SR
-    s = np.zeros(n)
-    for ratio, amp, decay in ((1.0, 1.0, 1.6), (2.76, 0.45, 0.9), (5.40, 0.22, 0.5), (8.93, 0.1, 0.3)):
-        s += amp * np.sin(2 * np.pi * f * ratio * tt + rng.uniform(0, 6.28)) * np.exp(-tt / decay)
-    s *= env(n, 0.002, 0.3)
-    add(buf, s * db(level), at)
+def recorded_chimes():
+    """The owner's wind chime recording (26.8 s), ready to lay into the day loop: mono at the loop's
+    rate; the wind and handling rumble under 500 Hz cut (the breeze here is the synthesized one);
+    the sharpest strikes limited about 10 dB, so its peaks sit like the rest of the loop's; a short
+    fade in and a 2 s fade out, so it rings down before the gap where the loop wraps."""
+    af = "highpass=f=500:poles=2,highpass=f=500:poles=2,alimiter=limit=0.2:attack=3:release=80:level=0"
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", CHIME, "-af", af, "-ac", "1", "-ar", str(SR),
+                          "-f", "s16le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.int16) / 32768
+    return x * env(len(x), 0.3, 2.0)
 
 
 def day():
@@ -174,12 +181,10 @@ def day():
     breeze_env = swell(3, 0.5) * swell(7, 0.2, 2.1)
     breeze = noise_band(180, 2400, tilt=-1.5) * breeze_env
     buf += lowpass(breeze, 1800) * db(-29)
-    # wind chimes: a few soft strikes where the breeze swells (pentatonic, high and light)
-    notes = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0]
-    peaks = [SEC * (k + 0.25) / 3 for k in range(3)]  # the three swells of the breeze
-    for p in peaks:
-        for _ in range(int(rng.integers(3, 6))):
-            chime(buf, p + rng.uniform(-1.2, 1.6), notes[int(rng.integers(len(notes)))], -27 + rng.uniform(-4, 0))
+    # wind chimes: the owner's recording, from 1 s to about 27.8 s; its 3 s rest falls in the breeze's
+    # lull before the loop wraps. Level: about the synthesized chimes' it replaces, a shade over the
+    # birds and breeze
+    add(buf, recorded_chimes(), 1.0)
     # birds: a few voices, near and far, singing now and then
     voices = [
         {"f": 3400, "kinds": ["down", "up", "trill"], "dur": (0.05, 0.12), "gap": (0.03, 0.09)},

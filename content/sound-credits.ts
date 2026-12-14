@@ -297,8 +297,17 @@ export const soundCredits: CreditRow[] = [
     "sourceUrl": "https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-ambience.py",
     "license": "CC0 (owner)",
     "author": "Portfolio Forge (synthesized)",
-    "changes": "synthesized: birdsong, a soft breeze, wind chimes; a seamless 30 s loop",
+    "changes": "synthesized: birdsong and a soft breeze, with a recorded wind chime mixed in; a seamless 30 s loop",
     "added": "2026-12-05"
+  },
+  {
+    "name": "ambience-day: wind chime small",
+    "files": "ambience-day.webm (and .m4a)",
+    "sourceUrl": "https://pixabay.com/sound-effects/film-special-effects-wind-chime-small-64660/",
+    "license": "Pixabay Content License",
+    "author": "smand (Freesound), via Pixabay",
+    "changes": "mixed into ambience-day: mono, rumble under 500 Hz cut, peaks limited, faded in and out",
+    "added": "2026-12-14"
   },
   {
     "name": "door-open",
