@@ -5,7 +5,6 @@ import { HOUSE_SHIPPED } from './flags';
 import { layers, v } from '../generated/loading-layout.json';
 
 /** The build id, set by the prerender (scripts/prerender.tsx). */
-declare const __PF_BUILD__: string;
 /** True on preview and dev builds (scripts/prerender.tsx): ?view=plain is honoured there only. */
 declare const __PF_PLAIN_PARAM__: boolean;
 
@@ -36,10 +35,10 @@ html.dataset.weak = String(route.weak);
 html.dataset.theme = read('pf:theme') === 'daylight' ? 'daylight' : 'lamplit';
 html.dataset.muted = String(read('pf:muted') === 'true');
 
-// The loading screen (DESIGN.md, Loading screen): shown from the first paint when the house is
-// chosen and its files are not already cached for this build (the service worker marks
-// pf:cached:house2d once it holds them). Its layers are preloaded first, before anything else.
-if (route.view === 'house' && read('pf:cached:house2d') !== __PF_BUILD__) {
+// The loading screen (DESIGN.md, Loading screen): shown from the first paint whenever the house is
+// chosen, on every visit, cached or not (owner, 2026-12-14: "it should be for everyone, no matter
+// how many times someone visits"). Its layers are preloaded first, before anything else.
+if (route.view === 'house') {
   html.dataset.loading = '';
   const set = matchMedia('(max-width: 767px)').matches ? 'phone' : 'desktop';
   for (const l of layers) {

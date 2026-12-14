@@ -160,18 +160,10 @@ function failOver(loading: HTMLElement, root: HTMLElement) {
   }, 300);
 }
 
-/** Hand the files this visit used to the service worker: once it holds them, the next visit to
- *  this build skips the loading screen (the boot script checks pf:cached:house2d). */
+/** Hand the files this visit used to the service worker, so the next visit loads them from the
+ *  cache. The loading screen still shows on every visit (owner, 2026-12-14). */
 function keepHouse() {
   if (import.meta.env.DEV || !('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.addEventListener('message', (e: MessageEvent<{ type?: string; build?: string }>) => {
-    if (e.data?.type !== 'kept' || !e.data.build) return;
-    try {
-      localStorage.setItem('pf:cached:house2d', e.data.build);
-    } catch {
-      /* private mode: the loading screen simply shows again */
-    }
-  });
   navigator.serviceWorker
     .register('/sw.js')
     .then(() => navigator.serviceWorker.ready)
