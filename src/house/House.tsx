@@ -346,11 +346,14 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     const [x0, x1, y1] = [Math.min(...xs), Math.max(...xs), Math.max(...ys)], w = x1 - x0;
     return [x0 + w * 0.3, y1 + 0.004, x1 - w * 0.3, y1 + w * 0.22];
   };
+  // the welcome note hangs just under the "Ellison Naz" sign, so its label goes under the note:
+  // above it, the label covered the name (owner, 2026-12-13)
+  const labelBelow = (o: HouseObject) => o.id === 'welcome_note';
   const anchorOf = (o: HouseObject): Pt | null => {
     const a = ab?.labels[o.id];
     if (a) return a;
     const r = rectOf(o);
-    return r ? [(r[0] + r[2]) / 2, r[1]] : null;
+    return r ? [(r[0] + r[2]) / 2, labelBelow(o) ? r[3] : r[1]] : null;
   };
 
   // ---------------------------------------------------------- actions
@@ -843,7 +846,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
           <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} onDone={artDone} />
           {drawn.map((l) => (
-            <Img key={TOY_GROUPS.has(l.group) ? l.group : l.file} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
+            // one element per group, whatever its state: a browser keeps painting the old frame until
+            // the new one is in, so the toy box's lid (and every other swap) never blinks (owner,
+            // 2026-12-13: "the box also keeps flickering a little bit when opening")
+            <Img key={l.group} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
           ))}
           {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
         </div>
@@ -966,11 +972,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
         {names && !closeup && !carousel && (
           <Suspense fallback={null}>
-            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} sw={sw} sh={sh} left={stage.left} vw={vw} />
+            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} />
           </Suspense>
         )}
         {hotObject && hotAnchor && !closeup && !carousel && (
-          <div className="house-label" aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
+          <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
             {labelOf(hotObject)}
           </div>
         )}

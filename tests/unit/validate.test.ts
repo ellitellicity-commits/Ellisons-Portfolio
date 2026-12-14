@@ -112,6 +112,17 @@ describe('content validation', () => {
     expect(rules(t)).toContain('interests-verbatim');
   });
 
+  it('reads the five approved interest notes, and fails when one differs or is a placeholder (#52)', () => {
+    expect(Object.keys(notes.interestNotes)).toEqual(['Soccer', 'Volleyball', 'HCI', 'UI/UX Engineering', 'Hanging out with friends']);
+    expect(notes.interestNotes['Hanging out with friends']).toMatch(/no matter what!$/);
+    const s = copy();
+    s.interestNotes!.Soccer!.text = s.interestNotes!.Soccer!.text.replace('quiet beauty', 'real beauty');
+    expect(rules(s)).toContain('interest-notes-verbatim');
+    const t = copy();
+    t.interestNotes!.HCI = { text: 'Something else', status: 'placeholder', issue: 52 };
+    expect(rules(t)).toContain('interest-notes-verbatim');
+  });
+
   it('fails on a missing redaction, a fifth achievement, an unknown sticker or too many stickers', () => {
     const a = copy();
     a.photos[0].redact.regions = [];
