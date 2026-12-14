@@ -17,7 +17,10 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 const RAW = 'art/exports/house2d/raw/closeup';
-const WIDTHS = { desktop: [1920, 1280], phone: [1080] } as const;
+const WIDTHS = { desktop: [2560, 1920], phone: [1080] } as const; // never below 1920 (#63)
+// the folder box's close-up is kept for reference only: the folder carousel replaced it (#50), so its
+// part silhouettes would be layout weight the house never reads (#63)
+const REFERENCE_ONLY = new Set(['folder_box']);
 type Manifest = { size: [number, number]; parts: Record<string, [number, number, number, number]>; masks?: Record<string, [number, number, number, number]> };
 
 if (!existsSync(RAW)) {
@@ -46,7 +49,7 @@ for (const artboard of ['desktop', 'phone'] as const) {
         // 16-bit PNG in, 8-bit for the web; quality as the room's plate (compose-house2d.ts)
         const img = sharp(join(dir, 'closeup.png')).resize({ width }).toColourspace('srgb');
         const base = join(pub, `closeup_${name}-${width}`);
-        await img.clone().avif({ quality: 55, effort: 6 }).toFile(`${base}.avif`);
+        await img.clone().avif({ quality: 62, effort: 6 }).toFile(`${base}.avif`);
         await img.clone().webp({ quality: 80 }).toFile(`${base}.webp`);
       }
       if (mood === 'lamplit') {
@@ -55,7 +58,7 @@ for (const artboard of ['desktop', 'phone'] as const) {
         };
         // each part's own silhouette, for a hover and focus ring in its shape (owner, 2026-12-12):
         // the coverage render (render_closeup.py), alpha kept, at the largest served width
-        if (m.masks) {
+        if (m.masks && !REFERENCE_ONLY.has(name)) {
           const mdir = join('public/art/house2d/masks', artboard);
           mkdirSync(mdir, { recursive: true });
           const masks: Record<string, number[]> = {};

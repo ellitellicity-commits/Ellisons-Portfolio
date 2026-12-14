@@ -7,7 +7,7 @@ import { store } from '../state/store';
 
 type SpriteEntry = { bus: Bus; spread?: number; takes: [number, number][] };
 type FileEntry = { bus: Bus; spread?: number; loop?: boolean; files: string[] };
-type Bus = 'ui' | 'mech' | 'collision';
+type Bus = 'ui' | 'mech' | 'collision' | 'ambience';
 const map = soundMap as unknown as { sprite: Record<string, SpriteEntry>; files: Record<string, FileEntry> };
 
 export type PlayOptions = { tier?: 0 | 1 | 2; delay?: number; /** with the sound before it (laptop + sticker) */ paired?: boolean };
@@ -37,7 +37,7 @@ export function createEngine() {
   const ext = new Audio().canPlayType('audio/webm; codecs="opus"') ? 'webm' : 'm4a';
   const master = ctx.createGain();
   master.connect(ctx.destination);
-  const buses: Record<Bus, GainNode> = { ui: ctx.createGain(), mech: ctx.createGain(), collision: ctx.createGain() };
+  const buses: Record<Bus, GainNode> = { ui: ctx.createGain(), mech: ctx.createGain(), collision: ctx.createGain(), ambience: ctx.createGain() };
   buses.ui.gain.value = 0.8;
   buses.collision.gain.value = 0.9;
   for (const b of Object.values(buses)) b.connect(master);
@@ -131,13 +131,56 @@ export function createEngine() {
     }
   }
 
+  // The island's ambience (owner, 2026-12-12): one loop at a time with its own level, faded in and
+  // out, crossfaded between day and night; mute fades it out, unmute brings it back.
+  let amb: { name: string; src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  let want: { name: string | null; level: number } = { name: null, level: 0 };
+  const fadeOut = (a: NonNullable<typeof amb>) => {
+    a.gain.gain.cancelScheduledValues(ctx.currentTime);
+    a.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+    a.src.stop(ctx.currentTime + 1.5);
+  };
+  function applyAmbience() {
+    const { name, level } = want;
+    if (!name || level <= 0 || store.getState().muted) {
+      if (amb) fadeOut(amb);
+      amb = null;
+      return;
+    }
+    if (amb?.name === name) {
+      amb.gain.gain.cancelScheduledValues(ctx.currentTime);
+      amb.gain.gain.setTargetAtTime(level, ctx.currentTime, 0.35);
+      return;
+    }
+    if (amb) fadeOut(amb);
+    amb = null;
+    if (ctx.state === 'suspended') void ctx.resume();
+    void load(map.files[name]?.files[0] ?? name).then((buf) => {
+      if (!buf || want.name !== name || amb || store.getState().muted) return;
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = buf;
+      src.loop = true;
+      gain.gain.value = 0;
+      src.connect(gain).connect(buses.ambience);
+      src.start();
+      gain.gain.setTargetAtTime(want.level, ctx.currentTime, 0.5);
+      amb = { name, src, gain };
+    });
+  }
+
   store.subscribe((s, prev) => {
     if (s.muted && !prev.muted) for (const n of [...loops.keys()]) stop(n);
+    if (s.muted !== prev.muted) applyAmbience();
   });
 
   return {
     play,
     stop,
+    ambience(name: string | null, level: number) {
+      want = { name, level };
+      applyAmbience();
+    },
     hover(objectId: string) {
       hoverSound(objectId).forEach((n, i) => play(n, { paired: i > 0 }));
     },
