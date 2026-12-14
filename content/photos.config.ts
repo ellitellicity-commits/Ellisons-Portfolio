@@ -6,7 +6,7 @@ import type { PhotoEntry } from '../src/content/types';
 export const photos: PhotoEntry[] = [
   {
     file: 'Ellison_ThunderhacksII_1.JPG',
-    caption: null,
+    caption: 'Sineru Mahamillage (Left), Ellison Naz (Center) and Jacob McGuire (Right) after successfully winning the sponsor awards at ThunderHacks II', // owner, 2026-12-12
     alt: 'Three people smiling with their arms around each other in a bright hall with brick walls. One holds a paper plate of food; another wears a purple ThunderHacks II T-shirt and points at the person in the middle.',
     redact: { required: true, regions: [{ kind: 'rect', x: 0.645, y: 0.74, w: 0.04, h: 0.11 }] },
   },
@@ -27,13 +27,13 @@ export const photos: PhotoEntry[] = [
   },
   {
     file: 'Ellison_Bramhacks_2025.JPG',
-    caption: null,
+    caption: 'Frank Zombre (Left), Ellison Naz (Center) and Thanesh (Right), attending Bram-Hacks 2025, Day 1', // owner, 2026-12-12
     alt: "A photo-booth print from Bram-Hacks 2025: three people holding takeout food containers, one giving a thumbs-up, inside a frame with the Bram-Hacks 2025 logo and the event sponsors' logos.",
     redact: { required: false, regions: [] },
   },
   {
     file: 'Ellison_ResearchAssistant_1.jpg',
-    caption: 'With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison (Right)',
+    caption: 'With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison Naz (Right)', // "Naz" added (owner, 2026-12-12)
     alt: 'Three people standing together in a seminar room in front of a screen showing a research slide: Dr. Ping Luo on the left, Dr. Sheng Huang in the middle and Ellison on the right.',
     redact: { required: false, regions: [] },
   },
