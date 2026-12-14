@@ -266,14 +266,19 @@ test.describe('2D house', () => {
     await expect(objectButton(page, /block · Projects/)).toHaveCount(0);
   });
 
-  test('interests are boxes; Interests and Education titles are centred (#50)', async ({ page }) => {
+  test('interests are boxes with their notes always shown; Interests and Education titles are centred (#50, #52)', async ({ page }) => {
     await page.goto('/?view=plain');
     await expect(page.locator('#interests .interest')).toHaveCount(5);
     await expect(page.locator('#interests > .headline')).toHaveCSS('text-align', 'center');
     await expect(page.locator('#education > .headline')).toHaveCSS('text-align', 'center');
-    const first = page.locator('#interests summary').first();
-    await first.click();
-    await expect(page.locator('#interests details').first()).toHaveAttribute('open', '');
+    // no open/close marker: each note shows under its title, no click needed
+    await expect(page.locator('#interests details, #interests summary')).toHaveCount(0);
+    await expect(page.locator('#interests .interest-note:visible')).toHaveCount(5);
+    await expect(page.locator('#interests .interest-note.is-placeholder')).toHaveCount(0);
+    const title = page.locator('#interests .interest-name').first();
+    await expect(title).toHaveText('Soccer');
+    await expect(title).toHaveCSS('font-family', /Bagel Fat One/);
+    await expect(title).toHaveCSS('text-shadow', 'none');
   });
 
   test('"Skip to all sections" is first; it opens the index, and Escape returns focus', async ({ page }) => {
