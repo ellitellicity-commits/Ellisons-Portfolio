@@ -16,6 +16,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp, { type OverlayOptions } from 'sharp';
+import { artVersion } from './art-version';
 import { loadingCss } from './loading-css';
 import { pickPetals, writePetalSheet, type PetalPath } from './loading-petals';
 
@@ -101,6 +102,8 @@ for (const [name, ab] of Object.entries(ARTBOARDS) as [keyof typeof ARTBOARDS, (
   const ok = total <= BUDGET[name];
   console.log(`${name}: back + moving layers + birds ${(total / 1024).toFixed(1)} KB (budget ${BUDGET[name] / 1024} KB) ${ok ? 'OK' : 'OVER'}`);
 }
+// the art's fingerprint, on every URL of it (the boot script's preloads and the stylesheet)
+(layout as Record<string, unknown>).v = artVersion(...Object.keys(ARTBOARDS).map((n) => join('public/art/loading', n)));
 writeFileSync('src/generated/loading-layout.json', JSON.stringify(layout, null, 1));
-writeFileSync('src/generated/loading.css', loadingCss(OUT_LAYERS, layout.artboards as Parameters<typeof loadingCss>[1]));
+writeFileSync('src/generated/loading.css', loadingCss(OUT_LAYERS, layout.artboards as Parameters<typeof loadingCss>[1], layout.v as string));
 

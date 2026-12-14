@@ -12,6 +12,7 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { artVersion } from './art-version';
 import { writePetalSheet } from './loading-petals';
 
 const RAW = 'art/exports/loading/raw_night';
@@ -47,7 +48,8 @@ for (const [name, ab] of Object.entries(ARTBOARDS)) {
   await writePetalSheet(RAW, dir, 50);
   total += statSync(join(dir, 'petals.avif')).size;
   const media = name === 'desktop' ? '(min-width: 768px)' : '(max-width: 767px)';
-  const url = (f: string) => `background-image: url(/art/loading/${name}/night/${f}.webp); background-image: image-set(url(/art/loading/${name}/night/${f}.avif) type('image/avif'), url(/art/loading/${name}/night/${f}.webp) type('image/webp'));`;
+  const v = artVersion(dir); // the night art's fingerprint on its URLs: last build's pictures are never reused
+  const url = (f: string) => `background-image: url(/art/loading/${name}/night/${f}.webp?v=${v}); background-image: image-set(url(/art/loading/${name}/night/${f}.avif?v=${v}) type('image/avif'), url(/art/loading/${name}/night/${f}.webp?v=${v}) type('image/webp'));`;
   css.push(`@media ${media} {`);
   for (const f of ['back', ...MOVING]) css.push(`  html[data-outside][data-theme='lamplit'] .ll-${f} { ${url(f)} }`);
   css.push(`  html[data-outside][data-theme='lamplit'] .petal i { ${url('petals')} }`);

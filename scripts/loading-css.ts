@@ -12,9 +12,10 @@ import type { Petal } from './loading-petals';
  * drifts, its size, sway and timing; the phone set has fewer, so the rest are hidden there.
  */
 type Artboard = { sign_panel: [number, number][]; bird_frame: [number, number]; size: [number, number]; petals: Petal[] };
-export function loadingCss(layers: string[], abs: Record<'desktop' | 'phone', Artboard>): string {
+export function loadingCss(layers: string[], abs: Record<'desktop' | 'phone', Artboard>, v: string): string {
+  // ?v= is the art's fingerprint (scripts/art-version.ts): last build's pictures are never reused
   const bg = (set: string, file: string) =>
-    `background-image: url(/art/loading/${set}/${file}.webp); background-image: image-set(url(/art/loading/${set}/${file}.avif) type('image/avif'), url(/art/loading/${set}/${file}.webp) type('image/webp'));`;
+    `background-image: url(/art/loading/${set}/${file}.webp?v=${v}); background-image: image-set(url(/art/loading/${set}/${file}.avif?v=${v}) type('image/avif'), url(/art/loading/${set}/${file}.webp?v=${v}) type('image/webp'));`;
   const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
   const block = (set: 'desktop' | 'phone') => {
     const ab = abs[set];
