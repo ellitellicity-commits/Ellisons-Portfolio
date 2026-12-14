@@ -12,6 +12,7 @@ collections and with the existing materials, so everything else stays exactly as
   then the original street sign back, with Blender letters)
 - petal: replaces the static field of petals in LOADING_petals_air with the one falling petal that
   render_loading.py turns into a tumble sprite sheet (owner, 2026-12-13: petals fall to the grass)
+- lamps: (re)builds the street lamps in LOADING_lamps (owner, 2026-12-14: night lights on the street)
 - lawn: writes the island's "lawn" attribute and re-scatters the grass on it, out to the shore on both
   sides (owner, 2026-12-13: grass patches on the side were not covered)
 """
@@ -63,6 +64,15 @@ if "signpost" in PARTS:
     empty(ns["C"]["signpost"])
     ns["build_signpost"]()
     print("rebuilt the signpost at y", ns["SIGN_Y"])
+if "lamps" in PARTS:
+    # the street lamps (owner, 2026-12-14): their own collection, drawn with the path layer
+    if "lamps" not in ns["C"]:
+        c = bpy.data.collections.new("LOADING_lamps")
+        bpy.data.scenes["Loading"].collection.children.link(c)
+        ns["C"]["lamps"] = c
+    empty(ns["C"]["lamps"])
+    bpy.data.batch_remove([m for m in bpy.data.meshes if m.name.startswith("loading_lamp__") and m.users == 0])
+    print("built", ns["build_street_lamps"](), "street lamps")
 if "petal" in PARTS:
     empty(ns["C"]["petals_air"])
     bpy.data.batch_remove([g for g in bpy.data.node_groups if g.name == "GN_loading_petals_air"])

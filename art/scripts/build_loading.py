@@ -71,7 +71,7 @@ def collection(name, parent=None, render=True):
 
 C = {n: collection("LOADING_" + n) for n in (
     "sky", "sea", "house", "trees_back", "trees_left", "trees_right",
-    "path", "foreground", "signpost", "birds", "petals_air")}
+    "path", "foreground", "signpost", "lamps", "birds", "petals_air")}
 LIB = collection("LOADING_library", render=False)
 SCENE.view_layers[0].layer_collection.children["LOADING_library"].exclude = True
 
@@ -1047,6 +1047,80 @@ def build_signpost():
     return root
 
 
+# ---------------------------------------------------------------- street lamps
+# Old-town street lamps along the path (owner, 2026-12-14: "Night Lights in Streets, on during
+# night, off during the daytime"): alternating verges, clear of the signpost. By day the lantern's
+# frosted glass is unlit; loading_night.py lights it and puts a warm light inside each lantern.
+LAMP_YS = {-1: (14.0, 34.0, 54.0), 1: (9.0, 48.0, 62.0)}     # left and right verge; never behind the sign (y 20)
+LAMP_OFF = PATH_HALF + 0.45                                  # from the path's centre line to the post
+LAMP_BULB_Z = 3.33                                           # the light's height inside the lantern
+
+
+def lamp_square(bm, z, r_bottom, r_top, depth, mat_index):
+    """A four-sided tapered block, its faces square to the path (bmesh cones start on a corner)."""
+    m = Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.pi / 4, 4, "Z")
+    r = bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=r_bottom, radius2=r_top, depth=depth, matrix=m)
+    for f in {f for v in r["verts"] for f in v.link_faces}:
+        f.material_index = mat_index
+    return r
+
+
+def build_street_lamps():
+    iron = flat_mat("MAT_ld_lamp_iron", "#23272B", 0.4, coat=0.2)
+    glass = flat_mat("MAT_ld_lamp_glass", "#EDE4D0", 0.25)
+    # the iron: plinth, collars, post, capital, the lantern's base and frame, roof and finial
+    bm = bmesh.new()
+    add_cyl(bm, (0, 0, 0.225), 0.13, 0.10, 0.45, segs=20)
+    add_cyl(bm, (0, 0, 0.48), 0.075, 0.075, 0.06, segs=20)
+    add_cyl(bm, (0, 0, 1.725), 0.05, 0.04, 2.55, segs=16)
+    add_cyl(bm, (0, 0, 1.0), 0.062, 0.062, 0.05, segs=16)
+    add_cyl(bm, (0, 0, 2.95), 0.05, 0.08, 0.1, segs=16)
+    lamp_square(bm, 3.06, 0.05, 0.165, 0.12, 0)
+    frame = bmesh.new()
+    lamp_square(frame, LAMP_BULB_Z, 0.157, 0.217, 0.42, 0)
+    bmesh.ops.wireframe(frame, faces=frame.faces[:], thickness=0.014, use_replace=True)
+    me_tmp = bpy.data.meshes.new("tmp_lamp_frame")
+    frame.to_mesh(me_tmp)
+    frame.free()
+    bm.from_mesh(me_tmp)
+    bpy.data.meshes.remove(me_tmp)
+    lamp_square(bm, 3.565, 0.23, 0.23, 0.03, 0)
+    lamp_square(bm, 3.66, 0.27, 0.03, 0.17, 0)
+    add_sphere(bm, (0, 0, 3.78), (0.035, 0.035, 0.035), subdiv=2)
+    me_iron = bpy.data.meshes.new("loading_lamp__iron")
+    bm.to_mesh(me_iron)
+    bm.free()
+    me_iron.materials.append(iron)
+    for f in me_iron.polygons:
+        f.use_smooth = True
+    me_iron.set_sharp_from_angle(angle=math.radians(40))
+    # the glass: its own object, so it never shadows the lamp's own light
+    bm = bmesh.new()
+    lamp_square(bm, LAMP_BULB_Z, 0.15, 0.21, 0.42, 0)
+    me_glass = bpy.data.meshes.new("loading_lamp__glass")
+    bm.to_mesh(me_glass)
+    bm.free()
+    me_glass.materials.append(glass)
+    n = 0
+    for side, ys in LAMP_YS.items():
+        for y in ys:
+            x = path_x(y) + side * LAMP_OFF
+            root = bpy.data.objects.new(f"loading_lamp_{n:02d}", me_iron)
+            root.location = (x, y, ground(x, y)[0] - 0.03)
+            C["lamps"].objects.link(root)
+            g = bpy.data.objects.new(f"loading_lamp_{n:02d}__glass", me_glass)
+            g.parent = root
+            g.visible_shadow = False
+            C["lamps"].objects.link(g)
+            b = bpy.data.objects.new(f"loading_lamp_{n:02d}__bulb", None)   # where the night light goes
+            b.parent = root
+            b.location = (0, 0, LAMP_BULB_Z)
+            b.empty_display_size = 0.1
+            C["lamps"].objects.link(b)
+            n += 1
+    return n
+
+
 # ---------------------------------------------------------------- sky: clouds, birds
 def cloud_material():
     """Airy cloud: a volume whose density is carved by noise, so the edges go wispy."""
@@ -1250,6 +1324,7 @@ build_house()
 n_trees = build_trees()
 build_scatter(island)
 build_signpost()
+build_street_lamps()
 build_falling_petal()
 build_clouds()
 build_birds()
