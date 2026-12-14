@@ -81,7 +81,7 @@ LAYERS = {
     "sea": ["LOADING_sea"],
     "house": ["LOADING_house"],
     "trees_back": ["LOADING_trees_back"],
-    "path": ["LOADING_path"],
+    "path": ["LOADING_path", "LOADING_lamps"],   # the street lamps stand on the path's verges
     "trees_left": ["LOADING_trees_left"],
     "trees_right": ["LOADING_trees_right"],
     "signpost": ["LOADING_signpost"],
