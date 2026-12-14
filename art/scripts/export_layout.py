@@ -110,6 +110,11 @@ for artboard in ("desktop", "phone"):
             d = L[k]["depth"]
             if L[k]["group"] == "engine" and "bridge__rest" in L:
                 d = min(d, L["bridge__rest"]["depth"] - 1e-4)
+            # the two paper stacks lie side by side on the desk, so their mean depths say little (the
+            # printed lines on the Interests sheet tipped it, 2026-12-12): Education stays in front,
+            # as it always was, so its button keeps its middle
+            if L[k]["group"] == "papers_education" and "papers_interests__rest" in L:
+                d = min(d, L["papers_interests__rest"]["depth"] - 1e-4)
             return d
         order = sorted(L, key=lambda k: -depth(k))
         ab["layers"][mood] = {

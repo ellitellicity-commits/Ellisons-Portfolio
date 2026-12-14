@@ -36,7 +36,7 @@ test.describe('plain view', () => {
     // One h1; a real h2 per section, in the plain view order.
     await expect(page.locator('h1')).toHaveCount(1);
     const h2 = await page.locator('main h2').allTextContents();
-    expect(h2).toEqual(['Projects', 'Skills', 'Experience', 'Research', 'Hackathons & game jam', 'Achievements', 'Education', 'Photos', 'GitHub', 'Contact', 'Interests']);
+    expect(h2).toEqual(['Projects', 'Skills', 'Experience', 'Research', 'Hackathon Projects', 'Achievements', 'Education', 'Photos', 'GitHub', 'Contact', 'Interests']);
   });
 
   test('everything on the first screen fits above the fold at 390 × 844 on a phone @phone', async ({ page }) => {
@@ -172,12 +172,9 @@ test.describe('leave the site', () => {
 });
 
 test.describe('mailbox icon', () => {
-  test("the owner's envelope icon sits beside the Contact heading, never a Gmail logo (#27)", async ({ page }) => {
+  test('the Contact heading carries no icon (owner, 2026-12-12), and never a Gmail logo (#27)', async ({ page }) => {
     await page.goto('/?view=plain#contact');
-    const icon = page.locator('#contact-title img.badge');
-    await expect(icon).toHaveCount(1);
-    await expect(icon).toHaveAttribute('src', '/brand/envelope-mail.svg');
-    await expect(icon).toHaveAttribute('alt', '');
+    await expect(page.locator('#contact-title img')).toHaveCount(0);
     await expect(page.locator('img[src*="gmail" i]')).toHaveCount(0);
     expect((await page.request.get('/brand/envelope-mail.svg')).ok()).toBe(true);
   });

@@ -153,7 +153,7 @@ Exactly as DESIGN.md, Components, Loading screen.
 8. **Silent:** no audio code runs during loading. The audio unlock listener is attached only after the house shows.
 9. **Failure:** if a required file fails, or progress doesn't move for 15 s, the line and label are replaced by a `role="alert"` card: "The house didn't load. Here is everything as plain text." (proposed, [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) with **Try again**, plus **Flat house** when the 3D room failed. The loading layer fades and the plain HTML underneath is revealed.
 10. **3D room:** shows the same 2D still first (usually cached), then swaps to the realtime 3D loading scene when its few files arrive (P1).
-11. **Budgets:** 2D/phone version ≤ 120 KB desktop, ≤ 70 KB phones (layers + bird sheet), ≤ 3 KB JS. 3D version ≤ 450 KB on top of the renderer core (≤ 220 KB gz), ≤ 60k triangles, ≤ 30 draw calls. A build check fails if exceeded.
+11. **Budgets:** 2D/phone version ≤ 340 KB desktop, ≤ 300 KB phones (layers + bird sheet, every layer at full 1920 × 1080; owner, 2026-12-12, #63), ≤ 3 KB JS. 3D version ≤ 450 KB on top of the renderer core (≤ 220 KB gz), ≤ 60k triangles, ≤ 30 draw calls. A build check fails if exceeded.
 
 ## Folder box data (GitHub)
 
@@ -275,9 +275,9 @@ From DESIGN.md, with the 2D art budget restated for Blender renders.
 | Plain view JS | ≤ 10 KB gz; works with no JS; LCP ≤ 2.0 s on a mid-range phone over 4G |
 | Heading font | Latin subset ≈ 35 KB, preloaded; all fonts WOFF2 subsets, `font-display: swap` |
 | Boot script (inline) | ≤ 2 KB |
-| Loading screen, 2D/phone | ≤ 120 KB desktop, ≤ 70 KB phone (layers + bird sheet), ≤ 3 KB JS |
+| Loading screen, 2D/phone | ≤ 340 KB desktop, ≤ 300 KB phone (layers + bird sheet, full 1920 × 1080; #63), ≤ 3 KB JS |
 | 2D house JS | ≤ 80 KB gz (house layer, choreography, audio engine) |
-| **2D house art, first view** (background plate, fixed objects, closed toy box, one mood) | **≤ 400 KB desktop, ≤ 220 KB phone** (AVIF), approved in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18); checked by the phone test |
+| **2D house art, first view** (background plate, fixed objects, closed toy box, one mood) | **≤ 400 KB desktop, ≤ 260 KB phone** (AVIF), approved in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18); phone raised from 220 KB for lighter compression, and desktop served at 2560 and 1920 wide, never below 1920 × 1080 (owner, 2026-12-12, [#63](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/63)) |
 | 2D house art, streamed after | toys + state renders ≤ 250 KB desktop, ≤ 150 KB phone; the other mood only on theme switch |
 | 2D house | LCP ≤ 2.5 s on a mid-range phone over 4G; 60 fps during the spill |
 | Audio | ≤ 600 KB total, after the first gesture only; phones ≤ 150 KB sprite, rest on demand |
