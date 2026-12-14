@@ -969,7 +969,7 @@ def build_signpost():
     pole = mesh_obj("loading_signpost__pole", bm, [M["pole"], M["sign_green"]], C["signpost"], smooth=True)
     pole.parent = root
     tab = ph                                        # square arrow tab at the far (right) end
-    x0 = 0.07                                       # the panel's left edge, at the pole
+    x0 = 0.056                                      # the panel's left edge, against the pole (no gap)
     x1 = x0 + pw                                    # the tab's right edge, away from the path
     bm = bmesh.new()
     add_box(bm, (x0, -0.05, pz), (x1 - tab, 0.0, pz + ph), 0)
@@ -989,10 +989,11 @@ def build_signpost():
     add_box(bm, (x1 - tab, -0.05, pz), (x1, 0.0, pz + ph), 0)
     t = mesh_obj("loading_signpost__arrow_tab", bm, [M["sign_green"]], C["signpost"], bevel=0.012)
     t.parent = root
-    # bracket: the arms the panel hangs on, from the pole
+    # bracket: the arms the panel hangs on, from the pole, behind the panel where the path can't see
+    # them (owner, 2026-12-13: in front, between pole and panel, they read as tape beside the "E")
     bm = bmesh.new()
-    add_box(bm, (0.0, -0.03, pz + ph * 0.3), (x0, -0.01, pz + ph * 0.3 + 0.04), 0)
-    add_box(bm, (0.0, -0.03, pz + ph * 0.7 - 0.04), (x0, -0.01, pz + ph * 0.7), 0)
+    add_box(bm, (0.0, 0.004, pz + ph * 0.3), (x0 + 0.3, 0.024, pz + ph * 0.3 + 0.04), 0)
+    add_box(bm, (0.0, 0.004, pz + ph * 0.7 - 0.04), (x0 + 0.3, 0.024, pz + ph * 0.7), 0)
     br = mesh_obj("loading_signpost__bracket", bm, [M["pole"]], C["signpost"], bevel=0.004)
     br.parent = root
     # dark arrow pointing up the path (straight ahead): shaft + head, slightly raised
