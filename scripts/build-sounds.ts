@@ -6,7 +6,8 @@
  *   - content/sound-credits.ts: the sounds log rows for /credits (every sound, CC0 included)
  * Each take: leading silence removed, trimmed, faded out, mono 44.1 kHz, level matched to its
  * bus's target (plus the sound's own gain and collision tier), and never peaking above -3 dBFS.
- * Needs ffmpeg with libopus. Sources: art/sounds/src/<pack>/ (gitignored; all CC0).
+ * Needs ffmpeg with libopus. Sources: art/sounds/src/<pack>/ (gitignored; CC0 but the day's wind
+ * chime, Pixabay Content License, docs/licenses/).
  *
  *   npx tsx scripts/build-sounds.ts
  */
@@ -24,6 +25,7 @@ const PEAK = -4.5; // dBFS ceiling before encoding (AAC overshoots by up to 1.4 
 const TARGET: Record<Bus, number> = { ui: -22, mech: -20, collision: -21, ambience: -24 }; // mean level, dBFS
 const TIER = [-8, -8, -4, -4, 0, 0]; // collision takes come soft, soft, medium, medium, hard, hard
 const ADDED = '2026-12-05';
+const MIXED_ADDED = '2026-12-14'; // the day's recorded wind chime (owner)
 
 const tmp = mkdtempSync(join(tmpdir(), 'pf-sounds-'));
 mkdirSync(OUT, { recursive: true });
@@ -94,6 +96,10 @@ for (const s of SOUNDS) {
     encode(lev, s.name);
     files[s.name] = { bus: s.bus, loop: true, files: [s.name] };
     credits.push({ name: s.name, files: `${s.name}.webm (and .m4a)`, sourceUrl: pack.url, license: pack.license, author: pack.author, changes: s.changes, added: ADDED });
+    for (const m of s.mixedIn ?? []) {
+      const mp = PACKS[m.pack];
+      credits.push({ name: `${s.name}: ${mp.name.toLowerCase()}`, files: `${s.name}.webm (and .m4a)`, sourceUrl: mp.url, license: mp.license, author: mp.author, changes: m.changes, added: MIXED_ADDED });
+    }
     console.log('sound', s.name, 'loop');
     continue;
   }
