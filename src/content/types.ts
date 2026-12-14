@@ -172,6 +172,8 @@ export type SiteContent = {
   achievements: Achievement[];
   education: Education[];
   interests: [string, string, string, string, string];
+  /** A short line per interest, keyed by its name (#52). */
+  interestNotes?: Record<string, { text: string; status?: Status; issue?: number }>;
   photos: PhotoEntry[];
   thumbnails: ThumbnailEntry[];
   github: {

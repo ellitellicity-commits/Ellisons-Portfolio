@@ -1,7 +1,7 @@
 // The 2D house (Step 3, #41): the room rendered in Blender, as layers, under real DOM.
 // Every clickable object is a real <button> over its drawing, in one roving-tabindex list;
 // the wall sign and welcome note are real text; panels show the real prerendered sections.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useStore } from 'zustand';
 import { store } from '../state/store';
 import { openLeave } from '../ui/leave';
@@ -10,10 +10,21 @@ import type { HouseObject } from './objects';
 import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
 import { sound } from './sound';
-import { easedTimes, flipbook, LID_FRAMES, LID_TIMES, putAway, spill, springBack } from './motion';
+import { easedTimes, flipbook, LID_FRAMES, LID_TIMES } from './motion';
+
+type ToyMotion = typeof import('./toys-motion');
+let toyMotion: ToyMotion | null = null;
+const loadToyMotion = () => import('./toys-motion').then((m) => (toyMotion = m));
 import './house.css';
 
-type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; by: string };
+// the folder box's close-up loads when it is first opened (#50)
+const CloseUp = lazy(() => import('./CloseUp'));
+const FolderCarousel = lazy(() => import('./FolderCarousel'));
+const WelcomeNote = lazy(() => import('./WelcomeNote'));
+const Outside = lazy(() => import('./Outside'));
+const NameTags = lazy(() => import('./NameTags'));
+
+type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; one?: boolean; by: string };
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const announce = (text: string) => {
@@ -89,6 +100,35 @@ function hitArea(r: Rect, sw: number, sh: number, part = false) {
   return { left: cx - w / 2, top, width: w, height: h };
 }
 
+/** Distance in px from a point to a polygon (0 inside it). */
+function distToPoly(px: number, py: number, pts: [number, number][]): number {
+  let inside = false, best = Infinity;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i]!, [xj, yj] = pts[j]!;
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+    const dx = xj - xi, dy = yj - yi, len = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - xi) * dx + (py - yi) * dy) / len));
+    best = Math.min(best, Math.hypot(px - (xi + t * dx), py - (yi + t * dy)));
+  }
+  return inside ? 0 : best;
+}
+const NEAR_TAP = 24; // px: a tap this close to an object, with nothing closer, counts for it (#50)
+
+/** A button clipped to its object's outline (hit-shapes.ts), never smaller than 44 x 44 px. */
+function shapeArea(shape: number[], sw: number, sh: number) {
+  const xs: number[] = [], ys: number[] = [];
+  for (let i = 0; i < shape.length; i += 2) {
+    xs.push(shape[i]! * sw);
+    ys.push(shape[i + 1]! * sh);
+  }
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const w = Math.max(44, x1 - x0), h = Math.max(44, y1 - y0);
+  const left = (x0 + x1) / 2 - w / 2, top = (y0 + y1) / 2 - h / 2;
+  // under 44 px on an axis the whole box counts, so the button keeps its minimum size
+  const clip = w > x1 - x0 || h > y1 - y0 ? undefined : `polygon(${xs.map((x, i) => `${(x - left).toFixed(1)}px ${(ys[i]! - top).toFixed(1)}px`).join(', ')})`;
+  return { left, top, width: w, height: h, clipPath: clip };
+}
+
 type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void };
 function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
   return (
@@ -160,11 +200,35 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [panel, setPanel] = useState<Panel | null>(null);
   const [current, setCurrent] = useState(0); // roving tabindex
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [noteOpen, setNoteOpen] = useState(false);
-  // The welcome card folds away when the visitor hides it or first opens the toy box; the small
-  // "Welcome note" tag under the wall sign brings it back (#46).
-  const [cardShut, setCardShut] = useState(false);
-  const autoShut = useRef(false);
+  // The welcome note (#46; owner, 2026-12-12: it comes in, then blends into the room, and pops out
+  // again when clicked): 'up', the paper over the room (it flies in on arrival), or 'wall', pinned in
+  // its place in the room render. noteAnim: the move playing.
+  const [note, setNote] = useState<'up' | 'wall'>('up');
+  const [noteAnim, setNoteAnim] = useState<'arrive' | 'pop' | 'settle' | null>('arrive');
+  const noteEl = useRef<HTMLDivElement>(null);
+  const noteNow = useRef({ note: 'up', anim: 'arrive' as string | null, refocus: false });
+  noteNow.current.note = note;
+  noteNow.current.anim = noteAnim;
+  // the art is in (the loading screen leaves): the note flies in only then
+  const [ready, setReady] = useState(false);
+  // the drill-in close-up showing (folder_box, desk), or none (#50); cuFrom: the room object it came from
+  const [closeup, setCloseup] = useState<string | null>(null);
+  // the folder carousel over the blurred room (#50; owner, 2026-12-12), and the folder it opened on
+  const [carousel, setCarousel] = useState<string | null>(null);
+  const [outside, setOutside] = useState(false); // out the front door, on the island (owner, 2026-12-12)
+  // the island's ambience: night (crickets, owls) or day (birds, breeze, chimes), faint through the
+  // window in the room, in full outside; nothing before the first click (sound.ts)
+  // back inside: focus returns to the door once the room is no longer inert
+  const cameIn = useRef(false);
+  useEffect(() => {
+    if (outside || !cameIn.current) return;
+    cameIn.current = false;
+    buttons.current.get('door')?.focus();
+  }, [outside]);
+  useEffect(() => sound.ambience(mood === 'lamplit' ? 'ambience-night' : 'ambience-day', outside ? 1 : 0.2), [mood, outside]);
+  const cuFrom = useRef('');
+  // "Show names": every object's label at once, for a quick skim (#50)
+  const [names, setNames] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const art = useRef<HTMLDivElement>(null);
@@ -178,7 +242,21 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   const layers = (ab?.layers[mood] ?? ab?.layers.lamplit ?? {}) as Record<string, LayerEntry>;
   const base = `/art/house2d/${mood}/${artboard}`;
-  const objects = useMemo(() => data.objects.filter((o) => !o.toy || toysOut.includes(o.group)), [data.objects, toysOut]);
+  // toys only once they are out; the nameplate only while the lid is shut (it is on the lid's front,
+  // so once the lid swings up it is no longer there, #50)
+  // the close-up an object leads to: its own (the folder box), or the one it is a part of (the desk's papers)
+  const cuOf = (id: string) => ab?.closeups && Object.keys(ab.closeups).find((k) => k === id || ab.closeups![k]!.parts[id]);
+  // the folder box and each folder open the carousel, where there is one (it replaces their close-up)
+  const carouselOf = (id: string) => ab?.carousels && Object.keys(ab.carousels).find((k) => k === id || ab.carousels![k]!.items.includes(id));
+  const objects = useMemo(
+    () =>
+      data.objects.filter(
+        // a small part with a close-up (each folder, each sticker) is reached there, not in the crowded room
+        // the note on the wall is a button only while it is there (not popped out)
+        (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(o.mask && (cuOf(o.id) || carouselOf(o.id))) && !(o.id === 'welcome_note' && note === 'up'),
+      ),
+    [data.objects, toysOut, lid, ab, note],
+  );
 
   // which state each group shows
   const stateOf = useCallback(
@@ -219,7 +297,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   };
 
   // the drawn layers, far to near
-  const groups = Object.keys(DEFAULT_STATE).filter((g) => !TOY_GROUPS.has(g) || toysOut.includes(g));
+  const groups = Object.keys(DEFAULT_STATE).filter((g) => (!TOY_GROUPS.has(g) || toysOut.includes(g)) && !(g === 'welcome_note' && note === 'up'));
   const drawn = groups.map((g) => layerOf(g)).filter((l): l is LayerEntry => Boolean(l));
   drawn.sort((a, b) => a.z - b.z);
 
@@ -241,6 +319,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       if (f.done.size >= f.total) {
         f.over = true;
         hooks?.onReady?.();
+        setReady(true);
       }
     },
     [hooks],
@@ -259,20 +338,58 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     const own = entryOf(o)?.z ?? 0;
     return o.mask ? Math.max(own, layerOf(o.group)?.z ?? 0) * 2 + 1 : own * 2;
   };
+  // the welcome note's place on the wall (its layer; until it has one, just under the sign)
+  const wallNote = (): Rect => {
+    const l = layers['welcome_note__rest'];
+    if (l) return l.hit ?? l.rect;
+    const xs = ab!.quads.wall_sign.map((p) => p[0]), ys = ab!.quads.wall_sign.map((p) => p[1]);
+    const [x0, x1, y1] = [Math.min(...xs), Math.max(...xs), Math.max(...ys)], w = x1 - x0;
+    return [x0 + w * 0.3, y1 + 0.004, x1 - w * 0.3, y1 + w * 0.22];
+  };
+  // the welcome note hangs just under the "Ellison Naz" sign, so its label goes under the note:
+  // above it, the label covered the name (owner, 2026-12-13)
+  const labelBelow = (o: HouseObject) => o.id === 'welcome_note';
   const anchorOf = (o: HouseObject): Pt | null => {
     const a = ab?.labels[o.id];
     if (a) return a;
     const r = rectOf(o);
-    return r ? [(r[0] + r[2]) / 2, r[1]] : null;
+    return r ? [(r[0] + r[2]) / 2, labelBelow(o) ? r[3] : r[1]] : null;
   };
 
   // ---------------------------------------------------------- actions
   const open = useCallback(
     (o: HouseObject, from: HTMLElement | null) => {
       sound.unlock();
+      if (o.action.kind === 'note') {
+        popNote();
+        return;
+      }
+      settleNote(); // anything else in the room: the note goes back on the wall first
+      if (o.action.kind === 'outside') {
+        setOutside(true);
+        return;
+      }
+      const car = !carousel && !closeup && carouselOf(o.id);
+      if (car) {
+        cuFrom.current = o.id;
+        setCarousel(o.id);
+        sound.play('folder-lift');
+        return;
+      }
+      const cu = !carousel && !closeup && cuOf(o.id);
+      if (cu) {
+        // an object with a close-up cuts to it first (the folder box: its folders in a staircase)
+        cuFrom.current = o.id;
+        setCloseup(cu);
+        sound.play('folder-lift');
+        return;
+      }
       const a = o.action;
       if (a.kind === 'box') {
+        // the open box closes on a click too: any toys still out go back in first (#50)
         if (!boxOpen) openBox();
+        else if (toysOut.length) tidyUp();
+        else allAway();
         return;
       }
       if (o.id === 'controller') {
@@ -282,14 +399,50 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       opener.current = from;
       if (a.kind === 'index') setPanel({ kind: 'index' });
       else if (a.kind === 'section') {
-        setPanel({ kind: 'section', section: a.section, focus: a.focus, by: o.id });
+        setPanel({ kind: 'section', section: a.section, focus: a.focus, one: a.one, by: o.id });
         for (const [n, delay] of opensWith(o.id)) sound.play(n, { delay });
       }
       else if (a.kind === 'leave') ride(a.url, from);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boxOpen, data.objects, toysOut],
+    [boxOpen, data.objects, toysOut, ab, closeup, carousel],
   );
+  // the welcome note: back onto the wall, or off it again (#46)
+  function settleNote() {
+    const n = noteNow.current;
+    if (n.note !== 'up' || n.anim === 'settle') return;
+    n.refocus = Boolean(noteEl.current?.contains(document.activeElement));
+    setNoteAnim('settle');
+  }
+  function popNote() {
+    setNote('up');
+    setNoteAnim('pop');
+    sound.play('envelope-fold');
+  }
+  const noteDone = (move: string) => {
+    if (move === 'settle') {
+      setNote('wall');
+      if (noteNow.current.refocus) requestAnimationFrame(() => buttons.current.get('welcome_note')?.focus());
+    }
+    setNoteAnim(null);
+  };
+  useEffect(() => {
+    if (note !== 'up') return;
+    // a touch anywhere else pins it back (a touch on the paper does too: its own click)
+    const on = (e: PointerEvent) => {
+      if (!noteEl.current?.contains(e.target as Node)) settleNote();
+    };
+    document.addEventListener('pointerdown', on, true);
+    return () => document.removeEventListener('pointerdown', on, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [note]);
+
+  const leaveCloseup = useCallback(() => {
+    setCloseup(null);
+    setCarousel(null);
+    sound.play('folder-drop');
+    requestAnimationFrame(() => buttons.current.get(cuFrom.current)?.focus());
+  }, []);
 
   const closePanel = useCallback(() => {
     if (panel?.kind === 'section' && panel.by) {
@@ -347,13 +500,19 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     if (!list.length) return;
     spilling.current = [];
     const [mx, my] = mouth();
-    list.forEach((g, i) => {
-      const el = toyEl(g);
-      if (!el) return;
-      const [cx, cy] = toyCenter(g);
-      const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
-      spill(el, mx - cx, my - cy, i * 70, bounces, (n) => sound.play(snd, { tier: n === 1 ? 1 : 0 }));
-    });
+    const run = (m: ToyMotion) =>
+      list.forEach((g, i) => {
+        const el = toyEl(g);
+        if (!el) return;
+        el.style.removeProperty('opacity');
+        const [cx, cy] = toyCenter(g);
+        const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
+        m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => sound.play(snd, { tier: n === 1 ? 1 : 0 }));
+      });
+    if (toyMotion) return run(toyMotion);
+    // not here yet (a very quick first open): the toys wait out of sight, then spill
+    for (const g of list) toyEl(g)?.style.setProperty('opacity', '0');
+    void loadToyMotion().then(run);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toysOut]);
 
@@ -374,7 +533,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     out.forEach((g, i) => {
       const el = toyEl(g);
       const [cx, cy] = toyCenter(g);
-      if (el) putAway(el, mx - cx, my - cy, i * 120);
+      if (el) toyMotion?.putAway(el, mx - cx, my - cy, i * 120);
       sound.play('tidy-thunk', { delay: i * 120 + 380 }); // as each lands in the box, 120 ms apart
     });
     setTimeout(() => {
@@ -428,10 +587,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         setToysOut(left);
         if (!left.length) allAway();
       };
-      if (el && !reducedMotion()) putAway(el, mx - cx, my - cy, 0, from).finished.then(finish, finish);
+      if (el && !reducedMotion() && toyMotion) toyMotion.putAway(el, mx - cx, my - cy, 0, from).finished.then(finish, finish);
       else finish();
     } else if (el && !reducedMotion()) {
-      springBack(el, `${from} scale(1.05)`);
+      toyMotion?.springBack(el, `${from} scale(1.05)`);
     }
   };
 
@@ -471,6 +630,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // warm the frames the house will need, once it is idle
   useEffect(() => {
     const go = () => {
+      void loadToyMotion();
       for (const l of Object.values(layers)) if (l.group === 'toybox' || TOY_GROUPS.has(l.group)) preload(l.file, width);
     };
     const id = setTimeout(go, 1500);
@@ -487,11 +647,36 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         e.preventDefault();
         closePanel();
       } else if (settingsOpen) setSettingsOpen(false);
-      else if (noteOpen) setNoteOpen(false);
+      else if (closeup || carousel) leaveCloseup();
+      else if (noteNow.current.note === 'up') settleNote();
     };
     document.addEventListener('keydown', on);
     return () => document.removeEventListener('keydown', on);
-  }, [panel, settingsOpen, noteOpen, closePanel]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel, settingsOpen, closePanel, closeup, carousel, leaveCloseup]);
+
+  // Arrows always work (owner, 2026-12-12: "the arrow keys don't work"): after a click on empty space
+  // focus is on the page, not an object, so an arrow nobody handled is passed to whatever is showing,
+  // the carousel's middle folder, the close-up's first part or the room's current object
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!/^Arrow/.test(e.key) || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (panel || settingsOpen || document.querySelector('dialog[open]')) return;
+      const ae = document.activeElement;
+      if (ae?.closest('input, textarea, select, [contenteditable], [role="radio"], [role="radiogroup"], [role="slider"]')) return;
+      const to = carousel
+        ? document.querySelector<HTMLElement>('.house-carousel-card[aria-current="true"]')
+        : closeup
+          ? document.querySelector<HTMLElement>('.house-closeup-part')
+          : (buttons.current.get(objects[current]?.id ?? '') ?? null);
+      if (!to || to === ae) return;
+      e.preventDefault();
+      to.focus({ preventScroll: true });
+      to.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, bubbles: true, cancelable: true }));
+    };
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+  }, [panel, settingsOpen, carousel, closeup, objects, current]);
 
   // roving tabindex: arrows move along the object list, Enter/Space open (native button)
   const onListKey = (e: ReactKeyboardEvent) => {
@@ -523,47 +708,25 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [sw, sh] = [stage.width, stage.height];
   const toPx = (q: readonly Pt[]) => q.map(([x, y]) => [x * sw, y * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt];
   const sign = toPx(ab.quads.wall_sign);
-  const note = toPx(ab.quads.welcome_note);
   const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const SIGN_W = 640, SIGN_H = Math.max(80, (SIGN_W * dist(sign[0], sign[3])) / Math.max(1, dist(sign[0], sign[1])));
-  const NOTE_W = 520, NOTE_H = Math.max(80, (NOTE_W * dist(note[0], note[3])) / Math.max(1, dist(note[0], note[1])));
-  const noteScale = dist(note[0], note[1]) / NOTE_W;
-  const firstSentence = data.aboutIntro.match(/^.*?[.!?](\s|$)/)?.[0]?.trim() ?? data.aboutIntro;
-  const noteFits = noteScale * 17 >= 12; // under 12 px on screen: show a sentence and "Read the welcome note"
-  const signScale = dist(sign[0], sign[1]) / SIGN_W;
-  const signFits = signScale * 24 >= 14 && noteFits; // the role line at 14 px or more, and the note readable
-  // the card hangs from the sign: centred on it, as wide as it or wider, never past the stage
-  const cardW = Math.min(Math.max(dist(sign[0], sign[1]), 320), 340, (typeof window === "undefined" ? sw : window.innerWidth) - 24);
-  const cardX = Math.min(Math.max(12, (sign[0][0] + sign[1][0]) / 2 - cardW / 2), sw - cardW - 12);
-  // it grows up from just above the open toy box's lid, over the wall and the sign, never down
-  // over the box (the lid opens up to there)
-  const openW = Math.min(460, sw - 24);
-  const BAR = 72; // below the top bar (one row on every screen)
-  const lidTop = layers['toybox__open']?.hit?.[1];
-  const cardBottom = lidTop !== undefined ? lidTop * sh - 10 : Math.max(sign[2][1], sign[3][1]) + 160;
-  const toyCount = toysOut.length;
-  // keep the card on screen even where the stage is wider than the screen
+  // the popped-out note: the paper's render (tape and shadow) reaches OUT px past its box all round
+  // (house.css), so it keeps OUT + 12 px from the screen's edges and the top bar
   const vw = typeof window === 'undefined' ? sw : window.innerWidth;
-  const cardLeft = Math.min(Math.max(cardX, 12 - stage.left), vw - stage.left - cardW - 12);
-  const cardRoom = cardBottom + stage.top - BAR; // space between the top bar and the open lid
-  const roomy = cardRoom >= 250; // room for the note's first sentence too
-  // a short screen (a phone held sideways, a big zoom): no room above the box, so the card sits
-  // under the top bar at the left, over the doorway (scenery), and scrolls if it must
-  const short = cardRoom < 200;
-  const signBox = {
-    left: Math.min(...sign.map((p) => p[0])),
-    top: Math.min(...sign.map((p) => p[1])),
-    right: Math.max(...sign.map((p) => p[0])),
-    bottom: Math.max(...sign.map((p) => p[1])),
-  };
+  const OUT = vw < 480 ? 25 : 33, M = OUT + 12;
+  const BAR = 72 + OUT; // below the top bar (one row on every screen), with the tape clear of it
+  const noteW = Math.min(440, vw - 2 * M);
+  const noteLeft = vw / 2 - stage.left - noteW / 2;
+  const toyCount = toysOut.length;
+  // the toy box's label says what a click does now: open it, or close it
+  const labelOf = (o: HouseObject) => (o.id === 'toybox' && boxOpen ? t('label.toyboxClose') : o.label);
+
 
   useEffect(() => {
-    if (boxOpen && !autoShut.current) {
-      autoShut.current = true;
-      setCardShut(true);
-      setNoteOpen(false);
-    }
-  }, [boxOpen]);
+    // names over the room would hide behind the note: it goes back on the wall
+    if (names) settleNote();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [names]);
 
   return (
     <div className={`house${panel ? ' has-panel' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
@@ -592,6 +755,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           >
             {t('allSections')}
           </button>
+          {artboard !== 'phone' && (
+            <button type="button" className="btn btn-house btn-small" aria-pressed={names} onClick={() => setNames(!names)}>
+              {t('showNames')}
+            </button>
+          )}
         </div>
         <div className="house-right">
           {artboard === 'phone' ? (
@@ -602,6 +770,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               {settingsOpen && (
                 <div className="room-settings-menu">
                   <ThemeSwitch t={t} theme={theme} />
+                  <button type="button" className="btn btn-house btn-small" aria-pressed={names} onClick={() => setNames(!names)}>
+                    {t('showNames')}
+                  </button>
                 </div>
               )}
             </div>
@@ -614,11 +785,56 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </div>
       </div>
 
+      {outside && (
+        <Suspense fallback={null}>
+          <Outside
+            stage={stageEl}
+            toward={(() => {
+              const d = layers['door__ajar'];
+              const r = d?.hit ?? d?.rect ?? [0, 0, 0.2, 0.8];
+              return [((r[0] + r[2]) / 2) * sw, ((r[1] + r[3]) / 2) * sh] as [number, number];
+            })()}
+            label={t('goInside')}
+            onStep={(out) => sound.play(out ? 'door-open' : 'door-close')}
+            onInside={() => {
+              cameIn.current = true;
+              setOutside(false);
+            }}
+          />
+        </Suspense>
+      )}
+
       {/* ---------- the room ---------- */}
       <div className="house-backdrop" aria-hidden="true">
         <img src={`${base}/plate-${WIDTHS[artboard].at(-1)}.webp`} alt="" />
       </div>
-      <div className="house-stage" ref={stageEl} style={{ left: stage.left, top: stage.top, width: sw, height: sh }}>
+      <div
+        className="house-stage"
+        ref={stageEl}
+        inert={outside}
+        style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
+        onClick={(e) => {
+          // a tap that missed every button: the nearest object within NEAR_TAP px takes it
+          if ((e.target as HTMLElement).closest('button, a, .house-panel, .house-note-pop')) return;
+          const s = stageEl.current?.getBoundingClientRect();
+          if (!s) return;
+          const x = e.clientX - s.left, y = e.clientY - s.top;
+          let best: HouseObject | null = null, bestD = NEAR_TAP;
+          for (const o of objects) {
+            const shape = !o.mask ? entryOf(o)?.shape : undefined;
+            const r = rectOf(o);
+            const pts: [number, number][] = shape
+              ? Array.from({ length: shape.length / 2 }, (_, i) => [shape[2 * i]! * sw, shape[2 * i + 1]! * sh])
+              : r
+                ? [[r[0] * sw, r[1] * sh], [r[2] * sw, r[1] * sh], [r[2] * sw, r[3] * sh], [r[0] * sw, r[3] * sh]]
+                : [];
+            if (!pts.length) continue;
+            const d = distToPoly(x, y, pts);
+            if (d < bestD) [best, bestD] = [o, d];
+          }
+          if (best) open(best, buttons.current.get(best.id) ?? null);
+        }}
+      >
         <svg width="0" height="0" className="sr-only" aria-hidden="true" focusable="false">
           <filter id="pf-ring" x="-10%" y="-10%" width="120%" height="120%">
             <feMorphology in="SourceAlpha" operator="dilate" radius="2.5" result="grown" />
@@ -627,94 +843,49 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             <feComposite in="ring" in2="SourceAlpha" operator="out" />
           </filter>
         </svg>
-        <div className="house-art" aria-hidden="true" ref={art}>
+        <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
           <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} onDone={artDone} />
           {drawn.map((l) => (
-            <Img key={TOY_GROUPS.has(l.group) ? l.group : l.file} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
+            // one element per group, whatever its state: a browser keeps painting the old frame until
+            // the new one is in, so the toy box's lid (and every other swap) never blinks (owner,
+            // 2026-12-13: "the box also keeps flickering a little bit when opening")
+            <Img key={l.group} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
           ))}
           {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
         </div>
 
-        {/* wall sign and welcome note: real text, placed on the rendered boards. Where the boards are
-            too small for the text to read (most screens: the role line projects to a few pixels),
-            the text goes on a linen card hung from the sign instead (DESIGN.md, thirty-second rule;
-            the same move as the loading sign, #43). */}
-        {signFits ? (
-          <div className="house-sign" style={{ width: SIGN_W, height: SIGN_H, transform: quadMatrix(SIGN_W, SIGN_H, sign) }}>
-            <h1 className="house-sign-name" id="house-title" tabIndex={-1}>
-              {data.name}
-            </h1>
-            <p className="house-sign-role">{data.roleLine}</p>
-          </div>
-        ) : null}
-        {signFits && noteFits ? (
-          <div className="house-note" style={{ width: NOTE_W, height: NOTE_H, transform: quadMatrix(NOTE_W, NOTE_H, note) }}>
-            <p>{data.aboutIntro}</p>
-          </div>
-        ) : cardShut ? (
-          <>
-            {!signFits && (
-              <h1 className="sr-only" id="house-title" tabIndex={-1}>
-                {data.name}
-              </h1>
-            )}
-            <button
-              type="button"
-              className="btn btn-house btn-small house-sign-tag"
-              style={{ left: Math.min(Math.max((signBox.left + signBox.right) / 2, 12 - stage.left + 70), vw - stage.left - 82), top: signBox.bottom + 6 }}
-              onClick={() => {
-                setCardShut(false);
-                requestAnimationFrame(() => document.getElementById('house-title')?.focus({ preventScroll: true }));
+        {/* the name: real text laid on the rendered sign board above the bed (owner, 2026-12-12: part of
+            the room, not stuck on it). The board is blank in the render; the type fills half its height. */}
+        <div className={`house-sign${carousel ? ' is-blurred' : ''}`} style={{ width: SIGN_W, height: SIGN_H, transform: quadMatrix(SIGN_W, SIGN_H, sign) }}>
+          <h1 className="house-sign-name" id="house-title" tabIndex={-1} style={{ fontSize: Math.round(SIGN_H * 0.5) }}>
+            {data.name}
+          </h1>
+        </div>
+        {/* the welcome note off the wall: it flies in on arrival and goes back on the wall at the
+            first touch anywhere (or Escape); the note on the wall pops it out again (#46) */}
+        {note === 'up' && (ready || noteAnim !== 'arrive') && (
+          <Suspense fallback={null}>
+            <WelcomeNote
+              move={noteAnim}
+              name={data.name}
+              role={data.roleLine}
+              intro={data.aboutIntro}
+              label={t('showNote')}
+              pin={t('pinNote')}
+              style={{ left: noteLeft, top: BAR - stage.top, width: noteW, maxHeight: `calc(100dvh - ${BAR + 16 + OUT}px)` }}
+              elRef={noteEl}
+              wall={() => {
+                const w = wallNote(), s = stageEl.current?.getBoundingClientRect();
+                return s ? { x: w[0] * s.width + s.left, y: w[1] * s.height + s.top, w: (w[2] - w[0]) * s.width, h: (w[3] - w[1]) * s.height } : null;
               }}
-            >
-              {t('showNote')}
-            </button>
-          </>
-        ) : (
-          <div className={`house-sign-card${noteOpen ? ' is-open' : ''}`} style={
-              noteOpen
-                ? // open: the whole About intro, wider, from under the top bar down; it covers the box
-                  // only while it is open
-                  { left: Math.min(Math.max(12 - stage.left, cardLeft + cardW / 2 - openW / 2), vw - stage.left - openW - 12), top: BAR - stage.top, width: openW, maxHeight: `calc(100dvh - ${BAR + 16}px)` }
-                : short
-                  ? { left: 12 - stage.left, top: BAR - stage.top, width: cardW, maxHeight: `calc(100dvh - ${BAR + 12}px)` }
-                  : { left: cardLeft, bottom: sh - cardBottom, width: cardW, maxHeight: cardRoom }
-            }>
-            {!signFits && (
-              <>
-                <h1 className="house-sign-name" id="house-title" tabIndex={-1}>
-                  {data.name}
-                </h1>
-                <p className="house-sign-role">{data.roleLine}</p>
-              </>
-            )}
-            {(noteOpen || roomy || signFits) && (
-              <p className="house-sign-intro">
-                {noteOpen ? data.aboutIntro : firstSentence}
-                {!noteOpen && <span className="sr-only">{data.aboutIntro.slice(firstSentence.length)}</span>}
-              </p>
-            )}
-            {!noteOpen && !roomy && !signFits && <p className="sr-only">{data.aboutIntro}</p>}
-            <div className="house-sign-actions">
-              <button type="button" className="btn btn-secondary btn-small" aria-expanded={noteOpen} onClick={() => setNoteOpen(!noteOpen)}>
-                {t('readNote')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-small"
-                onClick={() => {
-                  setNoteOpen(false);
-                  setCardShut(true);
-                }}
-              >
-                {t('hideNote')}
-              </button>
-            </div>
-          </div>
+              onSettle={settleNote}
+              onDone={noteDone}
+            />
+          </Suspense>
         )}
 
         {/* the clickable objects: one roving-tabindex list */}
-        <ul className="house-objects" aria-label={t('allSections')} onKeyDown={onListKey}>
+        <ul className="house-objects" aria-label={t('allSections')} onKeyDown={onListKey} hidden={Boolean(closeup || carousel)}>
           {objects.map((o, i) => {
             const r = rectOf(o);
             if (!r) return null;
@@ -728,9 +899,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   type="button"
                   className={`house-object${o.mask ? ' is-part' : ''}`}
                   tabIndex={i === current ? 0 : -1}
-                  aria-haspopup={o.action.kind === 'box' ? undefined : 'dialog'}
-                  aria-expanded={o.action.kind === 'box' ? boxOpen : undefined}
-                  style={{ ...hitArea(r, sw, sh, Boolean(o.mask)), zIndex: stackOf(o) }}
+                  aria-haspopup={o.action.kind === 'box' || o.action.kind === 'note' ? undefined : 'dialog'}
+                  aria-expanded={o.action.kind === 'box' ? boxOpen : o.action.kind === 'note' ? false : undefined}
+                  style={{ ...(!o.mask && entryOf(o)?.shape ? shapeArea(entryOf(o)!.shape!, sw, sh) : hitArea(r, sw, sh, Boolean(o.mask))), zIndex: stackOf(o) }}
                   onPointerEnter={() => {
                     setHot(o.id);
                     warm(o);
@@ -738,6 +909,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   }}
                   onPointerLeave={() => setHot((h) => (h === o.id ? null : h))}
                   onFocus={() => {
+                    settleNote();
                     setCurrent(i);
                     setHot(o.id);
                     warm(o);
@@ -756,16 +928,56 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                     open(o, e.currentTarget);
                   }}
                 >
-                  <span className="sr-only">{o.label}</span>
+                  <span className="sr-only">{labelOf(o)}</span>
                 </button>
               </li>
             );
           })}
         </ul>
 
-        {hotObject && hotAnchor && (
-          <div className="house-label" aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
-            {hotObject.label}
+        {closeup && ab?.closeups?.[closeup] && (
+          <Suspense fallback={null}>
+            <CloseUp
+              file={`/art/house2d/${mood}/${artboard}/closeup_${closeup}`}
+              width={width}
+              parts={ab.closeups[closeup].parts}
+              objects={data.objects}
+              sw={sw}
+              sh={sh}
+              back={t('backToRoom')}
+              onPick={(o, el) => open(o, el)}
+              onBack={leaveCloseup}
+              focusId={cuFrom.current}
+              masks={ab.closeups[closeup].masks}
+              maskBase={`/art/house2d/masks/${artboard}/closeup_${closeup}`}
+              namesBelow={closeup === 'trophy_shelf'}
+            />
+          </Suspense>
+        )}
+        {carousel && ab?.carousels && (
+          <Suspense fallback={null}>
+            <FolderCarousel
+              items={(ab.carousels[carouselOf(carousel)!]?.items ?? []).map((id) => data.objects.find((o) => o.id === id)).filter((o): o is HouseObject => Boolean(o))}
+              dir={`/art/house2d/${mood}/folders`}
+              startId={carousel}
+              label={labelOf(data.objects.find((o) => o.id === 'folder_box') ?? data.objects[0]!)}
+              back={t('backToRoom')}
+              prev={t('carousel.prev')}
+              next={t('carousel.next')}
+              onPick={(o, el) => open(o, el)}
+              onBack={leaveCloseup}
+              onMove={() => sound.play('folder-lift')}
+            />
+          </Suspense>
+        )}
+        {names && !closeup && !carousel && (
+          <Suspense fallback={null}>
+            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} />
+          </Suspense>
+        )}
+        {hotObject && hotAnchor && !closeup && !carousel && (
+          <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
+            {labelOf(hotObject)}
           </div>
         )}
 
@@ -779,8 +991,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       </div>
 
       {panel && <PanelView panel={panel} data={data} t={t} onClose={closePanel} onChoose={(id) => {
+        // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
-        if (obj?.toy && !toysOut.includes(obj.group)) openBox(); // the box opens first if the toy is inside
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
       }} />}
     </div>
@@ -814,12 +1026,16 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
   const indexFirst = useRef<HTMLAnchorElement>(null);
   const sectionId = panel.kind === 'section' ? panel.section : null;
   const focusId = panel.kind === 'section' ? panel.focus : undefined;
+  // a project block or a folder opens its own card alone; See all shows the whole section (#50)
+  const [all, setAll] = useState(false);
+  const one = panel.kind === 'section' && panel.one && !all;
 
   // The real prerendered section moves into the panel while it is open, then goes home.
   useLayoutEffect(() => {
     if (!sectionId || !slot.current) return;
     const node = document.getElementById(sectionId);
     if (!node) return;
+    setAll(false);
     const home = document.createComment(`pf:${sectionId}`);
     node.before(home);
     slot.current.append(node);
@@ -829,13 +1045,30 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
       if (target) {
         target.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
         target.dataset.highlight = 'true';
+        target.dataset.only = '';
         setTimeout(() => delete target.dataset.highlight, 2400);
       }
     }
+    // the photos become a pile of prints to shuffle through (owner, 2026-12-12), loaded on demand
+    let unpile: (() => void) | null = null;
+    let closed = false;
+    if (sectionId === 'photos')
+      void import('./photo-pile').then((m) => {
+        if (!closed) unpile = m.pile(node, { next: t('photos.next'), prev: t('photos.prev'), count: t('photos.count') }, () => sound.play('prints-shuffle'));
+      });
     return () => {
+      closed = true;
+      unpile?.();
+      if (focusId) delete document.getElementById(focusId)?.dataset.only;
       home.replaceWith(node);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sectionId, focusId]);
+
+  // See all: the rest comes back, and the card that was open stays in view
+  useEffect(() => {
+    if (all && focusId) document.getElementById(focusId)?.scrollIntoView({ block: 'start' });
+  }, [all, focusId]);
 
   useEffect(() => {
     if (panel.kind === 'index') indexFirst.current?.focus();
@@ -845,6 +1078,11 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
   return (
     <div className="house-panel" role="dialog" aria-labelledby={labelledBy}>
       <div className="house-panel-bar">
+        {one && (
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => setAll(true)}>
+            {t('seeAll')}
+          </button>
+        )}
         <button type="button" className="btn btn-secondary btn-small" onClick={onClose}>
           {t('backToRoom')}
         </button>
@@ -875,7 +1113,7 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
           </nav>
         </div>
       ) : (
-        <div className="house-panel-body" ref={slot} />
+        <div className="house-panel-body" ref={slot} data-one={one || undefined} />
       )}
     </div>
   );

@@ -12,10 +12,13 @@ export type LayerEntry = {
   z: number;
   group: string;
   state: string;
-  kind: 'layer' | 'cutout' | 'mask';
+  kind?: 'layer' | 'cutout' | 'mask'; // left out for a plain layer
   file: string; // without the "-<width>.<ext>" suffix
   cov?: string; // the object's own coverage (hover outline)
   hit?: Rect; // the object itself without its shadow: where its button goes
+  /** Its outline, padded, as x0, y0, x1, y1 ... fractions (scripts/hit-shapes.ts): taps count only
+   *  there, so a long slanted object (the bridge) never covers the floor around it. */
+  shape?: number[];
 };
 
 export type Artboard = {
@@ -26,6 +29,12 @@ export type Artboard = {
   labels: Record<string, Pt>;
   pads: Record<string, Pt>;
   engine_path: Pt[];
+  /** Tap outlines per layer id in thousandths, shared by both moods (scripts/hit-shapes.ts). */
+  shapes?: Record<string, number[]>;
+  /** Drill-in close-ups (scripts/compose-closeups.ts): per object, its parts' rects in thousandths. */
+  closeups?: Record<string, { parts: Record<string, number[]>; masks?: Record<string, number[]> }>;
+  /** The folder carousel (scripts/compose-folder-cards.ts): the folders' ids, front of the box to back. */
+  carousels?: Record<string, { items: string[] }>;
 };
 
 export type HouseLayout = {
@@ -52,14 +61,31 @@ export async function loadArtboard(name: ArtboardName): Promise<Artboard | undef
   for (const [mood, layers] of Object.entries(ab.layers))
     for (const [id, l] of Object.entries(layers ?? {})) {
       const raw = l as LayerEntry & { cov?: string | number };
+      const [group, state] = id.split('__') as [string, string];
+      raw.group ??= group; // left out of the layout when the name already says it (hit-shapes.ts)
+      raw.state ??= state;
       raw.file = `/art/house2d/${mood}/${name}/${id}`;
       raw.cov = raw.cov ? `${raw.file}__cov` : undefined;
+      const shape = ab.shapes?.[id]?.map((v) => v / 1000);
+      if (shape) {
+        raw.shape = shape;
+        raw.hit ??= shapeBox(shape, ab.size);
+      }
     }
   return ab;
 }
 
+/** Padding hit-shapes.ts adds around an outline, as a fraction of the artboard's width. */
+const SHAPE_PAD = 0.012;
+/** The object's own box from its padded outline: the outline's bounds, less the padding. */
+function shapeBox(shape: number[], [w, h]: [number, number]): Rect {
+  const xs = shape.filter((_, i) => i % 2 === 0), ys = shape.filter((_, i) => i % 2 === 1);
+  const px = SHAPE_PAD, py = (SHAPE_PAD * w) / h;
+  return [Math.min(...xs) + px, Math.min(...ys) + py, Math.max(...xs) - px, Math.max(...ys) - py];
+}
+
 /** The served widths of the renders (compose-house2d.ts). */
-export const WIDTHS: Record<ArtboardName, number[]> = { desktop: [1920, 1280], phone: [1080] };
+export const WIDTHS: Record<ArtboardName, number[]> = { desktop: [2560, 1920], phone: [1080] }; // never below 1920 (#63)
 
 /** The default view: every set piece at rest, toys in the box. */
 export const DEFAULT_STATE: Record<string, string> = {
@@ -81,6 +107,7 @@ export const DEFAULT_STATE: Record<string, string> = {
   flask_ra: 'rest',
   controller: 'rest',
   photo_prints: 'rest',
+  welcome_note: 'rest',
 };
 
 export const TOY_GROUPS = new Set([

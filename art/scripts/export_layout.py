@@ -103,7 +103,20 @@ for artboard in ("desktop", "phone"):
         if not os.path.exists(p):
             continue
         L = json.load(open(p))["layers"]
-        order = sorted(L, key=lambda k: -L[k]["depth"])
+        # far to near by camera depth, except that the engine rides on the bridge and is never under
+        # it: the bridge is one layer with one depth for its whole length, so the far end of the ride
+        # (and the parked engine) sorted beneath it and the track was painted over the engine (#50)
+        def depth(k):
+            d = L[k]["depth"]
+            if L[k]["group"] == "engine" and "bridge__rest" in L:
+                d = min(d, L["bridge__rest"]["depth"] - 1e-4)
+            # the two paper stacks lie side by side on the desk, so their mean depths say little (the
+            # printed lines on the Interests sheet tipped it, 2026-12-12): Education stays in front,
+            # as it always was, so its button keeps its middle
+            if L[k]["group"] == "papers_education" and "papers_interests__rest" in L:
+                d = min(d, L["papers_interests__rest"]["depth"] - 1e-4)
+            return d
+        order = sorted(L, key=lambda k: -depth(k))
         ab["layers"][mood] = {
             k: {"rect": [r4(L[k]["rect"][0] / w), r4(L[k]["rect"][1] / h), r4(L[k]["rect"][2] / w), r4(L[k]["rect"][3] / h)],
                 "z": order.index(k), "group": L[k]["group"], "state": L[k]["state"],
