@@ -639,7 +639,7 @@ a {
   font-weight: 700;
   list-style: none;
 }
-/* it opens: it looks it (the same + and minus as the interests) */
+/* it opens: it looks it (a + that turns to a minus) */
 .folder summary::-webkit-details-marker {
   display: none;
 }
@@ -657,6 +657,91 @@ a {
 }
 .readme {
   color: var(--ink-muted);
+}
+/* A repo's README, the folder card's highlight (owner, 2026-12-12): a sheet of paper in the folder,
+   with a "README.md" tab, in the card's own colours (verified pairs only: ink and link on the
+   surface, ink on the pressed surface for code). */
+.readme-sheet {
+  position: relative;
+  margin: 18px 0 8px;
+  padding: 22px 20px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px 10px 10px 10px;
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--surface-pressed); /* the sheet lifts a little off the folder */
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.readme-label {
+  position: absolute;
+  top: -12px;
+  left: -1px;
+  margin: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px 6px 0 0;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.readme-sheet > :first-child + * {
+  margin-top: 0;
+}
+.readme-sheet p,
+.readme-sheet ul,
+.readme-sheet ol,
+.readme-sheet blockquote,
+.readme-sheet pre {
+  margin: 0 0 10px;
+}
+.readme-sheet ul,
+.readme-sheet ol {
+  padding-left: 1.25rem;
+}
+.readme-sheet li + li {
+  margin-top: 4px;
+}
+.readme-h {
+  margin: 16px 0 6px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+h4.readme-h {
+  font-size: 1.0625rem;
+}
+h5.readme-h,
+h6.readme-h {
+  font-size: 0.9375rem;
+}
+.readme-sheet blockquote {
+  padding-left: 12px;
+  border-left: 3px solid var(--rule);
+  color: var(--ink-muted);
+  font-style: italic;
+}
+.readme-sheet code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.875em;
+}
+.readme-sheet pre {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--surface-pressed);
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.readme-sheet hr {
+  border: 0;
+  border-top: 1px dashed var(--rule);
+  margin: 14px 0;
+}
+.readme-more {
+  font-weight: 700;
 }
 /* "COMING SOON!" on unfinished repo folders (DESIGN.md, Coming soon folders). Kalam subset lands with the fonts. */
 .coming-soon {
@@ -744,42 +829,27 @@ a {
   background: var(--surface);
   color: var(--ink);
   border-radius: 12px;
-  padding: 0;
+  padding: 12px 16px 14px;
   font-weight: 700;
   box-shadow: 0 2px 0 rgb(8 12 18 / 0.18);
 }
 .interests {
   justify-content: center;
 }
-.interest-name,
-.interest summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 10px 16px;
-}
-.interest summary {
-  cursor: pointer;
-  list-style: none;
-  gap: 8px;
-}
-.interest summary::-webkit-details-marker {
-  display: none;
-}
-.interest summary::after {
-  content: '+';
-  font-weight: 800;
-  color: var(--ink-muted);
-}
-.interest details[open] summary::after {
-  content: '\2212';
-}
-.interest details[open] {
+.interest {
   max-width: 34ch;
 }
-.interest-note {
+/* the interest's title: the headings' Bagel Fat One, without their shadow (owner, 2026-12-14) */
+.interest-name {
   margin: 0;
-  padding: 0 16px 12px;
+  font-family: 'Bagel Fat One', 'Nunito', system-ui, sans-serif;  /* color stays the card's --ink on --surface (a verified pair) */
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  text-shadow: none;
+}
+.interest-note {
+  margin: 8px 0 0;
   font-weight: 400;
 }
 .interest-note.is-placeholder {

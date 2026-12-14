@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { site } from '../content/site';
 import type { GithubData, GithubFolder, GithubNode } from '../src/content/github-types';
+import { readmeBlocks } from './readme-blocks';
 
 const root = resolve(import.meta.dirname, '..');
 const OUT = resolve(root, 'src/generated/github.json');
@@ -123,6 +124,7 @@ async function fetchLive(): Promise<GithubData> {
       description: cleanText(r.description),
       languages: Object.entries(langs).sort((a, b) => b[1] - a[1]).map(([l]) => l),
       readmeExcerpt: readmeText ? readmeExcerpt(readmeText) : null,
+      readme: readmeText ? readmeBlocks(readmeText, r.name, r.html_url) : null,
       pushedAt: r.pushed_at,
       stickers: site.github.folderStickers[r.name as keyof typeof site.github.folderStickers] ?? [],
       tree: buildTree(r.name, tree.tree, tree.truncated),

@@ -283,6 +283,42 @@ export const soundCredits: CreditRow[] = [
     "added": "2026-12-05"
   },
   {
+    "name": "ambience-night",
+    "files": "ambience-night.webm (and .m4a)",
+    "sourceUrl": "https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-ambience.py",
+    "license": "CC0 (owner)",
+    "author": "Portfolio Forge (synthesized)",
+    "changes": "synthesized: crickets, two owls, a low night wind; a seamless 30 s loop",
+    "added": "2026-12-05"
+  },
+  {
+    "name": "ambience-day",
+    "files": "ambience-day.webm (and .m4a)",
+    "sourceUrl": "https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-ambience.py",
+    "license": "CC0 (owner)",
+    "author": "Portfolio Forge (synthesized)",
+    "changes": "synthesized: birdsong, a soft breeze, wind chimes; a seamless 30 s loop",
+    "added": "2026-12-05"
+  },
+  {
+    "name": "door-open",
+    "files": "door-open.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney RPG Audio: doorOpen_1; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family",
+    "added": "2026-12-05"
+  },
+  {
+    "name": "door-close",
+    "files": "door-close.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney RPG Audio: doorClose_1; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family",
+    "added": "2026-12-05"
+  },
+  {
     "name": "wood-knock",
     "files": "sprite.webm#wood-knock-1..6 (and sprite.m4a)",
     "sourceUrl": "https://kenney.nl/assets/impact-sounds",

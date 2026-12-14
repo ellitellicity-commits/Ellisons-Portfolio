@@ -30,7 +30,7 @@ html[data-view='house'][data-loading] #loading {
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
-/* gentle motion (DESIGN.md): the grass and flowers sway (plus or minus 1 degree), the petals drift */
+/* gentle motion (DESIGN.md): the grass and flowers sway (plus or minus 1 degree), petals fall */
 .ll-foreground {
   transform-origin: 50% 100%;
   animation: pf-sway 5.5s ease-in-out infinite alternate;
@@ -43,12 +43,63 @@ html[data-view='house'][data-loading] #loading {
     transform: skewX(1deg);
   }
 }
-.ll-petals_air {
-  animation: pf-drift 10s ease-in-out infinite alternate;
+/* falling petals (owner, 2026-12-13: "falling down from the Sakura Trees and to the grass"): each
+   lets go of blossom, sways down along its path from the render (src/generated/loading.css), rests
+   on the grass, fades and falls again. The tumble is choppy, a frame held a beat, like the birds'
+   flap; on the grass it stops on frame 1, the petal lying flat. */
+.petal {
+  position: absolute;
+  left: calc(var(--x0) - var(--s) / 2);
+  top: calc(var(--y0) - var(--s) / 2);
+  width: var(--s);
+  height: var(--s);
+  opacity: 0;
+  animation: pf-fall var(--d) ease-in-out var(--dl) infinite;
 }
-@keyframes pf-drift {
-  to {
-    transform: translate(-6px, 8px);
+.petal i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: 800% 100%;
+  background-repeat: repeat-x;
+  animation: pf-tumble var(--d) steps(36) var(--dl) infinite;
+}
+@keyframes pf-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  5% {
+    opacity: 1;
+  }
+  20% {
+    transform: translate(calc(var(--dx) * 0.2 + var(--sw)), calc(var(--dy) * 0.25));
+  }
+  39% {
+    transform: translate(calc(var(--dx) * 0.45 - var(--sw)), calc(var(--dy) * 0.5));
+  }
+  58% {
+    transform: translate(calc(var(--dx) * 0.7 + var(--sw)), calc(var(--dy) * 0.75));
+  }
+  78%,
+  92% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+/* one frame per step, 36 over the fall (four and a half turns): the sheet repeats every 8 frames,
+   so starting on frame 5 (offset 4) it lands on frame 1 (offset 40), the petal lying flat */
+@keyframes pf-tumble {
+  0% {
+    background-position: calc(var(--s) * -4) 0;
+  }
+  78%,
+  100% {
+    background-position: calc(var(--s) * -40) 0;
   }
 }
 /* two birds glide between the trees, flapping through six frames */
@@ -111,24 +162,23 @@ html[data-view='house'][data-loading] #loading {
   }
 }
 
-/* the signpost's panel: real text, exactly "Ellison's House, 1.3KM Away" */
+/* the signpost's words are Blender letters in the render (owner, 2026-12-13, #65). This is the real
+   text, exactly "Ellison's House, 1.3KM Away", in the same two lines over them, unpainted: screen
+   readers, search and text selection read it, and the rendered letters are what the eye sees */
 .loading-sign {
   position: absolute;
-  transform: translateY(-50%);
   margin: 0;
   max-width: none;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.3em; /* one sign: "Ellison's House," and "1.3KM Away" read as one line */
-  padding: 0.3em 0.7em;
   box-sizing: border-box;
-  border-radius: 3px;
-  background: var(--sign-panel);
-  color: var(--sign-text);
+  color: transparent;
   font-family: 'Nunito', system-ui, sans-serif;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1;
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -177,8 +227,8 @@ html[data-view='house'][data-loading] #loading {
   filter: blur(12px);
   opacity: 0;
   transition:
-    filter 700ms ease,
-    opacity 700ms ease;
+    filter 1000ms ease,
+    opacity 1000ms ease;
 }
 .loading.leaving-reduced {
   opacity: 0;
@@ -190,7 +240,8 @@ html[data-view='house'][data-loading] #loading {
   .bird {
     animation: none !important;
   }
-  .bird {
+  .bird,
+  .petal {
     display: none;
   }
 }
