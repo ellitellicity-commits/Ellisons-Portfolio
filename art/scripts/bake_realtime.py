@@ -1,0 +1,555 @@
+"""
+Step 4 (#44), checkpoint 2: texture atlases for the realtime copies (scene Room3D, built by
+build_realtime.py).
+
+The room's materials are procedural (box-projected CC0 textures around each material's own colour,
+apply_textures.py) and the meshes had no UVs, so nothing could be exported as-is. Per RT_<group>:
+
+1. UV_atlas: every atlas face of the group's objects unwrapped (smart project) and packed into one
+   sheet. Faces whose material stays its own (glass, tape, acrylic, smoked plastic, bulbs, glowing
+   shade linings) are left out of the sheet and keep their material. Objects showing a brand mark
+   (the Runonrise emblem, the LinkedIn [in] mark) get their own sheet ("brand"), compressed
+   losslessly later, so the marks' colours are never quantised.
+2. Bakes, object by object, from the full-detail original (selected to active) plus the text
+   objects printed on it, so engravings, printed headings and sticker labels come along:
+   colour, roughness and metalness (each Principled input routed through an emission shader) and a
+   tangent-space normal map. Object by object, never the group at once: stacked sheets and prints
+   would otherwise pick up the one lying on top.
+3. Ambient occlusion for the toys that move (they get no lightmap), into the ORM map's red channel.
+4. Each sheet's gaps are filled outward from the islands (dilation), so mipmaps don't bleed.
+
+Output (gitignored, art/textures/bake/): <group>_<sheet>_{color,normal,orm}.png, ORM = occlusion,
+roughness, metalness. Each object's sheet faces then get the sheet's material, MAT_rt_<group>_<sheet>
+(Principled reading the three maps on UV_atlas, occlusion through the glTF Material Output group),
+which the glTF exporter writes as is.
+
+Run headless (saves only with --save):
+  Blender -b scene.blend --scene Room --python art/scripts/bake_realtime.py -- [--only toy-blocks] [--save]
+"""
+import os
+import re
+import sys
+import time
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector
+
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+
+
+def arg(name, default=None):
+    return ARGS[ARGS.index(name) + 1] if name in ARGS else default
+
+
+ONLY = set(filter(None, (arg("--only") or "").split(",")))
+SAVE = "--save" in ARGS
+ROOT = os.path.dirname(bpy.data.filepath)
+OUT = os.path.join(ROOT, "art", "textures", "bake")
+
+# Sheet size per group (main sheet), cage extrusion (how far outside the low-poly surface the bake
+# rays start, metres) and whether the group's objects move freely (AO instead of a lightmap).
+GROUPS = {
+    "room-shell":     dict(size=2048, cage=0.010, ao=False),
+    "furniture":      dict(size=2048, cage=0.020, ao=False),
+    "extras":         dict(size=1024, cage=0.006, ao=False),
+    "toybox":         dict(size=1024, cage=0.008, ao=False),
+    "folderbox":      dict(size=1024, cage=0.006, ao=False),
+    "mailbox":        dict(size=512,  cage=0.008, ao=False),
+    "bridge":         dict(size=512,  cage=0.008, ao=False),
+    "toy-blocks":     dict(size=1024,  cage=0.006, ao=True),
+    "toy-flasks":     dict(size=512,  cage=0.010, ao=True),
+    "toy-controller": dict(size=512,  cage=0.006, ao=True),
+    "toy-prints":     dict(size=1024, cage=0.003, ao=True),
+}
+BRAND_SIZE = 512
+# Share of the sheet, relative to surface area: small parts read up close get more pixels, surfaces
+# the fixed camera never faces get fewer (first match wins).
+UV_WEIGHT = [
+    (r"__tab$|__tab_label$|nameplate|__sticker_|__engraving__plate|__label$|_board$|__plate$|__medallion", 3.0),
+    (r"^room_enclosure__.*_fwd|ceiling", 0.3),
+    (r"__floor$|__bottom$|__feet$", 0.5),
+]
+DECAL = re.compile(r"(__inlay_pitch_|^papers_\w+?__print_|__tab_text$|_heading$|__inlay_lines$)")
+BRAND_IMAGES = ("runonrise", "linkedin")
+PAD_PX = 4          # gap kept between islands on each side, in pixels of the sheet
+DILATE_PX = 8       # how far colour is pushed out of the islands into the gaps
+AO_SAMPLES = 128
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+# ---------------------------------------------------------------- materials
+
+def principled(mat):
+    if not mat or not mat.node_tree:
+        return None
+    return next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+
+
+def keeps_own_material(mat):
+    """Glass, tape, acrylic, smoked plastic and glowing parts stay out of the sheet."""
+    if not mat or not mat.node_tree:
+        return False
+    nodes = mat.node_tree.nodes
+    if any(n.type == "EMISSION" for n in nodes) and not principled(mat):
+        return True
+    p = principled(mat)
+    if not p:
+        return False
+    if p.inputs["Alpha"].is_linked or p.inputs["Alpha"].default_value < 1:
+        return True
+    if p.inputs["Transmission Weight"].default_value > 0:
+        return True
+    em = p.inputs["Emission Strength"]
+    col = p.inputs["Emission Color"]
+    if (em.is_linked or em.default_value > 0) and (col.is_linked or any(col.default_value[:3])):
+        return True
+    return False
+
+
+def is_brand(mat):
+    return bool(mat and mat.node_tree and any(
+        n.type == "TEX_IMAGE" and n.image and any(b in n.image.name.lower() for b in BRAND_IMAGES)
+        for n in mat.node_tree.nodes))
+
+
+class EmissionSwap:
+    """Route one Principled input of every material in `mats` into an emission shader."""
+
+    def __init__(self, mats, socket):
+        self.saved = []
+        for m in mats:
+            if not m or not m.node_tree:
+                continue
+            nt = m.node_tree
+            out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)
+            if not out:
+                continue
+            old = out.inputs["Surface"].links[0].from_socket if out.inputs["Surface"].is_linked else None
+            em = nt.nodes.new("ShaderNodeEmission")
+            em.inputs["Strength"].default_value = 1.0
+            p = principled(m)
+            src = None
+            if p:
+                inp = p.inputs[socket]
+                if inp.is_linked:
+                    src = inp.links[0].from_socket
+                else:
+                    v = inp.default_value
+                    em.inputs["Color"].default_value = tuple(v) if hasattr(v, "__len__") else (v, v, v, 1.0)
+            else:  # a pure emission shader (the bulbs): colour = its colour, matte, not metal
+                e = next((n for n in nt.nodes if n.type == "EMISSION" and n != em), None)
+                if socket == "Base Color" and e:
+                    if e.inputs["Color"].is_linked:
+                        src = e.inputs["Color"].links[0].from_socket
+                    else:
+                        em.inputs["Color"].default_value = e.inputs["Color"].default_value
+                else:
+                    v = 1.0 if socket == "Roughness" else 0.0
+                    em.inputs["Color"].default_value = (v, v, v, 1.0)
+            if src is not None:
+                nt.links.new(src, em.inputs["Color"])
+            nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+            self.saved.append((nt, out, old, em))
+
+    def restore(self):
+        for nt, out, old, em in self.saved:
+            nt.nodes.remove(em)
+            if old is not None:
+                nt.links.new(old, out.inputs["Surface"])
+
+
+# ---------------------------------------------------------------- UVs
+
+def atlas_faces(me):
+    """Face indices that go on the sheet (their material does not stay its own)."""
+    keep = {i for i, m in enumerate(me.materials) if keeps_own_material(m)}
+    return [p.index for p in me.polygons if p.material_index not in keep]
+
+
+def uv_weight(name):
+    for pattern, w in UV_WEIGHT:
+        if re.search(pattern, name):
+            return w
+    return 1.0
+
+
+def unwrap(objs, size, layer="UV_atlas"):
+    """Smart-project the atlas faces of `objs` together and pack them into one sheet."""
+    view_layer = BAKE.view_layers[0]
+    for o in objs:
+        me = o.data
+        uv = me.uv_layers.get(layer) or me.uv_layers.new(name=layer)
+        me.uv_layers.active = uv  # bake target; image nodes keep reading the render-active map
+        BAKE.collection.objects.link(o)
+    view_layer.update()
+    for o in view_layer.objects:
+        o.select_set(o in objs, view_layer=view_layer)
+    view_layer.objects.active = objs[0]
+    with bpy.context.temp_override(scene=BAKE, view_layer=view_layer, active_object=objs[0], object=objs[0],
+                                   selected_objects=objs, selected_editable_objects=objs,
+                                   objects_in_mode=objs, edit_object=objs[0]):
+        BAKE.tool_settings.use_uv_select_sync = True  # UV selection = the selected (atlas) faces
+        bpy.ops.object.mode_set(mode="EDIT")
+        missing = [o.name for o in objs if not o.data.is_editmode]
+        assert not missing, f"not in edit mode: {missing[:5]}"
+        for o in objs:
+            bm = bmesh.from_edit_mesh(o.data)
+            sel = set(atlas_faces(o.data))
+            for f in bm.faces:
+                f.select = f.index in sel
+            bmesh.update_edit_mesh(o.data)
+        bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.0, area_weight=0.0,
+                                 correct_aspect=True, scale_to_bounds=False)
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for o in objs:
+            w = uv_weight(o.get("rt_source", o.name))
+            if w != 1.0:
+                uvl = o.data.uv_layers[layer]
+                co = np.empty(len(uvl.uv) * 2, dtype=np.float32)
+                uvl.uv.foreach_get("vector", co)
+                uvl.uv.foreach_set("vector", co * (w ** 0.5))  # weight is per area: scale sides by its root
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=2 * PAD_PX / size)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    for o in objs:
+        BAKE.collection.objects.unlink(o)
+
+
+# ---------------------------------------------------------------- baking
+
+def new_image(name, size, alpha, non_color):
+    img = bpy.data.images.get(name)
+    if img:
+        bpy.data.images.remove(img)
+    img = bpy.data.images.new(name, size, size, alpha=alpha, float_buffer=False)
+    img.colorspace_settings.name = "Non-Color" if non_color else "sRGB"
+    px = np.zeros(size * size * 4, dtype=np.float32)  # alpha 0 = not baked yet (for the dilation)
+    img.pixels.foreach_set(px)
+    return img
+
+
+class TargetImage:
+    """Give the target's materials an active image node to bake into (removed afterwards).
+    Faces that keep their own material bake into a throwaway image, never onto the sheet."""
+
+    def __init__(self, obj, img):
+        self.nodes = []
+        for m in {m for m in obj.data.materials if m}:
+            n = m.node_tree.nodes.new("ShaderNodeTexImage")
+            n.image = DUMMY if keeps_own_material(m) else img
+            m.node_tree.nodes.active = n
+            self.nodes.append((m, n))
+
+    def restore(self):
+        for m, n in self.nodes:
+            m.node_tree.nodes.remove(n)
+
+
+def font_mesh(f):
+    """A text object as a temporary mesh (the bake only reads meshes), same place, parent and materials."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(f.evaluated_get(dg), depsgraph=dg)
+    m = bpy.data.objects.new(f"BAKEFONT_{f.name}", me)
+    m.matrix_world = f.matrix_world.copy()
+    m["font_parent"] = f.parent.name if f.parent else ""
+    return m
+
+
+def world(o):
+    """World matrix from the parent chain. Room3D is not the active scene in a headless run, so its
+    objects' stored matrix_world is never updated (parented parts read as sitting at the origin)."""
+    return world(o.parent) @ o.matrix_parent_inverse @ o.matrix_basis if o.parent else o.matrix_basis.copy()
+
+
+def assign_extras(targets, extras):
+    """Each text or decal goes to the realtime part whose surface lies closest under it."""
+    from mathutils.bvhtree import BVHTree
+    out = {t.name: [] for t in targets}
+    trees = {t.name: BVHTree.FromPolygons([world(t) @ v.co for v in t.data.vertices],
+                                          [list(p.vertices) for p in t.data.polygons]) for t in targets}
+    for e in extras:
+        c = e.matrix_world @ (sum((Vector(v) for v in e.bound_box), Vector()) / 8)
+        best, bd = None, 1e9
+        for t in targets:
+            loc, nrm, _, d = trees[t.name].find_nearest(c)
+            if loc is None:
+                continue
+            if d < bd:
+                best, bd = t, d
+        if best is not None and bd < 0.02:
+            out[best.name].append(e)
+    return out
+
+
+def bake_pass(target, sources, img, kind, cage):
+    """kind: 'Base Color' | 'Roughness' | 'Metallic' (emission swap) or 'NORMAL'."""
+    for o in [target, *sources]:
+        if o.name not in BAKE.collection.objects:
+            BAKE.collection.objects.link(o)
+    vl = BAKE.view_layers[0]
+    ti = TargetImage(target, img)
+    swap = EmissionSwap({m for s in sources for m in getattr(s.data, "materials", []) if m}, kind) \
+        if kind != "NORMAL" else None
+    try:
+        vl.update()
+        for o in vl.objects:
+            o.select_set(o in sources or o == target, view_layer=vl)
+        vl.objects.active = target
+        sel = [*sources, target]
+        with bpy.context.temp_override(scene=BAKE, view_layer=vl, active_object=target, object=target,
+                                       selected_objects=sel, selected_editable_objects=sel):
+            bpy.ops.object.bake(
+                type="EMIT" if swap else "NORMAL", use_selected_to_active=True,
+                cage_extrusion=cage, max_ray_distance=cage * 3, margin=0, use_clear=False,
+                normal_space="TANGENT", target="IMAGE_TEXTURES")
+    finally:
+        if swap:
+            swap.restore()
+        ti.restore()
+        for o in list(BAKE.collection.objects):
+            BAKE.collection.objects.unlink(o)
+
+
+def bake_ao(objs, img):
+    """Ambient occlusion of the group's own low-poly copies (each toy shades itself)."""
+    for o in objs:
+        BAKE.collection.objects.link(o)
+    vl = BAKE.view_layers[0]
+    BAKE.cycles.samples = AO_SAMPLES
+    try:
+        for t in objs:
+            if not atlas_faces(t.data):
+                continue
+            ti = TargetImage(t, img)
+            vl.update()
+            for o in vl.objects:
+                o.select_set(o == t, view_layer=vl)
+            vl.objects.active = t
+            with bpy.context.temp_override(scene=BAKE, view_layer=vl, active_object=t, object=t,
+                                           selected_objects=[t], selected_editable_objects=[t]):
+                bpy.ops.object.bake(type="AO", margin=0, use_clear=False, target="IMAGE_TEXTURES")
+            ti.restore()
+    finally:
+        BAKE.cycles.samples = 1
+        for o in list(BAKE.collection.objects):
+            BAKE.collection.objects.unlink(o)
+
+
+def dilate(img, px_count):
+    """Push the baked pixels outward into the empty gaps, then make every pixel opaque."""
+    w, h = img.size
+    a = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    a = a.reshape(h, w, 4)
+    filled = a[..., 3] > 0.5
+    rgb = a[..., :3].copy()
+    for _ in range(px_count):
+        if filled.all():
+            break
+        acc = np.zeros_like(rgb)
+        cnt = np.zeros(filled.shape, dtype=np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            sf = np.roll(np.roll(filled, dy, 0), dx, 1)
+            sr = np.roll(np.roll(rgb, dy, 0), dx, 1)
+            acc += sr * sf[..., None]
+            cnt += sf
+        grow = (~filled) & (cnt > 0)
+        rgb[grow] = acc[grow] / cnt[grow][:, None]
+        filled = filled | grow
+    a[..., :3] = rgb
+    a[..., 3] = 1.0
+    img.pixels.foreach_set(a.ravel())
+
+
+def save(img, path):
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+
+
+def channel(img):
+    a = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    return a.reshape(-1, 4)
+
+
+# ---------------------------------------------------------------- the sheet's material
+
+def gltf_output_group():
+    """The node group the glTF exporter reads occlusion from."""
+    g = bpy.data.node_groups.get("glTF Material Output")
+    if g:
+        return g
+    g = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+    g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    g.nodes.new("NodeGroupInput")
+    return g
+
+
+def sheet_material(base, ao):
+    name = f"MAT_rt_{base}"
+    old = bpy.data.materials.get(name)
+    if old:
+        bpy.data.materials.remove(old)
+    m = bpy.data.materials.new(name)
+    nt = m.node_tree if m.node_tree else (setattr(m, "use_nodes", True) or m.node_tree)
+    nodes, links = nt.nodes, nt.links
+    p = principled(m)
+    uv = nodes.new("ShaderNodeUVMap")
+    uv.uv_map = "UV_atlas"
+
+    def tex(key, non_color):
+        path = os.path.join(OUT, f"{base}_{key}.png")
+        img = bpy.data.images.get(f"{base}_{key}.png")
+        if img:
+            img.reload()
+        else:
+            img = bpy.data.images.load(path)
+        img.colorspace_settings.name = "Non-Color" if non_color else "sRGB"
+        n = nodes.new("ShaderNodeTexImage")
+        n.image = img
+        links.new(uv.outputs["UV"], n.inputs["Vector"])
+        return n
+
+    col = tex("color", False)
+    links.new(col.outputs["Color"], p.inputs["Base Color"])
+    orm = tex("orm", True)
+    sep = nodes.new("ShaderNodeSeparateColor")
+    links.new(orm.outputs["Color"], sep.inputs["Color"])
+    links.new(sep.outputs["Green"], p.inputs["Roughness"])
+    links.new(sep.outputs["Blue"], p.inputs["Metallic"])
+    nrm = tex("normal", True)
+    nm = nodes.new("ShaderNodeNormalMap")
+    nm.uv_map = "UV_atlas"
+    links.new(nrm.outputs["Color"], nm.inputs["Color"])
+    links.new(nm.outputs["Normal"], p.inputs["Normal"])
+    if ao:
+        g = nodes.new("ShaderNodeGroup")
+        g.node_tree = gltf_output_group()
+        links.new(sep.outputs["Red"], g.inputs["Occlusion"])
+    return m
+
+
+def assign_sheet(o, mat):
+    """Sheet faces take the sheet material; kept materials stay; one slot per material."""
+    me = o.data
+    old = list(me.materials)
+    new = []
+    for m in old:
+        k = m if (m and keeps_own_material(m)) else mat
+        if k not in new:
+            new.append(k)
+    remap = [new.index(m if (m and keeps_own_material(m)) else mat) for m in old] or [0]
+    idx = np.empty(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("material_index", idx)
+    idx = np.array(remap, dtype=np.int32)[np.clip(idx, 0, len(remap) - 1)]
+    me.materials.clear()
+    for m in new:
+        me.materials.append(m)
+    me.polygons.foreach_set("material_index", idx)
+
+
+# ---------------------------------------------------------------- per group
+
+def bake_group(name):
+    cfg = GROUPS[name]
+    col = bpy.data.collections[f"RT_{name}"]
+    meshes = [o for o in col.all_objects if o.type == "MESH" and len(o.data.polygons) and atlas_faces(o.data)]
+    src_cols = [bpy.data.collections[f"GLB_{name}"]] + ([bpy.data.collections["ROOM_enclosure"]] if name == "room-shell" else [])
+    fonts = [font_mesh(o) for c in src_cols for o in c.all_objects if o.type == "FONT" and not o.hide_render]
+    decals = [o for c in src_cols for o in c.all_objects
+              if o.type == "MESH" and not o.hide_render and DECAL.search(o.name)]
+    extras = assign_extras(meshes, fonts + decals)
+    sheets = {"main": [], "brand": []}
+    for o in meshes:
+        sheets["brand" if any(is_brand(m) for m in o.data.materials) else "main"].append(o)
+    t0 = time.time()
+    for sheet, objs in sheets.items():
+        if not objs:
+            continue
+        size = cfg["size"] if sheet == "main" else BRAND_SIZE
+        unwrap(objs, size)
+        for o in objs:
+            o["pf_sheet"] = f"{name}_{sheet}"
+        base = f"{name}_{sheet}"
+        imgs = {
+            "color": new_image(f"BAKE_{base}_color", size, True, False),
+            "rough": new_image(f"BAKE_{base}_rough", size, True, True),
+            "metal": new_image(f"BAKE_{base}_metal", size, True, True),
+            "normal": new_image(f"BAKE_{base}_normal", size, True, True),
+        }
+        for i, o in enumerate(objs):
+            srcs = [bpy.data.objects[o["rt_source"]], *extras[o.name]]
+            for key, kind in (("color", "Base Color"), ("rough", "Roughness"), ("metal", "Metallic"), ("normal", "NORMAL")):
+                bake_pass(o, srcs, imgs[key], kind, cfg["cage"])
+            if (i + 1) % 10 == 0:
+                log(f"  {base}: {i + 1}/{len(objs)} objects, {time.time() - t0:.0f}s")
+        ao = None
+        if cfg["ao"]:
+            ao = new_image(f"BAKE_{base}_ao", size, True, True)
+            bake_ao(objs, ao)
+            dilate(ao, DILATE_PX)
+        for key in ("color", "rough", "metal", "normal"):
+            dilate(imgs[key], DILATE_PX)
+        # ORM: occlusion (1 where no AO), roughness, metalness
+        size2 = size * size
+        orm = new_image(f"BAKE_{base}_orm", size, False, True)
+        r = channel(ao)[:, 0] if ao else np.ones(size2, dtype=np.float32)
+        px = np.stack([r, channel(imgs["rough"])[:, 0], channel(imgs["metal"])[:, 0], np.ones(size2, dtype=np.float32)], 1)
+        orm.pixels.foreach_set(px.ravel())
+        save(imgs["color"], os.path.join(OUT, f"{base}_color.png"))
+        save(imgs["normal"], os.path.join(OUT, f"{base}_normal.png"))
+        save(orm, os.path.join(OUT, f"{base}_orm.png"))
+        for img in [*imgs.values(), ao, orm]:
+            if img:
+                bpy.data.images.remove(img)
+        mat = sheet_material(base, bool(ao))
+        for o in objs:
+            assign_sheet(o, mat)
+        log(f"BAKED {base}: {len(objs)} objects, {size}px, {time.time() - t0:.0f}s")
+    for f in fonts:
+        me = f.data
+        bpy.data.objects.remove(f)
+        bpy.data.meshes.remove(me)
+
+
+# ---------------------------------------------------------------- main
+
+def setup():
+    """Scratch scene and throwaway image the bake functions use (also called by bake_lightmaps.py)."""
+    global BAKE, DUMMY
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    prefs.compute_device_type = "METAL"
+    prefs.get_devices()
+    for d in prefs.devices:
+        d.use = d.type == "METAL"
+    BAKE = bpy.data.scenes.get("RT_bake") or bpy.data.scenes.new("RT_bake")
+    BAKE.render.engine = "CYCLES"
+    BAKE.cycles.device = "GPU"
+    BAKE.cycles.samples = 1
+    BAKE.render.bake.margin = 0
+    DUMMY = bpy.data.images.get("BAKE_dummy") or bpy.data.images.new("BAKE_dummy", 16, 16)
+
+
+def teardown():
+    bpy.data.scenes.remove(BAKE)
+    bpy.data.images.remove(DUMMY)
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    setup()
+    for name in GROUPS:
+        if ONLY and name not in ONLY:
+            continue
+        bake_group(name)
+    teardown()
+    if SAVE:
+        bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
+        log("SAVED", bpy.data.filepath)
