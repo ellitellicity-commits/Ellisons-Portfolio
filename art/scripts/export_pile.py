@@ -164,6 +164,9 @@ log("PILE baked")
 # ---- pile.glb: the 14 types at the origin, named by type
 os.makedirs(RAW, exist_ok=True)
 scratch = bpy.data.scenes.new("EXP_pile")
+win = bpy.context.window_manager.windows[0]  # the exporter needs the scratch scene shown (export_glb.py)
+home = win.scene
+win.scene = scratch
 copies = []
 for tname, t in types.items():
     c = t["obj"].copy()
@@ -176,8 +179,12 @@ for tname, t in types.items():
     scratch.collection.objects.link(c)
     copies.append(c)
 path = os.path.join(RAW, "pile.glb")
-with bpy.context.temp_override(scene=scratch, view_layer=scratch.view_layers[0], selected_objects=copies,
-                               active_object=copies[0]):
+vl = scratch.view_layers[0]
+vl.update()
+for c in copies:
+    c.select_set(True, view_layer=vl)
+vl.objects.active = copies[0]
+with bpy.context.temp_override(window=win, selected_objects=copies, active_object=copies[0]):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_extras=True,
                               export_cameras=False, export_lights=False, export_yup=True, export_apply=True,
                               export_texcoords=True, export_normals=True, export_materials="EXPORT",
@@ -187,6 +194,7 @@ for c in copies:
     me = c.data
     bpy.data.objects.remove(c)
     bpy.data.meshes.remove(me)
+win.scene = home
 bpy.data.scenes.remove(scratch)
 
 # ---- pile-instances.json

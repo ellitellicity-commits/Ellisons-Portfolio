@@ -15,11 +15,12 @@ room looks lit like the 2D renders without computing that light in the browser.
 - Faces that keep their own material (glass, glowing shades) get no lightmap.
 
 Output (gitignored): art/textures/bake/lightmap_<set>_<mood>.exr (linear, float), the same as an
-8-bit PNG for the web (light / scale, sRGB-encoded; scale in lightmaps.json, the 3D room's
-lightMapIntensity), and lightmaps.json (sizes, sets, moods, scales). optimize-glb.ts makes the KTX2.
+8-bit PNG for the web ((light / scale) ** (1/4): see encode_png), and lightmaps.json (sizes, sets,
+moods, scales, encoding). optimize-glb.ts makes the KTX2.
 
 Run headless after bake_realtime.py:
   Blender -b scene.blend --scene Room --python art/scripts/bake_lightmaps.py -- [--samples 1024] [--only props] [--save]
+  re-encode the PNGs from the EXRs only:  ... bake_lightmaps.py -- --encode-only
 """
 import json
 import os
@@ -86,6 +87,76 @@ def build_scene():
         sc.collection.children.link(bpy.data.collections[c])
     return sc
 
+# web encoding: t = (light / scale) ** (1 / POWER), 8-bit, no colour curve. The 3D room loads it as
+# plain data (NoColorSpace) and decodes light = scale * t ** POWER in its lightmap shader. A power of 4
+# keeps far more levels in the dark range than sRGB's ~2.2: daylight's sunlit floor is ~400x the
+# room's middle brightness, and with sRGB the dusky half of the room got only a handful of levels.
+# Scale = the 99.9th percentile, so only the hottest specks (inside the sconce shades) clip.
+POWER = 4.0
+
+
+def encode_png(img, name, mood, lit=None):
+    size = img.size[0]
+    d = np.empty(size * size * 4, dtype=np.float32)
+    img.pixels.foreach_get(d)
+    d = d.reshape(-1, 4)
+    if lit is None:
+        lit = d[d[:, 3] > 0.5, :3]
+    scale = float(np.percentile(lit, 99.9)) * 1.05
+    d[:, :3] = np.power(np.clip(d[:, :3] / scale, 0.0, 1.0), 1.0 / POWER)
+    d[:, 3] = 1.0
+    enc = bpy.data.images.new(f"LMPNG_{name}_{mood}", size, size, alpha=False, float_buffer=False)
+    enc.colorspace_settings.name = "Non-Color"  # written as is
+    enc.pixels.foreach_set(d.ravel())
+    enc.filepath_raw = os.path.join(OUT, f"lightmap_{name}_{mood}.png")
+    enc.file_format = "PNG"
+    enc.save()
+    bpy.data.images.remove(enc)
+    return scale
+
+
+def write_exr(img, path):
+    """Linear float EXR. Not img.save(): Blender writes a float image through the display's sRGB
+    curve, so the file held sRGB-encoded light (52.3 stored as 5.43)."""
+    import OpenImageIO as oiio
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = np.flipud(px.reshape(h, w, 4))  # Blender rows run bottom-up
+    spec = oiio.ImageSpec(w, h, 4, oiio.HALF)
+    spec.attribute("oiio:ColorSpace", "lin_rec709")
+    out = oiio.ImageOutput.create(path)
+    out.open(path, spec)
+    out.write_image(np.ascontiguousarray(px))
+    out.close()
+
+
+def read_exr(path):
+    """(rgb, size), linear. Files written by img.save() are sRGB-encoded; undo that exactly."""
+    import OpenImageIO as oiio
+    buf = oiio.ImageBuf(path)
+    a = np.flipud(buf.get_pixels(oiio.FLOAT))[..., :3].reshape(-1, 3).astype(np.float32)
+    if "srgb" in buf.spec().get_string_attribute("oiio:ColorSpace").lower():
+        a = np.where(a <= 0.04045, a / 12.92, np.power((np.maximum(a, 0) + 0.055) / 1.055, 2.4))
+    return a, buf.spec().width
+
+
+def reencode():
+    """--encode-only: rewrite the PNGs from the saved EXRs (no baking)."""
+    path = os.path.join(OUT, "lightmaps.json")
+    manifest = json.load(open(path))
+    for key, m in manifest.items():
+        rgb, size = read_exr(os.path.join(OUT, f"lightmap_{key}.exr"))
+        img = bpy.data.images.new(f"LM_{key}", size, size, alpha=True, float_buffer=True)
+        img.colorspace_settings.name = "Linear Rec.709"
+        img.pixels.foreach_set(np.concatenate([rgb, np.ones((len(rgb), 1), np.float32)], 1).ravel())
+        m["scale"] = encode_png(img, m["set"], m["mood"], rgb[rgb.max(1) > 0])
+        write_exr(img, os.path.join(OUT, f"lightmap_{key}.exr"))  # rewritten linear
+        m["encoding"] = f"pow{POWER:g}"
+        bpy.data.images.remove(img)
+        log(f"ENCODED {key}: scale {m['scale']:.3f}")
+    json.dump(manifest, open(path, "w"), indent=2)
+
 
 def bake_set(sc, name, mood):
     objs = set_objects(name)
@@ -126,36 +197,18 @@ def bake_set(sc, name, mood):
     px[:, :3] *= 2.0 ** EXPOSURE[mood]  # noqa: F821
     img.pixels.foreach_set(px.ravel())
     br.dilate(img, br.DILATE_PX)
-    path = os.path.join(OUT, f"lightmap_{name}_{mood}.exr")
-    img.filepath_raw = path
-    img.file_format = "OPEN_EXR"
-    img.save()
+    write_exr(img, os.path.join(OUT, f"lightmap_{name}_{mood}.exr"))
     lit = px[px[:, 3] > 0.5, :3]
     stats = dict(p50=float(np.percentile(lit, 50)), p99=float(np.percentile(lit, 99)), max=float(lit.max()))
-    # web encoding: light / scale, sRGB-encoded 8-bit. The 3D room loads it as an sRGB texture and
-    # sets lightMapIntensity = scale. Scale = the 99.9th percentile, so only the hottest specks
-    # (inside the sconce shades) clip.
-    scale = float(np.percentile(lit, 99.9)) * 1.05
-    d = np.empty(size * size * 4, dtype=np.float32)
-    img.pixels.foreach_get(d)
-    d = d.reshape(-1, 4)
-    x = np.clip(d[:, :3] / scale, 0.0, 1.0)
-    d[:, :3] = np.where(x <= 0.0031308, 12.92 * x, 1.055 * np.power(x, 1 / 2.4) - 0.055)
-    d[:, 3] = 1.0
-    enc = bpy.data.images.new(f"LMPNG_{name}_{mood}", size, size, alpha=False, float_buffer=False)
-    enc.colorspace_settings.name = "Non-Color"  # already encoded: written as is
-    enc.pixels.foreach_set(d.ravel())
-    enc.filepath_raw = os.path.join(OUT, f"lightmap_{name}_{mood}.png")
-    enc.file_format = "PNG"
-    enc.save()
-    bpy.data.images.remove(enc)
-    stats["scale"] = scale
+    stats["scale"] = encode_png(img, name, mood, lit)
     bpy.data.images.remove(img)
     log(f"LIGHTMAP {name} {mood}: {len(objs)} objects, {size}px, {SAMPLES} samples, {time.time() - t0:.0f}s, {stats}")
     return stats
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--encode-only" in ARGS:
+    reencode()
+elif __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     br.setup()
     names = [n for n in SETS if not ONLY or n in ONLY]
@@ -172,7 +225,7 @@ if __name__ == "__main__":
         for name in names:
             manifest[f"{name}_{mood}"] = dict(set=name, mood=mood, size=SETS[name]["size"],
                                              groups=SETS[name]["groups"], samples=SAMPLES,
-                                             exposure_ev=EXPOSURE[mood],  # noqa: F821
+                                             exposure_ev=EXPOSURE[mood], encoding=f"pow{POWER:g}",  # noqa: F821
                                              **bake_set(sc, name, mood))
     set_mood(sc, "lamplit")  # noqa: F821  the file's resting mood
     json.dump(manifest, open(manifest_path, "w"), indent=2)

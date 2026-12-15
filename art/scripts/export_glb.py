@@ -151,6 +151,11 @@ def part_of(group, src_name):
 def export_group(group):
     col = bpy.data.collections[f"RT_{group}"]
     scratch = bpy.data.scenes.new(f"EXP_{group}")
+    # the scratch scene must be the window's scene: the glTF exporter switches to it and evaluates
+    # its depsgraph, which crashes Blender if the parts were joined while another scene was shown
+    win = bpy.context.window_manager.windows[0]
+    home = win.scene
+    win.scene = scratch
     out_col = scratch.collection
     members = {}
     for o in col.all_objects:
@@ -180,8 +185,8 @@ def export_group(group):
             copies.append(c)
         if copies:
             sel = [part, *copies]
-            with bpy.context.temp_override(scene=scratch, view_layer=scratch.view_layers[0], active_object=part,
-                                           object=part, selected_objects=sel, selected_editable_objects=sel):
+            with bpy.context.temp_override(window=win, active_object=part, object=part,
+                                           selected_objects=sel, selected_editable_objects=sel):
                 bpy.ops.object.join()
         # UV maps: the sheet first, the lightmap second, nothing else
         uvs = part.data.uv_layers
@@ -251,8 +256,12 @@ def export_group(group):
     path = os.path.join(RAW, f"{group}.glb")
     sel = [*parts.values(), *extra]
     animated = any(p.animation_data for p in parts.values())
-    with bpy.context.temp_override(scene=scratch, view_layer=scratch.view_layers[0],
-                                   selected_objects=sel, active_object=sel[0]):
+    vl = scratch.view_layers[0]
+    vl.update()
+    for o in vl.objects:  # use_selection reads the view layer's selection, not the override
+        o.select_set(o in sel, view_layer=vl)
+    vl.objects.active = sel[0]
+    with bpy.context.temp_override(window=win, selected_objects=sel, active_object=sel[0]):
         bpy.ops.export_scene.gltf(
             filepath=path, export_format="GLB", use_selection=True, use_visible=False,
             export_extras=True, export_cameras=False, export_lights=False, export_yup=True,
@@ -263,14 +272,16 @@ def export_group(group):
     tris = sum(len(p.data.loop_triangles) or sum(len(f.vertices) - 2 for f in p.data.polygons) for p in parts.values())
     log(f"EXPORTED {group}: {len(parts)} parts, {len(extra)} colliders/pads/labels, {tris} triangles, "
         f"{os.path.getsize(path) // 1024} KB raw -> {path}")
+    structure = {n: dict(parent=p.parent.name if p.parent else None, moves=p["pf_moves"], clickable=p["pf_clickable"])
+                 for n, p in parts.items()}
     for o in list(out_col.objects):
         me = o.data
         bpy.data.objects.remove(o)
         if me is not None and me.users == 0:
             bpy.data.meshes.remove(me)
+    win.scene = home
     bpy.data.scenes.remove(scratch)
-    return {n: dict(parent=p.parent.name if p.parent else None, moves=p["pf_moves"], clickable=p["pf_clickable"])
-            for n, p in parts.items()}
+    return structure
 
 
 def export_engine_path():

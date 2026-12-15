@@ -2,12 +2,11 @@
  * Step 4 (#44): compress the 3D room's files and check them against DESIGN.md's budgets.
  *
  *   art/exports/room3d/raw/<group>.glb   (art/scripts/export_glb.py)
- *   art/textures/bake/lightmap_*.png     (art/scripts/bake_lightmaps.py)
+ *   art/textures/bake/lightmap_*.png     (art/scripts/bake_lightmaps.py, pow-4 encoded)
  *     -> public/art/room3d/<group>.glb, public/art/room3d/lightmaps/*.ktx2, manifest.json
  *
  * GLBs: dedup, prune, weld, then KTX2 textures and Meshopt geometry (ASSETS.md, Export settings).
- * KTX2 needs KTX-Software's toktx (#45). Colour sheets use ETC1S (small); normal maps, the
- * occlusion-roughness-metal maps and lightmaps use UASTC (no blocky gradients). The brand sheets
+ * KTX2 needs KTX-Software's `ktx` (#45). Sheets and lightmaps use ETC1S (BasisLZ); the brand sheets
  * (Runonrise emblem, LinkedIn [in] mark) are always UASTC, so their colours are never quantised.
  *
  * Budgets (DESIGN.md, Performance Budget): each file under its cap, lightmaps <= 1.25 MB,
@@ -16,12 +15,12 @@
  * Run: npx tsx scripts/optimize-glb.ts [--only toybox,bridge]
  */
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { type Document, NodeIO, type Texture } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, KHRTextureBasisu } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, weld } from '@gltf-transform/functions';
-import { Mode, toktx } from '@gltf-transform/cli';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
@@ -42,20 +41,74 @@ const SCENE_BUDGET_KB = 4900;
 /** Served lightmap sizes (DESIGN.md: shell + rug 2048, furniture + props 1024). */
 const LIGHTMAP_SIZE: Record<string, number> = { shell: 2048, props: 1024 };
 
-/** Per group: the largest side each map is served at (the bake may be larger). */
-const MAX_SIZE: Record<string, { color: number; normal: number; orm: number }> = {
-  default: { color: 1024, normal: 512, orm: 512 },
-  'room-shell': { color: 2048, normal: 1024, orm: 1024 },
-  furniture: { color: 2048, normal: 1024, orm: 1024 },
+/**
+ * Per group: the side each map is served at (the bake may be larger). normal 0 drops the normal map
+ * (the low-poly shape and the baked colour carry the form; a normal map costs as much as the colour).
+ */
+type Sizes = { color: number; normal: number; orm: number; quality: number };
+const DEFAULT_SIZES: Sizes = { color: 1024, normal: 256, orm: 256, quality: 192 };
+const SIZES: Record<string, Partial<Sizes>> = {
+  'room-shell': { color: 2048, normal: 512, orm: 512, quality: 80 },
+  furniture: { color: 2048, normal: 512, orm: 512, quality: 128 },
+  'toy-blocks': { quality: 128 },
+  'toy-flasks': { quality: 128 },
+  bridge: { quality: 128 },
+  extras: { quality: 128 },
 };
 
 const only = (() => {
   const i = process.argv.indexOf('--only');
-  return i > 0 ? new Set(process.argv[i + 1].split(',')) : null;
+  return i > 0 ? new Set((process.argv[i + 1] ?? '').split(',')) : null;
 })();
 
 function kb(bytes: number): number {
   return Math.round(bytes / KB);
+}
+
+/** Which slot a texture fills (the first material slot that uses it). */
+function role(doc: Document, tex: Texture): { slot: 'color' | 'normal' | 'orm'; brand: boolean } {
+  const brand = /_brand_/.test(tex.getName());
+  for (const m of doc.getRoot().listMaterials()) {
+    if (m.getBaseColorTexture() === tex) return { slot: 'color', brand };
+    if (m.getNormalTexture() === tex) return { slot: 'normal', brand };
+  }
+  return { slot: 'orm', brand };
+}
+
+/**
+ * KTX2 through KTX-Software's `ktx create` (#45), not gltf-transform's toktx(): that one turns RDO off
+ * for normal maps, which left them near raw size. ETC1S (BasisLZ) for colour, normal (normal mode)
+ * and ORM; UASTC only for the brand sheets, so the Runonrise and [in] colours are never quantised.
+ */
+async function encodeTextures(doc: Document, sizes: Sizes): Promise<void> {
+  const dir = mkdtempSync(join(tmpdir(), 'pf-ktx-'));
+  try {
+    for (const [i, tex] of doc.getRoot().listTextures().entries()) {
+      const img = tex.getImage();
+      if (!img || tex.getMimeType() === 'image/ktx2') continue;
+      const { slot, brand } = role(doc, tex);
+      // the brand sheet's colour is the mark itself; its relief and finish are plain
+      const side = brand ? (slot === 'color' ? 512 : 256) : sizes[slot];
+      const uastc = brand && slot === 'color';
+      const src = join(dir, `${i}.png`);
+      const out = join(dir, `${i}.ktx2`);
+      const meta = await sharp(img).metadata();
+      const w = Math.min(side, meta.width ?? side);
+      await sharp(img).removeAlpha().resize(w, w, { kernel: 'lanczos3' }).png().toFile(src);
+      const fmt = slot === 'color'
+        ? ['--format', 'R8G8B8_SRGB', '--assign-tf', 'srgb']
+        : ['--format', 'R8G8B8_UNORM', '--assign-tf', 'linear'];
+      const codec = uastc
+        ? ['--encode', 'uastc', '--uastc-quality', '2', '--zstd', '18']
+        : ['--encode', 'basis-lz', '--qlevel', String(slot === 'color' ? sizes.quality : 255), '--clevel', '2',
+          ...(slot === 'normal' ? ['--normal-mode'] : [])];
+      execFileSync('ktx', ['create', '--generate-mipmap', ...fmt, ...codec, src, out], { stdio: 'pipe' });
+      tex.setImage(new Uint8Array(readFileSync(out))).setMimeType('image/ktx2').setURI('');
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  doc.createExtension(KHRTextureBasisu).setRequired(true);
 }
 
 async function optimizeGlb(group: string): Promise<number> {
@@ -64,20 +117,19 @@ async function optimizeGlb(group: string): Promise<number> {
     .registerExtensions(ALL_EXTENSIONS)
     .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
   const doc = await io.read(join(RAW, `${group}.glb`));
-  const sizes = MAX_SIZE[group] ?? MAX_SIZE.default;
-  const uastc = { encoder: sharp, mode: Mode.UASTC, level: 2, rdo: true, rdoLambda: 2, zstd: 18 } as const;
-  const etc1s = { encoder: sharp, mode: Mode.ETC1S, quality: 192, compression: 2 } as const;
-  await doc.transform(
-    dedup(),
-    prune({ keepExtras: true }),
-    weld(),
-    // brand sheets first, losslessly-ish, then each map by its slot
-    toktx({ ...uastc, pattern: /_brand_/, resize: [512, 512] }),
-    toktx({ ...etc1s, slots: /^baseColorTexture$/, resize: [sizes.color, sizes.color] }),
-    toktx({ ...uastc, slots: /^normalTexture$/, resize: [sizes.normal, sizes.normal] }),
-    toktx({ ...uastc, slots: /^(occlusionTexture|metallicRoughnessTexture)$/, resize: [sizes.orm, sizes.orm] }),
-    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
-  );
+  // Blender suffixes copies (.001) because the full-detail originals keep their names: the 3D room
+  // finds parts by name, so each node takes its part or pile type name back.
+  for (const node of doc.getRoot().listNodes()) {
+    const x = node.getExtras() as Record<string, unknown>;
+    const clean = (x.pf_part ?? x.pf_pile_type ?? node.getName().replace(/\.\d{3}$/, '')) as string;
+    node.setName(clean);
+    node.getMesh()?.setName(clean);
+  }
+  const sizes: Sizes = { ...DEFAULT_SIZES, ...SIZES[group] };
+  if (!sizes.normal) for (const m of doc.getRoot().listMaterials()) m.setNormalTexture(null);
+  await doc.transform(dedup(), prune({ keepExtras: true }), weld());
+  await encodeTextures(doc, sizes);
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   const out = join(OUT, `${group}.glb`);
   await io.write(out, doc);
   return statSync(out).size;
@@ -89,12 +141,13 @@ async function encodeLightmaps(): Promise<Record<string, number>> {
   const sizes: Record<string, number> = {};
   for (const f of readdirSync(BAKE).filter((n) => /^lightmap_[a-z]+_[a-z]+\.png$/.test(n))) {
     const name = basename(f, '.png'); // lightmap_<set>_<mood>
-    const size = LIGHTMAP_SIZE[name.split('_')[1]] ?? 1024;
+    const size = LIGHTMAP_SIZE[name.split('_')[1] ?? ''] ?? 1024;
     const tmp = join(BAKE, `${name}_${size}.tmp.png`);
-    await sharp(join(BAKE, f)).resize(size, size, { kernel: 'lanczos3' }).png().toFile(tmp); // already sRGB-encoded
+    await sharp(join(BAKE, f)).resize(size, size, { kernel: 'lanczos3' }).png().toFile(tmp); // pow-4 encoded data
     const out = join(dir, `${name}.ktx2`);
-    execFileSync('toktx', ['--t2', '--encode', 'uastc', '--uastc_quality', '2', '--uastc_rdo_l', '2', '--zcmp', '18',
-      '--genmipmap', '--assign_oetf', 'srgb', '--target_type', 'RGB', out, tmp], { stdio: 'inherit' });
+    execFileSync('ktx', ['create', '--generate-mipmap', '--format', 'R8G8B8_UNORM', '--assign-tf', 'linear',
+      '--encode', 'basis-lz', '--qlevel', '255', '--clevel', '2', tmp, out], { stdio: 'pipe' });
+    rmSync(tmp);
     sizes[name] = statSync(out).size;
   }
   return sizes;
@@ -120,11 +173,13 @@ async function main(): Promise<void> {
   const all = readdirSync(OUT, { recursive: true }) as string[];
   const sceneBytes = all.map((f) => join(OUT, f)).filter((p) => statSync(p).isFile()).reduce((a, p) => a + statSync(p).size, 0);
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify({
-    note: 'Built by scripts/optimize-glb.ts (Step 4, #44). Lightmaps: sRGB KTX2; lightMapIntensity = scale.',
+    note: 'Built by scripts/optimize-glb.ts (Step 4, #44). Lightmaps: KTX2 data (NoColorSpace) on TEXCOORD_1; '
+      + 'light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png).',
     files: Object.fromEntries(rows.map(([n, k]) => [n, k])),
     lightmaps: Object.fromEntries(Object.entries(lmMeta).map(([k, v]) => {
       const m = v as Record<string, unknown>;
-      return [k, { file: `lightmaps/lightmap_${k}.ktx2`, set: m.set, mood: m.mood, groups: m.groups, scale: m.scale, uv: 'TEXCOORD_1' }];
+      return [k, { file: `lightmaps/lightmap_${k}.ktx2`, set: m.set, mood: m.mood, groups: m.groups, scale: m.scale,
+        encoding: m.encoding, uv: 'TEXCOORD_1' }];
     })),
   }, null, 1));
 
