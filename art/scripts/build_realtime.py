@@ -13,10 +13,12 @@ Run headless (the file is saved only when --save is given; the session rule save
 (--scene Room: headless, only the active scene is evaluated, so the copies are built there and
 moved to Room3D at the end.)
 """
+import re
 import sys
 import time
 
 import bpy
+from mathutils import Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
@@ -46,6 +48,9 @@ BUDGET = {
 SUBSURF_MAX = 1          # realtime subdivision cap (renders use more)
 KEEP_SMALL = 150         # objects at or under this many triangles are never decimated
 SKIP_WORDS = ("engraving_cutter", "__engraving__text", "CUT_")
+# Flat printed or inlaid details lying on another part: not copied, but baked into the texture of
+# the part under them (bake_realtime.py), which keeps them crisp and saves their triangles.
+DECAL = re.compile(r"(__inlay_pitch_|^papers_\w+?__print_|__tab_text$|_heading$|__inlay_lines$)")
 
 
 def tris(mesh):
@@ -130,7 +135,7 @@ def build(src_col, room3d):
     sources = [src_col, *(bpy.data.collections[n] for n in EXTRA_SOURCES.get(name, []))]
     copies = {}
     for o in (o for c in sources for o in c.all_objects):
-        if any(w in o.name for w in SKIP_WORDS) or o.hide_render:
+        if any(w in o.name for w in SKIP_WORDS) or o.hide_render or DECAL.search(o.name):
             continue
         if o.type == "MESH":
             t0 = time.time()
@@ -206,6 +211,91 @@ def build(src_col, room3d):
     return name, before, after, budget
 
 
+# ------------------------------------------------------------------ hidden faces
+# The 3D camera never roams: it starts at the 2D house's desktop camera, tilts +-2 degrees and glides
+# to frame a clicked object. Faces no such viewpoint can see (wall slabs behind the wallpaper and
+# beadboard, the outsides of the walls, backs against a wall, undersides) are removed from the fixed
+# parts of the shell and the furniture, so the texture sheets and triangles go to what is seen.
+CULL_GROUPS = ("room-shell", "furniture")
+CULL_KEEP = re.compile(r"^(door|curtains__panel|desk_chair|plant)")  # these move: never culled
+
+
+def world(o):
+    """World matrix from the parent chain. Room3D is not the active scene in a headless run, so its
+    objects' stored matrix_world is never updated (parented parts read as sitting at the origin)."""
+    return world(o.parent) @ o.matrix_parent_inverse @ o.matrix_basis if o.parent else o.matrix_basis.copy()
+
+
+def viewpoints(room3d):
+    cam = bpy.data.objects["CAM_house2d_desktop"].matrix_world.translation.copy()
+    pts = [cam + Vector((dx, 0, dz)) for dx in (-0.15, 0, 0.15) for dz in (-0.1, 0, 0.1)]
+    for col in room3d.collection.children:
+        if not col.name.startswith("RT_") or col.name[3:] in CULL_GROUPS:
+            continue
+        for o in col.objects:
+            if o.parent is None:
+                parts = [p for p in (o, *o.children_recursive) if p.type == "MESH"]
+                if not parts:
+                    continue
+                c = sum((world(p) @ (sum((Vector(b) for b in p.bound_box), Vector()) / 8) for p in parts), Vector()) / len(parts)
+                pts.append(c + (cam - c).normalized() * 0.8)  # where the camera glides to frame it
+    return pts
+
+
+def cull_hidden(room3d):
+    from mathutils.bvhtree import BVHTree
+    # occluders: everything that stays put (the spilled toys move, so they hide nothing)
+    meshes = [o for c in room3d.collection.children if c.name.startswith("RT_") and not c.name.startswith("RT_toy-")
+              for o in c.all_objects if o.type == "MESH"]
+    verts, polys = [], []
+    for o in meshes:
+        base = len(verts)
+        m = world(o)
+        verts += [m @ v.co for v in o.data.vertices]
+        polys += [[base + i for i in p.vertices] for p in o.data.polygons]
+    tree = BVHTree.FromPolygons(verts, polys, epsilon=0.0)
+    eyes = viewpoints(room3d)
+    removed = 0
+    for o in meshes:
+        group = o.users_collection[0].name[3:]
+        if group not in CULL_GROUPS or CULL_KEEP.search(o.get("rt_source", "")):
+            continue
+        m = world(o)
+        nm = m.to_3x3().inverted().transposed()
+        hidden = []
+        for p in o.data.polygons:
+            c = m @ p.center
+            n = (nm @ p.normal).normalized()
+            samples = [c] + [c + ((m @ o.data.vertices[i].co) - c) * 0.9 for i in p.vertices]
+            seen = False
+            for s in samples:
+                for side in (n, -n):
+                    q = s + side * 0.002
+                    for e in eyes:
+                        d = e - q
+                        dist = d.length
+                        hit = tree.ray_cast(q, d / dist, dist - 0.01)
+                        if hit[0] is None:
+                            seen = True
+                            break
+                    if seen:
+                        break
+                if seen:
+                    break
+            if not seen:
+                hidden.append(p.index)
+        if hidden:
+            import bmesh
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[bm.faces[i] for i in hidden], context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+            removed += len(hidden)
+    print(f"RT cull: {removed} faces no viewpoint sees removed ({len(eyes)} viewpoints)", flush=True)
+
+
 assert bpy.context.scene.name == "Room", "open the file with --scene Room"
 room3d = bpy.data.scenes.get("Room3D") or bpy.data.scenes.new("Room3D")
 TMP = bpy.data.scenes.new("RT_tmp")  # decimation only; removed before saving
@@ -220,6 +310,8 @@ for col_name in sorted(c.name for c in bpy.data.collections if c.name.startswith
     rows.append(build(col, room3d))
 
 bpy.data.scenes.remove(TMP)
+if not ONLY or ONLY & set(CULL_GROUPS):
+    cull_hidden(room3d)
 for col in [c for c in bpy.context.scene.collection.children if c.name.startswith("RT_")]:
     bpy.context.scene.collection.children.unlink(col)  # Room3D only: never in the renders
 over = [r for r in rows if r[3] and r[2] > r[3] * 1.05]
