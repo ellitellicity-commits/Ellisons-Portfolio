@@ -81,6 +81,14 @@ SHARP_ANGLE = 0.5236     # 30 degrees: edges bending more than this shade sharp 
 
 
 SLOW = 5.0  # seconds: any step slower than this is reported
+# Soft furnishings shade smooth all over: the 30 degree rule creased the low-poly pillows into facets
+# that looked "sliced through" (owner 2026-12-15; the 3D room only, the renders keep their pillows).
+SOFT = re.compile(r"^bed__pillow_")
+
+
+def soften(me):
+    me.set_sharp_from_angle(angle=3.1416)  # no edge is sharp
+    me.shade_smooth()
 
 
 def decimate(obj, ratio=None, planar=False):
@@ -207,6 +215,9 @@ def build(src_col, room3d):
             for c in big:
                 decimate(c, target[c.name] / t[c.name])
         after = sum(tris(c.data) for c in meshes)
+    for c in meshes:
+        if SOFT.search(c.get("rt_source", c.name)):
+            soften(c.data)
     print(f"RT {name}: {len(copies)} objects, {before} -> {after} triangles (budget {budget})", flush=True)
     return name, before, after, budget
 
