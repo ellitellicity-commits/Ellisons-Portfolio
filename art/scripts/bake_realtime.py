@@ -200,8 +200,15 @@ def unwrap(objs, size, layer="UV_atlas"):
         for o in objs:
             bm = bmesh.from_edit_mesh(o.data)
             sel = set(atlas_faces(o.data))
+            uvl = bm.loops.layers.uv[layer]
             for f in bm.faces:
                 f.select = f.index in sel
+                if not f.select:
+                    # faces that keep their own material never read the sheet; a new layer copies
+                    # their old UVs (the sconce shades' covered the whole square), and the packer
+                    # then squeezed the furniture into a strip along two edges. Collapse them.
+                    for loop in f.loops:
+                        loop[uvl].uv = (0.0, 0.0)
             bmesh.update_edit_mesh(o.data)
         bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.0, area_weight=0.0,
                                  correct_aspect=True, scale_to_bounds=False)
