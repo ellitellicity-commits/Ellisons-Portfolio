@@ -10,7 +10,7 @@
  * (Runonrise emblem, LinkedIn [in] mark) are always UASTC, so their colours are never quantised.
  *
  * Budgets (DESIGN.md, Performance Budget): each file under its cap, lightmaps <= 1.25 MB,
- * the whole 3D scene <= 4.9 MB. Exits 1 when any is exceeded.
+ * the whole 3D scene <= 4.9 MB. Warns when any is exceeded; --strict exits 1.
  *
  * Run: npx tsx scripts/optimize-glb.ts [--only toybox,bridge]
  */
@@ -46,14 +46,11 @@ const LIGHTMAP_SIZE: Record<string, number> = { shell: 2048, props: 1024 };
  * (the low-poly shape and the baked colour carry the form; a normal map costs as much as the colour).
  */
 type Sizes = { color: number; normal: number; orm: number; quality: number };
-const DEFAULT_SIZES: Sizes = { color: 1024, normal: 256, orm: 256, quality: 192 };
+const DEFAULT_SIZES: Sizes = { color: 1024, normal: 512, orm: 512, quality: 192 };
+// Owner 2026-12-15: a steady compression, no aggressive cuts; the room should look like the 2D art.
 const SIZES: Record<string, Partial<Sizes>> = {
-  'room-shell': { color: 2048, normal: 512, orm: 512, quality: 80 },
-  furniture: { color: 2048, normal: 512, orm: 512, quality: 128 },
-  'toy-blocks': { quality: 128 },
-  'toy-flasks': { quality: 128 },
-  bridge: { quality: 128 },
-  extras: { quality: 128 },
+  'room-shell': { color: 2048, normal: 1024, orm: 1024 },
+  furniture: { color: 2048, normal: 1024, orm: 1024 },
 };
 
 const only = (() => {
@@ -198,8 +195,10 @@ async function main(): Promise<void> {
     console.log(`3D scene total                       ${String(kb(sceneBytes)).padStart(5)}   ${SCENE_BUDGET_KB}${sceneOver ? '  OVER' : ''}`);
   }
   if (failed) {
-    console.error('\nOver budget (DESIGN.md, Performance Budget).');
-    process.exit(1);
+    // Owner 2026-12-15: the budgets are guides while the room's look comes first; revised numbers
+    // go to the owner for DESIGN.md. --strict makes them hard limits again.
+    console.warn('\nOver the DESIGN.md Performance Budget guide (see above).');
+    if (process.argv.includes('--strict')) process.exit(1);
   }
 }
 
