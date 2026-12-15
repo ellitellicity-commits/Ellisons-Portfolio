@@ -24,6 +24,7 @@ Run headless after bake_realtime.py:
 """
 import json
 import os
+import re
 import sys
 import time
 
@@ -43,6 +44,9 @@ def arg(name, default=None):
 SAMPLES = int(arg("--samples", "1024"))
 ONLY = set(filter(None, (arg("--only") or "").split(",")))
 SAVE = "--save" in ARGS
+# --objects REGEX: re-bake only these objects' texels into the existing lightmaps (their UV_lightmap
+# must be unchanged), e.g. after a shading change; everything else in the scene still casts light.
+OBJECTS = re.compile(arg("--objects")) if arg("--objects") else None
 REPO = os.path.dirname(bpy.data.filepath)
 OUT = br.OUT
 
@@ -160,6 +164,8 @@ def reencode():
 
 def bake_set(sc, name, mood):
     objs = set_objects(name)
+    if OBJECTS:
+        objs = [o for o in objs if OBJECTS.search(o.get("rt_source", o.name))]
     size = SETS[name]["size"]
     img = bpy.data.images.new(f"LM_{name}_{mood}", size, size, alpha=True, float_buffer=True)
     img.colorspace_settings.name = "Linear Rec.709"
@@ -195,10 +201,16 @@ def bake_set(sc, name, mood):
     img.pixels.foreach_get(px)
     px = px.reshape(-1, 4)
     px[:, :3] *= 2.0 ** EXPOSURE[mood]  # noqa: F821
+    if OBJECTS:  # patch: the new texels over the saved lightmap (already dilated around them)
+        old_rgb, _ = read_exr(os.path.join(OUT, f"lightmap_{name}_{mood}.exr"))
+        new = px[:, 3] > 0.5
+        px[~new, :3] = old_rgb[~new]
+        px[:, 3] = 1.0
+        px[new, 3] = 1.0
     img.pixels.foreach_set(px.ravel())
     br.dilate(img, br.DILATE_PX)
     write_exr(img, os.path.join(OUT, f"lightmap_{name}_{mood}.exr"))
-    lit = px[px[:, 3] > 0.5, :3]
+    lit = px[(px[:, 3] > 0.5) & (px[:, :3].max(1) > 0), :3]
     stats = dict(p50=float(np.percentile(lit, 50)), p99=float(np.percentile(lit, 99)), max=float(lit.max()))
     stats["scale"] = encode_png(img, name, mood, lit)
     bpy.data.images.remove(img)
@@ -212,7 +224,7 @@ elif __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     br.setup()
     names = [n for n in SETS if not ONLY or n in ONLY]
-    for name in names:
+    for name in ([] if OBJECTS else names):
         br.unwrap(set_objects(name), SETS[name]["size"], layer="UV_lightmap")
         for o in set_objects(name):
             o.data.uv_layers.active = o.data.uv_layers["UV_atlas"]

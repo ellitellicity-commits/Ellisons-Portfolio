@@ -50,14 +50,19 @@ OUT = os.path.join(ROOT, "art", "textures", "bake")
 
 # Sheet size per group (main sheet), cage extrusion (how far outside the low-poly surface the bake
 # rays start, metres) and whether the group's objects move freely (AO instead of a lightmap).
+# Sheet sizes: owner 2026-12-15, the room's look first (texture detail audit: about 2 mm of surface
+# per pixel for what sits 3 to 4.5 m from the camera, 1 mm or finer for what sits near it).
+# sheets: extra sheets routed by object name (the floor and rug get their own: they are the biggest
+# surfaces near the camera).
 GROUPS = {
-    "room-shell":     dict(size=2048, cage=0.010, ao=False),
-    "furniture":      dict(size=2048, cage=0.020, ao=False),
-    "extras":         dict(size=1024, cage=0.006, ao=False),
-    "toybox":         dict(size=1024, cage=0.008, ao=False),
-    "folderbox":      dict(size=1024, cage=0.006, ao=False),
+    "room-shell":     dict(size=4096, cage=0.010, ao=False,
+                           sheets={"floor": (re.compile(r"^(room_shell__floor|room_enclosure__floor_fwd|rug)"), 4096)}),
+    "furniture":      dict(size=4096, cage=0.020, ao=False),
+    "extras":         dict(size=2048, cage=0.006, ao=False),
+    "toybox":         dict(size=2048, cage=0.008, ao=False),
+    "folderbox":      dict(size=2048, cage=0.006, ao=False),
     "mailbox":        dict(size=512,  cage=0.008, ao=False),
-    "bridge":         dict(size=512,  cage=0.008, ao=False),
+    "bridge":         dict(size=2048, cage=0.008, ao=False),
     "toy-blocks":     dict(size=1024,  cage=0.006, ao=True),
     "toy-flasks":     dict(size=512,  cage=0.010, ao=True),
     "toy-controller": dict(size=512,  cage=0.006, ao=True),
@@ -68,7 +73,9 @@ BRAND_SIZE = 512
 # the fixed camera never faces get fewer (first match wins).
 UV_WEIGHT = [
     (r"__tab$|__tab_label$|nameplate|__sticker_|__engraving__plate|__label$|_board$|__plate$|__medallion", 3.0),
+    (r"^(room_shell__floor|room_enclosure__floor_fwd|rug)", 1.0),  # the floor sheet's own
     (r"^room_enclosure__.*_fwd|ceiling", 0.3),
+    (r"^toybox__front$", 4.0),  # "Ellison's Toys": crisp at the camera (owner 2026-12-15)
     (r"__floor$|__bottom$|__feet$", 0.5),
 ]
 DECAL = re.compile(r"(__inlay_pitch_|^papers_\w+?__print_|__tab_text$|_heading$|__inlay_lines$)")
@@ -117,6 +124,26 @@ def is_brand(mat):
         for n in mat.node_tree.nodes))
 
 
+# 3D-only finish changes, applied while baking (the source materials and the 2D renders are untouched).
+# Owner 2026-12-15: the toy box's "Ellison's Toys" letters get some shine in the 3D room.
+BAKE_TWEAKS = {
+    "MAT_paint_oak_letters": {"Roughness": 0.22},
+}
+
+
+def source_materials(o):
+    """Materials a source shows when rendered: its own, plus those a boolean cutter carries into it
+    (carved letters take the cutter's paint: the toy box name, the nameplate's Index)."""
+    mats = set(m for m in getattr(o.data, "materials", []) if m)
+    for md in getattr(o, "modifiers", []):
+        if md.type == "BOOLEAN" and md.show_render:
+            cutters = [md.object] if md.operand_type == "OBJECT" and md.object else \
+                list(md.collection.all_objects) if md.operand_type == "COLLECTION" and md.collection else []
+            for c in cutters:
+                mats |= set(m for m in getattr(c.data, "materials", []) if m)
+    return mats
+
+
 class EmissionSwap:
     """Route one Principled input of every material in `mats` into an emission shader."""
 
@@ -134,7 +161,11 @@ class EmissionSwap:
             em.inputs["Strength"].default_value = 1.0
             p = principled(m)
             src = None
-            if p:
+            tweak = BAKE_TWEAKS.get(m.name, {})
+            if p and socket in tweak:
+                v = tweak[socket]
+                em.inputs["Color"].default_value = tuple(v) if hasattr(v, "__len__") else (v, v, v, 1.0)
+            elif p:
                 inp = p.inputs[socket]
                 if inp.is_linked:
                     src = inp.links[0].from_socket
@@ -301,7 +332,7 @@ def bake_pass(target, sources, img, kind, cage):
             BAKE.collection.objects.link(o)
     vl = BAKE.view_layers[0]
     ti = TargetImage(target, img)
-    swap = EmissionSwap({m for s in sources for m in getattr(s.data, "materials", []) if m}, kind) \
+    swap = EmissionSwap({m for s in sources for m in source_materials(s)}, kind) \
         if kind != "NORMAL" else None
     try:
         vl.update()
@@ -473,14 +504,19 @@ def bake_group(name):
     decals = [o for c in src_cols for o in c.all_objects
               if o.type == "MESH" and not o.hide_render and DECAL.search(o.name)]
     extras = assign_extras(meshes, fonts + decals)
-    sheets = {"main": [], "brand": []}
+    extra_sheets = cfg.get("sheets", {})
+    sheets = {"main": [], "brand": [], **{k: [] for k in extra_sheets}}
     for o in meshes:
-        sheets["brand" if any(is_brand(m) for m in o.data.materials) else "main"].append(o)
+        src = o.get("rt_source", o.name)
+        if any(is_brand(m) for m in o.data.materials):
+            sheets["brand"].append(o)
+        else:
+            sheets[next((k for k, (rx, _) in extra_sheets.items() if rx.search(src)), "main")].append(o)
     t0 = time.time()
     for sheet, objs in sheets.items():
         if not objs:
             continue
-        size = cfg["size"] if sheet == "main" else BRAND_SIZE
+        size = BRAND_SIZE if sheet == "brand" else extra_sheets[sheet][1] if sheet in extra_sheets else cfg["size"]
         unwrap(objs, size)
         for o in objs:
             o["pf_sheet"] = f"{name}_{sheet}"

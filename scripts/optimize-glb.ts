@@ -48,9 +48,11 @@ const LIGHTMAP_SIZE: Record<string, number> = { shell: 2048, props: 1024 };
 type Sizes = { color: number; normal: number; orm: number; quality: number };
 const DEFAULT_SIZES: Sizes = { color: 1024, normal: 512, orm: 512, quality: 192 };
 // Owner 2026-12-15: a steady compression, no aggressive cuts; the room should look like the 2D art.
+const BIG: Partial<Sizes> = { color: 4096, normal: 2048, orm: 2048 };
+const LARGE: Partial<Sizes> = { color: 2048, normal: 1024, orm: 1024 };
 const SIZES: Record<string, Partial<Sizes>> = {
-  'room-shell': { color: 2048, normal: 1024, orm: 1024 },
-  furniture: { color: 2048, normal: 1024, orm: 1024 },
+  'room-shell': BIG, furniture: BIG,
+  extras: LARGE, toybox: LARGE, folderbox: LARGE, bridge: LARGE,
 };
 
 const only = (() => {
