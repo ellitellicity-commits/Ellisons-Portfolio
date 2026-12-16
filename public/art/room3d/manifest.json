@@ -1,0 +1,152 @@
+{
+ "note": "Built by scripts/optimize-glb.ts (Step 4, #44). Lightmaps: KTX2 data (NoColorSpace) on TEXCOORD_1; light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png). glossmaps: the sheen as seen from the 2D camera (glossy direct + indirect with its colour, art/scripts/bake_lightmaps.py --pass gloss), same encoding and UV; added to the lightmapped surfaces as it is (no surface colour), in place of environment reflections. outside.glb: unlit backdrops (pf_unlit), one sRGB image per mood on TEXCOORD_0. pile.glb: each prototype node matrix is its dequantization; piece matrix = piece TRS x node matrix.",
+ "files": {
+  "bridge.glb": 371,
+  "extras.glb": 724,
+  "folderbox.glb": 306,
+  "furniture.glb": 2220,
+  "mailbox.glb": 99,
+  "outside.glb": 8,
+  "pile.glb": 296,
+  "room-shell.glb": 3855,
+  "toy-blocks.glb": 774,
+  "toy-controller.glb": 342,
+  "toy-flasks.glb": 868,
+  "toy-prints.glb": 145,
+  "toybox.glb": 393,
+  "lightmaps/glossmap_props_daylight.ktx2": 606,
+  "lightmaps/glossmap_props_lamplit.ktx2": 728,
+  "lightmaps/glossmap_shell_daylight.ktx2": 674,
+  "lightmaps/glossmap_shell_lamplit.ktx2": 724,
+  "lightmaps/lightmap_props_daylight.ktx2": 1770,
+  "lightmaps/lightmap_props_lamplit.ktx2": 1940,
+  "lightmaps/lightmap_shell_daylight.ktx2": 1874,
+  "lightmaps/lightmap_shell_lamplit.ktx2": 2081,
+  "outside/outside_door_daylight.ktx2": 206,
+  "outside/outside_door_lamplit.ktx2": 167,
+  "outside/outside_window_daylight.ktx2": 29,
+  "outside/outside_window_lamplit.ktx2": 17
+ },
+ "lightmaps": {
+  "shell_lamplit": {
+   "file": "lightmaps/lightmap_shell_lamplit.ktx2",
+   "set": "shell",
+   "mood": "lamplit",
+   "groups": [
+    "room-shell"
+   ],
+   "scale": 9.58945,
+   "encoding": "pow4",
+   "uv": "TEXCOORD_1"
+  },
+  "props_lamplit": {
+   "file": "lightmaps/lightmap_props_lamplit.ktx2",
+   "set": "props",
+   "mood": "lamplit",
+   "groups": [
+    "furniture",
+    "extras",
+    "toybox",
+    "folderbox",
+    "mailbox",
+    "bridge"
+   ],
+   "scale": 4.204,
+   "encoding": "pow4",
+   "uv": "TEXCOORD_1"
+  },
+  "shell_daylight": {
+   "file": "lightmaps/lightmap_shell_daylight.ktx2",
+   "set": "shell",
+   "mood": "daylight",
+   "groups": [
+    "room-shell"
+   ],
+   "scale": 83.475,
+   "encoding": "pow4",
+   "uv": "TEXCOORD_1"
+  },
+  "props_daylight": {
+   "file": "lightmaps/lightmap_props_daylight.ktx2",
+   "set": "props",
+   "mood": "daylight",
+   "groups": [
+    "furniture",
+    "extras",
+    "toybox",
+    "folderbox",
+    "mailbox",
+    "bridge"
+   ],
+   "scale": 7.58968,
+   "encoding": "pow4",
+   "uv": "TEXCOORD_1"
+  }
+ },
+ "glossmaps": {
+  "shell_lamplit": {
+   "file": "lightmaps/glossmap_shell_lamplit.ktx2",
+   "set": "shell",
+   "mood": "lamplit",
+   "groups": [
+    "room-shell"
+   ],
+   "scale": 1.38838,
+   "encoding": "pow4",
+   "uv": "TEXCOORD_1"
+  },
+  "shell_daylight": {
+   "file": "lightmaps/glossmap_shell_daylight.ktx2",
+   "set": "shell",
+   "mood": "daylight",
+   "groups": [
+    "room-shell"
+   ],
+   "scale": 18.3914,
+   "encoding": "pow4",
+   "uv": "TEXCOORD_1"
+  },
+  "props_lamplit": {
+   "file": "lightmaps/glossmap_props_lamplit.ktx2",
+   "set": "props",
+   "mood": "lamplit",
+   "groups": [
+    "furniture",
+    "extras",
+    "toybox",
+    "folderbox",
+    "mailbox",
+    "bridge"
+   ],
+   "scale": 1.53335,
+   "encoding": "pow4",
+   "uv": "TEXCOORD_1"
+  },
+  "props_daylight": {
+   "file": "lightmaps/glossmap_props_daylight.ktx2",
+   "set": "props",
+   "mood": "daylight",
+   "groups": [
+    "furniture",
+    "extras",
+    "toybox",
+    "folderbox",
+    "mailbox",
+    "bridge"
+   ],
+   "scale": 0.324041,
+   "encoding": "pow4",
+   "uv": "TEXCOORD_1"
+  }
+ },
+ "outside": {
+  "door": {
+   "lamplit": "outside/outside_door_lamplit.ktx2",
+   "daylight": "outside/outside_door_daylight.ktx2"
+  },
+  "window": {
+   "lamplit": "outside/outside_window_lamplit.ktx2",
+   "daylight": "outside/outside_window_daylight.ktx2"
+  }
+ }
+}
