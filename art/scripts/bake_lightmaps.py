@@ -30,6 +30,7 @@ the camera dollies in the sheen stays put like a soft satin finish.
 Run headless after bake_realtime.py:
   Blender -b scene.blend --scene Room --python art/scripts/bake_lightmaps.py -- [--samples 1024] [--only props] [--save]
   the sheen:  ... bake_lightmaps.py -- --pass gloss [--samples 1024] [--only props] [--moods daylight]
+  the toy box's inside, lid open (patched into the maps):  ... -- --lid-open --objects "^toybox__(front|back|sides|floor|lid)$" --keep-up "^toybox__lid$" [--pass gloss] --samples 2048
   re-encode the PNGs from the EXRs only:  ... bake_lightmaps.py -- --encode-only [--pass gloss]
 """
 import json
@@ -61,6 +62,15 @@ VIEW_CAMERA = "CAM_house2d_desktop"
 # --objects REGEX: re-bake only these objects' texels into the existing lightmaps (their UV_lightmap
 # must be unchanged), e.g. after a shading change; everything else in the scene still casts light.
 OBJECTS = re.compile(arg("--objects")) if arg("--objects") else None
+# --lid-open: the toy box's lid (and its stays) posed open, at the end of the toybox_open clip, for
+# the bake. With --objects "^toybox__(front|back|sides|floor)$" it re-bakes the box's inside as the
+# 2D renders show it when it opens: baked with the lid shut, the inside had no light at all and
+# showed black in lamplit (owner 2026-12-16: "the same as daylight, just warmer and softer").
+LID_OPEN = "--lid-open" in ARGS
+# --keep-up <regex>: in a patch, the faces of these objects that point up at rest keep the saved bake.
+# The lid's top is seen shut, its underside open: --lid-open --objects "...|lid)$" --keep-up "^toybox__lid$"
+# re-bakes only the underside (shut, it faces the box's dark inside and baked near black).
+KEEP_UP = re.compile(arg("--keep-up")) if arg("--keep-up") else None
 REPO = os.path.dirname(bpy.data.filepath)
 OUT = br.OUT
 
@@ -111,6 +121,35 @@ def build_scene():
         sc.camera = cam
         sc.render.bake.view_from = "ACTIVE_CAMERA"
     return sc
+
+def pose_lid_open(sc):
+    """--lid-open: each animated toy box part takes its toybox_open action at the clip's last frame
+    (NLA off). Returns what to restore."""
+    posed, end = [], 1
+    for o in bpy.data.collections["RT_toybox"].all_objects:
+        ad = o.animation_data
+        if not ad:
+            continue
+        strips = [st for t in ad.nla_tracks for st in t.strips if st.name == "toybox_open" and st.action]
+        if not strips:
+            continue
+        posed.append((o, ad.use_nla, ad.action, getattr(ad, "action_slot", None)))
+        ad.action = strips[0].action
+        # a slotted action (Blender 4.4+) moves nothing until its slot is assigned too: without this the
+        # first --lid-open bake (2026-12-16) baked the box shut again
+        if hasattr(ad, "action_slot"):
+            ad.action_slot = strips[0].action_slot
+        ad.use_nla = False
+        end = max(end, int(strips[0].frame_end))
+    # frame_set moves only the window's scene: the bake scene is shown while posed (main restores it)
+    bpy.context.window_manager.windows[0].scene = sc
+    sc.frame_set(end)
+    lid = bpy.data.objects.get("toybox__lid__rt")
+    turned = [round(a, 2) for a in lid.rotation_euler] if lid else []
+    assert any(turned), "--lid-open: the lid did not move"
+    log(f"LID OPEN: {len(posed)} parts at frame {end}, lid rotation {turned}")
+    return posed
+
 
 # web encoding: t = (light / scale) ** (1 / POWER), 8-bit, no colour curve. The 3D room loads it as
 # plain data (NoColorSpace) and decodes light = scale * t ** POWER in its lightmap shader. A power of 4
@@ -274,6 +313,11 @@ def bake_set(sc, name, mood):
     if OBJECTS:  # patch: the new texels over the saved lightmap (already dilated around them)
         old_rgb, _ = read_exr(os.path.join(OUT, f"{PREFIX}_{name}_{mood}.exr"))
         new = px[:, 3] > 0.5
+        ups = [o for o in objs if KEEP_UP and KEEP_UP.search(o.get("rt_source", o.name))]
+        if ups:  # their faces that point up at rest (local +z) keep the saved bake
+            up = br.island_mask(ups, size, layer="UV_lightmap", faces=lambda o, p: p.normal.z > 0.5).ravel()
+            log(f"  {name} {mood}: {int((new & up).sum())} texels kept from the saved bake (--keep-up)")
+            new &= ~up
         px[~new, :3] = old_rgb[~new]
         px[:, 3] = 1.0
         px[new, 3] = 1.0
@@ -300,6 +344,7 @@ elif __name__ == "__main__":
             o.data.uv_layers.active = o.data.uv_layers["UV_atlas"]
         log(f"UV_lightmap {name}: unwrapped")
     sc = build_scene()
+    posed = pose_lid_open(sc) if LID_OPEN else []
     manifest_path = os.path.join(OUT, f"{PREFIX}s.json")
     manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
     for mood in MOODS:
@@ -307,11 +352,20 @@ elif __name__ == "__main__":
             continue
         set_mood(sc, mood)  # noqa: F821
         for name in names:
+            before = manifest.get(f"{name}_{mood}", {})
+            samples = before.get("samples", SAMPLES) if OBJECTS else SAMPLES  # a patch keeps the map's own
             manifest[f"{name}_{mood}"] = dict(set=name, mood=mood, size=SETS[name]["size"],
-                                             groups=SETS[name]["groups"], samples=SAMPLES, kind=PASS,
+                                             groups=SETS[name]["groups"], samples=samples, kind=PASS,
                                              exposure_ev=EXPOSURE[mood], encoding=f"pow{POWER:g}",  # noqa: F821
                                              **bake_set(sc, name, mood))
     set_mood(sc, "lamplit")  # noqa: F821  the file's resting mood
+    if posed:
+        bpy.context.window_manager.windows[0].scene = bpy.data.scenes["Room"]
+    for o, use_nla, action, slot in posed:
+        o.animation_data.action = action
+        if action and slot is not None:
+            o.animation_data.action_slot = slot
+        o.animation_data.use_nla = use_nla
     json.dump(manifest, open(manifest_path, "w"), indent=2)
     bpy.data.scenes.remove(sc)
     br.teardown()

@@ -149,6 +149,7 @@ verts = [bm.verts.new((r, 0.0, z)) for r, z in profile]
 edges = [bm.edges.new((verts[i], verts[i + 1])) for i in range(len(verts) - 1)]
 bmesh.ops.spin(bm, geom=verts + edges, cent=(0, 0, 0), axis=(0, 0, 1), angle=math.tau, steps=40, use_merge=True)
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)  # the spin faced every face in: the jar baked black
 bmesh.ops.translate(bm, vec=(FRONT_X + 0.13, 0.62, TOP_Z), verts=bm.verts)
 jar = obj("bookcase__jar", bm, [GLAZE], 0.001)
 for p in jar.data.polygons:

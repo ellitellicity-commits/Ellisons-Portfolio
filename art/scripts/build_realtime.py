@@ -278,7 +278,13 @@ def cull_hidden(room3d):
         for p in o.data.polygons:
             c = m @ p.center
             n = (nm @ p.normal).normalized()
-            samples = [c] + [c + ((m @ o.data.vertices[i].co) - c) * 0.9 for i in p.vertices]
+            # the centre, near each corner, and along each edge: with only the corners pulled 10% in,
+            # a 1 m floor board under the bookcase was removed although its first 5 cm show under
+            # the toe-kick (2026-12-16; a black hole in the floor, patched by hand in scene.blend)
+            corners = [m @ o.data.vertices[i].co for i in p.vertices]
+            samples = [c] + [c + (v - c) * 0.98 for v in corners]
+            for a, b in zip(corners, corners[1:] + corners[:1]):
+                samples += [c + (a.lerp(b, t / 10) - c) * 0.98 for t in range(1, 10)]
             seen = False
             for s in samples:
                 for side in (n, -n):
