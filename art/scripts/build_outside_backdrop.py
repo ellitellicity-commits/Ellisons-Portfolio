@@ -129,7 +129,10 @@ for name, ((y0, y1), (z0, z1)) in OPENINGS.items():
                 p = e + d * t
                 ys.append(p.y)
                 zs.append(p.z)
-    ylo, yhi, zlo, zhi = min(ys) - MARGIN, max(ys) + MARGIN, max(min(zs) - MARGIN, -0.05), max(zs) + MARGIN
+    # no floor on zlo: the camera looks down through the door, so the rays past its sill reach the
+    # backdrop well below the ground (the doorstep they cross is in the render). Clamped at -0.05 m
+    # (until 2026-12-16), the bottom of the doorway showed the void, where the 2D renders show the step.
+    ylo, yhi, zlo, zhi = min(ys) - MARGIN, max(ys) + MARGIN, min(zs) - MARGIN, max(zs) + MARGIN
     # the grid, and where each vertex lands in the camera's frame
     me = bpy.data.meshes.new(f"OUTSIDE_{name}")
     bm = bmesh.new()

@@ -10,6 +10,7 @@ suffix. Animation (the toy box lid's NLA clips) and custom properties are copied
 
 Run headless (the file is saved only when --save is given; the session rule saves after changes):
   Blender -b scene.blend --scene Room --python art/scripts/build_realtime.py -- [--only toybox,bridge] [--save]
+  only the coincident-face step, on the copies already built:  ... build_realtime.py -- --coincident-only [--save]
 (--scene Room: headless, only the active scene is evaluated, so the copies are built there and
 moved to Room3D at the end.)
 """
@@ -307,8 +308,73 @@ def cull_hidden(room3d):
     print(f"RT cull: {removed} faces no viewpoint sees removed ({len(eyes)} viewpoints)", flush=True)
 
 
+# ------------------------------------------------------------------ coincident faces
+# The beadboard, skirting and wallpaper stand proud of the wall, and the door and window openings
+# cut them along the same planes as the casing's and jambs' inner faces. Two faces in one plane: in
+# the 2D renders Cycles hides it, but the 3D room's depth test flips between them pixel by pixel, and
+# the casing's inner edge showed a dashed line of the dark beadboard paint (2026-12-16). The trim is
+# what is seen there, so the covered face of the wall layer is removed. Removing faces leaves the
+# other faces' UVs as they are: the sheets and lightmaps stay valid without baking again.
+COVERED = re.compile(r"^room_(shell|enclosure)__(beadboard|skirting|wallpaper|wall|rail)_")
+TRIM = re.compile(r"^(door__(casing|jambs)|window__(casing|jambs|sill|apron))$")
+
+
+def remove_coincident(room3d):
+    from mathutils.bvhtree import BVHTree
+    import bmesh
+    trims = [o for c in room3d.collection.children if c.name.startswith("RT_") for o in c.all_objects
+             if o.type == "MESH" and TRIM.search(o.get("rt_source", ""))]
+    verts, polys, normals = [], [], []
+    for o in trims:
+        base = len(verts)
+        m = world(o)
+        nm = m.to_3x3().inverted().transposed()
+        verts += [m @ v.co for v in o.data.vertices]
+        for p in o.data.polygons:
+            polys.append([base + i for i in p.vertices])
+            normals.append((nm @ p.normal).normalized())
+    tree = BVHTree.FromPolygons(verts, polys, epsilon=0.0)
+    removed = 0
+    for c in room3d.collection.children:
+        if not c.name.startswith("RT_"):
+            continue
+        for o in c.all_objects:
+            if o.type != "MESH" or not COVERED.search(o.get("rt_source", "")):
+                continue
+            m = world(o)
+            nm = m.to_3x3().inverted().transposed()
+            gone = []
+            for p in o.data.polygons:
+                n = (nm @ p.normal).normalized()
+                pts = [m @ p.center] + [(m @ p.center).lerp(m @ o.data.vertices[i].co, 0.8) for i in p.vertices]
+                covered = True
+                for q in pts:  # every sample lies on a trim face of the same facing, within 1 mm
+                    hit = tree.ray_cast(q + n * 0.001, -n, 0.002)
+                    if hit[0] is None or normals[hit[2]].dot(n) < 0.99:
+                        covered = False
+                        break
+                if covered:
+                    gone.append(p.index)
+            if gone:
+                bm = bmesh.new()
+                bm.from_mesh(o.data)
+                bm.faces.ensure_lookup_table()
+                bmesh.ops.delete(bm, geom=[bm.faces[i] for i in gone], context="FACES_ONLY")
+                bm.to_mesh(o.data)
+                bm.free()
+                removed += len(gone)
+                print(f"  {o.name}: {len(gone)} faces under the trim removed", flush=True)
+    print(f"RT coincident: {removed} faces removed", flush=True)
+
+
 assert bpy.context.scene.name == "Room", "open the file with --scene Room"
 room3d = bpy.data.scenes.get("Room3D") or bpy.data.scenes.new("Room3D")
+if "--coincident-only" in ARGS:  # only this step, on the copies already built (and baked)
+    remove_coincident(room3d)
+    if SAVE:
+        bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
+        print("SAVED", bpy.data.filepath, flush=True)
+    raise SystemExit(0)
 TMP = bpy.data.scenes.new("RT_tmp")  # decimation only; removed before saving
 rows = []
 for col_name in sorted(c.name for c in bpy.data.collections if c.name.startswith("GLB_")):  # names first: the build removes old RT_ collections
@@ -323,6 +389,7 @@ for col_name in sorted(c.name for c in bpy.data.collections if c.name.startswith
 bpy.data.scenes.remove(TMP)
 if not ONLY or ONLY & set(CULL_GROUPS):
     cull_hidden(room3d)
+    remove_coincident(room3d)
 for col in [c for c in bpy.context.scene.collection.children if c.name.startswith("RT_")]:
     bpy.context.scene.collection.children.unlink(col)  # Room3D only: never in the renders
 over = [r for r in rows if r[3] and r[2] > r[3] * 1.05]

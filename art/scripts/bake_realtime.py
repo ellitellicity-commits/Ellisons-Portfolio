@@ -23,8 +23,17 @@ roughness, metalness. Each object's sheet faces then get the sheet's material, M
 (Principled reading the three maps on UV_atlas, occlusion through the glTF Material Output group),
 which the glTF exporter writes as is.
 
+Diffuse colour (--diffuse-colour, 2026-12-15): the lightmapped groups' colour sheets are re-baked as
+Cycles' own diffuse colour (the Diffuse Color pass, seen from the 2D camera), on the sheets' existing
+UV_atlas (nothing is re-unwrapped; only <sheet>_color.png changes). That is the colour the 2D renders
+multiply by the light: fabric sheen (duvet, sheets, curtains, rug, books, felt) lightens it, and the
+glossy coat on paint and wood takes 3 to 11% off it. Baked from Base Color instead, the 3D room's
+fabrics came out too dark and its paint and wood too bright. Metal texels keep their Base Color (the
+3D room needs it for their reflections); brand sheets are left as they are.
+
 Run headless (saves only with --save):
   Blender -b scene.blend --scene Room --python art/scripts/bake_realtime.py -- [--only toy-blocks] [--sheets floor] [--save]
+  the lightmapped groups' diffuse colour:  ... bake_realtime.py -- --diffuse-colour [--only furniture]
 """
 import os
 import re
@@ -47,6 +56,9 @@ ONLY = set(filter(None, (arg("--only") or "").split(",")))
 SAVE = "--save" in ARGS
 # --sheets floor: re-bake only these sheets of the chosen groups (the others keep their PNGs).
 ONLY_SHEETS = set(filter(None, (arg("--sheets") or "").split(",")))
+DIFFCOL = "--diffuse-colour" in ARGS
+DIFFCOL_SAMPLES = 32
+VIEW_CAMERA = "CAM_house2d_desktop"
 ROOT = os.path.dirname(bpy.data.filepath)
 OUT = os.path.join(ROOT, "art", "textures", "bake")
 
@@ -335,14 +347,15 @@ def assign_extras(targets, extras):
 
 
 def bake_pass(target, sources, img, kind, cage):
-    """kind: 'Base Color' | 'Roughness' | 'Metallic' (emission swap) or 'NORMAL'."""
-    for o in [target, *sources]:
+    """kind: 'Base Color' | 'Roughness' | 'Metallic' (emission swap), 'NORMAL' or 'DIFFCOL' (Cycles'
+    diffuse colour as seen from the 2D camera)."""
+    for o in [target, *sources] + ([bpy.data.objects[VIEW_CAMERA]] if kind == "DIFFCOL" else []):
         if o.name not in BAKE.collection.objects:
             BAKE.collection.objects.link(o)
     vl = BAKE.view_layers[0]
     ti = TargetImage(target, img)
     swap = EmissionSwap({m for s in sources for m in source_materials(s)}, kind) \
-        if kind != "NORMAL" else None
+        if kind not in ("NORMAL", "DIFFCOL") else None
     try:
         vl.update()
         for o in vl.objects:
@@ -351,10 +364,21 @@ def bake_pass(target, sources, img, kind, cage):
         sel = [*sources, target]
         with bpy.context.temp_override(scene=BAKE, view_layer=vl, active_object=target, object=target,
                                        selected_objects=sel, selected_editable_objects=sel):
-            bpy.ops.object.bake(
-                type="EMIT" if swap else "NORMAL", use_selected_to_active=True,
-                cage_extrusion=cage, max_ray_distance=cage * 3, margin=0, use_clear=False,
-                normal_space="TANGENT", target="IMAGE_TEXTURES")
+            if kind == "DIFFCOL":
+                BAKE.camera = bpy.data.objects[VIEW_CAMERA]
+                BAKE.render.bake.view_from = "ACTIVE_CAMERA"
+                BAKE.cycles.samples = DIFFCOL_SAMPLES
+                bpy.ops.object.bake(
+                    type="DIFFUSE", pass_filter={"COLOR"}, use_selected_to_active=True,
+                    cage_extrusion=cage, max_ray_distance=cage * 3, margin=0, use_clear=False,
+                    target="IMAGE_TEXTURES")
+            else:
+                BAKE.render.bake.view_from = "ABOVE_SURFACE"
+                BAKE.cycles.samples = 1
+                bpy.ops.object.bake(
+                    type="EMIT" if swap else "NORMAL", use_selected_to_active=True,
+                    cage_extrusion=cage, max_ray_distance=cage * 3, margin=0, use_clear=False,
+                    normal_space="TANGENT", target="IMAGE_TEXTURES")
     finally:
         if swap:
             swap.restore()
@@ -388,14 +412,70 @@ def bake_ao(objs, img):
             BAKE.collection.objects.unlink(o)
 
 
-def dilate(img, px_count):
-    """Push the baked pixels outward into the empty gaps, then make every pixel opaque."""
-    w, h = img.size
-    a = np.empty(w * h * 4, dtype=np.float32)
-    img.pixels.foreach_get(a)
-    a = a.reshape(h, w, 4)
-    filled = a[..., 3] > 0.5
-    rgb = a[..., :3].copy()
+def island_mask(objs, size, layer="UV_atlas"):
+    """The texels whose centres fall inside the objects' atlas faces on this UV layer, (size, size) bool,
+    rows bottom-up like Blender's pixels (fill_sheet_gaps.py; bake_lightmaps.py's rim fix)."""
+    mask = np.zeros((size, size), dtype=bool)
+    for o in objs:
+        me = o.data
+        uvl = me.uv_layers.get(layer)
+        if not uvl:
+            continue
+        uv = np.empty(len(me.loops) * 2, dtype=np.float32)
+        uvl.data.foreach_get("uv", uv)
+        uv = uv.reshape(-1, 2) * size
+        me.calc_loop_triangles()
+        atlas = set(atlas_faces(me))
+        for t in me.loop_triangles:
+            if t.polygon_index not in atlas:
+                continue
+            p = uv[list(t.loops)]
+            x0, y0 = np.floor(p.min(0)).astype(int)
+            x1, y1 = np.ceil(p.max(0)).astype(int)
+            x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, size - 1), min(y1, size - 1)
+            if x1 < x0 or y1 < y0:
+                continue
+            xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            (ax, ay), (bx, by), (cx, cy) = p
+            d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(d) < 1e-12:
+                continue
+            l1 = ((by - cy) * (xs - cx) + (cx - bx) * (ys - cy)) / d
+            l2 = ((cy - ay) * (xs - cx) + (ax - cx) * (ys - cy)) / d
+            e = 1.0 / max(abs(d), 1.0)  # a little slack so thin slivers still mark their texels
+            inside = (l1 >= -e) & (l2 >= -e) & (1 - l1 - l2 >= -e)
+            mask[y0:y1 + 1, x0:x1 + 1] |= inside
+    return mask  # rows bottom-up, like Blender's pixels
+
+
+def fill_gaps(rgb, filled):
+    """Push-pull: every empty texel takes the average of the nearest islands, at every mip level.
+    Left black, the gaps were blended into the islands' edges by the mipmaps, and the floor showed a
+    grid of black seams from a few metres away (2026-12-15). rgb (h, w, c) float, filled (h, w) bool;
+    filled texels are returned unchanged."""
+    c = rgb * filled[..., None]
+    wt = filled.astype(np.float32)
+    levels = []
+    while True:
+        levels.append((c, wt))
+        h, w = wt.shape
+        if h < 2 or w < 2 or h % 2 or w % 2:
+            break
+        c = c.reshape(h // 2, 2, w // 2, 2, -1).sum((1, 3))
+        wt = wt.reshape(h // 2, 2, w // 2, 2).sum((1, 3))
+    c, wt = levels[-1]
+    out = np.where(wt[..., None] > 0, c / np.maximum(wt, 1e-9)[..., None], c.mean((0, 1)) if wt.sum() == 0 else (c.sum((0, 1)) / wt.sum()))
+    for c, wt in reversed(levels[:-1]):
+        up = np.repeat(np.repeat(out, 2, 0), 2, 1)
+        out = np.where(wt[..., None] > 0, c / np.maximum(wt, 1e-9)[..., None], up)
+    return np.where(filled[..., None], rgb, out).astype(rgb.dtype)
+
+
+def grow_rgb(rgb, filled, px_count):
+    """Push the filled texels outward px_count texels (each new texel the average of its filled
+    neighbours), then fill the rest with push-pull (fill_gaps). rgb (h, w, c), filled (h, w) bool."""
+    rgb = rgb.copy()
+    filled = filled.copy()
     for _ in range(px_count):
         if filled.all():
             break
@@ -409,7 +489,19 @@ def dilate(img, px_count):
         grow = (~filled) & (cnt > 0)
         rgb[grow] = acc[grow] / cnt[grow][:, None]
         filled = filled | grow
-    a[..., :3] = rgb
+    if not filled.all():
+        rgb = fill_gaps(rgb, filled)
+    return rgb
+
+
+def dilate(img, px_count):
+    """Push the baked pixels outward into the empty gaps (px_count texels of their own colour), fill
+    the rest with push-pull (fill_gaps), then make every pixel opaque."""
+    w, h = img.size
+    a = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    a = a.reshape(h, w, 4)
+    a[..., :3] = grow_rgb(a[..., :3], a[..., 3] > 0.5, px_count)
     a[..., 3] = 1.0
     img.pixels.foreach_set(a.ravel())
 
@@ -504,8 +596,35 @@ def assign_sheet(o, mat):
 
 # ---------------------------------------------------------------- per group
 
+def bake_diffcol_sheet(base, objs, extras, cage):
+    """--diffuse-colour: one sheet's colour, re-baked as Cycles' diffuse colour on its existing UVs."""
+    old_path = os.path.join(OUT, f"{base}_color.png")
+    old = bpy.data.images.load(old_path, check_existing=False)
+    size = old.size[0]
+    img = new_image(f"BAKE_{base}_diffcol", size, True, False)
+    t0 = time.time()
+    for i, o in enumerate(objs):
+        bake_pass(o, [bpy.data.objects[o["rt_source"]], *extras[o.name]], img, "DIFFCOL", cage)
+        if (i + 1) % 10 == 0:
+            log(f"  {base} diffuse colour: {i + 1}/{len(objs)} objects, {time.time() - t0:.0f}s")
+    dilate(img, DILATE_PX)
+    new, prev = channel(img), channel(old)
+    orm = bpy.data.images.load(os.path.join(OUT, f"{base}_orm.png"), check_existing=False)
+    orm.colorspace_settings.name = "Non-Color"
+    metal = channel(orm)[:, 2] > 0.5
+    new[metal, :3] = prev[metal, :3]  # metals keep their Base Color (no diffuse colour to bake)
+    ratio = float(new[~metal, :3].mean() / max(prev[~metal, :3].mean(), 1e-6))
+    img.pixels.foreach_set(new.ravel())
+    save(img, old_path)
+    for im in (img, old, orm):
+        bpy.data.images.remove(im)
+    log(f"DIFFCOL {base}: {len(objs)} objects, {size}px, {time.time() - t0:.0f}s, mean colour x{ratio:.3f} vs Base Color")
+
+
 def bake_group(name):
     cfg = GROUPS[name]
+    if DIFFCOL and cfg["ao"]:
+        return  # the toys move: no single view to bake from, and they have no lightmap
     col = bpy.data.collections[f"RT_{name}"]
     meshes = [o for o in col.all_objects if o.type == "MESH" and len(o.data.polygons) and atlas_faces(o.data)]
     src_cols = [bpy.data.collections[f"GLB_{name}"]] + ([bpy.data.collections["ROOM_enclosure"]] if name == "room-shell" else [])
@@ -525,6 +644,10 @@ def bake_group(name):
     done = []
     for sheet, objs in sheets.items():
         if not objs or (ONLY_SHEETS and sheet not in ONLY_SHEETS):
+            continue
+        if DIFFCOL:
+            if sheet != "brand":  # brand marks keep their exact colours
+                bake_diffcol_sheet(f"{name}_{sheet}", objs, extras, cfg["cage"])
             continue
         size = BRAND_SIZE if sheet == "brand" else extra_sheets[sheet][1] if sheet in extra_sheets else cfg["size"]
         unwrap(objs, size, angle=cfg.get("angle", 1.15))
