@@ -18,9 +18,19 @@ Output (gitignored): art/textures/bake/lightmap_<set>_<mood>.exr (linear, float)
 8-bit PNG for the web ((light / scale) ** (1/4): see encode_png), and lightmaps.json (sizes, sets,
 moods, scales, encoding). optimize-glb.ts makes the KTX2.
 
+Sheen (--pass gloss, 2026-12-15): the lightmaps hold only the matte (diffuse) light, but in the 2D
+renders the satin paint's sheen is 40 to 66% of the light on the walls (Cycles passes at the 2D
+camera), so without it the 3D walls looked flat, dark and too blue. The sheen depends on where it is
+seen from, so it is baked as seen from the 2D camera (CAM_house2d_desktop, bake view "active
+camera"): glossy direct + indirect, with the glossy colour, into glossmap_<set>_<mood>.exr/.png on
+the same UV_lightmap (never re-unwrapped: the exported GLBs keep their UVs). The 3D room adds it as
+it is (no surface colour), so at the 2D camera the lightmapped room matches the 2D renders, and as
+the camera dollies in the sheen stays put like a soft satin finish.
+
 Run headless after bake_realtime.py:
   Blender -b scene.blend --scene Room --python art/scripts/bake_lightmaps.py -- [--samples 1024] [--only props] [--save]
-  re-encode the PNGs from the EXRs only:  ... bake_lightmaps.py -- --encode-only
+  the sheen:  ... bake_lightmaps.py -- --pass gloss [--samples 1024] [--only props] [--moods daylight]
+  re-encode the PNGs from the EXRs only:  ... bake_lightmaps.py -- --encode-only [--pass gloss]
 """
 import json
 import os
@@ -44,6 +54,10 @@ def arg(name, default=None):
 SAMPLES = int(arg("--samples", "1024"))
 ONLY = set(filter(None, (arg("--only") or "").split(",")))
 SAVE = "--save" in ARGS
+PASS = arg("--pass", "light")  # light: diffuse lightmaps; gloss: the sheen from the 2D camera
+assert PASS in ("light", "gloss"), PASS
+PREFIX = {"light": "lightmap", "gloss": "glossmap"}[PASS]
+VIEW_CAMERA = "CAM_house2d_desktop"
 # --objects REGEX: re-bake only these objects' texels into the existing lightmaps (their UV_lightmap
 # must be unchanged), e.g. after a shading change; everything else in the scene still casts light.
 OBJECTS = re.compile(arg("--objects")) if arg("--objects") else None
@@ -55,6 +69,7 @@ SETS = {
     "props": dict(groups=["furniture", "extras", "toybox", "folderbox", "mailbox", "bridge"], size=2048),
 }
 MOODS = ("lamplit", "daylight")
+ONLY_MOODS = set(filter(None, (arg("--moods") or "").split(",")))  # e.g. --moods daylight
 LIGHT_COLLECTIONS = ("LIGHT_lamplit", "LIGHT_daylight", "LIGHT_blockers", "ROOM_outside")
 OCCLUDERS = ("GLB_pile",)
 
@@ -89,6 +104,12 @@ def build_scene():
             sc.collection.children.link(bpy.data.collections[f"RT_{g}"])
     for c in (*LIGHT_COLLECTIONS, *OCCLUDERS):
         sc.collection.children.link(bpy.data.collections[c])
+    if PASS == "gloss":
+        cam = bpy.data.objects[VIEW_CAMERA]
+        if cam.name not in sc.collection.objects:
+            sc.collection.objects.link(cam)
+        sc.camera = cam
+        sc.render.bake.view_from = "ACTIVE_CAMERA"
     return sc
 
 # web encoding: t = (light / scale) ** (1 / POWER), 8-bit, no colour curve. The 3D room loads it as
@@ -99,20 +120,61 @@ def build_scene():
 POWER = 4.0
 
 
+_MASKS = {}
+
+
+def island_mask(name, size):
+    if (name, size) not in _MASKS:
+        _MASKS[name, size] = br.island_mask(set_objects(name), size, layer="UV_lightmap")
+    return _MASKS[name, size]
+
+
+def fix_rims(rgb, mask):
+    """Each island's outermost texel, relit from the texels just inside it (2026-12-16).
+    A texel on an island's edge is half over the next face: on the floor that is the seam between two
+    boards, and the bake gave it 56% of the light one texel in (94 to 99% from there on). At 55 to 71
+    texels a metre that is a 1.5 cm dark line round every board, blurred to 3 cm on screen: the grid
+    the 3D floor showed and the 2D renders don't have (they draw the seams at full resolution, and the
+    floor's colour sheet still does). Islands too thin to have an inside keep their texels. The
+    padding outside the islands is regrown from the fixed edges. rgb (size, size, 3), rows bottom-up."""
+    inner = mask.copy()
+    inner[1:] &= mask[:-1]
+    inner[:-1] &= mask[1:]
+    inner[:, 1:] &= mask[:, :-1]
+    inner[:, :-1] &= mask[:, 1:]
+    near = inner.copy()
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+        near |= np.roll(np.roll(inner, dy, 0), dx, 1)
+    keep = inner | (mask & ~near)  # the rim texels next to an inside are regrown
+    return br.grow_rgb(rgb, keep, br.DILATE_PX), int((mask & ~keep).sum())
+
+
 def encode_png(img, name, mood, lit=None):
     size = img.size[0]
     d = np.empty(size * size * 4, dtype=np.float32)
     img.pixels.foreach_get(d)
     d = d.reshape(-1, 4)
+    bad = ~np.isfinite(d[:, :3]).all(axis=1)
+    if bad.any():
+        log(f"  {name} {mood}: {int(bad.sum())} texels with NaN or infinite values set to 0")
+        d[bad, :3] = 0.0
+    rgb, n = fix_rims(d[:, :3].reshape(size, size, 3), island_mask(name, size))
+    d[:, :3] = rgb.reshape(-1, 3)
+    log(f"  {name} {mood}: {n} island edge texels relit from inside")
     if lit is None:
         lit = d[d[:, 3] > 0.5, :3]
+    lit = lit[np.isfinite(lit).all(axis=1)]
     scale = float(np.percentile(lit, 99.9)) * 1.05
+    # the empty texels between islands (17 to 38% of the map) filled from the islands (push-pull):
+    # left black, the mipmaps blended them into the islands' edges as dark seams from a distance
+    filled = d[:, :3].max(1) > 0
+    d[:, :3] = br.fill_gaps(d[:, :3].reshape(size, size, 3), filled.reshape(size, size)).reshape(-1, 3)
     d[:, :3] = np.power(np.clip(d[:, :3] / scale, 0.0, 1.0), 1.0 / POWER)
     d[:, 3] = 1.0
     enc = bpy.data.images.new(f"LMPNG_{name}_{mood}", size, size, alpha=False, float_buffer=False)
     enc.colorspace_settings.name = "Non-Color"  # written as is
     enc.pixels.foreach_set(d.ravel())
-    enc.filepath_raw = os.path.join(OUT, f"lightmap_{name}_{mood}.png")
+    enc.filepath_raw = os.path.join(OUT, f"{PREFIX}_{name}_{mood}.png")
     enc.file_format = "PNG"
     enc.save()
     bpy.data.images.remove(enc)
@@ -147,15 +209,15 @@ def read_exr(path):
 
 def reencode():
     """--encode-only: rewrite the PNGs from the saved EXRs (no baking)."""
-    path = os.path.join(OUT, "lightmaps.json")
+    path = os.path.join(OUT, f"{PREFIX}s.json")
     manifest = json.load(open(path))
     for key, m in manifest.items():
-        rgb, size = read_exr(os.path.join(OUT, f"lightmap_{key}.exr"))
+        rgb, size = read_exr(os.path.join(OUT, f"{PREFIX}_{key}.exr"))
         img = bpy.data.images.new(f"LM_{key}", size, size, alpha=True, float_buffer=True)
         img.colorspace_settings.name = "Linear Rec.709"
         img.pixels.foreach_set(np.concatenate([rgb, np.ones((len(rgb), 1), np.float32)], 1).ravel())
         m["scale"] = encode_png(img, m["set"], m["mood"], rgb[rgb.max(1) > 0])
-        write_exr(img, os.path.join(OUT, f"lightmap_{key}.exr"))  # rewritten linear
+        write_exr(img, os.path.join(OUT, f"{PREFIX}_{key}.exr"))  # rewritten linear
         m["encoding"] = f"pow{POWER:g}"
         bpy.data.images.remove(img)
         log(f"ENCODED {key}: scale {m['scale']:.3f}")
@@ -189,8 +251,12 @@ def bake_set(sc, name, mood):
     try:
         with bpy.context.temp_override(scene=sc, view_layer=vl, active_object=objs[0], object=objs[0],
                                        selected_objects=objs, selected_editable_objects=objs):
-            bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=0,
-                                use_clear=False, target="IMAGE_TEXTURES")
+            if PASS == "gloss":  # the sheen as seen from the 2D camera, with its colour (brass is tinted)
+                bpy.ops.object.bake(type="GLOSSY", pass_filter={"DIRECT", "INDIRECT", "COLOR"}, margin=0,
+                                    use_clear=False, target="IMAGE_TEXTURES")
+            else:
+                bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=0,
+                                    use_clear=False, target="IMAGE_TEXTURES")
     finally:
         for m, n in nodes:
             m.node_tree.nodes.remove(n)
@@ -200,21 +266,25 @@ def bake_set(sc, name, mood):
     px = np.empty(size * size * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
     px = px.reshape(-1, 4)
+    bad = ~np.isfinite(px).all(axis=1)
+    if bad.any():  # a few broken light paths (seen in the daylight sheen of the props)
+        log(f"  {name} {mood}: {int(bad.sum())} texels with NaN or infinite values set to 0")
+        px[bad, :3] = 0.0
     px[:, :3] *= 2.0 ** EXPOSURE[mood]  # noqa: F821
     if OBJECTS:  # patch: the new texels over the saved lightmap (already dilated around them)
-        old_rgb, _ = read_exr(os.path.join(OUT, f"lightmap_{name}_{mood}.exr"))
+        old_rgb, _ = read_exr(os.path.join(OUT, f"{PREFIX}_{name}_{mood}.exr"))
         new = px[:, 3] > 0.5
         px[~new, :3] = old_rgb[~new]
         px[:, 3] = 1.0
         px[new, 3] = 1.0
     img.pixels.foreach_set(px.ravel())
     br.dilate(img, br.DILATE_PX)
-    write_exr(img, os.path.join(OUT, f"lightmap_{name}_{mood}.exr"))
+    write_exr(img, os.path.join(OUT, f"{PREFIX}_{name}_{mood}.exr"))
     lit = px[(px[:, 3] > 0.5) & (px[:, :3].max(1) > 0), :3]
     stats = dict(p50=float(np.percentile(lit, 50)), p99=float(np.percentile(lit, 99)), max=float(lit.max()))
     stats["scale"] = encode_png(img, name, mood, lit)
     bpy.data.images.remove(img)
-    log(f"LIGHTMAP {name} {mood}: {len(objs)} objects, {size}px, {SAMPLES} samples, {time.time() - t0:.0f}s, {stats}")
+    log(f"{PREFIX.upper()} {name} {mood}: {len(objs)} objects, {size}px, {SAMPLES} samples, {time.time() - t0:.0f}s, {stats}")
     return stats
 
 
@@ -224,19 +294,21 @@ elif __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     br.setup()
     names = [n for n in SETS if not ONLY or n in ONLY]
-    for name in ([] if OBJECTS else names):
+    for name in ([] if OBJECTS or PASS == "gloss" else names):  # the sheen reuses the lightmaps' UVs
         br.unwrap(set_objects(name), SETS[name]["size"], layer="UV_lightmap")
         for o in set_objects(name):
             o.data.uv_layers.active = o.data.uv_layers["UV_atlas"]
         log(f"UV_lightmap {name}: unwrapped")
     sc = build_scene()
-    manifest_path = os.path.join(OUT, "lightmaps.json")
+    manifest_path = os.path.join(OUT, f"{PREFIX}s.json")
     manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
     for mood in MOODS:
+        if ONLY_MOODS and mood not in ONLY_MOODS:
+            continue
         set_mood(sc, mood)  # noqa: F821
         for name in names:
             manifest[f"{name}_{mood}"] = dict(set=name, mood=mood, size=SETS[name]["size"],
-                                             groups=SETS[name]["groups"], samples=SAMPLES,
+                                             groups=SETS[name]["groups"], samples=SAMPLES, kind=PASS,
                                              exposure_ev=EXPOSURE[mood], encoding=f"pow{POWER:g}",  # noqa: F821
                                              **bake_set(sc, name, mood))
     set_mood(sc, "lamplit")  # noqa: F821  the file's resting mood

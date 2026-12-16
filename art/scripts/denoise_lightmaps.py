@@ -15,7 +15,8 @@ encoding makes the bright specks stand out further. This runs Blender's composit
   bake_lightmaps.py --encode-only, then npm run room3d.
 
 Run headless:
-  Blender -b --factory-startup --python art/scripts/denoise_lightmaps.py -- [--only shell_lamplit]
+  Blender -b --factory-startup --python art/scripts/denoise_lightmaps.py -- [--only shell_lamplit,gloss_shell_lamplit]
+  (glossmap_*.exr, the sheen, are denoised the same way; their keys start with gloss_)
 """
 import glob
 import os
@@ -39,6 +40,26 @@ def read(path):
     import OpenImageIO as oiio
     buf = oiio.ImageBuf(path)
     return buf.get_pixels(oiio.FLOAT)[..., :3].astype(np.float32)
+
+
+def sanitize(path):
+    """Invalid values (NaN, infinity) from a few broken light paths, set to 0: one NaN texel spreads
+    through the denoiser and the mean check (the daylight sheen of the props had them)."""
+    import OpenImageIO as oiio
+    buf = oiio.ImageBuf(path)
+    px = buf.get_pixels(oiio.FLOAT)
+    bad = ~np.isfinite(px)
+    if not bad.any():
+        return 0
+    px[bad] = 0.0
+    spec = oiio.ImageSpec(buf.spec())
+    spec.set_format(oiio.HALF)
+    del buf
+    out = oiio.ImageOutput.create(path)
+    out.open(path, spec)
+    out.write_image(np.ascontiguousarray(px))
+    out.close()
+    return int(bad.any(axis=-1).sum())
 
 
 def denoise(src, dst):
@@ -85,15 +106,20 @@ def denoise(src, dst):
 
 
 def main():
-    for exr in sorted(glob.glob(os.path.join(BAKE, "lightmap_*.exr"))):
+    for exr in sorted(glob.glob(os.path.join(BAKE, "lightmap_*.exr")) + glob.glob(os.path.join(BAKE, "glossmap_*.exr"))):
         if exr.endswith(".noisy.exr"):
             continue
-        key = os.path.basename(exr)[len("lightmap_"):-len(".exr")]
+        key = os.path.basename(exr)[:-len(".exr")].split("_", 1)[1]
+        if os.path.basename(exr).startswith("glossmap_"):
+            key = "gloss_" + key
         if ONLY and key not in ONLY:
             continue
         noisy = exr[:-len(".exr")] + ".noisy.exr"
         if not os.path.exists(noisy):
             shutil.copy2(exr, noisy)
+        fixed = sanitize(noisy)
+        if fixed:
+            log(f"  {key}: {fixed} texels with NaN or infinite values set to 0")
         tmp = exr[:-len(".exr")] + ".denoised.exr"
         denoise(noisy, tmp)
         a, b = read(noisy), read(tmp)

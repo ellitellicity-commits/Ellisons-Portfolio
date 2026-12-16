@@ -147,8 +147,8 @@ async function encodeLightmaps(): Promise<Record<string, number>> {
   const dir = join(OUT, 'lightmaps');
   mkdirSync(dir, { recursive: true });
   const sizes: Record<string, number> = {};
-  for (const f of readdirSync(BAKE).filter((n) => /^lightmap_[a-z]+_[a-z]+\.png$/.test(n))) {
-    const name = basename(f, '.png'); // lightmap_<set>_<mood>
+  for (const f of readdirSync(BAKE).filter((n) => /^(lightmap|glossmap)_[a-z]+_[a-z]+\.png$/.test(n))) {
+    const name = basename(f, '.png'); // lightmap_<set>_<mood> or glossmap_<set>_<mood> (the sheen)
     const size = LIGHTMAP_SIZE[name.split('_')[1] ?? ''] ?? 1024;
     const tmp = join(BAKE, `${name}_${size}.tmp.png`);
     await sharp(join(BAKE, f)).resize(size, size, { kernel: 'lanczos3' }).png().toFile(tmp); // pow-4 encoded data
@@ -199,21 +199,27 @@ async function main(): Promise<void> {
   for (const f of ['engine-path.json', 'structure.json', 'pile-instances.json']) {
     if (existsSync(join(RAW, f))) copyFileSync(join(RAW, f), join(OUT, f));
   }
-  const lmMeta = existsSync(join(BAKE, 'lightmaps.json')) ? JSON.parse(readFileSync(join(BAKE, 'lightmaps.json'), 'utf8')) : {};
+  const readMeta = (f: string) => (existsSync(join(BAKE, f)) ? JSON.parse(readFileSync(join(BAKE, f), 'utf8')) : {});
+  const lmMeta = readMeta('lightmaps.json');
+  const glossMeta = readMeta('glossmaps.json');
+  const mapEntries = (meta: Record<string, unknown>, prefix: string) => Object.fromEntries(Object.entries(meta).map(([k, v]) => {
+    const m = v as Record<string, unknown>;
+    return [k, { file: `lightmaps/${prefix}_${k}.ktx2`, set: m.set, mood: m.mood, groups: m.groups, scale: Number((m.scale as number).toPrecision(6)),
+      encoding: m.encoding, uv: 'TEXCOORD_1' }];
+  }));
   // whole scene: every file in public/art/room3d
   const all = readdirSync(OUT, { recursive: true }) as string[];
   const sceneBytes = all.map((f) => join(OUT, f)).filter((p) => statSync(p).isFile()).reduce((a, p) => a + statSync(p).size, 0);
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify({
     note: 'Built by scripts/optimize-glb.ts (Step 4, #44). Lightmaps: KTX2 data (NoColorSpace) on TEXCOORD_1; '
       + 'light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png). '
+      + 'glossmaps: the sheen as seen from the 2D camera (glossy direct + indirect with its colour, art/scripts/bake_lightmaps.py --pass gloss), '
+      + 'same encoding and UV; added to the lightmapped surfaces as it is (no surface colour), in place of environment reflections. '
       + 'outside.glb: unlit backdrops (pf_unlit), one sRGB image per mood on TEXCOORD_0. '
       + 'pile.glb: each prototype node matrix is its dequantization; piece matrix = piece TRS x node matrix.',
     files: Object.fromEntries(rows.map(([n, k]) => [n, k])),
-    lightmaps: Object.fromEntries(Object.entries(lmMeta).map(([k, v]) => {
-      const m = v as Record<string, unknown>;
-      return [k, { file: `lightmaps/lightmap_${k}.ktx2`, set: m.set, mood: m.mood, groups: m.groups, scale: Number((m.scale as number).toPrecision(6)),
-        encoding: m.encoding, uv: 'TEXCOORD_1' }];
-    })),
+    lightmaps: mapEntries(lmMeta, 'lightmap'),
+    glossmaps: mapEntries(glossMeta, 'glossmap'),
     outside: existsSync(join(BAKE, 'outside.json')) ? Object.fromEntries(Object.entries(
       JSON.parse(readFileSync(join(BAKE, 'outside.json'), 'utf8')) as Record<string, { images: Record<string, string> }>,
     ).map(([k, v]) => [k, Object.fromEntries(Object.entries(v.images).map(([m, f]) => [m, `outside/${f}.ktx2`]))])) : {},
@@ -230,7 +236,7 @@ async function main(): Promise<void> {
     const lmOver = kb(lmTotal) > LIGHTMAP_BUDGET_KB;
     const sceneOver = kb(sceneBytes) > SCENE_BUDGET_KB;
     failed ||= lmOver || sceneOver;
-    console.log(`lightmaps total                      ${String(kb(lmTotal)).padStart(5)}   ${LIGHTMAP_BUDGET_KB}${lmOver ? '  OVER' : ''}`);
+    console.log(`lightmaps + glossmaps total          ${String(kb(lmTotal)).padStart(5)}   ${LIGHTMAP_BUDGET_KB}${lmOver ? '  OVER' : ''}`);
     console.log(`3D scene total                       ${String(kb(sceneBytes)).padStart(5)}   ${SCENE_BUDGET_KB}${sceneOver ? '  OVER' : ''}`);
   }
   if (failed) {
