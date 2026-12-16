@@ -1272,14 +1272,14 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
 | `mailbox.glb`, `bridge.glb`, `folderbox.glb` | fixed clickable set pieces | ≤ 150 / 460 / 360 KB |
 | `extras.glb` | shelf, four trophies, paper stacks, desk laptop, wall sign, sticker decals | ≤ 850 KB |
 | `outside.glb` + backdrops | the door and window views, one image per mood | ≤ 400 KB |
-| Lightmaps (KTX2) | shell + rug 2048², furniture + props 2048², per mood (denoised) | ≤ 2.2 MB both moods (≤ 1.3 MB per mood) |
+| Lightmaps + sheen maps (KTX2, UASTC: [#75](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/75)) | light: shell + rug 2048², furniture + props 2048²; sheen: 1024² each; per mood (denoised) | ≤ 10.4 MB both moods (≤ 5.3 MB per mood) |
 | Audio | sprite + mechanism files | ≤ 600 KB |
-| **Total 3D scene** | | **≤ 15.5 MB** (Step 4 measured 14.0 MB without audio) |
+| **Total 3D scene** | | **≤ 21.5 MB** (owner chose UASTC lightmaps 2026-12-16, #75; was 15.5 MB) |
 
 - **No normal maps on the lightmapped groups** (owner, 2026-12-15): their light is baked, so a normal map would only bend the brass reflections; dropping them saved 3.2 MB with no visible change. The toys keep theirs.
-- **Load order:** the loading scene first (see its budget), then the first interactive view (closed box) = room-shell, furniture, pile, toybox and the active mood's lightmaps ≈ 8.5 MB, streamed while the 2D house stays usable. Toys, set pieces, extras and audio stream in behind it; the other mood's lightmaps load on the theme switch. Gallery photos load only when the gallery opens and don't count toward the scene; hackathon thumbnails (WebP, ≤ 80 KB each, ≤ 200 KB for all five) load only when the controller panel opens.
+- **Load order:** the loading scene first (see its budget), then the first interactive view (closed box) = room-shell, furniture, pile, toybox and the active mood's lightmaps and sheen maps ≈ 12 MB, streamed while the 2D house stays usable. Toys, set pieces, extras and audio stream in behind it; the other mood's lightmaps load on the theme switch. Gallery photos load only when the gallery opens and don't count toward the scene; hackathon thumbnails (WebP, ≤ 80 KB each, ≤ 200 KB for all five) load only when the controller panel opens.
 - **Step 5 to-do (found in the Step 4 preview):** 322k triangles on screen at the 2D camera (over the tier 3 line below; the pile and the realtime furniture are the levers); three.js ignores `material.envMapIntensity` for `scene.environment`, so set `envMap` per material; light the toys with a cube map captured from the lightmapped room, and keep only a quarter of its reflection on painted and wooden toys (more reads as see-through glass on things lying on the floor); reflections on lightmapped surfaces only where they are metal; anisotropic filtering on every texture; device pixel ratio up to 2.
-- **Compression:** Meshopt geometry, KTX2 textures (ETC1S at top quality for colour, normals and ORM; UASTC for the brand sheets). Toy sheets 2048², pile atlas 1024².
+- **Compression:** Meshopt geometry, KTX2 textures (ETC1S at top quality for colour, normals and ORM; UASTC for the brand sheets, the lightmaps and the sheen maps, #75). Toy sheets 2048², pile atlas 1024².
 - **Triangles on screen:** tier 3 ≤ 250k, tier 2 ≤ 180k, tier 1 ≤ 100k (the pile instance count is the main lever).
 - **Draw calls:** ≤ 90 (static room merged by material; one call per pile piece type).
 - **Plain HTML:** works with no JavaScript at all; the theme switch adds ≤ 10 KB JS gzipped. LCP ≤ 2.0s on a mid-range phone over 4G. The heading font subset is preloaded (≈35 KB).
