@@ -1,0 +1,494 @@
+{
+ "mailbox": {
+  "mailbox": {
+   "parent": null,
+   "moves": false,
+   "clickable": true
+  },
+  "mailbox__flap": {
+   "parent": "mailbox.001",
+   "moves": true,
+   "clickable": false
+  },
+  "mailbox__eyes": {
+   "parent": "mailbox.001",
+   "moves": true,
+   "clickable": false
+  },
+  "mailbox__smile": {
+   "parent": "mailbox.001",
+   "moves": true,
+   "clickable": false
+  },
+  "mailbox__flag": {
+   "parent": "mailbox.001",
+   "moves": true,
+   "clickable": false
+  },
+  "mailbox__letter": {
+   "parent": "mailbox.001",
+   "moves": true,
+   "clickable": false
+  }
+ },
+ "bridge": {
+  "bridge": {
+   "parent": null,
+   "moves": false,
+   "clickable": true
+  },
+  "bridge__flag": {
+   "parent": "bridge.001",
+   "moves": true,
+   "clickable": false
+  },
+  "bridge__engine": {
+   "parent": "bridge.001",
+   "moves": true,
+   "clickable": true
+  },
+  "bridge__engine_wheels": {
+   "parent": "bridge__engine.001",
+   "moves": true,
+   "clickable": false
+  }
+ },
+ "extras": {
+  "wall_sign": {
+   "parent": null,
+   "moves": true,
+   "clickable": false
+  },
+  "welcome_note": {
+   "parent": "wall_sign.001",
+   "moves": true,
+   "clickable": false
+  },
+  "trophy_shelf": {
+   "parent": null,
+   "moves": true,
+   "clickable": false
+  },
+  "trophy_1_cup": {
+   "parent": "trophy_shelf.001",
+   "moves": true,
+   "clickable": true
+  },
+  "trophy_2_bolt": {
+   "parent": "trophy_shelf.001",
+   "moves": true,
+   "clickable": true
+  },
+  "trophy_3_plaque": {
+   "parent": "trophy_shelf.001",
+   "moves": true,
+   "clickable": true
+  },
+  "trophy_4_medal": {
+   "parent": "trophy_shelf.001",
+   "moves": true,
+   "clickable": true
+  },
+  "trophy_4_medal__medal": {
+   "parent": "trophy_4_medal.001",
+   "moves": true,
+   "clickable": false
+  },
+  "papers_education": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "papers_education__sheets": {
+   "parent": "papers_education.001",
+   "moves": true,
+   "clickable": false
+  },
+  "papers_interests": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "desk_laptop": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "desk_laptop__lid": {
+   "parent": "desk_laptop.001",
+   "moves": true,
+   "clickable": false
+  },
+  "trophy_2_bolt__bolt": {
+   "parent": "trophy_2_bolt.001",
+   "moves": true,
+   "clickable": false
+  },
+  "papers_interests__sheet_1": {
+   "parent": "papers_interests.001",
+   "moves": true,
+   "clickable": false
+  },
+  "papers_interests__sheet_2": {
+   "parent": "papers_interests.001",
+   "moves": true,
+   "clickable": false
+  },
+  "papers_interests__sheet_3": {
+   "parent": "papers_interests.001",
+   "moves": true,
+   "clickable": false
+  },
+  "papers_interests__sheet_4": {
+   "parent": "papers_interests.001",
+   "moves": true,
+   "clickable": false
+  },
+  "papers_interests__sheet_5": {
+   "parent": "papers_interests.001",
+   "moves": true,
+   "clickable": false
+  },
+  "desk_laptop__sticker_pytorch": {
+   "parent": "desk_laptop__lid.001",
+   "moves": true,
+   "clickable": true
+  },
+  "desk_laptop__sticker_cuda": {
+   "parent": "desk_laptop__lid.001",
+   "moves": true,
+   "clickable": true
+  },
+  "desk_laptop__sticker_recharts": {
+   "parent": "desk_laptop__lid.001",
+   "moves": true,
+   "clickable": true
+  },
+  "desk_laptop__sticker_pytorch-geometric": {
+   "parent": "desk_laptop__lid.001",
+   "moves": true,
+   "clickable": true
+  },
+  "desk_laptop__sticker_mysql": {
+   "parent": "desk_laptop__lid.001",
+   "moves": true,
+   "clickable": true
+  },
+  "desk_laptop__sticker_risc-v": {
+   "parent": "desk_laptop__lid.001",
+   "moves": true,
+   "clickable": true
+  },
+  "desk_laptop__sticker_gat": {
+   "parent": "desk_laptop__lid.001",
+   "moves": true,
+   "clickable": true
+  },
+  "desk_laptop__sticker_cs224w": {
+   "parent": "desk_laptop__lid.001",
+   "moves": true,
+   "clickable": true
+  }
+ },
+ "folderbox": {
+  "folder_box": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "folder_00_runonrise": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_01": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_02": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_03": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_04": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_05": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_06": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_07": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_08": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_09": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_10": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  },
+  "folder_11": {
+   "parent": "folder_box.001",
+   "moves": true,
+   "clickable": true
+  }
+ },
+ "furniture": {
+  "curtains": {
+   "parent": null,
+   "moves": true,
+   "clickable": false
+  },
+  "furniture": {
+   "parent": null,
+   "moves": false,
+   "clickable": false
+  },
+  "desk_chair": {
+   "parent": null,
+   "moves": true,
+   "clickable": false
+  },
+  "plant": {
+   "parent": null,
+   "moves": true,
+   "clickable": false
+  }
+ },
+ "room-shell": {
+  "room_shell": {
+   "parent": null,
+   "moves": false,
+   "clickable": false
+  },
+  "door": {
+   "parent": null,
+   "moves": true,
+   "clickable": false
+  }
+ },
+ "toy-blocks": {
+  "block_golazo26": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "block_vault": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "block_floodnet-jamaica": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "block_pomodorocritter": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "block_golazo26__ball": {
+   "parent": "block_golazo26.001",
+   "moves": true,
+   "clickable": false
+  },
+  "block_vault__door": {
+   "parent": "block_vault.001",
+   "moves": true,
+   "clickable": false
+  },
+  "block_vault__dial": {
+   "parent": "block_vault.001",
+   "moves": true,
+   "clickable": false
+  },
+  "block_pomodorocritter__pointer": {
+   "parent": "block_pomodorocritter.001",
+   "moves": true,
+   "clickable": false
+  },
+  "block_pomodorocritter__dial": {
+   "parent": "block_pomodorocritter.001",
+   "moves": true,
+   "clickable": false
+  },
+  "block_floodnet-jamaica__wave_front": {
+   "parent": "block_floodnet-jamaica.001",
+   "moves": true,
+   "clickable": false
+  },
+  "block_floodnet-jamaica__wave_front_low": {
+   "parent": "block_floodnet-jamaica.001",
+   "moves": true,
+   "clickable": false
+  },
+  "block_floodnet-jamaica__wave_back": {
+   "parent": "block_floodnet-jamaica.001",
+   "moves": true,
+   "clickable": false
+  },
+  "block_floodnet-jamaica__wave_end_a": {
+   "parent": "block_floodnet-jamaica.001",
+   "moves": true,
+   "clickable": false
+  },
+  "block_floodnet-jamaica__wave_end_b": {
+   "parent": "block_floodnet-jamaica.001",
+   "moves": true,
+   "clickable": false
+  }
+ },
+ "toy-controller": {
+  "controller": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "controller__button_north": {
+   "parent": "controller.001",
+   "moves": true,
+   "clickable": false
+  },
+  "controller__button_east": {
+   "parent": "controller.001",
+   "moves": true,
+   "clickable": false
+  },
+  "controller__button_south": {
+   "parent": "controller.001",
+   "moves": true,
+   "clickable": false
+  },
+  "controller__button_west": {
+   "parent": "controller.001",
+   "moves": true,
+   "clickable": false
+  },
+  "controller__stick_L": {
+   "parent": "controller.001",
+   "moves": true,
+   "clickable": false
+  },
+  "controller__stick_R": {
+   "parent": "controller.001",
+   "moves": true,
+   "clickable": false
+  }
+ },
+ "toy-flasks": {
+  "flask_paper": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "flask_paper__eyes": {
+   "parent": "flask_paper.001",
+   "moves": true,
+   "clickable": false
+  },
+  "flask_ra": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "flask_ra__eyes": {
+   "parent": "flask_ra.001",
+   "moves": true,
+   "clickable": false
+  }
+ },
+ "toy-prints": {
+  "photo_prints": {
+   "parent": null,
+   "moves": true,
+   "clickable": true
+  },
+  "photo_prints__print_bram-hacks-2025": {
+   "parent": "photo_prints.001",
+   "moves": true,
+   "clickable": true
+  },
+  "photo_prints__print_research-assistant-1": {
+   "parent": "photo_prints.001",
+   "moves": true,
+   "clickable": true
+  },
+  "photo_prints__print_beach": {
+   "parent": "photo_prints.001",
+   "moves": true,
+   "clickable": true
+  },
+  "photo_prints__print_thunderhacks-ii-2": {
+   "parent": "photo_prints.001",
+   "moves": true,
+   "clickable": true
+  },
+  "photo_prints__print_thunderhacks-ii-1": {
+   "parent": "photo_prints.001",
+   "moves": true,
+   "clickable": true
+  }
+ },
+ "toybox": {
+  "toybox": {
+   "parent": null,
+   "moves": false,
+   "clickable": true
+  },
+  "toybox__lid": {
+   "parent": "toybox.001",
+   "moves": true,
+   "clickable": false
+  },
+  "toybox__nameplate": {
+   "parent": "toybox__lid.001",
+   "moves": true,
+   "clickable": true
+  },
+  "toybox__stay_L_arm_lower": {
+   "parent": "toybox.001",
+   "moves": true,
+   "clickable": false
+  },
+  "toybox__stay_L_arm_upper": {
+   "parent": "toybox.001",
+   "moves": true,
+   "clickable": false
+  },
+  "toybox__stay_R_arm_lower": {
+   "parent": "toybox.001",
+   "moves": true,
+   "clickable": false
+  },
+  "toybox__stay_R_arm_upper": {
+   "parent": "toybox.001",
+   "moves": true,
+   "clickable": false
+  }
+ }
+}
