@@ -36,11 +36,12 @@ const BUDGET: Record<string, number> = {
   'toy-blocks': 810, 'toy-flasks': 1430, 'toy-controller': 460, 'toy-prints': 200,
   mailbox: 150, bridge: 460, folderbox: 360, extras: 850,
 };
-const LIGHTMAP_BUDGET_KB = 2250;
-const SCENE_BUDGET_KB = 15500;
-/** Served lightmap sizes (DESIGN.md: shell + rug 2048, furniture + props 2048 since 2026-12-15). */
-// Owner 2026-12-15 (smooth and clean, never fuzzy): both at the bake's full 2048.
-const LIGHTMAP_SIZE: Record<string, number> = { shell: 2048, props: 2048 };
+// Owner 2026-12-16 (#75, option B): lightmaps and sheen maps in UASTC, which made them ~5x larger.
+const LIGHTMAP_BUDGET_KB = 10600;
+const SCENE_BUDGET_KB = 22000;
+/** Served sizes per map kind (DESIGN.md: the light at the bake's full 2048, owner 2026-12-15: smooth
+ * and clean, never fuzzy; the sheen at 1024, #75: it is soft, and 1024 looked the same as 2048). */
+const LIGHTMAP_SIZE: Record<string, number> = { lightmap: 2048, glossmap: 1024 };
 
 /**
  * Per group: the side each map is served at (the bake may be larger). normal 0 drops the normal map
@@ -149,12 +150,14 @@ async function encodeLightmaps(): Promise<Record<string, number>> {
   const sizes: Record<string, number> = {};
   for (const f of readdirSync(BAKE).filter((n) => /^(lightmap|glossmap)_[a-z]+_[a-z]+\.png$/.test(n))) {
     const name = basename(f, '.png'); // lightmap_<set>_<mood> or glossmap_<set>_<mood> (the sheen)
-    const size = LIGHTMAP_SIZE[name.split('_')[1] ?? ''] ?? 1024;
+    const size = LIGHTMAP_SIZE[name.split('_')[0] ?? ''] ?? 1024;
     const tmp = join(BAKE, `${name}_${size}.tmp.png`);
     await sharp(join(BAKE, f)).resize(size, size, { kernel: 'lanczos3' }).png().toFile(tmp); // pow-4 encoded data
     const out = join(dir, `${name}.ktx2`);
+    // UASTC, not ETC1S (#75): ETC1S gives each 4 x 4 block one line of colours, and the soft colour
+    // changes in the light came out as purple, green and pink blocks on the walls and the door.
     execFileSync('ktx', ['create', '--generate-mipmap', '--format', 'R8G8B8_UNORM', '--assign-tf', 'linear',
-      '--encode', 'basis-lz', '--qlevel', '255', '--clevel', '2', tmp, out], { stdio: 'pipe' });
+      '--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', '1', '--zstd', '18', tmp, out], { stdio: 'pipe' });
     rmSync(tmp);
     sizes[name] = statSync(out).size;
   }
