@@ -311,7 +311,10 @@ def export_engine_path():
 
 
 if __name__ == "__main__":
-    groups = [c.name[3:] for c in bpy.data.scenes["Room3D"].collection.children if c.name.startswith("RT_")]
+    # RT_pile is export_pile.py's: one prototype per piece type plus pile-instances.json. Exported
+    # here it would be merged into one part and overwrite that file.
+    groups = [c.name[3:] for c in bpy.data.scenes["Room3D"].collection.children
+              if c.name.startswith("RT_") and c.name != "RT_pile"]
     structure = {}
     for g in sorted(groups):
         if ONLY and g not in ONLY:
@@ -321,5 +324,6 @@ if __name__ == "__main__":
         export_engine_path()
     spath = os.path.join(RAW, "structure.json")
     old = json.load(open(spath)) if os.path.exists(spath) else {}
+    old.pop("pile", None)
     old.update(structure)
     json.dump(old, open(spath, "w"), indent=1)

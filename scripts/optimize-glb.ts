@@ -126,7 +126,7 @@ async function optimizeGlb(group: string): Promise<number> {
   }
   const sizes: Sizes = { ...DEFAULT_SIZES, ...SIZES[group] };
   if (!sizes.normal) for (const m of doc.getRoot().listMaterials()) m.setNormalTexture(null);
-  await doc.transform(dedup(), prune({ keepExtras: true }), weld());
+  await doc.transform(dedup(), prune({ keepExtras: true, keepAttributes: true, keepLeaves: true }), weld());
   await encodeTextures(doc, sizes);
   await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   const out = join(OUT, `${group}.glb`);
@@ -152,6 +152,27 @@ async function encodeLightmaps(): Promise<Record<string, number>> {
   return sizes;
 }
 
+/** The outside backdrops (build_outside_backdrop.py): one image per opening and mood, sRGB colour. */
+async function encodeBackdrops(): Promise<Record<string, number>> {
+  const dir = join(OUT, 'outside');
+  mkdirSync(dir, { recursive: true });
+  const sizes: Record<string, number> = {};
+  for (const f of readdirSync(BAKE).filter((n) => /^outside_[a-z]+_[a-z]+\.png$/.test(n))) {
+    const name = basename(f, '.png');
+    const meta = await sharp(join(BAKE, f)).metadata();
+    const w = Math.ceil((meta.width ?? 4) / 4) * 4;
+    const h = Math.ceil((meta.height ?? 4) / 4) * 4;
+    const tmp = join(BAKE, `${name}.tmp.png`);
+    await sharp(join(BAKE, f)).removeAlpha().resize(w, h, { fit: 'fill', kernel: 'lanczos3' }).png().toFile(tmp);
+    const out = join(dir, `${name}.ktx2`);
+    execFileSync('ktx', ['create', '--generate-mipmap', '--format', 'R8G8B8_SRGB', '--assign-tf', 'srgb',
+      '--encode', 'basis-lz', '--qlevel', '255', '--clevel', '2', tmp, out], { stdio: 'pipe' });
+    rmSync(tmp);
+    sizes[name] = statSync(out).size;
+  }
+  return sizes;
+}
+
 async function main(): Promise<void> {
   mkdirSync(OUT, { recursive: true });
   const groups = readdirSync(RAW).filter((f) => f.endsWith('.glb')).map((f) => basename(f, '.glb'))
@@ -164,7 +185,9 @@ async function main(): Promise<void> {
   const lm = only ? {} : await encodeLightmaps();
   const lmTotal = Object.values(lm).reduce((a, b) => a + b, 0);
   for (const [n, b] of Object.entries(lm)) rows.push([`lightmaps/${n}.ktx2`, kb(b), null]);
-  for (const f of ['engine-path.json', 'structure.json']) {
+  const bd = only ? {} : await encodeBackdrops();
+  for (const [n, b] of Object.entries(bd)) rows.push([`outside/${n}.ktx2`, kb(b), null]);
+  for (const f of ['engine-path.json', 'structure.json', 'pile-instances.json']) {
     if (existsSync(join(RAW, f))) copyFileSync(join(RAW, f), join(OUT, f));
   }
   const lmMeta = existsSync(join(BAKE, 'lightmaps.json')) ? JSON.parse(readFileSync(join(BAKE, 'lightmaps.json'), 'utf8')) : {};
@@ -173,13 +196,18 @@ async function main(): Promise<void> {
   const sceneBytes = all.map((f) => join(OUT, f)).filter((p) => statSync(p).isFile()).reduce((a, p) => a + statSync(p).size, 0);
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify({
     note: 'Built by scripts/optimize-glb.ts (Step 4, #44). Lightmaps: KTX2 data (NoColorSpace) on TEXCOORD_1; '
-      + 'light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png).',
+      + 'light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png). '
+      + 'outside.glb: unlit backdrops (pf_unlit), one sRGB image per mood on TEXCOORD_0. '
+      + 'pile.glb: each prototype node matrix is its dequantization; piece matrix = piece TRS x node matrix.',
     files: Object.fromEntries(rows.map(([n, k]) => [n, k])),
     lightmaps: Object.fromEntries(Object.entries(lmMeta).map(([k, v]) => {
       const m = v as Record<string, unknown>;
       return [k, { file: `lightmaps/lightmap_${k}.ktx2`, set: m.set, mood: m.mood, groups: m.groups, scale: m.scale,
         encoding: m.encoding, uv: 'TEXCOORD_1' }];
     })),
+    outside: existsSync(join(BAKE, 'outside.json')) ? Object.fromEntries(Object.entries(
+      JSON.parse(readFileSync(join(BAKE, 'outside.json'), 'utf8')) as Record<string, { images: Record<string, string> }>,
+    ).map(([k, v]) => [k, Object.fromEntries(Object.entries(v.images).map(([m, f]) => [m, `outside/${f}.ktx2`]))])) : {},
   }, null, 1));
 
   let failed = false;
