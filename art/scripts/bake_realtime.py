@@ -34,6 +34,7 @@ fabrics came out too dark and its paint and wood too bright. Metal texels keep t
 Run headless (saves only with --save):
   Blender -b scene.blend --scene Room --python art/scripts/bake_realtime.py -- [--only toy-blocks] [--sheets floor] [--save]
   the lightmapped groups' diffuse colour:  ... bake_realtime.py -- --diffuse-colour [--only furniture]
+  the toys' too:  ... bake_realtime.py -- --diffuse-colour --toys --only toy-blocks,toy-flasks,toy-controller,toy-prints
 """
 import os
 import re
@@ -412,9 +413,10 @@ def bake_ao(objs, img):
             BAKE.collection.objects.unlink(o)
 
 
-def island_mask(objs, size, layer="UV_atlas"):
+def island_mask(objs, size, layer="UV_atlas", faces=None):
     """The texels whose centres fall inside the objects' atlas faces on this UV layer, (size, size) bool,
-    rows bottom-up like Blender's pixels (fill_sheet_gaps.py; bake_lightmaps.py's rim fix)."""
+    rows bottom-up like Blender's pixels (fill_sheet_gaps.py; bake_lightmaps.py's rim fix). faces: an
+    optional test, faces(obj, polygon) -> bool, for only some of each object's faces."""
     mask = np.zeros((size, size), dtype=bool)
     for o in objs:
         me = o.data
@@ -428,6 +430,8 @@ def island_mask(objs, size, layer="UV_atlas"):
         atlas = set(atlas_faces(me))
         for t in me.loop_triangles:
             if t.polygon_index not in atlas:
+                continue
+            if faces and not faces(o, me.polygons[t.polygon_index]):
                 continue
             p = uv[list(t.loops)]
             x0, y0 = np.floor(p.min(0)).astype(int)
@@ -623,8 +627,11 @@ def bake_diffcol_sheet(base, objs, extras, cage):
 
 def bake_group(name):
     cfg = GROUPS[name]
-    if DIFFCOL and cfg["ao"]:
-        return  # the toys move: no single view to bake from, and they have no lightmap
+    if DIFFCOL and cfg["ao"] and "--toys" not in ARGS:
+        # the toys move, so there is no single view to bake from. With --toys they are baked anyway
+        # (2026-12-16): their colour hardly depends on the view, and from Base Color the blocks came
+        # out orange and dark beside the 2D renders' pale wood
+        return
     col = bpy.data.collections[f"RT_{name}"]
     meshes = [o for o in col.all_objects if o.type == "MESH" and len(o.data.polygons) and atlas_faces(o.data)]
     src_cols = [bpy.data.collections[f"GLB_{name}"]] + ([bpy.data.collections["ROOM_enclosure"]] if name == "room-shell" else [])

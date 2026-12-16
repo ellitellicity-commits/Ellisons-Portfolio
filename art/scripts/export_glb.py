@@ -148,6 +148,36 @@ def part_of(group, src_name):
     return FIXED.get(group, group.replace("-", "_"))
 
 
+def flatten_mixed_colours(objs):
+    """The materials a part keeps as its own (smoked plastic, glass: bake_realtime.keeps_own_material)
+    go out as they are, and the glTF exporter reads a Base Color fed by a Mix node as white: the
+    controller's smoked shell came out a white see-through shell (2026-12-16). For the export only,
+    such a Base Color takes the Mix's two colours, weighted as a face turned toward the camera shows
+    them (65% A), and the link is restored after (returned: what to restore)."""
+    out, seen = [], set()
+    for o in objs:
+        for m in (getattr(o.data, "materials", None) or []):
+            if not m or not m.node_tree or m.name in seen:
+                continue
+            seen.add(m.name)
+            p = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            sock = p.inputs["Base Color"] if p else None
+            if not sock or not sock.is_linked:
+                continue
+            src = sock.links[0].from_node
+            if src.type != "MIX" or getattr(src, "data_type", "") != "RGBA":
+                continue
+            a, b = src.inputs["A"], src.inputs["B"]
+            if a.is_linked or b.is_linked:
+                continue
+            link_from = sock.links[0].from_socket
+            out.append((link_from, sock, tuple(sock.default_value)))
+            sock.default_value = [0.65 * x + 0.35 * y for x, y in zip(a.default_value, b.default_value)]
+            m.node_tree.links.remove(sock.links[0])
+            log(f"  {m.name}: Base Color from its Mix, flattened for the export")
+    return out
+
+
 def export_group(group):
     col = bpy.data.collections[f"RT_{group}"]
     scratch = bpy.data.scenes.new(f"EXP_{group}")
@@ -261,6 +291,7 @@ def export_group(group):
     for o in vl.objects:  # use_selection reads the view layer's selection, not the override
         o.select_set(o in sel, view_layer=vl)
     vl.objects.active = sel[0]
+    flat = flatten_mixed_colours(sel)
     with bpy.context.temp_override(window=win, selected_objects=sel, active_object=sel[0]):
         bpy.ops.export_scene.gltf(
             filepath=path, export_format="GLB", use_selection=True, use_visible=False,
@@ -269,6 +300,9 @@ def export_group(group):
             export_materials="EXPORT", export_image_format="AUTO",
             export_animations=animated, export_animation_mode="NLA_TRACKS",
             export_draco_mesh_compression_enable=False)
+    for link_from, sock, value in flat:  # the scene's materials as they were (the 2D renders use them)
+        sock.default_value = value
+        sock.id_data.links.new(link_from, sock)
     tris = sum(len(p.data.loop_triangles) or sum(len(f.vertices) - 2 for f in p.data.polygons) for p in parts.values())
     log(f"EXPORTED {group}: {len(parts)} parts, {len(extra)} colliders/pads/labels, {tris} triangles, "
         f"{os.path.getsize(path) // 1024} KB raw -> {path}")

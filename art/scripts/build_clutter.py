@@ -192,6 +192,9 @@ def lathe(bm, profile, segments=32, mat_index=0):
     res = bmesh.ops.spin(bm, geom=verts + edges, cent=(0, 0, 0), axis=(0, 0, 1),
                          angle=math.tau, steps=segments, use_merge=True)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    # the spin's faces can come out facing in (the pot did): Cycles renders both sides the same, but a
+    # light bake lights a face from the side it faces, and the 3D room's pots baked black (2026-12-16)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for f in bm.faces:
         f.material_index = mat_index
     return res

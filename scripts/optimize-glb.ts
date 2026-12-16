@@ -62,7 +62,11 @@ const SIZES: Record<string, Partial<Sizes>> = {
   folderbox: { ...LARGE, ...BAKED_LIGHT }, bridge: { ...LARGE, ...BAKED_LIGHT },
   mailbox: BAKED_LIGHT,
   // seen up close after a click: served at the sheets' full 2048
-  'toy-blocks': LARGE, 'toy-flasks': LARGE, 'toy-controller': LARGE,
+  'toy-blocks': LARGE, 'toy-controller': LARGE,
+  // the crocheted flasks: every stitch in the normal map, finer than a pixel from the 3D camera,
+  // broke into speckle under the room's light (2026-12-16); the geometry keeps the rows, and the 2D
+  // renders show them matte and smooth
+  'toy-flasks': { ...LARGE, normal: 0 },
 };
 
 const only = (() => {
