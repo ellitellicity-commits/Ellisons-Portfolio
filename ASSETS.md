@@ -205,6 +205,7 @@ Custom properties (exported as glTF extras): `pf_id` (matches the id in the cont
 ### Baked lighting (P1)
 
 - Cycles, 512 samples, denoised; diffuse + indirect + AO into a second UV map named `UV_lightmap`.
+  - Cycles does not denoise a bake: `art/scripts/denoise_lightmaps.py` runs Open Image Denoise over each EXR afterwards (it keeps the raw bake as `.noisy.exr`, so it never denoises twice; delete that copy after a new bake). Then `bake_lightmaps.py -- --encode-only`, then `npm run room3d`. Undenoised, the light showed as coloured glitter on the walls and orange blotches on the floor (#44).
 - One 2048² lightmap for the shell and rug, one 1024² for furniture and props.
 - The pile's resting layout is baked into the rug lightmap as contact darkening.
 - Moving toys: baked AO only, plus realtime shading from one matched warm directional light and an environment map rendered from the room's center.
@@ -214,7 +215,8 @@ Custom properties (exported as glTF extras): `pf_id` (matches the id in the cont
 Blender glTF 2.0 exporter, per `GLB_*` collection (`art/scripts/export_glb.py` does this):
 - Format **glTF Binary (.glb)**; include the active collection only; custom properties on; cameras off; punctual lights off (lighting is baked); +Y up.
 - Apply modifiers; export UVs (both maps) and normals; no vertex colors unless used; materials on; images as PNG.
-- Compression **off in Blender**. Then `scripts/optimize-glb.ts` runs `gltf-transform`: `dedup`, `prune`, `weld`, `meshopt`, `ktx2` (ETC1S for color, UASTC for normals and lightmaps), and checks each file against its budget. Output: **compressed GLB** in `public/art/room3d/`.
+- Compression **off in Blender**. Then `scripts/optimize-glb.ts` runs `gltf-transform`: `dedup`, `prune` (keeping attributes and empty nodes: otherwise it drops `TEXCOORD_1`, the lightmap UVs, which no material texture uses, and the label and landing-pad empties), `weld`, `meshopt`, `ktx2` (ETC1S for color, UASTC for normals and lightmaps), and checks each file against its budget. Output: **compressed GLB** in `public/art/room3d/`.
+- The toy pile is `art/scripts/export_pile.py`'s alone (one prototype per piece type and `pile-instances.json`); `export_glb.py` skips `RT_pile`. In the compressed `pile.glb` each prototype's node matrix is the mesh dequantization, so a piece's matrix = its own TRS × that node matrix.
 - Animated parts (lid, doors, flag, folders) are animated in code around their pivot empties; the engine path is exported as spline points.
   - **Exception, the toy box lid** ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): its two folding brass stays must follow the lid, so the lid and the four stay arms are baked in Blender as two clips, NLA tracks named `toybox_open` (0° to 105° over 600 ms, ease-out with a 3° overshoot, 16 frames at 24 fps) and `toybox_hover` (lifts 2° and settles, 400 ms). Export with the NLA-track animation mode so each track becomes one glTF animation; the code plays the clip instead of rotating the lid. The lid's origin is the hinge, so the 2D renders pose it the same way (closed, open).
 

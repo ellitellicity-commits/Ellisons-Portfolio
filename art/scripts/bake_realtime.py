@@ -24,7 +24,7 @@ roughness, metalness. Each object's sheet faces then get the sheet's material, M
 which the glTF exporter writes as is.
 
 Run headless (saves only with --save):
-  Blender -b scene.blend --scene Room --python art/scripts/bake_realtime.py -- [--only toy-blocks] [--save]
+  Blender -b scene.blend --scene Room --python art/scripts/bake_realtime.py -- [--only toy-blocks] [--sheets floor] [--save]
 """
 import os
 import re
@@ -45,6 +45,8 @@ def arg(name, default=None):
 
 ONLY = set(filter(None, (arg("--only") or "").split(",")))
 SAVE = "--save" in ARGS
+# --sheets floor: re-bake only these sheets of the chosen groups (the others keep their PNGs).
+ONLY_SHEETS = set(filter(None, (arg("--sheets") or "").split(",")))
 ROOT = os.path.dirname(bpy.data.filepath)
 OUT = os.path.join(ROOT, "art", "textures", "bake")
 
@@ -283,6 +285,10 @@ class TargetImage:
             n.image = DUMMY if keeps_own_material(m) else img
             m.node_tree.nodes.active = n
             self.nodes.append((m, n))
+        if not any(n.image == img for _, n in self.nodes):
+            # with no material to carry the image node, Cycles bakes nothing and the sheet stays black
+            self.restore()
+            raise RuntimeError(f"{obj.name}: no material to bake its sheet into")
 
     def restore(self):
         for m, n in self.nodes:
@@ -513,8 +519,9 @@ def bake_group(name):
         else:
             sheets[next((k for k, (rx, _) in extra_sheets.items() if rx.search(src)), "main")].append(o)
     t0 = time.time()
+    done = []
     for sheet, objs in sheets.items():
-        if not objs:
+        if not objs or (ONLY_SHEETS and sheet not in ONLY_SHEETS):
             continue
         size = BRAND_SIZE if sheet == "brand" else extra_sheets[sheet][1] if sheet in extra_sheets else cfg["size"]
         unwrap(objs, size)
@@ -552,10 +559,15 @@ def bake_group(name):
         for img in [*imgs.values(), ao, orm]:
             if img:
                 bpy.data.images.remove(img)
-        mat = sheet_material(base, bool(ao))
+        done.append((base, bool(ao), objs))
+        log(f"BAKED {base}: {len(objs)} objects, {size}px, {time.time() - t0:.0f}s")
+    # Only now the new sheet materials: sheet_material() replaces MAT_rt_<base>, and objects moving to
+    # another sheet may still use the old one. Replaced mid-group, it left the floor sheet's objects
+    # with empty slots, and their sheet baked black.
+    for base, ao, objs in done:
+        mat = sheet_material(base, ao)
         for o in objs:
             assign_sheet(o, mat)
-        log(f"BAKED {base}: {len(objs)} objects, {size}px, {time.time() - t0:.0f}s")
     for f in fonts:
         me = f.data
         bpy.data.objects.remove(f)
