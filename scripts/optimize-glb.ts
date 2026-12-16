@@ -211,7 +211,7 @@ async function main(): Promise<void> {
     files: Object.fromEntries(rows.map(([n, k]) => [n, k])),
     lightmaps: Object.fromEntries(Object.entries(lmMeta).map(([k, v]) => {
       const m = v as Record<string, unknown>;
-      return [k, { file: `lightmaps/lightmap_${k}.ktx2`, set: m.set, mood: m.mood, groups: m.groups, scale: m.scale,
+      return [k, { file: `lightmaps/lightmap_${k}.ktx2`, set: m.set, mood: m.mood, groups: m.groups, scale: Number((m.scale as number).toPrecision(6)),
         encoding: m.encoding, uv: 'TEXCOORD_1' }];
     })),
     outside: existsSync(join(BAKE, 'outside.json')) ? Object.fromEntries(Object.entries(
