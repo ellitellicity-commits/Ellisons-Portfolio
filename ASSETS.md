@@ -206,7 +206,7 @@ Custom properties (exported as glTF extras): `pf_id` (matches the id in the cont
 
 - Cycles, 512 samples, denoised; diffuse + indirect + AO into a second UV map named `UV_lightmap`.
   - Cycles does not denoise a bake: `art/scripts/denoise_lightmaps.py` runs Open Image Denoise over each EXR afterwards (it keeps the raw bake as `.noisy.exr`, so it never denoises twice; delete that copy after a new bake). Then `bake_lightmaps.py -- --encode-only`, then `npm run room3d`. Undenoised, the light showed as coloured glitter on the walls and orange blotches on the floor (#44).
-- One 2048² lightmap for the shell and rug, one 1024² for furniture and props.
+- One 2048² lightmap for the shell and rug, one 2048² for furniture and props (both served at 2048 since 2026-12-15), per mood.
 - The pile's resting layout is baked into the rug lightmap as contact darkening.
 - Moving toys: baked AO only, plus realtime shading from one matched warm directional light and an environment map rendered from the room's center.
 

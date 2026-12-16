@@ -65,9 +65,12 @@ GROUPS = {
     "folderbox":      dict(size=2048, cage=0.006, ao=False),
     "mailbox":        dict(size=512,  cage=0.008, ao=False),
     "bridge":         dict(size=2048, cage=0.008, ao=False),
-    "toy-blocks":     dict(size=1024,  cage=0.006, ao=True),
-    "toy-flasks":     dict(size=512,  cage=0.010, ao=True),
-    "toy-controller": dict(size=512,  cage=0.006, ao=True),
+    # The toys are seen up close (a click dollies the camera to them): 2048 sheets. The knitted flasks
+    # and the rounded controller unwrap with a wider angle (83 degrees): at 66 the knit's bumps cut
+    # them into hundreds of crumbs a few pixels wide, and filtering bled the crumbs into glitter.
+    "toy-blocks":     dict(size=2048, cage=0.006, ao=True),
+    "toy-flasks":     dict(size=2048, cage=0.010, ao=True, angle=1.45),
+    "toy-controller": dict(size=2048, cage=0.006, ao=True, angle=1.45),
     "toy-prints":     dict(size=1024, cage=0.003, ao=True),
 }
 BRAND_SIZE = 512
@@ -84,7 +87,7 @@ DECAL = re.compile(r"(__inlay_pitch_|^papers_\w+?__print_|__tab_text$|_heading$|
 BRAND_IMAGES = ("runonrise", "linkedin")
 PAD_PX = 4          # gap kept between islands on each side, in pixels of the sheet
 DILATE_PX = 8       # how far colour is pushed out of the islands into the gaps
-AO_SAMPLES = 128
+AO_SAMPLES = 512   # 128 left the toys' contact shading grainy
 
 
 def log(*a):
@@ -211,7 +214,7 @@ def uv_weight(name):
     return 1.0
 
 
-def unwrap(objs, size, layer="UV_atlas"):
+def unwrap(objs, size, layer="UV_atlas", angle=1.15):
     """Smart-project the atlas faces of `objs` together and pack them into one sheet."""
     view_layer = BAKE.view_layers[0]
     for o in objs:
@@ -243,7 +246,7 @@ def unwrap(objs, size, layer="UV_atlas"):
                     for loop in f.loops:
                         loop[uvl].uv = (0.0, 0.0)
             bmesh.update_edit_mesh(o.data)
-        bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.0, area_weight=0.0,
+        bpy.ops.uv.smart_project(angle_limit=angle, island_margin=0.0, area_weight=0.0,
                                  correct_aspect=True, scale_to_bounds=False)
         bpy.ops.uv.average_islands_scale()
         bpy.ops.object.mode_set(mode="OBJECT")
@@ -524,7 +527,7 @@ def bake_group(name):
         if not objs or (ONLY_SHEETS and sheet not in ONLY_SHEETS):
             continue
         size = BRAND_SIZE if sheet == "brand" else extra_sheets[sheet][1] if sheet in extra_sheets else cfg["size"]
-        unwrap(objs, size)
+        unwrap(objs, size, angle=cfg.get("angle", 1.15))
         for o in objs:
             o["pf_sheet"] = f"{name}_{sheet}"
         base = f"{name}_{sheet}"

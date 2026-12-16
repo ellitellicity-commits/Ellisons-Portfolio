@@ -9,8 +9,8 @@
  * KTX2 needs KTX-Software's `ktx` (#45). Sheets and lightmaps use ETC1S (BasisLZ); the brand sheets
  * (Runonrise emblem, LinkedIn [in] mark) are always UASTC, so their colours are never quantised.
  *
- * Budgets (DESIGN.md, Performance Budget): each file under its cap, lightmaps <= 1.25 MB,
- * the whole 3D scene <= 4.9 MB. Warns when any is exceeded; --strict exits 1.
+ * Budgets (DESIGN.md, Performance Budget, revised 2026-12-15): each file under its cap,
+ * lightmaps <= 2.2 MB, the whole 3D scene <= 15.5 MB. Warns when any is exceeded; --strict exits 1.
  *
  * Run: npx tsx scripts/optimize-glb.ts [--only toybox,bridge]
  */
@@ -30,29 +30,38 @@ const BAKE = join(ROOT, 'art/textures/bake');
 const OUT = join(ROOT, 'public/art/room3d');
 
 const KB = 1024;
-/** DESIGN.md, Performance Budget, per file. */
+/** DESIGN.md, Performance Budget, per file (KB; revised by the owner 2026-12-15: the look first). */
 const BUDGET: Record<string, number> = {
-  'room-shell': 450, furniture: 450, pile: 250, toybox: 350,
-  'toy-blocks': 200, 'toy-flasks': 200, 'toy-controller': 200, 'toy-prints': 200,
-  mailbox: 150, bridge: 200, folderbox: 300, extras: 300,
+  'room-shell': 4300, furniture: 3170, pile: 330, toybox: 460,
+  'toy-blocks': 810, 'toy-flasks': 1430, 'toy-controller': 460, 'toy-prints': 200,
+  mailbox: 150, bridge: 460, folderbox: 360, extras: 850,
 };
-const LIGHTMAP_BUDGET_KB = 1250;
-const SCENE_BUDGET_KB = 4900;
-/** Served lightmap sizes (DESIGN.md: shell + rug 2048, furniture + props 1024). */
-const LIGHTMAP_SIZE: Record<string, number> = { shell: 2048, props: 1024 };
+const LIGHTMAP_BUDGET_KB = 2250;
+const SCENE_BUDGET_KB = 15500;
+/** Served lightmap sizes (DESIGN.md: shell + rug 2048, furniture + props 2048 since 2026-12-15). */
+// Owner 2026-12-15 (smooth and clean, never fuzzy): both at the bake's full 2048.
+const LIGHTMAP_SIZE: Record<string, number> = { shell: 2048, props: 2048 };
 
 /**
  * Per group: the side each map is served at (the bake may be larger). normal 0 drops the normal map
  * (the low-poly shape and the baked colour carry the form; a normal map costs as much as the colour).
  */
 type Sizes = { color: number; normal: number; orm: number; quality: number };
-const DEFAULT_SIZES: Sizes = { color: 1024, normal: 512, orm: 512, quality: 192 };
+// colour at ETC1S's top quality: 192 left faint blocks on smooth paint (owner 2026-12-15: no fuzz)
+const DEFAULT_SIZES: Sizes = { color: 1024, normal: 512, orm: 512, quality: 255 };
 // Owner 2026-12-15: a steady compression, no aggressive cuts; the room should look like the 2D art.
 const BIG: Partial<Sizes> = { color: 4096, normal: 2048, orm: 2048 };
 const LARGE: Partial<Sizes> = { color: 2048, normal: 1024, orm: 1024 };
+// Owner 2026-12-15: no normal maps on the lightmapped groups. Their light is baked (the lightmap
+// carries the shading), so a normal map would only bend the brass reflections; it cost 3.2 MB.
+const BAKED_LIGHT: Partial<Sizes> = { normal: 0 };
 const SIZES: Record<string, Partial<Sizes>> = {
-  'room-shell': BIG, furniture: BIG,
-  extras: LARGE, toybox: LARGE, folderbox: LARGE, bridge: LARGE,
+  'room-shell': { ...BIG, ...BAKED_LIGHT }, furniture: { ...BIG, ...BAKED_LIGHT },
+  extras: { ...LARGE, ...BAKED_LIGHT }, toybox: { ...LARGE, ...BAKED_LIGHT },
+  folderbox: { ...LARGE, ...BAKED_LIGHT }, bridge: { ...LARGE, ...BAKED_LIGHT },
+  mailbox: BAKED_LIGHT,
+  // seen up close after a click: served at the sheets' full 2048
+  'toy-blocks': LARGE, 'toy-flasks': LARGE, 'toy-controller': LARGE,
 };
 
 const only = (() => {

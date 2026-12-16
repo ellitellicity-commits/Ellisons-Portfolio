@@ -518,7 +518,7 @@ Conventions for units, naming, origins, colliders and export go in ASSETS.md (St
 - World: dim warm HDRI or a flat `#1A2230` world for bounce only.
 
 **Baking.**
-- The static room (shell, floor, rug, furniture, static set pieces, shelf, trophies, desk, paper stacks) gets baked **lightmaps** (diffuse + indirect + AO, Cycles, 512 samples, denoised) into a second UV channel: one 2048² map for the shell and rug, one 1024² map for furniture and props.
+- The static room (shell, floor, rug, furniture, static set pieces, shelf, trophies, desk, paper stacks) gets baked **lightmaps** (diffuse + indirect + AO, Cycles, 512 samples, denoised) into a second UV channel: one 2048² map for the shell and rug, one 2048² map for furniture and props, per mood.
 - The toy pile's **default resting layout** is baked into the rug lightmap as soft contact darkening, so the pile sits on the rug without realtime shadows.
 - Moving toys can't use baked light, so they get **baked AO only**, plus realtime shading from one matched warm directional light and an environment map rendered from the room's center.
 - A single blob/contact shadow per dynamic toy (soft decal) replaces realtime shadows on tier 1.
@@ -1260,23 +1260,26 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 
 ## Performance Budget
 
-The room, furniture, props and pile are now part of the scene, so the 3D assets are split into several GLBs, each under the 500 KB cap. The total stays under 5 MB, and the first interactive view loads under 3 MB.
+The room, furniture, props and pile are split into several GLBs. **Revised by the owner 2026-12-15** (Step 4, [#44](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/44)): the 3D room should look like art, smooth and clean, never fuzzy or pixelated, so its budgets follow the look instead of the look following them (the old guide was 4.9 MB, with every GLB under 500 KB). The 3D room is the opt-in second view on tablets and desktops (never phones), loaded only after the 2D house is already on screen, so its weight never delays the first view. Each cap below is the measured Step 4 size plus about 10%.
 
 | GLB / asset | Contents | Budget |
 |---|---|---|
-| `room-shell.glb` | walls, floor, trim, window, door, hallway card, rug | ≤ 450 KB |
-| `furniture.glb` | bed, desk, chair, sconces, curtains, posters, small clutter | ≤ 450 KB |
-| `pile.glb` | all pile piece types (one texture atlas) + instance transforms | ≤ 250 KB |
-| `toybox.glb` | toy box, lid, nameplate | ≤ 350 KB |
-| `toy-blocks.glb`, `toy-flasks.glb`, `toy-controller.glb`, `toy-prints.glb` | spilled toys | ≤ 200 KB each |
-| `mailbox.glb`, `bridge.glb`, `folderbox.glb` | fixed clickable set pieces | ≤ 150 / 200 / 300 KB |
-| `extras.glb` | shelf, four trophies, paper stacks, desk laptop, wall sign, sticker decals + 1024² sticker atlas | ≤ 300 KB |
-| Lightmaps (KTX2) | shell + rug 2048² (≤ 900 KB), furniture + props 1024² (≤ 350 KB) | ≤ 1.25 MB |
+| `room-shell.glb` | walls, floor, trim, window, door, rug (main sheet 4096², floor and rug sheet 4096²) | ≤ 4.2 MB |
+| `furniture.glb` | bed, desk, chair, sconces, curtains, posters, small clutter (sheet 4096²) | ≤ 3.1 MB |
+| `pile.glb` | all pile piece types (one texture atlas) + instance transforms | ≤ 330 KB |
+| `toybox.glb` | toy box, lid, nameplate | ≤ 460 KB |
+| `toy-blocks.glb`, `toy-flasks.glb`, `toy-controller.glb`, `toy-prints.glb` | spilled toys (2048² sheets: seen up close after a click) | ≤ 810 KB / 1.43 MB / 460 KB / 200 KB |
+| `mailbox.glb`, `bridge.glb`, `folderbox.glb` | fixed clickable set pieces | ≤ 150 / 460 / 360 KB |
+| `extras.glb` | shelf, four trophies, paper stacks, desk laptop, wall sign, sticker decals | ≤ 850 KB |
+| `outside.glb` + backdrops | the door and window views, one image per mood | ≤ 400 KB |
+| Lightmaps (KTX2) | shell + rug 2048², furniture + props 2048², per mood (denoised) | ≤ 2.2 MB both moods (≤ 1.3 MB per mood) |
 | Audio | sprite + mechanism files | ≤ 600 KB |
-| **Total 3D scene** | | **≤ 4.9 MB** (hard cap 5 MB) |
+| **Total 3D scene** | | **≤ 15.5 MB** (Step 4 measured 14.0 MB without audio) |
 
-- **Load order:** the loading scene first (see its budget), then the first interactive view (closed box) = room-shell, furniture, pile, toybox, lightmaps ≈ 2.8 MB. Toys, set pieces, extras and audio stream in behind it, before the visitor's first click is likely. Gallery photos load only when the gallery opens and don't count toward the scene; hackathon thumbnails (WebP, ≤ 80 KB each, ≤ 200 KB for all five) load only when the controller panel opens.
-- **Compression:** Meshopt or Draco geometry, KTX2 textures (ETC1S for color, UASTC for normals). Toy textures ≤ 1024² (toy box), ≤ 512² (all others), pile atlas 1024².
+- **No normal maps on the lightmapped groups** (owner, 2026-12-15): their light is baked, so a normal map would only bend the brass reflections; dropping them saved 3.2 MB with no visible change. The toys keep theirs.
+- **Load order:** the loading scene first (see its budget), then the first interactive view (closed box) = room-shell, furniture, pile, toybox and the active mood's lightmaps ≈ 8.5 MB, streamed while the 2D house stays usable. Toys, set pieces, extras and audio stream in behind it; the other mood's lightmaps load on the theme switch. Gallery photos load only when the gallery opens and don't count toward the scene; hackathon thumbnails (WebP, ≤ 80 KB each, ≤ 200 KB for all five) load only when the controller panel opens.
+- **Step 5 to-do (found in the Step 4 preview):** 322k triangles on screen at the 2D camera (over the tier 3 line below; the pile and the realtime furniture are the levers); three.js ignores `material.envMapIntensity` for `scene.environment`, so set `envMap` per material; light the toys with a cube map captured from the lightmapped room, and keep only a quarter of its reflection on painted and wooden toys (more reads as see-through glass on things lying on the floor); reflections on lightmapped surfaces only where they are metal; anisotropic filtering on every texture; device pixel ratio up to 2.
+- **Compression:** Meshopt geometry, KTX2 textures (ETC1S at top quality for colour, normals and ORM; UASTC for the brand sheets). Toy sheets 2048², pile atlas 1024².
 - **Triangles on screen:** tier 3 ≤ 250k, tier 2 ≤ 180k, tier 1 ≤ 100k (the pile instance count is the main lever).
 - **Draw calls:** ≤ 90 (static room merged by material; one call per pile piece type).
 - **Plain HTML:** works with no JavaScript at all; the theme switch adds ≤ 10 KB JS gzipped. LCP ≤ 2.0s on a mid-range phone over 4G. The heading font subset is preloaded (≈35 KB).
