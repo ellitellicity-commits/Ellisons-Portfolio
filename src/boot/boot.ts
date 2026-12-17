@@ -34,6 +34,7 @@ html.dataset.phone = String(route.phone);
 html.dataset.weak = String(route.weak);
 html.dataset.theme = read('pf:theme') === 'daylight' ? 'daylight' : 'lamplit';
 html.dataset.muted = String(read('pf:muted') === 'true');
+if (__PF_PLAIN_PARAM__) html.dataset.preview = ''; // preview and dev builds: the 3D room while it is built (#80)
 
 // The loading screen (DESIGN.md, Loading screen): shown from the first paint whenever the house is
 // chosen, on every visit, cached or not (owner, 2026-12-14: "it should be for everyone, no matter

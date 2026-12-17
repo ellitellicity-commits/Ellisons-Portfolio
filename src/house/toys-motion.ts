@@ -48,3 +48,18 @@ export function springBack(el: HTMLElement, from: string): Animation {
     { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' },
   );
 }
+
+export type DragState = { id: string; x: number; y: number; moved: boolean; over: boolean };
+/** A drag's move (spilled toys only): past 6 px the toy and its button follow the pointer.
+ *  Returns whether it is over the toy box (`box`, as a fraction of the stage), where the rim lights up. */
+export function dragMove(d: DragState, e: PointerEvent, btn: HTMLElement, toy: HTMLElement | null | undefined, box: readonly number[] | undefined, stage: DOMRect | undefined): boolean {
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.moved && Math.hypot(dx, dy) < 6) return d.over;
+  d.moved = true;
+  const move = `translate(${dx}px, ${dy}px)`;
+  if (toy) toy.style.transform = `${move} scale(1.05)`;
+  btn.style.transform = move;
+  if (!box || !stage) return (d.over = false);
+  const x = (e.clientX - stage.left) / stage.width, y = (e.clientY - stage.top) / stage.height;
+  return (d.over = x >= box[0]! && x <= box[2]! && y >= box[1]! && y <= box[3]!);
+}

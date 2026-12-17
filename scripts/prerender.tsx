@@ -74,13 +74,17 @@ const bootHash = createHash('sha256').update(boot).digest('base64');
 
 // ---------- Head ----------
 const uiJson = jsonInScript(Object.fromEntries(CLIENT_UI_KEYS.map((k) => [k, site.ui[k]])));
+// The 3D room (Step 5, #80) adds only what its loaders need: WebAssembly (Rapier, the meshopt and
+// KTX2 decoders: 'wasm-unsafe-eval', which allows compiling wasm and nothing else), and the GLB's own
+// textures, which three.js reads back through blob: URLs. The KTX2 decoder's worker is its own file
+// (/art/room3d/basis/ktx2-worker.js, vite.config.ts), so the page never allows eval.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'sha256-${bootHash}'`,
+  `script-src 'self' 'sha256-${bootHash}' 'wasm-unsafe-eval'`,
   "style-src 'self'",
-  "img-src 'self' data:",
+  "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

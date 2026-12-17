@@ -806,3 +806,22 @@ html[data-outside] #loading .loading-status {
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- the 3D room (Step 5, #80) ----------
+   The canvas fills the stage box, under the house's DOM (sign text, object buttons, labels), and
+   the 2D renders hide once the room is drawn. While it loads, the flat house stays as it is. */
+.room3d-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.room3d-layer canvas {
+  display: block;
+}
+html[data-room3d='on'] .house-art,
+html[data-room3d='on'] .house-backdrop {
+  visibility: hidden;
+}
+html[data-room3d='on'] .house {
+  background: #0b0b10;
+}

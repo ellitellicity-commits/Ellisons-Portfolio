@@ -23,6 +23,10 @@ const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
 const NameTags = lazy(() => import('./NameTags'));
+// the 3D room (Step 5, #80): its button loads with the house's other small parts, and three.js,
+// r3f and rapier only when the visitor chooses it
+const See3D = lazy(() => import('./See3D'));
+const Room3DLayer = lazy(() => import('../room3d/Room3DLayer'));
 
 type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; one?: boolean; by: string };
 
@@ -192,6 +196,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const ui = data.ui;
   const t = (k: string) => ui[k] ?? k;
 
+  const [room3d, setRoom3d] = useState<'off' | 'loading' | 'on'>('off');
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
@@ -546,13 +551,6 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   };
 
   // drag a spilled toy back into the box (the rim lights up)
-  const overBox = (clientX: number, clientY: number) => {
-    const r = layerOf('toybox')?.rect;
-    const s = stageEl.current?.getBoundingClientRect();
-    if (!r || !s) return false;
-    const x = (clientX - s.left) / s.width, y = (clientY - s.top) / s.height;
-    return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
-  };
   const onToyDown = (o: HouseObject, e: React.PointerEvent<HTMLButtonElement>) => {
     if (!o.toy || e.button !== 0) return;
     if (drag.current) toyEl(drag.current.id)?.style.removeProperty('transform'); // a drag whose release never came
@@ -561,17 +559,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   };
   const onToyMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || !toyMotion) return;
     if (!e.buttons) return onToyUp(e); // let go where the page never heard it (outside the window): end the drag here
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (!d.moved && Math.hypot(dx, dy) < 6) return;
-    d.moved = true;
-    const move = `translate(${dx}px, ${dy}px)`;
-    const el = toyEl(d.id);
-    if (el) el.style.transform = `${move} scale(1.05)`;
-    e.currentTarget.style.transform = move;
-    d.over = overBox(e.clientX, e.clientY);
-    setDropHot(d.over);
+    setDropHot(toyMotion.dragMove(d, e.nativeEvent, e.currentTarget, toyEl(d.id), layerOf('toybox')?.rect, stageEl.current?.getBoundingClientRect()));
   };
   const onToyUp = (e: React.PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
@@ -770,7 +760,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               )}
             </div>
           ) : (
-            <ThemeSwitch t={t} theme={theme} />
+            <>
+              <Suspense fallback={null}>
+                <See3D artboard={artboard} state={room3d} t={t} onState={setRoom3d} />
+              </Suspense>
+              <ThemeSwitch t={t} theme={theme} />
+            </>
           )}
           <button type="button" className="btn btn-house btn-small" aria-pressed={muted} onClick={() => store.getState().setMuted(!muted)}>
             {muted ? t('sound.off') : t('sound.on')}
@@ -836,7 +831,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             <feComposite in="ring" in2="SourceAlpha" operator="out" />
           </filter>
         </svg>
-        <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
+        {room3d !== 'off' && (
+          <Suspense fallback={null}>
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} />
+          </Suspense>
+        )}
+                <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
           <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} onDone={artDone} />
           {drawn.map((l) => (
             // one element per group, whatever its state: a browser keeps painting the old frame until
