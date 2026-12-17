@@ -581,4 +581,20 @@ test.describe('3D room (preview builds)', () => {
     await expect.poll(async () => Math.max(...(await report()).map((r) => r.y)), { timeout: 3000 }).toBeGreaterThan(0.6);
     await expect.poll(async () => (await report()).filter((r) => !r.moving && r.off < 0.002).length, { timeout: 6000 }).toBe(4);
   });
+
+  test('every toy leaves the box with its own feel and settles on its pad: flasks, controller, prints (#80)', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?bench=spill');
+    await expect(page.locator('.bench-busy')).toHaveCount(0, { timeout: 90000 });
+    await page.waitForFunction(() => 'report' in ((window as unknown as { __spill?: object }).__spill ?? {}));
+    type Row = { id: string; y: number; off: number; moving: boolean };
+    const report = () => page.evaluate(() => (window as unknown as { __spill: { report: () => Row[] } }).__spill.report());
+    expect((await report()).map((r) => r.id).sort()).toEqual(
+      ['block_floodnet-jamaica', 'block_golazo26', 'block_pomodorocritter', 'block_vault', 'controller', 'flask_paper', 'flask_ra', 'photo_prints'],
+    );
+    await page.getByRole('button', { name: 'Open and spill', exact: true }).click();
+    await expect.poll(async () => Math.max(...(await report()).map((r) => r.y)), { timeout: 3000 }).toBeGreaterThan(0.6);
+    // all eight down, exactly on their pads (the house's buttons over the room line up)
+    await expect.poll(async () => (await report()).filter((r) => !r.moving && r.off < 0.002).length, { timeout: 10000 }).toBe(8);
+  });
 });
