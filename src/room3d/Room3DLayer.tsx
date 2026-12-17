@@ -3,13 +3,19 @@
 import { useEffect } from 'react';
 import Room3D from './Room3D';
 import type { Mood } from './look';
+import type { HouseState } from './Room3D';
 
 const announce = (text: string) => {
   const live = document.getElementById('live');
   if (live) live.textContent = text;
 };
 
-export default function Layer({ mood, t, onState }: { mood: Mood; t: (k: string) => string; onState: (s: 'off' | 'on') => void }) {
+type Panel = { kind: 'index' } | { kind: 'section'; by: string };
+
+export default function Layer({ mood, t, onState, house }: { mood: Mood; t: (k: string) => string; onState: (s: 'off' | 'on') => void; house: Omit<HouseState, 'focus'> & { panel: Panel | null } }) {
+  // the camera frames the object whose panel is open; the index is the nameplate's
+  const { panel, ...rest } = house;
+  const focus = panel ? (panel.kind === 'section' ? panel.by : 'nameplate') : null;
   const html = document.documentElement;
   const preview = 'preview' in html.dataset;
   // preview builds only: ?debug=physics shows every collider and the toys on their pads
@@ -19,6 +25,7 @@ export default function Layer({ mood, t, onState }: { mood: Mood; t: (k: string)
     <div className="room3d-layer" aria-hidden="true">
       <Room3D
         mood={mood}
+        house={{ ...rest, focus }}
         debug={debug}
         onReady={(info) => {
           html.dataset.room3d = 'on';
