@@ -185,8 +185,8 @@ const LANDING: Record<string, [string, number]> = {
   block_vault: ['wood-thud', 2],
   'block_floodnet-jamaica': ['wood-thud', 2],
   block_pomodorocritter: ['wood-thud', 2],
-  flask_paper: ['plastic-clack', 1],
-  flask_ra: ['plastic-clack', 1],
+  flask_paper: ['yarn-thump', 1], // DESIGN.md: nearly silent, a soft yarn thump
+  flask_ra: ['yarn-thump', 1],
   controller: ['plastic-clack', 2],
   photo_prints: ['paper-slap', 1],
 };
