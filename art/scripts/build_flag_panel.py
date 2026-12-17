@@ -3,13 +3,12 @@
 on a white cloth (DESIGN.md, Toy bridge, "The flag is the logo itself").
 
 A stiff panel cut to the mark's own outline, measured from the alpha of the official file
-(public/brand/linkedin-in.png, 635 x 540): the rounded square (536 px, corners 40 px round) and, at its
-exact place in the file, the (R) ring as a small disc of the same panel (73 px across, held to the
-square by a clear pin that does not show). The official file is on the front, unmodified and uniformly
-scaled; the back and the edges are the mark's own blue (#2867B2, MAT_toy_paint_linkedin_blue).
+(public/brand/linkedin-in.png, 635 x 540): the rounded square (536 px, corners 40 px round). The official
+file is on the front, unmodified and uniformly scaled; the back and the edges are the mark's own blue
+(#2867B2, MAT_toy_paint_linkedin_blue). The file's (R) ring is left off: it was a small separate disc
+beside the square, and the owner chose to drop it (#78, 2026-12-16).
 
-The panel flies from the pole the usual way, hinged on its left edge (as the camera sees it), so the
-(R) is at the free corner: hinged on the right, as the cloth was, the (R) would sit inside the pole.
+The panel flies from the pole the usual way, hinged on its left edge (as the camera sees it).
 The object's origin is on the pole's axis, so it swings as one rigid piece about the pole (Step 5).
 The cloth flag's mesh stays in the file as bridge__flag_cloth_v1.
 
@@ -28,7 +27,6 @@ SAVE = "--save" in sys.argv
 IMG_W, IMG_H = 635, 540                     # the official file, px
 SQ = (0.5, 0.0, 535.5, 536.0)               # the rounded square's outline in the file (x0, y0, x1, y1), px
 SQ_R = 40.0                                 # its corner radius, px
-RING_C, RING_R = (597.5, 502.5), 36.6       # the (R) ring's outer circle, px
 HEIGHT = 0.054                              # the square's height in the room, m (the cloth flag's height)
 S = HEIGHT / (SQ[3] - SQ[1])                # m per px: uniform scale only
 THICK = 0.0025                              # a stiff toy panel
@@ -51,10 +49,6 @@ def rounded_square(n=10):
             a = math.radians(a0 + 90 * i / n)
             pts.append((cx + SQ_R * math.cos(a), cy + SQ_R * math.sin(a)))
     return pts
-
-
-def circle(c, r, n=40):
-    return [(c[0] + r * math.cos(2 * math.pi * i / n), c[1] + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
 def slab(bm, uv, outline):
@@ -92,7 +86,6 @@ def main():
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new("UVMap")
     slab(bm, uv, rounded_square())
-    slab(bm, uv, circle(RING_C, RING_R))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     # the pivot on the pole's axis: the mesh is moved so the object's origin sits there
     for v in bm.verts:
@@ -115,7 +108,7 @@ def main():
     # the origin moves to the pivot; the flag stays where it was (rotation and scale are identity)
     o.location = o.location + PIVOT
     w, h = (SQ[2] - SQ[0]) * S, (SQ[3] - SQ[1]) * S
-    print(f"FLAG: panel {w * 100:.1f} x {h * 100:.1f} cm, (R) disc {2 * RING_R * S * 1000:.1f} mm, "
+    print(f"FLAG: panel {w * 100:.1f} x {h * 100:.1f} cm, "
           f"{len(me.polygons)} faces, pivot on the pole at {tuple(round(v, 4) for v in o.location)}", flush=True)
     if SAVE:
         bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
