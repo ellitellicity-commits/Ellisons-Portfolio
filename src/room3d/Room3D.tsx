@@ -60,6 +60,21 @@ export default function Room3D(props: Room3DProps) {
   );
 }
 
+/** Everything that only shows later (the toys out of the box, the glint and letter overlays) is
+ *  drawn once, off screen, at load: its shaders compile and its textures reach the GPU now, not in
+ *  the middle of the lid opening (a 117 ms stall at the first open, check 1). */
+function warmUp(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget, room: LoadedRoom) {
+  const hidden: THREE.Object3D[] = [];
+  room.root.traverse((o) => {
+    if (!o.visible && (o.userData.pfSweep || TOY_GROUPS.some((g) => room.groups.get(g) === o.parent))) hidden.push(o);
+  });
+  for (const o of hidden) o.visible = true;
+  gl.setRenderTarget(target);
+  gl.render(scene, camera);
+  gl.setRenderTarget(null);
+  for (const o of hidden) o.visible = false;
+}
+
 function Scene({ mood, house, debug, onProgress, onReady, onError }: Room3DProps) {
   const { gl, scene, camera, size, viewport } = useThree();
   const [loaded, setLoaded] = useState<{ room: LoadedRoom; agx: AgxPass } | null>(null);
@@ -147,6 +162,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError }: Room3DProps
     const g = loaded?.room.groups.get('toybox');
     if (!g) return;
     const b = new ToyBox(g, loaded!.room.clips.get('toybox') ?? []);
+    warmUp(gl, scene, camera, loaded!.agx.target, loaded!.room);
     setBox(b);
     const w = window as unknown as { __room3d?: { box?: ToyBox } };
     if (w.__room3d) w.__room3d.box = b;
