@@ -27,7 +27,7 @@ type R = typeof RAPIER;
 type World = RAPIER.World;
 
 const G = 9.81;
-const STAGGER_MS = 70; // as the 2D house's spill
+const STAGGER_MS = 30; // one after another, all out at once in effect (owner, 2026-12-17: "almost instantaneous")
 const SETTLE_MS = 3000; // DESIGN.md: toys settle in 3 s
 const GLIDE_MS = 380; // the last glide onto its pad, once it has come to rest
 const FLIGHT_S = [0.62, 0.7, 0.66, 0.74, 0.68, 0.72, 0.64, 0.7]; // a little different for each toy
@@ -213,7 +213,13 @@ export class Spill {
     return [...this.toys.keys()];
   }
 
-  /** The toys `ids` leave the box now, one after another (as the 2D house's 70 ms stagger). */
+  /** Still waiting in the box for its turn to leave: not seen until it moves. */
+  waiting(id: string) {
+    const t = this.toys.get(id);
+    return Boolean(t && !t.done && !t.ease && t.t < t.delay);
+  }
+
+  /** The toys `ids` leave the box now, one after another, 30 ms apart. */
   launch(ids: string[]) {
     const list = ids.filter((id) => this.toys.has(id));
     const n = list.length;
