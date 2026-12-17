@@ -390,7 +390,9 @@ export async function loadRoom(gl: THREE.WebGLRenderer, onProgress?: (f: number)
       const lm = lightmaps[set]?.[mood];
       mat.lightMap = lm?.tex ?? null;
       mat.lightMapIntensity = lm ? lm.scale * Math.PI : 1;
-      const gm = glossmaps[set]?.[mood];
+      // pf_matte (glTF extras): no sheen, e.g. the sign's painted name, which borrows the board's
+      // light but must not take the cream board's gloss
+      const gm = mat.userData.pf_matte ? undefined : glossmaps[set]?.[mood];
       gloss.tex.value = gm?.tex ?? BLACK;
       gloss.scale.value = gm?.scale ?? 0;
       mat.needsUpdate = true;

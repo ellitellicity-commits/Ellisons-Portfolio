@@ -836,6 +836,11 @@ html[data-room3d='on'] .house-outline {
 html[data-room3d-away] .house-outline {
   visibility: hidden;
 }
+/* the name on the sign is the room's own lettering in 3D (wall_sign__name__rt, so it stays on the
+   board as the camera moves); the <h1> stays in place for screen readers, out of sight */
+html[data-room3d='on'] .house-sign {
+  opacity: 0;
+}
 
 /* ---------- the toy box (Step 5, #80, object 1) ---------- */
 /* The nameplate's glint: a narrow highlight that crosses the brass once in 400 ms, clipped to the
