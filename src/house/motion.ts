@@ -15,12 +15,3 @@ export function flipbook(frames: readonly string[], times: readonly number[], sh
     clearTimeout(end);
   };
 }
-
-/** Evenly spaced times with an ease-in-out, for the engine's ride. */
-export function easedTimes(n: number, duration: number): number[] {
-  return Array.from({ length: n }, (_, i) => {
-    const x = n === 1 ? 1 : i / (n - 1);
-    const e = x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
-    return Math.round(e * duration);
-  });
-}

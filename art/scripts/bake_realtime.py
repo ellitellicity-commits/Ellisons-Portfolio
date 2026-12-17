@@ -643,7 +643,10 @@ def bake_group(name):
     sheets = {"main": [], "brand": [], **{k: [] for k in extra_sheets}}
     for o in meshes:
         src = o.get("rt_source", o.name)
-        if any(is_brand(m) for m in o.data.materials):
+        # after a bake the brand materials are already MAT_rt_<group>_brand, so a later pass
+        # (--diffuse-colour) knows the object by the sheet it was given; without this the [in] flag
+        # was baked into the main sheet with the brand sheet's UVs, over the track (#76)
+        if any(is_brand(m) for m in o.data.materials) or str(o.get("pf_sheet", "")).endswith("_brand"):
             sheets["brand"].append(o)
         else:
             sheets[next((k for k, (rx, _) in extra_sheets.items() if rx.search(src)), "main")].append(o)

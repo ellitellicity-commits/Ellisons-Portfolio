@@ -123,7 +123,8 @@ GROUPS = {
     "desk_laptop": members(["desk_laptop"]),
     "bridge": members(["bridge"], minus=["bridge__engine"]),
     "engine": members(["bridge__engine"]),
-    # the door, its casing and jambs: drawn above the engine as it leaves (door-front layer)
+    # the door, its casing and jambs: the front door's own layer (go outside, #50). Until #76 the engine
+    # left through it; now it runs a loop on the rug
     "door": members(["door", "door__casing", "door__jambs"]),
     # the welcome note on the wall (#46; owner 2026-12-12): its own layer, so the page can lift it off
     # the wall when the note pops out (build_wall_note.py)
@@ -131,10 +132,15 @@ GROUPS = {
     **{t: members([t]) for t in TOYS},
 }
 # The door stays in the plate: without it, daylight pours through the doorway and relights the
-# floor and the window wall (pilot, 2026-12-05). Its layer is only a cut-out to draw in front of
-# the engine, so it has no shadow (kind "cutout").
+# floor and the window wall (pilot, 2026-12-05). Its layer is only a cut-out (the front door's
+# button and outline), so it has no shadow (kind "cutout").
 IN_PLATE = {"door"}
 CUTOUT = {"door"}
+# #76: the engine runs on the track and through the tunnel hill, so its frames are rendered with the
+# bridge in the scene (W) and the bridge held out of its coverage (C): the hill hides it in the tunnel
+# and its shadow falls on the deck. Its with/without difference is then taken against plate__bridge.png
+# (the plate plus the bridge at rest), not the bare plate (compose-house2d.ts: "base").
+BASE = {"engine": "bridge"}
 CLICKABLE = set().union(*(v for k, v in GROUPS.items() if k not in IN_PLATE))
 ORIG_HIDE = {n: bpy.data.objects[n].hide_render for n in ALL}
 GLASS = {n for n in ALL if "glass" in n or "acrylic" in n}
@@ -267,12 +273,14 @@ def fan_prints(step_deg):
 
 FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12)]]
 
-ENGINE_STEPS = 20
+# #76: one lap of the oval in 24 even steps (k = 24 is the parked engine again), the house's choppy
+# held-frame style. Inside the tunnel the hill hides it (the coverage pass holds out the hill).
+ENGINE_STEPS = 24
 
 
 def engine_at(k):
-    """The engine k/ENGINE_STEPS of the way along bridge__engine_path, from where it is parked
-    to the end of the track outside the door, facing along the track and tilted on the ramps."""
+    """The engine k/ENGINE_STEPS of the way round bridge__engine_path (a closed loop that starts
+    where it is parked), facing along the track and tilted on the ramps."""
     def apply():
         e = bpy.data.objects["bridge__engine"]
         old = e.matrix_world.copy()
@@ -335,9 +343,9 @@ LAYERS = [
     ("desk_laptop", "turned", lift_turn("desk_laptop", 0.0, 10)),
     ("bridge", "rest", None),
     ("engine", "parked", None),
-    # the ride: the engine at 20 points along its track, out through the door's 15 degree gap
-    *[("engine", f"path_{k:02d}", engine_at(k)) for k in range(1, ENGINE_STEPS + 1)],
-    ("door", "ajar", None),                            # the engine leaves through the 15 degree gap
+    # the lap (#76): the engine at 23 points round the loop, then parked again
+    *[("engine", f"path_{k:02d}", engine_at(k)) for k in range(1, ENGINE_STEPS)],
+    ("door", "ajar", None),                            # the front door (go outside)
     ("welcome_note", "rest", None),
     *[(t, "rest", None) for t in TOYS],
     ("controller", "pressed", move_local("controller__button_south", dz=-0.002)),
@@ -448,6 +456,9 @@ manifest.setdefault("masks", {})
 if not SKIP_PLATE:
     set_visible(set())
     render_region(f"{OUT}/plate.png", None)
+    for base in sorted(set(BASE.values())):
+        set_visible(GROUPS[base])
+        render_region(f"{OUT}/plate__{base}.png", None)
 
 if REFERENCE:
     default = set().union(*(GROUPS[g] for g in ("toybox", "mailbox", "folder_box", "trophy_shelf",
@@ -466,7 +477,7 @@ for group, state, pose in LAYERS:
     if ONLY and group not in ONLY and lid not in ONLY:
         continue
     undo = pose() if pose else None
-    set_visible(GROUPS[group])
+    set_visible(GROUPS[group] | (GROUPS[BASE[group]] if group in BASE else set()))
     # shadows of small objects reach far (the mailbox's ran past a 0.3 margin in the pilot), so
     # the region is at least 6% of the frame width around the object
     rect, depth = project_rect(GROUPS[group], margin=0.5, min_margin=0.06 if group not in CUTOUT else 0.0)
@@ -476,7 +487,8 @@ for group, state, pose in LAYERS:
         render_region(f"{OUT}/{lid}__W.png", rect)
         coverage(f"{OUT}/{lid}__C.png", rect, GROUPS[group])
         manifest["layers"][lid] = {"group": group, "state": state, "rect": rect, "depth": depth,
-                                   "kind": "cutout" if group in CUTOUT else "layer"}
+                                   "kind": "cutout" if group in CUTOUT else "layer",
+                                   **({"base": f"plate__{BASE[group]}"} if group in BASE else {})}
     if undo:
         undo()
     json.dump(manifest, open(manifest_path, "w"), indent=1)
