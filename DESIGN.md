@@ -861,6 +861,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - The stitched face blinks on hover and once after landing. Both *(2D: one "eyes closed" sprite per flask)*.
 - Leans toward the camera on keyboard focus. Both.
 - Wobbles side to side after landing, like a weighted toy. Both.
+- *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80); owner, 2026-12-17: every toy comes from the box, each with its own physics, not the blocks'):* a soft half tumble out of the box (0.35 to 0.6 of a turn), damping 0.6 and 0.8 from the first touch so it flops over instead of bouncing, then it rights itself and rocks side to side as the camera sees it, rolling on its round bottom like a weighted toy (about 1.1 s), and blinks once. Its landing sound is the soft yarn thump (both views).
 
 #### Controller
 - A face button presses in on click *(planned)*. Both *(2D: the button is its own layer)*.
@@ -868,6 +869,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - A short vibration shake (±1px, 150ms) at the start of hover and on landing. Both.
 - A small status light on the top edge of the shell blinks on hover. Both *(2D: a lit-light sprite; the light is a new small part on the Blender model)*.
 - If it lands face down, a hard-plastic button click plays. 3D (2D landings are always face up).
+- *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* a full tumble out of the box (0.7 to 1 turn), a hard-plastic clatter (restitution 0.2), a quick rock on its grips (about 0.4 s), then the short rumble (about 1 mm, 150 ms). It is always set down face up on its pad, so the face-down click does not come up.
 
 #### Photo prints
 - Spills as one stack and fans out *(planned)*. Both.
@@ -875,6 +877,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - On hover, the top two prints shuffle a few pixels past each other. Both *(2D: the top two prints are their own layers)*.
 - The top print lifts and curls at a corner. 3D.
 - When the gallery closes, the prints slide back into a neat stack, then fan again. Both.
+- *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* the five prints are squared up into one stack, a single body of their five paper colliders (50 g). It flies out flat, turning about the vertical (about a third of a turn), slaps down without bouncing, and the prints slide out into their fanned places, the bottom one first (420 ms).
 
 #### Mailbox
 - The flap opens with a synced creak; the letter slides up; after sending, the letter folds and slides in, the flap closes and the flag raises *(planned)*. Both.
