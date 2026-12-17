@@ -58,20 +58,17 @@ const boot = /<script>([\s\S]*?)<\/script>/.exec(index)?.[1] ?? '';
 const fileSize = (f: string) => (existsSync(f) ? statSync(f).size : Infinity);
 const budgets: [string, number, number][] = [
   ['plain view JS (gz)', plainJs, 10 * 1024],
-  ['2D house JS (gz, on top of the plain view)', houseJs, 80 * 1024],
+  // 90 KB: raised from 80 for Step 5's motions (owner, 2026-12-17, #82)
+  ['2D house JS (gz, on top of the plain view)', houseJs, 90 * 1024],
   ['inline boot script (raw)', Buffer.byteLength(boot), 2 * 1024],
   ['3D room JS (gz, lazy, never on phones)', roomJs, 1.2 * 1024 * 1024],
   // WOFF2 is already compressed: sizes as transferred (art/scripts/build_fonts.py)
   ['heading font (WOFF2)', fileSize(join(dist, 'fonts/bagel-fat-one.woff2')), 35 * 1024],
   ['preloaded fonts, heading + reading (WOFF2)', fileSize(join(dist, 'fonts/bagel-fat-one.woff2')) + fileSize(join(dist, 'fonts/nunito.woff2')), 60 * 1024],
 ];
-// The 2D house's budget during Step 5 (#82, owner to decide): preview builds only warn when it is
-// over, so each Step 5 check can still be tried; production builds still fail.
-const warnOnPreview = new Set(['2D house JS (gz, on top of the plain view)']);
 for (const [name, size, max] of budgets) {
   const line = `${name}: ${(size / 1024).toFixed(1)} KB of ${(max / 1024).toFixed(0)} KB`;
-  if (size > max && !production && warnOnPreview.has(name)) console.warn(`[budget warning, #82] ${line}`);
-  else if (size > max) problems.push(`[budget] ${line}`);
+  if (size > max) problems.push(`[budget] ${line}`);
   else console.log(`budget ok, ${line}`);
 }
 
