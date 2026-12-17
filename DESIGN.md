@@ -684,7 +684,7 @@ Shared rules for all clickable objects:
 - **Keyboard:** every clickable object is an entry in one roving-tabindex object list (arrow keys move, Enter/Space opens, Escape closes and returns focus to the object). Focus plays the hover sound and shows the hover label. Order: nameplate → (spilled toys, once out) blocks → flasks → controller → photo prints → (fixed objects) trophy shelf → Education papers → Interests papers → laptop → folder box → bridge → mailbox. Stickers are reached inside the folder box and laptop panels, not in this list.
 - **Touch:** `pointerdown` plays the hover sound and shows the label, `pointerup` opens. A press-and-hold over 300ms starts a drag (spilled toys only).
 - **Drag (spilled toys only):** pointer movement over 6px turns a click into a drag. The toy becomes kinematic, follows the pointer on a plane 15 cm above the rug, and is thrown on release (velocity clamped to 3 m/s). Dropping it over the box opening (the rim glows lamplight while hovering) puts it away.
-- **Put back:** drag into the box, use the "Put it back" button in the toy's panel, or **Tidy up** (all toys arc back one by one, 120ms apart, each with a soft wood thunk). When the last toy is in, the lid closes with a slower creak and a soft thud. Tidy up does not touch the decorative pile.
+- **Put back:** drag into the box, use the "Put it back" button in the toy's panel, or **Tidy up**: the toys go back **as a kid puts them back, one at a time** (owner, 2026-12-17): the one nearest the box first; each is picked up (it lifts and tips a little), carried over the box and dropped in with a soft wood thunk, and the next is picked up as the one before drops (a pick-up every 400ms, 700ms from pick-up to thunk; `src/house/tidy.ts`, shared by both views). In 3D the toys lie in the box, seen through the open top, until the lid shuts. When the last toy is in, the lid closes with a slower creak and a soft thud. Tidy up does not touch the decorative pile.
 - **Reduced motion:** no spill, no throws, no camera dolly. Toys appear already on their pads, the lid is simply open, panels fade in over 150ms, and Tidy up removes toys with a short fade.
 
 #### 1. Toy box: entry, with the nameplate index
@@ -853,7 +853,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - V.A.U.L.T.: the vault dial spins on hover and on landing. Both *(2D: the dial is its own layer)*. On click, the vault door swings open a crack. Both *(2D: one "door ajar" render)*.
 - FloodNet Jamaica: on hover and after landing, the wave blocks rise and fall like a tide and the foam caps bob. Both *(2D: each wave block and cap is its own layer)*.
 - PomodoroCritter: the tomato dial winds up on hover and ticks back on click. Both *(2D: the dial is its own layer)*.
-- Tidy up: the blocks hop onto each other into a tower, then the tower drops into the box in one move, instead of arcing in one by one. Both.
+- Tidy up: like every toy, the blocks are put back one at a time, as a kid puts them back (owner, 2026-12-17; this replaces the earlier tower idea, where the blocks hopped into a tower that dropped into the box in one move). Both.
 
 #### Crocheted flasks
 - Tiny squash on click; flops instead of bouncing *(planned)*. Both.

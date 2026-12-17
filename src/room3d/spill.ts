@@ -238,7 +238,16 @@ export class Spill {
     this.active = list.length > 0;
   }
 
-  /** Back in the box (Tidy up, or the toy put away): no body, on its pad pose, hidden by the room. */
+  /** Let go of these toys' bodies where they are (Tidy up carries them from there). */
+  release(ids: string[]) {
+    for (const id of ids) {
+      const toy = this.toys.get(id);
+      if (toy) this.remove(toy);
+    }
+    this.active = [...this.toys.values()].some((t) => !t.done);
+  }
+
+  /** No body, on its pad pose. */
   putAway(ids: string[]) {
     for (const id of ids) {
       const toy = this.toys.get(id);

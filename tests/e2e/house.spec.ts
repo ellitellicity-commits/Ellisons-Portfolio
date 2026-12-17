@@ -345,7 +345,17 @@ test.describe('2D house', () => {
     await expect(panel).toHaveCount(0);
     await expect(blocks.first()).toBeFocused();
     await page.getByRole('button', { name: 'Tidy up' }).click();
-    await expect(objectButton(page, /block · Projects$/)).toHaveCount(0, { timeout: 5000 });
+    // one at a time, as a kid puts them back (owner, 2026-12-17): a pick-up every 400 ms
+    const delays = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('img.is-toy'))
+        .map((a) => (a.effect as KeyframeEffect).getTiming().delay as number)
+        .sort((a, b) => a - b),
+    );
+    expect(delays.length).toBeGreaterThanOrEqual(4);
+    delays.forEach((d, i) => expect(d).toBe(i * 400));
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(0, { timeout: 8000 });
     await expect(box).toBeFocused();
   });
 
