@@ -524,3 +524,25 @@ test.describe('2D house on phones @phone', () => {
     expect(requests.filter((u) => /\/art\/loading\/desktop\//.test(u))).toEqual([]);
   });
 });
+
+// The 3D room (Step 5, #80): offered on preview builds while it is built, loaded only on the click.
+test.describe('3D room (preview builds)', () => {
+  test('"See it in 3D" loads the room over the house, and "Flat house" goes back', async ({ page }) => {
+    test.setTimeout(240000); // headless Chrome draws WebGL in software: slow, but real
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await enter(page);
+    const see = page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' });
+    await expect(see).toBeVisible();
+    expect(requests.filter((u) => /room3d|\.glb|\.ktx2|rapier/i.test(u))).toEqual([]);
+    await see.click();
+    await expect(page.locator('.room3d-layer canvas')).toBeAttached();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    // the house's own DOM stays on top: the name on the sign and every object button
+    await expect(page.locator('#house-title')).toBeVisible();
+    await expect(objectButton(page, /toy box/i).first()).toBeAttached();
+    await page.locator('.house-topbar').getByRole('button', { name: 'Flat house' }).click();
+    await expect(page.locator('.room3d-layer')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-room3d', /.*/);
+  });
+});
