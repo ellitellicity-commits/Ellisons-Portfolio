@@ -5,11 +5,11 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Physics, RigidBody, CuboidCollider, BallCollider, CapsuleCollider, CylinderCollider, ConvexHullCollider } from '@react-three/rapier';
+import { Physics } from '@react-three/rapier';
 import { CAM_ASPECT, CAM_HFOV, CAM_POS, loadRoom, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { CameraRig } from './camera';
 import { ToyBox } from './toybox';
-import { colliderSpec, type ColliderSpec } from './colliders';
+import { ToyPhysics } from './ToyPhysics';
 
 /** The toys start inside the closed box, as in the 2D house: hidden until the spill. */
 const TOY_GROUPS = ['toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints'];
@@ -36,6 +36,10 @@ export type Room3DProps = {
   onProgress?: (f: number) => void;
   onReady?: (info: { bytes: number; pieces: number; colliders: number }) => void;
   onError?: (e: unknown) => void;
+  /** a toy touched down in the spill (its 2D group, the bounce number): the house plays its sound */
+  onLand?: (toy: string, bounce: number) => void;
+  /** the toys this room flies with real physics */
+  onPhysical?: (ids: string[]) => void;
 };
 
 export default function Room3D(props: Room3DProps) {
@@ -75,7 +79,7 @@ function warmUp(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camer
   for (const o of hidden) o.visible = false;
 }
 
-function Scene({ mood, house, debug, onProgress, onReady, onError }: Room3DProps) {
+function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhysical }: Room3DProps) {
   const { gl, scene, camera, size, viewport } = useThree();
   const [loaded, setLoaded] = useState<{ room: LoadedRoom; agx: AgxPass } | null>(null);
 
@@ -204,38 +208,11 @@ function Scene({ mood, house, debug, onProgress, onReady, onError }: Room3DProps
   }, 1);
   useEffect(() => () => void delete document.documentElement.dataset.room3dAway, []);
 
-  const specs = useMemo(() => {
-    if (!loaded) return [] as ColliderSpec[];
-    loaded.room.root.updateMatrixWorld(true);
-    return loaded.room.colliders.map((c) => colliderSpec(c));
-  }, [loaded]);
-
   if (!loaded) return null;
   return (
     <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused={!debug} debug={Boolean(debug)}>
-      {/* Step 5 groundwork: every collider in place and fixed; the toys come alive one object at a time */}
-      <RigidBody type="fixed" colliders={false}>
-        {specs.map((s) => (
-          <SpecCollider key={s.name} spec={s} />
-        ))}
-      </RigidBody>
+      <ToyPhysics room={loaded.room} toysOut={house.toysOut} drive={!debug} onLand={onLand} onPhysical={onPhysical} />
     </Physics>
   );
 }
 
-function SpecCollider({ spec }: { spec: ColliderSpec }) {
-  const common = { position: spec.position, quaternion: spec.rotation, friction: spec.friction, restitution: spec.restitution, name: spec.name } as const;
-  const sh = spec.shape;
-  switch (sh.kind) {
-    case 'cuboid':
-      return <CuboidCollider args={sh.half} {...common} />;
-    case 'ball':
-      return <BallCollider args={[sh.radius]} {...common} />;
-    case 'capsule':
-      return <CapsuleCollider args={[sh.halfHeight, sh.radius]} {...common} />;
-    case 'cylinder':
-      return <CylinderCollider args={[sh.halfHeight, sh.radius]} {...common} />;
-    case 'hull':
-      return <ConvexHullCollider args={[sh.points]} {...common} />;
-  }
-}

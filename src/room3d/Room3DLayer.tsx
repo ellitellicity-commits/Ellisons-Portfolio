@@ -12,7 +12,22 @@ const announce = (text: string) => {
 
 type Panel = { kind: 'index' } | { kind: 'section'; by: string };
 
-export default function Layer({ mood, t, onState, house }: { mood: Mood; t: (k: string) => string; onState: (s: 'off' | 'on') => void; house: Omit<HouseState, 'focus'> & { panel: Panel | null } }) {
+export default function Layer({
+  mood,
+  t,
+  onState,
+  house,
+  physical,
+  onLand,
+}: {
+  mood: Mood;
+  t: (k: string) => string;
+  onState: (s: 'off' | 'on') => void;
+  house: Omit<HouseState, 'focus'> & { panel: Panel | null };
+  /** filled with the toys the room flies with real physics (their landing sounds come from here) */
+  physical: Set<string>;
+  onLand: (toy: string, bounce: number) => void;
+}) {
   // the camera frames the object whose panel is open; the index is the nameplate's
   const { panel, ...rest } = house;
   const focus = panel ? (panel.kind === 'section' ? panel.by : 'nameplate') : null;
@@ -20,7 +35,13 @@ export default function Layer({ mood, t, onState, house }: { mood: Mood; t: (k: 
   const preview = 'preview' in html.dataset;
   // preview builds only: ?debug=physics shows every collider and the toys on their pads
   const debug = preview && new URLSearchParams(location.search).get('debug') === 'physics';
-  useEffect(() => () => void delete html.dataset.room3d, [html]);
+  useEffect(
+    () => () => {
+      delete html.dataset.room3d;
+      physical.clear(); // the flat house sounds every landing again
+    },
+    [html, physical],
+  );
   return (
     <div className="room3d-layer" aria-hidden="true">
       <Room3D
@@ -32,6 +53,11 @@ export default function Layer({ mood, t, onState, house }: { mood: Mood; t: (k: 
           onState('on');
           announce(t('loaded'));
           if (preview) console.info('[room3d] ready', info);
+        }}
+        onLand={onLand}
+        onPhysical={(ids) => {
+          physical.clear();
+          ids.forEach((id) => physical.add(id));
         }}
         onError={(e) => {
           console.error('[room3d]', e);
