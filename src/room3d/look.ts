@@ -182,7 +182,13 @@ export type LoadedRoom = {
   stats: { bytes: number; pieces: number };
 };
 
-export async function loadRoom(gl: THREE.WebGLRenderer, onProgress?: (f: number) => void): Promise<{ room: LoadedRoom; agx: AgxPass }> {
+/** The room, or with `only` just those groups (the workbench: one object on its own, #80). */
+export async function loadRoom(
+  gl: THREE.WebGLRenderer,
+  onProgress?: (f: number) => void,
+  opts: { only?: string[] } = {},
+): Promise<{ room: LoadedRoom; agx: AgxPass }> {
+  const want = (group: string) => !opts.only || opts.only.includes(group);
   const ktx2 = new KTX2Loader().setTranscoderPath('/art/room3d/basis/').detectSupport(gl);
   // the transcoder worker from its own file (vite.config.ts, basisTranscoder), not a blob: URL, so the
   // page itself never needs to allow eval
@@ -197,6 +203,16 @@ export async function loadRoom(gl: THREE.WebGLRenderer, onProgress?: (f: number)
   });
   const gltfLoader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
   const manifest = (await (await fetch(`${BASE}manifest.json`)).json()) as Manifest;
+  if (opts.only) {
+    // only the chosen groups' files, the lightmap sets they use, and no backdrops or pile
+    const sets = new Set(Object.values(manifest.lightmaps).filter((e) => e.groups.some(want)).map((e) => e.set));
+    const keep = (e: MapEntry) => sets.has(e.set);
+    manifest.lightmaps = Object.fromEntries(Object.entries(manifest.lightmaps).filter(([, e]) => keep(e)));
+    manifest.glossmaps = Object.fromEntries(Object.entries(manifest.glossmaps ?? {}).filter(([, e]) => keep(e)));
+    manifest.outside = {};
+    const files = new Set([...Object.values(manifest.lightmaps), ...Object.values(manifest.glossmaps)].map((e) => e.file));
+    manifest.files = Object.fromEntries(Object.entries(manifest.files).filter(([f]) => files.has(f) || (f.endsWith('.glb') && want(f.replace('.glb', '')))));
+  }
   const total = Object.values(manifest.files).reduce((n, kb) => n + kb, 0) * 1024;
   let bytes = 0;
   const fetched = async (url: string) => {
@@ -299,53 +315,55 @@ export async function loadRoom(gl: THREE.WebGLRenderer, onProgress?: (f: number)
   }
 
   // ---- the toy pile: instanced from pile-instances.json; COLOR_0.r marks the tinted faces
-  type Piece = { type: string; p: number[]; q: number[]; s: number[]; tint: [number, number, number] };
-  const [pileJson, pile] = await Promise.all([
-    fetched(`${BASE}pile-instances.json`).then((b) => JSON.parse(new TextDecoder().decode(b)) as { pieces: Piece[] }),
-    loadGLB('pile.glb'),
-  ]);
-  pile.scene.updateMatrixWorld(true);
-  const byType: Record<string, Piece[]> = {};
-  for (const p of pileJson.pieces) (byType[p.type] ??= []).push(p);
-  const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
-  const pileGroup = new THREE.Group();
-  pileGroup.name = 'glb:pile';
   let pieces = 0;
-  for (const [type, list] of Object.entries(byType)) {
-    const proto = pile.scene.getObjectByName(type);
-    if (!proto) continue;
-    proto.traverse((m) => {
-      const mesh = m as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const rel = mesh.matrixWorld.clone();
-      const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
-      const masked = !!mesh.geometry.attributes.color;
-      if (masked) {
-        mat.vertexColors = true;
-        mat.onBeforeCompile = (sh) => {
-          sh.vertexShader = sh.vertexShader.replace(
-            '#include <color_vertex>',
-            'vColor = vec4( 1.0 );\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix( vec3( 1.0 ), instanceColor.rgb, color.r );\n#endif',
-          );
-        };
-        mat.customProgramCacheKey = () => 'pf_pile_tint';
-      }
-      patchLoose(mat);
-      loose.push(mat);
-      const inst = new THREE.InstancedMesh(mesh.geometry, mat, list.length);
-      inst.name = `pile:${type}`;
-      list.forEach((p, i) => {
-        tmp.compose(v.fromArray(p.p), q.fromArray(p.q), s.fromArray(p.s)).multiply(rel);
-        inst.setMatrixAt(i, tmp);
-        if (masked) inst.setColorAt(i, new THREE.Color().setRGB(...p.tint, THREE.LinearSRGBColorSpace));
+  if (want('pile')) {
+    type Piece = { type: string; p: number[]; q: number[]; s: number[]; tint: [number, number, number] };
+    const [pileJson, pile] = await Promise.all([
+      fetched(`${BASE}pile-instances.json`).then((b) => JSON.parse(new TextDecoder().decode(b)) as { pieces: Piece[] }),
+      loadGLB('pile.glb'),
+    ]);
+    pile.scene.updateMatrixWorld(true);
+    const byType: Record<string, Piece[]> = {};
+    for (const p of pileJson.pieces) (byType[p.type] ??= []).push(p);
+    const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
+    const pileGroup = new THREE.Group();
+    pileGroup.name = 'glb:pile';
+    for (const [type, list] of Object.entries(byType)) {
+      const proto = pile.scene.getObjectByName(type);
+      if (!proto) continue;
+      proto.traverse((m) => {
+        const mesh = m as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const rel = mesh.matrixWorld.clone();
+        const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+        const masked = !!mesh.geometry.attributes.color;
+        if (masked) {
+          mat.vertexColors = true;
+          mat.onBeforeCompile = (sh) => {
+            sh.vertexShader = sh.vertexShader.replace(
+              '#include <color_vertex>',
+              'vColor = vec4( 1.0 );\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix( vec3( 1.0 ), instanceColor.rgb, color.r );\n#endif',
+            );
+          };
+          mat.customProgramCacheKey = () => 'pf_pile_tint';
+        }
+        patchLoose(mat);
+        loose.push(mat);
+        const inst = new THREE.InstancedMesh(mesh.geometry, mat, list.length);
+        inst.name = `pile:${type}`;
+        list.forEach((p, i) => {
+          tmp.compose(v.fromArray(p.p), q.fromArray(p.q), s.fromArray(p.s)).multiply(rel);
+          inst.setMatrixAt(i, tmp);
+          if (masked) inst.setColorAt(i, new THREE.Color().setRGB(...p.tint, THREE.LinearSRGBColorSpace));
+        });
+        pileGroup.add(inst);
       });
-      pileGroup.add(inst);
-    });
-    pieces += list.length;
+      pieces += list.length;
+    }
+    looseRoots.push(pileGroup);
+    groups.set('pile', pileGroup);
+    root.add(pileGroup);
   }
-  looseRoots.push(pileGroup);
-  groups.set('pile', pileGroup);
-  root.add(pileGroup);
 
   // sharp at grazing angles: full anisotropic filtering on every texture
   const aniso = gl.capabilities.getMaxAnisotropy();

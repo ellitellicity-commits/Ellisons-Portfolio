@@ -91,6 +91,8 @@ export class ToyBox {
   private closeTimer = 0;
   /** true while anything here moves, so the room keeps drawing */
   busy = false;
+  /** the workbench's slow motion: 1 is real time (timers here follow it too) */
+  speed = 1;
 
   constructor(group: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.group = group;
@@ -150,8 +152,13 @@ export class ToyBox {
       a.timeScale = -(d * 1000) / CLOSE_MS;
       a.play();
       clearTimeout(this.closeTimer);
-      this.closeTimer = window.setTimeout(() => (this.jolt = 0), CLOSE_MS * 0.95);
+      this.closeTimer = window.setTimeout(() => (this.jolt = 0), (CLOSE_MS * 0.95) / this.speed);
     }
+  }
+
+  /** The workbench: the next open plays the letters again, as on a first visit. */
+  firstOpenAgain() {
+    this.everOpened = false;
   }
 
   /** The 2D house's hovered object. */
@@ -172,11 +179,12 @@ export class ToyBox {
         this.hover.reset();
         this.hover.play();
       };
-      window.setTimeout(again, (this.hover.getClip().duration * 1000) / 2 + 40);
+      window.setTimeout(again, ((this.hover.getClip().duration * 1000) / 2 + 40) / this.speed);
     }
   }
 
-  update(dtMs: number) {
+  update(realMs: number) {
+    const dtMs = realMs * this.speed;
     this.mixer.update(dtMs / 1000);
     let busy = Boolean(this.open?.isRunning() || this.hover?.isRunning());
     // the jolt: the box dips 2.5 mm and rocks back a hair as the lid lands, then settles

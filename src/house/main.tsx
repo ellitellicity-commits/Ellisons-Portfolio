@@ -34,3 +34,6 @@ export async function mountHouse(root: HTMLElement, hooks?: LoadHooks): Promise<
   });
   return true;
 }
+
+/** Test builds: the workbench, one object on its own for review (#80), loaded as the 3D room is. */
+export const mountBench = (id: string) => import('../room3d/Bench').then((m) => m.mountBench(id));
