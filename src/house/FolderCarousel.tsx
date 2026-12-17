@@ -95,8 +95,8 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
                 onClick={(e) => (d === 0 ? onPick(o, e.currentTarget) : go(i))}
               >
                 <picture>
-                  <source type="image/avif" srcSet={`${dir}/${o.id}-640.avif`} />
-                  <img src={`${dir}/${o.id}-640.webp`} alt="" draggable={false} decoding="async" loading={Math.abs(d) > 2 ? 'lazy' : 'eager'} />
+                  <source type="image/avif" srcSet={`${dir}/${o.id}-640.avif?v=${__ART_V__}`} />
+                  <img src={`${dir}/${o.id}-640.webp?v=${__ART_V__}`} alt="" draggable={false} decoding="async" loading={Math.abs(d) > 2 ? 'lazy' : 'eager'} />
                 </picture>
                 <span className="house-carousel-name">{short}</span>
                 <span className="sr-only">{`${name.slice(short.length)} · ${rest} (${i + 1} of ${n})`}</span>

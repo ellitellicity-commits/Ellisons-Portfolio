@@ -10,7 +10,7 @@ import type { HouseObject } from './objects';
 import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
 import { sound } from './sound';
-import { easedTimes, flipbook, LID_FRAMES, LID_TIMES } from './motion';
+import { flipbook, LID_FRAMES, LID_TIMES } from './motion';
 
 type ToyMotion = typeof import('./toys-motion');
 let toyMotion: ToyMotion | null = null;
@@ -133,10 +133,10 @@ type ImgProps = { file: string; width: number; className: string; rect: Rect; z?
 function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
   return (
     <picture>
-      <source type="image/avif" srcSet={`${file}-${width}.avif`} />
+      <source type="image/avif" srcSet={`${file}-${width}.avif?v=${__ART_V__}`} />
       <img
         className={className}
-        src={`${file}-${width}.webp`}
+        src={`${file}-${width}.webp?v=${__ART_V__}`}
         alt=""
         draggable={false}
         decoding="async"
@@ -152,8 +152,10 @@ function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
 /** The loader's hooks (src/plain/enhance.ts): real progress over the first view's images. */
 export type LoadHooks = { onProgress?: (done: number, total: number) => void; onReady?: () => void; onError?: () => void };
 
-const ENGINE_RIDE = Array.from({ length: 20 }, (_, i) => `path_${String(i + 1).padStart(2, '0')}`);
-const ONTO_BRIDGE = 6; // frames from parked to the top of the bridge
+/** One lap of the oval track (#76): 23 rendered points round the loop, then parked again. */
+const ENGINE_LAP = [...Array.from({ length: 23 }, (_, i) => `path_${String(i + 1).padStart(2, '0')}`), 'parked'];
+/** Each frame is held this long: the house's choppy, held-frame cartoon style (owner, 2026-12-12). */
+const LAP_STEP = 170;
 /** Each toy's landing sound on the rug (ASSETS.md, Collisions) and how many times it bounces. */
 const LANDING: Record<string, [string, number]> = {
   block_golazo26: ['wood-thud', 2],
@@ -177,7 +179,7 @@ const closesWith = (id: string) => CLOSES[id] ?? (/^folder_\d\d$/.test(id) ? 'fo
 
 function preload(file: string, width: number) {
   const i = new Image();
-  i.src = `${file}-${width}.avif`;
+  i.src = `${file}-${width}.avif?v=${__ART_V__}`;
 }
 
 // ---------------------------------------------------------------- the house
@@ -236,6 +238,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const spilling = useRef<string[]>([]);
   const cancelLid = useRef<() => void>(() => {});
   const cancelEngine = useRef<() => void>(() => {});
+  const lap = useRef<{ running: boolean; toot: boolean }>({ running: false, toot: false });
   const drag = useRef<{ id: string; x: number; y: number; moved: boolean; over: boolean } | null>(null);
   const suppressClick = useRef(false);
   const allToys = useMemo(() => data.objects.filter((o) => o.toy).map((o) => o.group), [data.objects]);
@@ -291,7 +294,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const layerOf = (group: string) => {
     const state = stateOf(group);
     const l = layers[`${group}__${state}`];
-    // the engine's last track positions are out through the door, so they have no render: gone
+    // a lap frame with no render (inside the tunnel the hill hides the whole engine): not drawn
     if (!l && group === 'engine' && state.startsWith('path_')) return undefined;
     return l ?? layers[`${group}__${DEFAULT_STATE[group] ?? 'rest'}`];
   };
@@ -552,12 +555,14 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   };
   const onToyDown = (o: HouseObject, e: React.PointerEvent<HTMLButtonElement>) => {
     if (!o.toy || e.button !== 0) return;
+    if (drag.current) toyEl(drag.current.id)?.style.removeProperty('transform'); // a drag whose release never came
     drag.current = { id: o.group, x: e.clientX, y: e.clientY, moved: false, over: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onToyMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     if (!d) return;
+    if (!e.buttons) return onToyUp(e); // let go where the page never heard it (outside the window): end the drag here
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (!d.moved && Math.hypot(dx, dy) < 6) return;
     d.moved = true;
@@ -573,11 +578,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     drag.current = null;
     setDropHot(false);
     e.currentTarget.style.transform = '';
-    if (!d?.moved) return;
-    suppressClick.current = true;
+    if (!d) return;
     const el = toyEl(d.id);
+    if (el) el.style.transform = ''; // always, so a toy can never stay where a drag left it (stuck on the wall, #76)
+    if (!d.moved) return;
+    suppressClick.current = true;
     const from = `translate(${e.clientX - d.x}px, ${e.clientY - d.y}px)`;
-    if (el) el.style.transform = '';
     if (d.over) {
       const [mx, my] = mouth();
       const [cx, cy] = toyCenter(d.id);
@@ -594,37 +600,24 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     }
   };
 
-  // the engine rolls onto the bridge while the leave dialog asks; out through the door on Confirm
+  // the engine runs one lap of the oval, through the tunnel and over the bridge, while the leave dialog
+  // asks (#76). Confirm opens LinkedIn straight from the click and the lap ends with a toot; Stay lets
+  // it finish the lap and park. A second click mid-lap only asks again.
   function ride(url: string, from: HTMLElement | null) {
     const still = reducedMotion();
-    cancelEngine.current();
-    if (!still) {
+    if (!still && !lap.current.running) {
+      lap.current = { running: true, toot: false };
       sound.play('train-chug-loop');
-      cancelEngine.current = flipbook(ENGINE_RIDE.slice(0, ONTO_BRIDGE), easedTimes(ONTO_BRIDGE, 1200), setEngine, () => sound.stop('train-chug-loop'));
+      cancelEngine.current = flipbook(ENGINE_LAP, ENGINE_LAP.map((_, i) => (i + 1) * LAP_STEP), setEngine, () => {
+        sound.stop('train-chug-loop');
+        if (lap.current.toot) sound.play('train-toot');
+        lap.current = { running: false, toot: false };
+      });
     }
-    openLeave(
-      url,
-      'linkedin',
-      from,
-      () => {
-        sound.play('train-toot');
-        if (still) return;
-        cancelEngine.current();
-        sound.play('train-chug-loop');
-        const rest = ENGINE_RIDE.slice(ONTO_BRIDGE - 1);
-        cancelEngine.current = flipbook(rest, easedTimes(rest.length, 2200), setEngine, () => {
-          sound.stop('train-chug-loop');
-          setTimeout(() => setEngine('parked'), 4000); // back at the start when the visitor returns
-        });
-      },
-      (went) => {
-        if (went || still) return;
-        cancelEngine.current();
-        const back = [...ENGINE_RIDE.slice(0, ONTO_BRIDGE)].reverse().concat('parked');
-        sound.play('train-chug-loop');
-        cancelEngine.current = flipbook(back, easedTimes(back.length, 900), setEngine, () => sound.stop('train-chug-loop'));
-      },
-    );
+    openLeave(url, 'linkedin', from, () => {
+      if (lap.current.running) lap.current.toot = true;
+      else sound.play('train-toot');
+    });
   }
 
   // warm the frames the house will need, once it is idle
@@ -806,7 +799,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
       {/* ---------- the room ---------- */}
       <div className="house-backdrop" aria-hidden="true">
-        <img src={`${base}/plate-${WIDTHS[artboard].at(-1)}.webp`} alt="" />
+        <img src={`${base}/plate-${WIDTHS[artboard].at(-1)}.webp?v=${__ART_V__}`} alt="" />
       </div>
       <div
         className="house-stage"
@@ -920,6 +913,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   onPointerMove={onToyMove}
                   onPointerUp={onToyUp}
                   onPointerCancel={onToyUp}
+                  onLostPointerCapture={onToyUp}
                   onClick={(e) => {
                     if (suppressClick.current) {
                       suppressClick.current = false;

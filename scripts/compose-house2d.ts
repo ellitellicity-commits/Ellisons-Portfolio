@@ -8,7 +8,9 @@
  *   alpha  = C + (1 - C) * shadow
  *   color  = (W - plate * (1 - alpha)) / alpha
  * so the layer over the plate gives back W. All in display values (sRGB), which is how the
- * browser composites.
+ * browser composites. A layer with a "base" (the engine's frames, #76: rendered with the bridge in the
+ * scene) takes that render, e.g. plate__bridge.png, as its plate: it is drawn over the plate and the
+ * bridge's own layer, which together give back that base.
  *
  *   npx tsx scripts/compose-house2d.ts <artboard> <mood> [--check] [--out <dir>]
  *
@@ -20,7 +22,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 type Rect = [number, number, number, number];
-interface Entry { group: string; state: string; rect: Rect; depth: number; kind?: string }
+interface Entry { group: string; state: string; rect: Rect; depth: number; kind?: string; base?: string }
 interface Manifest { artboard: string; mood: string; size: [number, number]; layers: Record<string, Entry>; masks: Record<string, Entry> }
 interface Img { data: Float32Array; width: number; height: number }
 
@@ -110,10 +112,13 @@ function hitBox(C: Img, off: Rect): Rect | null {
   return x1 < 0 ? null : [off[0] + x0, off[1] + y0, off[0] + x1 + 1, off[1] + y1 + 1];
 }
 
+const bases = new Map<string, Img>([['plate', plate]]);
 for (const [id, e] of Object.entries(manifest.layers)) {
   const W = await load(join(RAW, `${id}__W.png`));
   const C = await load(join(RAW, `${id}__C.png`));
-  const layer = makeLayer(W, C, crop(plate, e.rect), e.kind === 'cutout');
+  const base = e.base ?? 'plate';
+  if (!bases.has(base)) bases.set(base, await load(join(RAW, `${base}.png`)));
+  const layer = makeLayer(W, C, crop(bases.get(base)!, e.rect), e.kind === 'cutout');
   const t = trimBox(layer);
   if (!t) continue;
   const trimmed = crop(layer, t);

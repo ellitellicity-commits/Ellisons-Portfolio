@@ -61,13 +61,13 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
   return (
     <div className="house-closeup" onKeyDown={onKey}>
       <picture>
-        <source type="image/avif" srcSet={`${file}-${width}.avif`} />
-        <img className="house-closeup-art" src={`${file}-${width}.webp`} alt="" draggable={false} decoding="async" />
+        <source type="image/avif" srcSet={`${file}-${width}.avif?v=${__ART_V__}`} />
+        <img className="house-closeup-art" src={`${file}-${width}.webp?v=${__ART_V__}`} alt="" draggable={false} decoding="async" />
       </picture>
       {ring && (
         <img
           className="house-closeup-ring"
-          src={`${maskBase}__${hot}.webp`}
+          src={`${maskBase}__${hot}.webp?v=${__ART_V__}`}
           alt=""
           draggable={false}
           style={{ left: (ring[0]! / 1000) * sw, top: (ring[1]! / 1000) * sh, width: ((ring[2]! - ring[0]!) / 1000) * sw, height: ((ring[3]! - ring[1]!) / 1000) * sh }}

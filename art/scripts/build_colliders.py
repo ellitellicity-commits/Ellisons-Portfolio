@@ -221,8 +221,7 @@ cuboid(col, "COL_toybox_lid_1", lid, lo, hi, "wood", "kinematic", friction=0.6, 
 done("toybox", range(n + 1))
 
 # ------------------------------------------------------------------ fixed set pieces: static cuboids
-for group, name, material in (("mailbox", "mailbox", "wood"), ("bridge", "bridge", "wood"),
-                              ("folderbox", "folder_box", "wood")):
+for group, name, material in (("mailbox", "mailbox", "wood"), ("folderbox", "folder_box", "wood")):
     col = collection(group)
     o = rt(name)
     parts = [o, *[c for c in o.children_recursive
@@ -230,6 +229,41 @@ for group, name, material in (("mailbox", "mailbox", "wood"), ("bridge", "bridge
     lo, hi = local_bounds(o, parts)
     cuboid(col, f"COL_{name}_1", o, lo, hi, material, "static", friction=0.6, restitution=0.15)
     done(group, [1])
+
+# ------------------------------------------------------------------ the train track (#76): a compound
+# One box round the oval would fill the loop's middle 23 cm high, so toys landing inside it would rest
+# on air. Instead: the track in up to 24 hulls along its length (about 10 cm each, each face going to
+# the nearest point of the engine's path from its centre), the raised span's girders and trestles, and the tunnel hill
+# with its tree. The engine and the flag have none (they move; the engine is driven, not simulated).
+col = collection("bridge")
+track = rt("bridge")
+curve = bpy.data.objects["bridge__engine_path"]
+to_track = world(track).inverted() @ world(curve)
+centre = [to_track @ pt.co.to_3d() for pt in curve.data.splines[0].points][:-1]  # the last repeats the first
+BINS = 24
+tm = world(track).inverted() @ world(track)
+# whole faces go to the bin of their centre: on the decimated straights one face spans several bins,
+# and binning vertices left those bins empty (gaps in the track's collision)
+groups = [[] for _ in range(BINS)]
+for poly in track.data.polygons:
+    c = tm @ poly.center
+    k = min(range(len(centre)), key=lambda i: ((centre[i] - c).to_2d()).length_squared)
+    groups[k * BINS // len(centre)] += [tm @ track.data.vertices[i].co for i in poly.vertices]
+n = 0
+for pts in groups:
+    if len(pts) < 4:
+        continue
+    n += 1
+    bm_keep = set(map(tuple, pts))
+    hull(col, f"COL_bridge_{n}", track, [track], "wood", "static", keep=lambda co, s=bm_keep: tuple(co) in s,
+         friction=0.6, restitution=0.15)
+n += 1
+hull(col, f"COL_bridge_{n}", track, [rt("bridge__girders"), rt("bridge__trestles")], "wood", "static",
+     friction=0.6, restitution=0.15)
+n += 1
+hull(col, f"COL_bridge_{n}", track, [rt("bridge__tunnel"), rt("bridge__tunnel_portals"), rt("bridge__tunnel_tree")],
+     "wood", "static", friction=0.6, restitution=0.15)
+done("bridge", range(n))
 
 # ------------------------------------------------------------------ building blocks (dynamic, wood)
 col = collection("toy-blocks")
