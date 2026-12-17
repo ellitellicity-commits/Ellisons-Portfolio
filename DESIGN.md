@@ -829,7 +829,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - Holds 60 fps on a mid-range phone in the 2D house: transforms and opacity only.
 - Every extra 2D layer or render named below counts against the 2D art budget (Performance Budget).
 - Sound follows the Sound system: nothing before the first click, and every sound has a visual change. A motion that plays before the first click plays silently.
-- Items driven by real collisions (bumps, throws, rolling, pile reactions) wait for the physics work ([#36](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/36), on hold).
+- Items driven by real collisions (bumps, throws, rolling, pile reactions) are built in Step 5 ([#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)). This list is the physics spec ([#36](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/36), closed 2026-12-17); the numbers in the toy spec are starting points, tuned by feel with the owner one object at a time.
 
 **The Ambient Motion Rule** (replaces "no decorative motion"): motion nobody triggered (the inviting rattle, the curtains, the chair, the wall sign's first swing) is allowed only if it is small, slow and rare. It plays at most once every 20s, never while a panel or dialog is open, never loops, is never bigger or louder than a clickable toy's reaction, and is off under reduced motion. Decoration still never reacts to hover (Principle 5). It may react to toy impacts.
 
