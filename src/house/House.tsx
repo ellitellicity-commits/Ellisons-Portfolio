@@ -215,6 +215,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const t = (k: string) => ui[k] ?? k;
 
   const [room3d, setRoom3d] = useState<'off' | 'loading' | 'on'>('off');
+  // the toys the 3D room flies with real physics (it names them), and their touchdowns' sounds
+  const physical = useRef(new Set<string>());
+  const landed = useCallback((g: string, n: number) => sound.play((LANDING[g] ?? ['block-clunk'])[0], { tier: n === 1 ? 1 : 0 }), []);
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
@@ -538,7 +541,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         el.style.removeProperty('opacity');
         const [cx, cy] = toyCenter(g);
         const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
-        m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => sound.play(snd, { tier: n === 1 ? 1 : 0 }));
+        // over the 3D room, a toy with a real body sounds its own touchdowns (landed, below)
+        m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => !physical.current.has(g) && sound.play(snd, { tier: n === 1 ? 1 : 0 }));
       });
     if (toyMotion) return run(toyMotion);
     // not here yet (a very quick first open): the toys wait out of sight, then spill
@@ -863,7 +867,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, toysOut, rattle, panel }} />
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, toysOut, rattle, panel }} physical={physical.current} onLand={landed} />
           </Suspense>
         )}
                 <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>

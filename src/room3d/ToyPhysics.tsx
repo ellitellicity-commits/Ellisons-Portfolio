@@ -1,0 +1,173 @@
+// The toys' physics (Step 5, #80): inside <Physics>, shared by the 3D room and the workbench.
+// - every static collider of the loaded groups in one fixed body
+// - the toy box's lid as a kinematic body that follows the lid's animation
+// - the spill (spill.ts) for the toys that have bodies so far (object 2: the building blocks)
+// <Physics> stays paused: this steps the world itself, only while something moves, so an idle room
+// costs nothing, and at the workbench's slow motion (the world gets that much less time a frame).
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { RigidBody, CuboidCollider, BallCollider, CapsuleCollider, CylinderCollider, ConvexHullCollider, useRapier, useBeforePhysicsStep, useAfterPhysicsStep } from '@react-three/rapier';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import { colliderSpec, type ColliderSpec } from './colliders';
+import type { ColliderNode, LoadedRoom } from './look';
+import { Spill, type ToyBodySource } from './spill';
+import { BlockMotions } from './blocks';
+
+/** The toy groups whose toys have real bodies so far (one object at a time, #80). */
+export const PHYSICS_GROUPS = ['toy-blocks'];
+
+export function ToyPhysics({
+  room,
+  toysOut,
+  speed = 1,
+  drive = true,
+  onLand,
+  onPhysical,
+  extraStatics,
+}: {
+  room: LoadedRoom;
+  /** the toys out of the box (their 2D group names) */
+  toysOut: string[];
+  /** 1, or the workbench's slow motion (0.5, 0.25) */
+  speed?: number;
+  /** false while <Physics> runs on its own (?debug=physics) */
+  drive?: boolean;
+  onLand?: (toy: string, bounce: number) => void;
+  onPhysical?: (ids: string[]) => void;
+  /** fixed colliders besides the loaded groups' own (the workbench's floor and rug walls) */
+  extraStatics?: ColliderSpec[];
+}) {
+  const { world, rapier, step } = useRapier();
+  const statics = useMemo(() => {
+    room.root.updateMatrixWorld(true);
+    return [...room.colliders.filter((c) => (c.userData.body ?? 'static') === 'static').map((c) => colliderSpec(c)), ...(extraStatics ?? [])];
+  }, [room, extraStatics]);
+
+  // ---- the lid: a kinematic body that follows the animated lid
+  const lid = useMemo(() => {
+    const cols = room.colliders.filter((c) => c.userData.body === 'kinematic');
+    return cols.map((c) => {
+      c.updateWorldMatrix(true, false);
+      const spec = colliderSpec(c, c.matrixWorld);
+      const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+      c.matrixWorld.decompose(p, q, sc);
+      // where the lid is now: a body made at the origin would sweep the room on its first step
+      const body = world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, p.y, p.z).setRotation(q));
+      if (spec.shape.kind === 'cuboid') {
+        world.createCollider(
+          rapier.ColliderDesc.cuboid(...spec.shape.half).setTranslation(...spec.position).setFriction(spec.friction).setRestitution(spec.restitution),
+          body,
+        );
+      }
+      return { node: c, body, collider: body.collider(0) };
+    });
+  }, [room, world, rapier]);
+  useEffect(() => () => lid.forEach((l) => world.getRigidBody(l.body.handle) && world.removeRigidBody(l.body)), [lid, world]);
+
+  // ---- the toys with bodies
+  const onLandRef = useRef(onLand);
+  onLandRef.current = onLand;
+  const blocks = useMemo(() => new BlockMotions(room.groups.get('toy-blocks')), [room]);
+  const spill = useMemo(() => {
+    const sources = new Map<string, ToyBodySource>();
+    const colsBy = new Map<THREE.Object3D, ColliderNode[]>();
+    for (const c of room.colliders) if (c.userData.body === 'dynamic' && c.parent) colsBy.set(c.parent, [...(colsBy.get(c.parent) ?? []), c]);
+    for (const g of PHYSICS_GROUPS)
+      for (const node of room.groups.get(g)?.children ?? []) {
+        const colliders = colsBy.get(node);
+        if (!colliders?.length) continue;
+        const extraBoxes = node.children.filter((c) => /__wave_/.test(c.name));
+        sources.set(node.name, { node, colliders, extraBoxes });
+      }
+    const box = room.root.getObjectByName('toybox');
+    const at = box ? box.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(1.82, 0.012, -0.9);
+    // the inside of the box (COL_toybox_*): floor about 10 cm up, 41 x 20 cm half-sizes
+    return new Spill(rapier as typeof RAPIER, world, sources, { at, floorY: at.y + 0.1, rimY: at.y + 0.5, halfX: 0.41, halfZ: 0.2 }, {
+      land: (id, n) => {
+        if (n === 1) blocks.landed(id);
+        onLandRef.current?.(id, n);
+      },
+      rested: (id) => blocks.rested(id),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room, world, rapier]);
+  useEffect(() => {
+    if ('preview' in document.documentElement.dataset) (window as unknown as { __spill?: Spill }).__spill = spill; // test builds: for probes
+    onPhysical?.(spill.ids());
+    return () => spill.dispose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spill]);
+
+  // toys that come out now leave the box; toys that go back are put away. At mount, toys already
+  // out stay on their pads (the room opened after the spill)
+  const was = useRef<string[] | null>(null);
+  useEffect(() => {
+    const before = was.current;
+    was.current = toysOut;
+    if (!before) return;
+    const out = toysOut.filter((t) => !before.includes(t) && spill.has(t));
+    const back = before.filter((t) => !toysOut.includes(t) && spill.has(t));
+    if (back.length) {
+      spill.putAway(back);
+      if (!toysOut.length) blocks.reset();
+    }
+    if (out.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      spill.launch(out);
+    }
+  }, [toysOut, spill, blocks]);
+
+  // the world steps while the toys move, or the lid does (it pushes them)
+  const lidWas = useRef(new THREE.Matrix4());
+  useFrame((_, dt) => {
+    if (blocks.busy) blocks.update(Math.min(dt, 0.1) * 1000 * speed);
+    if (!drive) return;
+    let lidMoved = false;
+    for (const l of lid) {
+      l.node.updateWorldMatrix(true, false);
+      if (!l.node.matrixWorld.equals(lidWas.current)) lidMoved = true;
+      lidWas.current.copy(l.node.matrixWorld);
+    }
+    // the swinging lid passes through the toys (it would bat them across the room); it is solid
+    // only while it is still, open or shut
+    for (const l of lid) if (l.collider.isEnabled() === lidMoved) l.collider.setEnabled(!lidMoved);
+    if (spill.active || lidMoved) step(Math.min(dt, 0.1) * speed);
+  });
+
+  const lidM = useRef({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() });
+  useBeforePhysicsStep(() => {
+    for (const l of lid) {
+      l.node.updateWorldMatrix(true, false);
+      l.node.matrixWorld.decompose(lidM.current.p, lidM.current.q, lidM.current.s);
+      l.body.setNextKinematicTranslation(lidM.current.p);
+      l.body.setNextKinematicRotation(lidM.current.q);
+    }
+    spill.beforeStep(1000 / 60);
+  });
+  useAfterPhysicsStep(() => spill.afterStep());
+
+  return (
+    <RigidBody type="fixed" colliders={false}>
+      {statics.map((s) => (
+        <SpecCollider key={s.name} spec={s} />
+      ))}
+    </RigidBody>
+  );
+}
+
+function SpecCollider({ spec }: { spec: ColliderSpec }) {
+  const common = { position: spec.position, quaternion: spec.rotation, friction: spec.friction, restitution: spec.restitution, name: spec.name } as const;
+  const sh = spec.shape;
+  switch (sh.kind) {
+    case 'cuboid':
+      return <CuboidCollider args={sh.half} {...common} />;
+    case 'ball':
+      return <BallCollider args={[sh.radius]} {...common} />;
+    case 'capsule':
+      return <CapsuleCollider args={[sh.halfHeight, sh.radius]} {...common} />;
+    case 'cylinder':
+      return <CylinderCollider args={[sh.halfHeight, sh.radius]} {...common} />;
+    case 'hull':
+      return <ConvexHullCollider args={[sh.points]} {...common} />;
+  }
+}
