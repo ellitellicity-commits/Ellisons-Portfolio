@@ -92,7 +92,7 @@ Not used: a router library (one page, hash sections, plus `/credits`), a CSS fra
 | View | What it is | Code it loads |
 |---|---|---|
 | **Plain view** (hidden, [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) | the prerendered HTML itself, styled for reading; hidden while a house view shows, never offered as a view | HTML + CSS + ≤ 10 KB JS (theme). Works with no JavaScript; shown without JS and in the failure state. |
-| **2D house** | a layer over the same HTML: Blender renders positioned in an artboard, real `<button>`s over each object, sections shown as panels | + house chunk ≤ 80 KB gz, render layers, audio after the first click |
+| **2D house** | a layer over the same HTML: Blender renders positioned in an artboard, real `<button>`s over each object, sections shown as panels | + house chunk ≤ 90 KB gz, render layers, audio after the first click |
 | **3D room** | a WebGL canvas over the same HTML, same buttons mirrored in a hidden DOM list, same panels | + 3D chunk (three, r3f, drei, rapier) ~1.2 MB gz, GLBs. Never on phones. |
 
 ### One content file, real HTML underneath
@@ -276,7 +276,7 @@ From DESIGN.md, with the 2D art budget restated for Blender renders.
 | Heading font | Latin subset ≈ 35 KB, preloaded; all fonts WOFF2 subsets, `font-display: swap` |
 | Boot script (inline) | ≤ 2 KB |
 | Loading screen, 2D/phone | ≤ 340 KB desktop, ≤ 300 KB phone (layers + bird sheet, full 1920 × 1080; #63), ≤ 3 KB JS |
-| 2D house JS | ≤ 80 KB gz (house layer, choreography, audio engine) |
+| 2D house JS | ≤ 90 KB gz (house layer, choreography, audio engine; raised from 80 KB for Step 5's motions, owner 2026-12-17, #82) |
 | **2D house art, first view** (background plate, fixed objects, closed toy box, one mood) | **≤ 400 KB desktop, ≤ 260 KB phone** (AVIF), approved in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18); phone raised from 220 KB for lighter compression, and desktop served at 2560 and 1920 wide, never below 1920 × 1080 (owner, 2026-12-12, [#63](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/63)) |
 | 2D house art, streamed after | toys + state renders ≤ 250 KB desktop, ≤ 150 KB phone; the other mood only on theme switch |
 | 2D house | LCP ≤ 2.5 s on a mid-range phone over 4G; 60 fps during the spill |
