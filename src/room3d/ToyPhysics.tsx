@@ -1,7 +1,7 @@
 // The toys' physics (Step 5, #80): inside <Physics>, shared by the 3D room and the workbench.
 // - every static collider of the loaded groups in one fixed body
 // - the toy box's lid as a kinematic body that follows the lid's animation
-// - the spill (spill.ts) for the toys that have bodies so far (object 2: the building blocks)
+// - the spill (spill.ts): every toy leaves the box with a real body, each with its own feel
 // <Physics> stays paused: this steps the world itself, only while something moves, so an idle room
 // costs nothing, and at the workbench's slow motion (the world gets that much less time a frame).
 import { useEffect, useMemo, useRef } from 'react';
@@ -11,12 +11,32 @@ import { RigidBody, CuboidCollider, BallCollider, CapsuleCollider, CylinderColli
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { colliderSpec, type ColliderSpec } from './colliders';
 import type { ColliderNode, LoadedRoom } from './look';
-import { Spill, type ToyBodySource } from './spill';
-import { BlockMotions } from './blocks';
+import { BLOCK_FEEL, Spill, type Feel, type ToyBodySource } from './spill';
+import { ToyMotions } from './landings';
 import { Carry } from './carry';
 
-/** The toy groups whose toys have real bodies so far (one object at a time, #80). */
-export const PHYSICS_GROUPS = ['toy-blocks'];
+/** The toy groups whose toys have real bodies (objects 2 to 5, #80). */
+export const PHYSICS_GROUPS = ['toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints'];
+
+/** Each toy's own feel, all from the same box (owner, 2026-12-17: "NOT the exact same physics"). */
+function feelOf(id: string, damping?: { linear?: number; angular?: number }): Feel {
+  // crocheted flasks (DESIGN.md: light, restitution 0.05, damping 0.6 and 0.8 "so it flops instead
+  // of bouncing"): a soft half tumble, then they rock side to side on their round bottoms like a
+  // weighted toy
+  if (id.startsWith('flask_'))
+    return {
+      turns: [0.35, 0.6],
+      spin: 'tumble',
+      landed: { linear: damping?.linear ?? 0.6, angular: damping?.angular ?? 0.8 },
+      wobble: { ms: 1150, amp: [0.11, 0.17], cycles: 3, decay: 2.4, axis: 'side', roll: 0.06 },
+      glideMs: 420,
+    };
+  // the controller (hard plastic, restitution 0.2): a full tumble, a clatter, a quick rock on its grips
+  if (id === 'controller') return { turns: [0.7, 1.0], spin: 'tumble', wobble: { ms: 420, amp: [0.035, 0.06], cycles: 3, decay: 4, axis: 'travel' }, glideMs: 300 };
+  // the photo prints: one stack flying flat, turning about the vertical; paper slaps down and lies still
+  if (id === 'photo_prints') return { turns: [0.3, 0.45], spin: 'yaw', landed: { linear: 2, angular: 4 }, wobble: null, glideMs: 320 };
+  return BLOCK_FEEL;
+}
 /** Every toy group: the toys start inside the closed box, as in the 2D house. */
 export const TOY_GROUPS = ['toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints'];
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -81,28 +101,39 @@ export function ToyPhysics({
   // ---- the toys with bodies
   const onLandRef = useRef(onLand);
   onLandRef.current = onLand;
-  const blocks = useMemo(() => new BlockMotions(room.groups.get('toy-blocks')), [room]);
+  const motions = useMemo(() => new ToyMotions(room.groups), [room]);
   const spill = useMemo(() => {
     const sources = new Map<string, ToyBodySource>();
+    // each toy's colliders: its own, or its parts' (each print of the stack has its own)
+    const toyNodes = new Set(PHYSICS_GROUPS.flatMap((g) => room.groups.get(g)?.children ?? []));
     const colsBy = new Map<THREE.Object3D, ColliderNode[]>();
-    for (const c of room.colliders) if (c.userData.body === 'dynamic' && c.parent) colsBy.set(c.parent, [...(colsBy.get(c.parent) ?? []), c]);
-    for (const g of PHYSICS_GROUPS)
-      for (const node of room.groups.get(g)?.children ?? []) {
-        const colliders = colsBy.get(node);
-        if (!colliders?.length) continue;
-        const extraBoxes = node.children.filter((c) => /__wave_/.test(c.name));
-        sources.set(node.name, { node, colliders, extraBoxes });
-      }
+    for (const c of room.colliders) {
+      if (c.userData.body !== 'dynamic') continue;
+      let n = c.parent;
+      while (n && !toyNodes.has(n)) n = n.parent;
+      if (n) colsBy.set(n, [...(colsBy.get(n) ?? []), c]);
+    }
+    // the prints fly as one squared-up stack: their colliders are taken so
+    for (const id of colsBy.keys()) motions.stack(id.name, true);
+    for (const node of toyNodes) {
+      const colliders = colsBy.get(node);
+      if (!colliders?.length) continue;
+      const extraBoxes = node.children.filter((c) => /__wave_/.test(c.name));
+      const first = colliderSpec(colliders[0]!);
+      sources.set(node.name, { node, colliders, extraBoxes, feel: feelOf(node.name, { linear: first.linearDamping, angular: first.angularDamping }) });
+    }
     const box = room.root.getObjectByName('toybox');
     const at = box ? box.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(1.82, 0.012, -0.9);
     // the inside of the box (COL_toybox_*): floor about 10 cm up, 41 x 20 cm half-sizes
-    return new Spill(rapier as typeof RAPIER, world, sources, { at, floorY: at.y + 0.1, rimY: at.y + 0.5, halfX: 0.41, halfZ: 0.2 }, {
+    const made = new Spill(rapier as typeof RAPIER, world, sources, { at, floorY: at.y + 0.1, rimY: at.y + 0.5, halfX: 0.41, halfZ: 0.2 }, {
       land: (id, n) => {
-        if (n === 1) blocks.landed(id);
+        motions.landed(id, n);
         onLandRef.current?.(id, n);
       },
-      rested: (id) => blocks.rested(id),
+      rested: (id) => motions.rested(id),
     });
+    for (const id of colsBy.keys()) motions.stack(id.name, false); // fanned on their pad, as made
+    return made;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room, world, rapier]);
   useEffect(() => {
@@ -128,6 +159,7 @@ export function ToyPhysics({
   const onPad = (id: string) => {
     const t = toys.get(id);
     if (!t) return;
+    motions.stop(id);
     t.node.position.copy(t.p);
     t.node.quaternion.copy(t.q);
     t.node.scale.copy(t.s);
@@ -137,6 +169,7 @@ export function ToyPhysics({
     const t = toys.get(id);
     if (!t || carry.carrying(id) || carry.inBox.has(id)) return;
     if (spill.has(id)) spill.release([id]); // its body let go, where it is
+    motions.stop(id);
     if (reduced()) return; // no carry: it is simply gone
     carry.start(id, t.node);
   };
@@ -151,15 +184,16 @@ export function ToyPhysics({
     const out = toysOut.filter((t) => !before.includes(t));
     const back = before.filter((t) => !toysOut.includes(t));
     for (const id of back) pickUp(id); // (put back some other way than Tidy up: carried in now)
-    if (!toysOut.length) blocks.reset();
+    if (!toysOut.length) motions.reset();
     if (out.length) {
       for (const id of out) carry.forget(id);
       const flying = reduced() ? [] : out.filter((t) => spill.has(t));
-      for (const id of out) if (!flying.includes(id)) onPad(id); // no body yet (objects 3 to 5): on its pad
+      for (const id of out) if (!flying.includes(id)) onPad(id); // reduced motion: on its pad
+      for (const id of flying) motions.launched(id);
       if (flying.length) spill.launch(flying);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toysOut, spill, blocks, carry]);
+  }, [toysOut, spill, motions, carry]);
   useEffect(() => {
     for (const id of tidying) pickUp(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -168,7 +202,7 @@ export function ToyPhysics({
   // the world steps while the toys move, or the lid does (it pushes them)
   const lidWas = useRef(new THREE.Matrix4());
   useFrame((_, dt) => {
-    if (blocks.busy) blocks.update(Math.min(dt, 0.1) * 1000 * speed);
+    if (motions.busy) motions.update(Math.min(dt, 0.1) * 1000 * speed);
     if (carry.busy) carry.update(Math.min(dt, 0.1) * 1000 * speed);
     // who is seen: the toys out, those being carried, and those lying in the box until it shuts
     for (const [id, t] of toys) t.node.visible = showAll || toysOut.includes(id) || carry.carrying(id) || (carry.inBox.has(id) && lidFrame !== 'closed');
