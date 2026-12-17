@@ -452,3 +452,19 @@ export async function loadRoom(
   const agx = new AgxPass(await lutP);
   return { room: { root, groups, colliders, clips, setMood, dispose, stats: { bytes, pieces } }, agx };
 }
+
+/** Everything that only shows later (the toys out of the box, the glint and letter overlays) is
+ *  drawn once, off screen, at load: its shaders compile and its textures reach the GPU now, not in
+ *  the middle of the lid opening (a 117 ms stall at the first open, check 1; on the workbench, a
+ *  stall as the toys first leave the box). `toyGroups`: the groups whose hidden toys to draw. */
+export function warmUp(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget, room: LoadedRoom, toyGroups: string[]) {
+  const hidden: THREE.Object3D[] = [];
+  room.root.traverse((o) => {
+    if (!o.visible && (o.userData.pfSweep || toyGroups.some((g) => room.groups.get(g) === o.parent))) hidden.push(o);
+  });
+  for (const o of hidden) o.visible = true;
+  gl.setRenderTarget(target);
+  gl.render(scene, camera);
+  gl.setRenderTarget(null);
+  for (const o of hidden) o.visible = false;
+}

@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
-import { CAM_ASPECT, CAM_HFOV, CAM_POS, loadRoom, type AgxPass, type LoadedRoom, type Mood } from './look';
+import { CAM_ASPECT, CAM_HFOV, CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { CameraRig } from './camera';
 import { ToyBox } from './toybox';
 import { TOY_GROUPS, ToyPhysics } from './ToyPhysics';
@@ -62,21 +62,6 @@ export default function Room3D(props: Room3DProps) {
       </Suspense>
     </Canvas>
   );
-}
-
-/** Everything that only shows later (the toys out of the box, the glint and letter overlays) is
- *  drawn once, off screen, at load: its shaders compile and its textures reach the GPU now, not in
- *  the middle of the lid opening (a 117 ms stall at the first open, check 1). */
-function warmUp(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget, room: LoadedRoom) {
-  const hidden: THREE.Object3D[] = [];
-  room.root.traverse((o) => {
-    if (!o.visible && (o.userData.pfSweep || TOY_GROUPS.some((g) => room.groups.get(g) === o.parent))) hidden.push(o);
-  });
-  for (const o of hidden) o.visible = true;
-  gl.setRenderTarget(target);
-  gl.render(scene, camera);
-  gl.setRenderTarget(null);
-  for (const o of hidden) o.visible = false;
 }
 
 function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhysical }: Room3DProps) {
@@ -166,7 +151,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     const g = loaded?.room.groups.get('toybox');
     if (!g) return;
     const b = new ToyBox(g, loaded!.room.clips.get('toybox') ?? []);
-    warmUp(gl, scene, camera, loaded!.agx.target, loaded!.room);
+    warmUp(gl, scene, camera, loaded!.agx.target, loaded!.room, TOY_GROUPS);
     setBox(b);
     const w = window as unknown as { __room3d?: { box?: ToyBox } };
     if (w.__room3d) w.__room3d.box = b;
