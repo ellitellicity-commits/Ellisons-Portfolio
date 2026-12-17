@@ -338,6 +338,8 @@ elif __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     br.setup()
     names = [n for n in SETS if not ONLY or n in ONLY]
+    if OBJECTS:  # a patch bakes only the sets that hold its objects (the toy box is all in props)
+        names = [n for n in names if any(OBJECTS.search(o.get("rt_source", o.name)) for o in set_objects(n))]
     for name in ([] if OBJECTS or PASS == "gloss" else names):  # the sheen reuses the lightmaps' UVs
         br.unwrap(set_objects(name), SETS[name]["size"], layer="UV_lightmap")
         for o in set_objects(name):
