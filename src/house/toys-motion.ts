@@ -63,3 +63,25 @@ export function dragMove(d: DragState, e: PointerEvent, btn: HTMLElement, toy: H
   const x = (e.clientX - stage.left) / stage.width, y = (e.clientY - stage.top) / stage.height;
   return (d.over = x >= box[0]! && x <= box[2]! && y >= box[1]! && y <= box[3]!);
 }
+
+/** The inviting rattle (DESIGN.md, Toy box, Ambient Motion Rule): if nobody has opened the box
+ *  8 s after arriving, it rattles once to invite a click, at most three times in all, 20 s apart,
+ *  never while a panel or dialog is open. Silent until the first click (the sound engine's own rule).
+ *  One rattle is two quick lifts of the lid: `step` counts four steps (odd = lifted; 2D: its hover
+ *  frame). Never once the box has been `opened`. Returns a cancel function. */
+export function invite(step: (f: (n: number) => number) => void, opened: { current: boolean }, sound: () => void): () => void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  const timers = [8000, 28000, 48000].map((ms) =>
+    setTimeout(() => {
+      if (opened.current || document.querySelector('.house-panel, dialog[open]')) return;
+      sound();
+      for (const at of [0, 120, 240, 360]) timers.push(setTimeout(() => step((n) => n + 1), at));
+    }, ms),
+  );
+  return () => timers.forEach(clearTimeout);
+}
+
+/** The box jolts slightly as the lid comes down (DESIGN.md, Toy box): a 2 px dip and back. */
+export function jolt(el: HTMLElement | null) {
+  el?.animate([{ transform: 'none' }, { transform: 'translateY(2px) rotate(-0.3deg)', offset: 0.35 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+}
