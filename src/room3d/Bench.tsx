@@ -14,7 +14,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { CAM_FWD, loadRoom, type AgxPass, type LoadedRoom, type Mood } from './look';
+import { CAM_FWD, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { ToyBox } from './toybox';
 import { PHYSICS_GROUPS, ToyPhysics } from './ToyPhysics';
 import { TIDY_STRIDE, tidyLength } from '../house/tidy';
@@ -181,6 +181,7 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
         shadow.position.set(c.x, box.min.y, c.z);
         shadow.name = 'bench:shadow';
         scene.add(floor, shadow);
+        r.room.setMood(mood); // its light now: it picks the shaders the warm-up compiles
         setLoaded(r);
         onBusy('');
       })
@@ -214,6 +215,9 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     const g = loaded?.room.groups.get('toybox');
     if (!g) return;
     const b = new ToyBox(g, loaded!.room.clips.get('toybox') ?? []);
+    // the toys hidden in the box and the box's own overlays (the letters' sweep), drawn once off
+    // screen now, as the room does: no stall as the lid opens and the toys first come out
+    warmUp(gl, scene, camera, loaded!.agx.target, loaded!.room, PHYSICS_GROUPS);
     setBox(b);
     return () => b.dispose();
   }, [loaded]);
