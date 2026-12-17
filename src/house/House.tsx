@@ -204,6 +204,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const boxOpen = lid !== 'closed';
   const [hot, setHot] = useState<string | null>(null);
   const [pressed, setPressed] = useState<string | null>(null);
+  const [rattle, setRattle] = useState(0); // the inviting rattle: how many so far
+  const [letters, setLetters] = useState(false); // the engraving lights up on the first open
   const [panel, setPanel] = useState<Panel | null>(null);
   const [current, setCurrent] = useState(0); // roving tabindex
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -272,7 +274,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       const by = panel?.kind === 'section' ? panel.by : null;
       switch (group) {
         case 'toybox':
-          return lid !== 'closed' ? lid : hot === 'toybox' ? 'hover' : 'closed';
+          return lid !== 'closed' ? lid : hot === 'toybox' || rattle % 2 ? 'hover' : 'closed';
         case 'mailbox':
           return by === 'mailbox' ? 'letter_out' : 'closed';
         case 'trophy_shelf':
@@ -294,7 +296,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           return DEFAULT_STATE[group] ?? 'rest';
       }
     },
-    [lid, hot, panel, pressed, engine],
+    [lid, hot, panel, pressed, engine, rattle],
   );
   const layerOf = (group: string) => {
     const state = stateOf(group);
@@ -474,6 +476,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   function openBox() {
     cancelLid.current();
+    if (!opened.current && !reducedMotion()) setLetters(true);
+    opened.current = true;
     sound.play('toybox-creak-open');
     announce(t('live.boxOpen').replace('{n}', String(allToys.length)));
     if (reducedMotion()) {
@@ -498,6 +502,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     sound.play('toybox-creak-close');
     cancelLid.current = flipbook([...LID_FRAMES].reverse(), [0, 80, 170, 280, 420], setLid, () => {
       sound.play('toybox-close-thud');
+      toyMotion?.jolt(toyEl('toybox'));
       after?.();
     });
   }
@@ -610,14 +615,21 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     });
   }
 
+  // the inviting rattle, until the box is first opened: two quick lifts of the lid (2D: its hover frame)
+  const opened = useRef(false);
+  const cancelInvite = useRef(() => {});
+
   // warm the frames the house will need, once it is idle
   useEffect(() => {
     const go = () => {
-      void loadToyMotion();
+      void loadToyMotion().then((m) => (cancelInvite.current = m.invite(setRattle, opened, () => sound.hover('toybox'))));
       for (const l of Object.values(layers)) if (l.group === 'toybox' || TOY_GROUPS.has(l.group)) preload(l.file, width);
     };
     const id = setTimeout(go, 1500);
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      cancelInvite.current();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mood, width]);
 
@@ -833,7 +845,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} />
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, toysOut, rattle, panel }} />
           </Suspense>
         )}
                 <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
@@ -845,6 +857,13 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             <Img key={l.group} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
           ))}
           {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
+          {/* a narrow highlight crosses the brass once (400 ms), clipped to the plate's own shape */}
+          {hotObject?.id === 'nameplate' && hotLayer && !reducedMotion() && (
+            <div className="house-glint" style={{ ...pct(hotLayer.rect), zIndex: 501, ['--m' as string]: `url(${hotLayer.file}-${width}.webp?v=${__ART_V__})` }} />
+          )}
+          {letters && layers.toybox__closed && (
+            <div className="house-letters" style={{ ...pct(layers.toybox__closed.rect), zIndex: 499, ['--m' as string]: `url(/art/house2d/masks/${artboard}/engraving.webp?v=${__ART_V__})` }} onAnimationEnd={() => setLetters(false)} />
+          )}
         </div>
 
         {/* the name: real text laid on the rendered sign board above the bed (owner, 2026-12-12: part of
