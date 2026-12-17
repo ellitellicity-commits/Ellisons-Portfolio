@@ -426,6 +426,32 @@ test.describe('2D house', () => {
     await expect.poll(() => audio.some((u) => /sprite\.(webm|m4a)/.test(u))).toBe(true);
   });
 
+  test('the bridge runs the engine one lap while "Ride over to LinkedIn?" asks; Cancel lets it finish and park (#76)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    const engine = page.locator('.house-stage img[data-group="engine"]');
+    await expect(engine).toHaveAttribute('src', /engine__parked-/);
+    await objectButton(page, /^Toy bridge|LinkedIn/).first().click();
+    const dialog = page.locator('#leave-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('#leave-dest')).toHaveText('Ride over to LinkedIn?');
+    await expect(engine).toHaveAttribute('src', /engine__path_\d\d-/);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    // 23 frames of 170 ms, then parked again (inside the tunnel the engine is simply not drawn)
+    await expect(page.locator('.house-stage img[data-group="engine"]')).toHaveAttribute('src', /engine__parked-/, { timeout: 8000 });
+  });
+
+  test('reduced motion: the bridge asks without running the lap (#76)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /^Toy bridge|LinkedIn/).first().click();
+    await expect(page.locator('#leave-dialog')).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(page.locator('.house-stage img[data-group="engine"]')).toHaveAttribute('src', /engine__parked-/);
+  });
+
   test('reduced motion: the toys are simply there when the box opens', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await enter(page);
