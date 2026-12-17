@@ -88,7 +88,7 @@ PARTS = {
     ],
     "bridge": [
         ("bridge__engine_wheels", r"^bridge__engine_(wheels|hubs)$"),  # turn
-        ("bridge__engine", r"^bridge__engine(?!_path)"),               # rolls, rocks, leaves
+        ("bridge__engine", r"^bridge__engine(?!_path)"),               # rolls its lap, rocks
         ("bridge__flag", r"^bridge__flag$"),                           # swings as one piece
         ("bridge", r"^bridge(?!__engine_path)"),
     ],
@@ -340,7 +340,8 @@ def export_engine_path():
                         t=[round(d.x, 4), round(d.z, 4), round(-d.y, 4)]))
     path = os.path.join(RAW, "engine-path.json")
     json.dump(dict(length_m=round(total, 4), points=out, note="glTF space (+Y up), metres; "
-                   "point 0 is the parked end"), open(path, "w"), indent=1)
+                   "a closed loop (#76): point 0 is where the engine parks, the last point repeats it, "
+                   "clockwise seen from above"), open(path, "w"), indent=1)
     log(f"EXPORTED engine path: {round(total, 3)} m, {n} points -> {path}")
 
 

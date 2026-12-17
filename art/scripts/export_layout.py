@@ -140,6 +140,9 @@ for artboard in ("desktop", "phone"):
     ab["pads"]["toybox_mouth"] = proj(cam, (cx, cy, top))
     curve = bpy.data.objects["bridge__engine_path"]
     pts = [curve.matrix_world @ Vector(pt.co[:3]) for s in curve.data.splines for pt in (s.points if len(s.points) else s.bezier_points)]
+    # the oval loop (#76) has 241 spline points: every fourth (about 4 cm of track apart) still traces it on screen, and the
+    # house JS budget counts the layout (its last point, which repeats the first, is always kept)
+    pts = pts[::4] + ([pts[-1]] if (len(pts) - 1) % 4 else [])
     ab["engine_path"] = [proj(cam, p) for p in pts]
     layout["artboards"][artboard] = ab
 
