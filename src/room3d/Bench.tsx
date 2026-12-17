@@ -11,10 +11,13 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Physics } from '@react-three/rapier';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CAM_FWD, loadRoom, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { ToyBox } from './toybox';
+import { PHYSICS_GROUPS, ToyPhysics } from './ToyPhysics';
+import type { ColliderSpec } from './colliders';
 import './bench.css';
 
 // The house's own timings (src/house/motion.ts, House.tsx), copied rather than imported: sharing
@@ -37,7 +40,20 @@ async function frames2d(group: string, mood: Mood): Promise<Record<string, Layer
 }
 
 type Action = { id: string; label: string; hint: string };
-type BenchObject = { title: string; groups: string[]; group2d: string; actions: Action[] };
+type BenchObject = { title: string; groups: string[]; group2d?: string; actions: Action[]; note?: string };
+
+// the room's floor under the rug and the rug's soft walls (room-shell.glb's COL_rug_*), so toys land
+// and stay on a rug-sized patch with no room drawn round them
+const cuboid = (name: string, position: [number, number, number], half: [number, number, number]): ColliderSpec => ({
+  name, asset: 'bench', body: 'static', material: 'rug', shape: { kind: 'cuboid', half }, position, rotation: [0, 0, 0, 1], friction: 0.85, restitution: 0.15,
+});
+const GROUND: ColliderSpec[] = [
+  cuboid('bench_floor', [1.55, -0.038, -0.9], [2.5, 0.05, 2.5]),
+  cuboid('bench_rug_wall_1', [0.525, 0.137, -0.9], [0.025, 0.125, 0.8]),
+  cuboid('bench_rug_wall_2', [2.575, 0.137, -0.9], [0.025, 0.125, 0.8]),
+  cuboid('bench_rug_wall_3', [1.55, 0.137, -0.125], [1, 0.125, 0.025]),
+  cuboid('bench_rug_wall_4', [1.55, 0.137, -1.675], [1, 0.125, 0.025]),
+];
 
 const OBJECTS: Record<string, BenchObject> = {
   toybox: {
@@ -52,6 +68,16 @@ const OBJECTS: Record<string, BenchObject> = {
       { id: 'rattle', label: 'Inviting rattle', hint: 'Two quick lifts, as at 8, 28 and 48 seconds' },
       { id: 'glint', label: 'Nameplate glint', hint: 'A highlight crosses the brass once' },
     ],
+  },
+  blocks: {
+    title: 'The spill, with the building blocks',
+    groups: ['toybox', 'toy-blocks'],
+    actions: [
+      { id: 'spill', label: 'Open and spill', hint: 'The lid opens; at 250 ms the blocks leave the box on real arcs, tumble, bounce and settle on their pads' },
+      { id: 'putback', label: 'Put back', hint: 'Into the box (the Tidy up tower is object 7), and the lid shuts' },
+      { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
+    ],
+    note: 'The rug is not drawn: the blocks land on its floor and its soft walls, where the room has them.',
   },
 };
 
@@ -78,11 +104,14 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
         scene.background = BG;
         scene.add(r.room.root);
         r.room.root.updateMatrixWorld(true);
+        // the toys start inside the closed box
+        for (const g of PHYSICS_GROUPS) for (const c of r.room.groups.get(g)?.children ?? []) if (!/^(LBL|PAD)_/.test(c.name)) c.visible = false;
         // frame it from the house camera's direction, a little above
         const box = new THREE.Box3();
-        r.room.root.traverse((o) => {
-          if ((o as THREE.Mesh).isMesh && o.visible && !o.name.startsWith('COL_')) box.expandByObject(o);
-        });
+        for (const g of obj.groups)
+          r.room.groups.get(g)?.traverse((o) => {
+            if ((o as THREE.Mesh).isMesh && !o.name.startsWith('COL_')) box.expandByObject(o);
+          });
         const c = box.getCenter(new THREE.Vector3());
         const radius = box.getSize(new THREE.Vector3()).length() / 2;
         const dir = new THREE.Vector3(...CAM_FWD).setY(-0.35).normalize();
@@ -151,8 +180,33 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     if (box) box.speed = speed;
   }, [box, speed]);
   const open = useRef(false);
+  const [toysOut, setToysOut] = useState<string[]>([]);
+  const physical = useRef<string[]>([]);
+  useEffect(() => {
+    if (!loaded) return;
+    for (const g of PHYSICS_GROUPS) for (const c of loaded.room.groups.get(g)?.children ?? []) if (!/^(LBL|PAD)_/.test(c.name)) c.visible = toysOut.includes(c.name);
+  }, [loaded, toysOut]);
   useEffect(() => {
     if (!box || !cmd) return;
+    const later = (ms: number, f: () => void) => window.setTimeout(f, ms / speed);
+    const spill = () => {
+      if (!open.current) box.setLid('closed', 'open_f04');
+      open.current = true;
+      later(250, () => setToysOut(physical.current)); // as the 2D house: 250 ms into the swing
+    };
+    const putBack = () => {
+      setToysOut([]);
+      later(150, () => {
+        if (open.current) box.setLid('open', 'open_f12');
+        open.current = false;
+      });
+    };
+    if (cmd.id === 'spill') spill();
+    else if (cmd.id === 'putback') putBack();
+    else if (cmd.id === 'again') {
+      putBack();
+      later(900, spill);
+    }
     const openIt = () => {
       if (!open.current) box.setLid('closed', 'open_f04');
       open.current = true;
@@ -183,13 +237,25 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     loaded.agx.render(gl, scene, camera);
   }, 1);
   const { size, viewport } = useThree();
+  const hasToys = obj.groups.some((g) => PHYSICS_GROUPS.includes(g));
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     cam.aspect = size.width / Math.max(1, size.height);
     cam.updateProjectionMatrix();
     loaded?.agx.setSize(size.width * viewport.dpr, size.height * viewport.dpr);
   }, [camera, size, viewport.dpr, loaded]);
-  return null;
+  if (!loaded || !hasToys) return null;
+  return (
+    <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused>
+      <ToyPhysics
+        room={loaded.room}
+        toysOut={toysOut}
+        speed={speed}
+        onPhysical={(ids) => (physical.current = ids)}
+        extraStatics={GROUND}
+      />
+    </Physics>
+  );
 }
 
 /** A soft round contact shadow (the object has no floor of its own here). */
@@ -215,7 +281,7 @@ function Stage2D({ obj, mood, speed, cmd, onFrame }: { obj: BenchObject; mood: M
   const [frame, setFrame] = useState('closed');
   const cancel = useRef(() => {});
   useEffect(() => {
-    void frames2d(obj.group2d, mood).then(setLayers);
+    if (obj.group2d) void frames2d(obj.group2d, mood).then(setLayers);
   }, [mood, obj.group2d]);
   useEffect(() => onFrame(frame), [frame, onFrame]);
   useEffect(() => {
@@ -302,10 +368,13 @@ function Bench({ id }: { id: string }) {
       <main className="bench-panel">
         <p className="bench-kicker">Workbench, test builds only</p>
         <h1>{obj.title}</h1>
-        <div className="bench-row" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === '3d'} onClick={() => setView('3d')}>3D model</button>
-          <button type="button" aria-pressed={view === '2d'} onClick={() => setView('2d')}>Flat house frames</button>
-        </div>
+        {obj.group2d && (
+          <div className="bench-row" role="group" aria-label="View">
+            <button type="button" aria-pressed={view === '3d'} onClick={() => setView('3d')}>3D model</button>
+            <button type="button" aria-pressed={view === '2d'} onClick={() => setView('2d')}>Flat house frames</button>
+          </div>
+        )}
+        {obj.note && <p className="bench-note">{obj.note}</p>}
         <h2>Motions</h2>
         <ul className="bench-actions">
           {obj.actions.map((a) => (

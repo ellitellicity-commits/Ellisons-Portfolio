@@ -203,16 +203,9 @@ export async function loadRoom(
   });
   const gltfLoader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
   const manifest = (await (await fetch(`${BASE}manifest.json`)).json()) as Manifest;
-  if (opts.only) {
-    // only the chosen groups' files, the lightmap sets they use, and no backdrops or pile
-    const sets = new Set(Object.values(manifest.lightmaps).filter((e) => e.groups.some(want)).map((e) => e.set));
-    const keep = (e: MapEntry) => sets.has(e.set);
-    manifest.lightmaps = Object.fromEntries(Object.entries(manifest.lightmaps).filter(([, e]) => keep(e)));
-    manifest.glossmaps = Object.fromEntries(Object.entries(manifest.glossmaps ?? {}).filter(([, e]) => keep(e)));
-    manifest.outside = {};
-    const files = new Set([...Object.values(manifest.lightmaps), ...Object.values(manifest.glossmaps)].map((e) => e.file));
-    manifest.files = Object.fromEntries(Object.entries(manifest.files).filter(([f]) => files.has(f) || (f.endsWith('.glb') && want(f.replace('.glb', '')))));
-  }
+  // the workbench: the room is loaded too, but hidden, shown only for the snapshot of it that lights
+  // the loose toys, so an object on its own is lit just as in the room
+  const envOnly = new Set<string>();
   const total = Object.values(manifest.files).reduce((n, kb) => n + kb, 0) * 1024;
   let bytes = 0;
   const fetched = async (url: string) => {
@@ -280,7 +273,7 @@ export async function loadRoom(
     g.traverse((o) => {
       const ud = o.userData ?? {};
       if (ud.collider || o.name.startsWith('COL_')) {
-        if ((o as THREE.Mesh).isMesh) colliders.push(o as ColliderNode);
+        if ((o as THREE.Mesh).isMesh && want(group)) colliders.push(o as ColliderNode);
         o.visible = false;
         return;
       }
@@ -312,6 +305,10 @@ export async function loadRoom(
     if (!set) looseRoots.push(g);
     groups.set(group, g);
     root.add(g);
+    if (!want(group)) {
+      envOnly.add(group);
+      g.visible = false;
+    }
   }
 
   // ---- the toy pile: instanced from pile-instances.json; COLOR_0.r marks the tinted faces
@@ -391,6 +388,7 @@ export async function loadRoom(
   const captureRoom = () => {
     const was = looseRoots.map((o) => o.visible);
     for (const o of looseRoots) o.visible = false;
+    for (const g of envOnly) if (!looseRoots.includes(groups.get(g)!)) groups.get(g)!.visible = true;
     for (const { mat } of lit) mat.envMap = null;
     capture.add(root);
     const tm = gl.toneMapping;
@@ -399,6 +397,7 @@ export async function loadRoom(
     gl.toneMapping = tm;
     capture.remove(root);
     looseRoots.forEach((o, i) => (o.visible = was[i]!));
+    for (const g of envOnly) groups.get(g)!.visible = false;
     envTex?.dispose();
     envTex = pmrem.fromCubemap(cubeRT.texture).texture;
   };

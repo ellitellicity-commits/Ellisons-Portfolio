@@ -558,4 +558,17 @@ test.describe('3D room (preview builds)', () => {
     await page.getByRole('button', { name: 'Flat house frames' }).click();
     await expect(page.locator('.bench-2d img').first()).toBeAttached();
   });
+
+  test('the blocks spill from the box with real physics and settle on their pads', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?bench=blocks');
+    await expect(page.locator('.bench-busy')).toHaveCount(0, { timeout: 90000 });
+    await page.waitForFunction(() => 'report' in ((window as unknown as { __spill?: object }).__spill ?? {}));
+    type Row = { id: string; y: number; off: number; moving: boolean };
+    const report = () => page.evaluate(() => (window as unknown as { __spill: { report: () => Row[] } }).__spill.report());
+    await page.getByRole('button', { name: 'Open and spill', exact: true }).click();
+    // in the air above the box, then all four down on their pads within the 3 seconds
+    await expect.poll(async () => Math.max(...(await report()).map((r) => r.y)), { timeout: 3000 }).toBeGreaterThan(0.6);
+    await expect.poll(async () => (await report()).filter((r) => !r.moving && r.off < 0.002).length, { timeout: 6000 }).toBe(4);
+  });
 });
