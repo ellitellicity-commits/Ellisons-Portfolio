@@ -9,10 +9,8 @@ import { Physics } from '@react-three/rapier';
 import { CAM_ASPECT, CAM_HFOV, CAM_POS, loadRoom, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { CameraRig } from './camera';
 import { ToyBox } from './toybox';
-import { ToyPhysics } from './ToyPhysics';
+import { TOY_GROUPS, ToyPhysics } from './ToyPhysics';
 
-/** The toys start inside the closed box, as in the 2D house: hidden until the spill. */
-const TOY_GROUPS = ['toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints'];
 
 /** What the 2D house tells the room: the same state drives both views. */
 export type HouseState = {
@@ -22,6 +20,8 @@ export type HouseState = {
   hot: string | null;
   /** the toys out of the box (their 2D groups: block_golazo26, flask_paper ...) */
   toysOut: string[];
+  /** Tidy up: the toys picked up so far, in order */
+  tidying: string[];
   /** the object whose panel is open (the camera frames it), or null */
   focus: string | null;
   /** the inviting rattle: odd while the lid is lifted */
@@ -181,17 +181,6 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   useEffect(() => {
     if (house.rattle % 4 === 1) box?.lift(2); // one rattle = two quick lifts
   }, [box, house.rattle]);
-  // the toys out of the box: on their pads (the spill is object 2)
-  useEffect(() => {
-    if (!loaded) return;
-    for (const g of TOY_GROUPS) {
-      const grp = loaded.room.groups.get(g);
-      if (!grp) continue;
-      grp.visible = true;
-      for (const child of grp.children) if (!child.name.startsWith('LBL_') && !child.name.startsWith('PAD_')) child.visible = Boolean(debug) || house.toysOut.includes(child.name);
-    }
-  }, [loaded, house.toysOut, debug]);
-
   const awayWas = useRef(false);
   useFrame((_, dt) => {
     if (!loaded) return;
@@ -211,7 +200,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   if (!loaded) return null;
   return (
     <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused={!debug} debug={Boolean(debug)}>
-      <ToyPhysics room={loaded.room} toysOut={house.toysOut} drive={!debug} onLand={onLand} onPhysical={onPhysical} />
+      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={onLand} onPhysical={onPhysical} />
     </Physics>
   );
 }

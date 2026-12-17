@@ -17,6 +17,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CAM_FWD, loadRoom, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { ToyBox } from './toybox';
 import { PHYSICS_GROUPS, ToyPhysics } from './ToyPhysics';
+import { TIDY_STRIDE, tidyLength } from '../house/tidy';
 import type { ColliderSpec } from './colliders';
 import './bench.css';
 
@@ -74,7 +75,7 @@ const OBJECTS: Record<string, BenchObject> = {
     groups: ['toybox', 'toy-blocks'],
     actions: [
       { id: 'spill', label: 'Open and spill', hint: 'The lid opens; at 250 ms the blocks leave the box on real arcs, tumble, bounce and settle on their pads' },
-      { id: 'putback', label: 'Put back', hint: 'Into the box (the Tidy up tower is object 7), and the lid shuts' },
+      { id: 'putback', label: 'Put back', hint: 'As Tidy up: one at a time, as a kid puts them back, then the lid shuts' },
       { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
     ],
     note: 'The rug is not drawn: the blocks land on its floor and its soft walls, where the room has them.',
@@ -182,31 +183,35 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
   const open = useRef(false);
   const [toysOut, setToysOut] = useState<string[]>([]);
   const physical = useRef<string[]>([]);
-  useEffect(() => {
-    if (!loaded) return;
-    for (const g of PHYSICS_GROUPS) for (const c of loaded.room.groups.get(g)?.children ?? []) if (!/^(LBL|PAD)_/.test(c.name)) c.visible = toysOut.includes(c.name);
-  }, [loaded, toysOut]);
+  const [tidying, setTidying] = useState<string[]>([]);
+  const [lidShown, setLidShown] = useState('closed');
   useEffect(() => {
     if (!box || !cmd) return;
     const later = (ms: number, f: () => void) => window.setTimeout(f, ms / speed);
     const spill = () => {
       if (!open.current) box.setLid('closed', 'open_f04');
       open.current = true;
+      setLidShown('open');
       later(250, () => setToysOut(physical.current)); // as the 2D house: 250 ms into the swing
     };
+    // as Tidy up in the house: one at a time, the one nearest the box first, then the lid shuts
     const putBack = () => {
-      setToysOut([]);
-      later(150, () => {
+      const at = loaded?.room.root.getObjectByName('toybox')?.getWorldPosition(new THREE.Vector3());
+      const far = (id: string) => (at ? loaded!.room.root.getObjectByName(id)!.getWorldPosition(new THREE.Vector3()).distanceTo(at) : 0);
+      const order = [...toysOut].sort((a, b) => far(a) - far(b));
+      order.forEach((id, i) => later(i * TIDY_STRIDE, () => setTidying((was) => [...was, id])));
+      later(tidyLength(order.length), () => {
+        setToysOut([]);
+        setTidying([]);
         if (open.current) box.setLid('open', 'open_f12');
         open.current = false;
+        later(450, () => setLidShown('closed'));
       });
+      return tidyLength(order.length) + 450;
     };
     if (cmd.id === 'spill') spill();
     else if (cmd.id === 'putback') putBack();
-    else if (cmd.id === 'again') {
-      putBack();
-      later(900, spill);
-    }
+    else if (cmd.id === 'again') later(putBack() + 500, spill);
     const openIt = () => {
       if (!open.current) box.setLid('closed', 'open_f04');
       open.current = true;
@@ -250,6 +255,8 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
       <ToyPhysics
         room={loaded.room}
         toysOut={toysOut}
+        tidying={tidying}
+        lid={lidShown}
         speed={speed}
         onPhysical={(ids) => (physical.current = ids)}
         extraStatics={GROUND}

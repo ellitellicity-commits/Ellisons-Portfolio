@@ -1,6 +1,7 @@
 // The 2D house (Step 3, #41): the room rendered in Blender, as layers, under real DOM.
 // Every clickable object is a real <button> over its drawing, in one roving-tabindex list;
 // the wall sign and welcome note are real text; panels show the real prerendered sections.
+import { TIDY_MOVE, TIDY_STRIDE, tidyLength } from './tidy';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useStore } from 'zustand';
 import { store } from '../state/store';
@@ -215,6 +216,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const t = (k: string) => ui[k] ?? k;
 
   const [room3d, setRoom3d] = useState<'off' | 'loading' | 'on'>('off');
+  // Tidy up: the toys picked up so far, in order (the 3D room carries each as it is picked up)
+  const [tidying, setTidying] = useState<string[]>([]);
   // the toys the 3D room flies with real physics (it names them), and their touchdowns' sounds
   const physical = useRef(new Set<string>());
   const landed = useCallback((g: string, n: number) => sound.play((LANDING[g] ?? ['block-clunk'])[0], { tier: n === 1 ? 1 : 0 }), []);
@@ -558,23 +561,33 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   }
 
   const tidyUp = () => {
+    if (tidying.length) return; // already putting them back
     const [mx, my] = mouth();
-    const out = [...toysOut];
     if (reducedMotion()) {
       setToysOut([]);
       allAway();
       return;
     }
+    // one at a time, as a kid puts them back: the one nearest the box first
+    // the box's front rim on screen: a little below its mouth (the top's centre), in proportion to the box
+    const rimY = my + 0.155 * (buttons.current.get('toybox')?.getBoundingClientRect().width ?? 0);
+    const far = (g: string) => Math.hypot(toyCenter(g)[0] - mx, toyCenter(g)[1] - my);
+    const out = [...toysOut].sort((a, b) => far(a) - far(b));
     out.forEach((g, i) => {
       const el = toyEl(g);
       const [cx, cy] = toyCenter(g);
-      if (el) toyMotion?.putAway(el, mx - cx, my - cy, i * 120);
-      sound.play('tidy-thunk', { delay: i * 120 + 380 }); // as each lands in the box, 120 ms apart
+      if (el) {
+        for (const a of el.getAnimations()) a.cancel(); // still landing from the spill: picked up from here
+        toyMotion?.putBack(el, mx - cx, rimY - cy, i * TIDY_STRIDE, TIDY_MOVE);
+      }
+      sound.play('tidy-thunk', { delay: i * TIDY_STRIDE + TIDY_MOVE }); // as it lands in the box
+      setTimeout(() => setTidying((was) => [...was, g]), i * TIDY_STRIDE); // the 3D room picks it up too
     });
     setTimeout(() => {
       setToysOut([]);
+      setTidying([]);
       allAway();
-    }, 400 + out.length * 120);
+    }, tidyLength(out.length));
   };
 
   // drag a spilled toy back into the box (the rim lights up)
@@ -867,7 +880,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, toysOut, rattle, panel }} physical={physical.current} onLand={landed} />
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, toysOut, tidying, rattle, panel }} physical={physical.current} onLand={landed} />
           </Suspense>
         )}
                 <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>

@@ -41,6 +41,28 @@ export function putAway(el: HTMLElement, dx: number, dy: number, delay = 0, from
   );
 }
 
+/** Tidy up, one toy (owner, 2026-12-17): picked up, carried over the box, dropped in behind its
+ *  front rim (`rim`: the rim's height from the toy's centre, px; the toy is cut off below it). */
+export function putBack(el: HTMLElement, dx: number, rim: number, delay: number, ms: number): Animation {
+  const hh = (el.getBoundingClientRect().height / 2) * 0.9; // its half height as carried (scale 0.9)
+  const over = rim - hh - 22; // held over the box, its bottom clear of the rim
+  const end = rim + hh + 2; // fallen in, wholly below the rim
+  const at = (c: number, scale = 0.9, turn = 0) => ({
+    transform: `translate(${dx}px, ${c}px) rotate(${turn}deg) scale(${scale})`,
+    clipPath: `inset(0% 0% ${Math.min(100, (Math.max(0, c + hh - rim) / (2 * hh)) * 100).toFixed(1)}% 0%)`,
+  });
+  return el.animate(
+    [
+      { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', clipPath: 'inset(0% 0% 0% 0%)', easing: 'cubic-bezier(.2,.7,.4,1)' },
+      { offset: 0.2, transform: 'translate(0px, -16px) rotate(-5deg) scale(1.04)', clipPath: 'inset(0% 0% 0% 0%)', easing: 'cubic-bezier(.45,0,.55,1)' },
+      { offset: 0.72, ...at(over, 0.9, 4), easing: 'cubic-bezier(.5,0,1,1)' },
+      { offset: 0.86, ...at(over + (end - over) * 0.35, 0.9, 2), easing: 'cubic-bezier(.3,0,1,1)' },
+      { ...at(end) },
+    ],
+    { duration: ms, delay, fill: 'forwards' },
+  );
+}
+
 /** Dropped away from the box: spring back to the pad. */
 export function springBack(el: HTMLElement, from: string): Animation {
   return el.animate(

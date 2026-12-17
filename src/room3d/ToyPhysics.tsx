@@ -13,13 +13,20 @@ import { colliderSpec, type ColliderSpec } from './colliders';
 import type { ColliderNode, LoadedRoom } from './look';
 import { Spill, type ToyBodySource } from './spill';
 import { BlockMotions } from './blocks';
+import { Carry } from './carry';
 
 /** The toy groups whose toys have real bodies so far (one object at a time, #80). */
 export const PHYSICS_GROUPS = ['toy-blocks'];
+/** Every toy group: the toys start inside the closed box, as in the 2D house. */
+export const TOY_GROUPS = ['toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints'];
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function ToyPhysics({
   room,
   toysOut,
+  tidying = [],
+  lid: lidFrame,
+  showAll = false,
   speed = 1,
   drive = true,
   onLand,
@@ -29,6 +36,12 @@ export function ToyPhysics({
   room: LoadedRoom;
   /** the toys out of the box (their 2D group names) */
   toysOut: string[];
+  /** Tidy up: the toys picked up so far (each is carried into the box as it joins) */
+  tidying?: string[];
+  /** the lid's frame ('closed' ... 'open'): toys put away are seen in the box until it shuts */
+  lid: string;
+  /** ?debug=physics: every toy shown on its pad */
+  showAll?: boolean;
   /** 1, or the workbench's slow motion (0.5, 0.25) */
   speed?: number;
   /** false while <Physics> runs on its own (?debug=physics) */
@@ -99,28 +112,66 @@ export function ToyPhysics({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spill]);
 
-  // toys that come out now leave the box; toys that go back are put away. At mount, toys already
-  // out stay on their pads (the room opened after the spill)
+  // ---- every toy: its pad pose (as loaded), and the carry back into the box
+  const toys = useMemo(() => {
+    const map = new Map<string, { node: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 }>();
+    for (const g of TOY_GROUPS)
+      for (const node of room.groups.get(g)?.children ?? [])
+        if (!/^(LBL|PAD)_/.test(node.name)) map.set(node.name, { node, p: node.position.clone(), q: node.quaternion.clone(), s: node.scale.clone() });
+    return map;
+  }, [room]);
+  const carry = useMemo(() => {
+    const box = room.root.getObjectByName('toybox');
+    const at = box ? box.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(1.82, 0.012, -0.9);
+    return new Carry({ at, floorY: at.y + 0.1, rimY: at.y + 0.5, halfX: 0.41, halfZ: 0.2 });
+  }, [room]);
+  const onPad = (id: string) => {
+    const t = toys.get(id);
+    if (!t) return;
+    t.node.position.copy(t.p);
+    t.node.quaternion.copy(t.q);
+    t.node.scale.copy(t.s);
+    t.node.updateMatrixWorld(true);
+  };
+  const pickUp = (id: string) => {
+    const t = toys.get(id);
+    if (!t || carry.carrying(id) || carry.inBox.has(id)) return;
+    if (spill.has(id)) spill.release([id]); // its body let go, where it is
+    if (reduced()) return; // no carry: it is simply gone
+    carry.start(id, t.node);
+  };
+
+  // toys that come out now leave the box; toys picked up (Tidy up) or gone back are carried in. At
+  // mount, toys already out stay on their pads (the room opened after the spill)
   const was = useRef<string[] | null>(null);
   useEffect(() => {
     const before = was.current;
     was.current = toysOut;
     if (!before) return;
-    const out = toysOut.filter((t) => !before.includes(t) && spill.has(t));
-    const back = before.filter((t) => !toysOut.includes(t) && spill.has(t));
-    if (back.length) {
-      spill.putAway(back);
-      if (!toysOut.length) blocks.reset();
+    const out = toysOut.filter((t) => !before.includes(t));
+    const back = before.filter((t) => !toysOut.includes(t));
+    for (const id of back) pickUp(id); // (put back some other way than Tidy up: carried in now)
+    if (!toysOut.length) blocks.reset();
+    if (out.length) {
+      for (const id of out) carry.forget(id);
+      const flying = reduced() ? [] : out.filter((t) => spill.has(t));
+      for (const id of out) if (!flying.includes(id)) onPad(id); // no body yet (objects 3 to 5): on its pad
+      if (flying.length) spill.launch(flying);
     }
-    if (out.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      spill.launch(out);
-    }
-  }, [toysOut, spill, blocks]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toysOut, spill, blocks, carry]);
+  useEffect(() => {
+    for (const id of tidying) pickUp(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tidying]);
 
   // the world steps while the toys move, or the lid does (it pushes them)
   const lidWas = useRef(new THREE.Matrix4());
   useFrame((_, dt) => {
     if (blocks.busy) blocks.update(Math.min(dt, 0.1) * 1000 * speed);
+    if (carry.busy) carry.update(Math.min(dt, 0.1) * 1000 * speed);
+    // who is seen: the toys out, those being carried, and those lying in the box until it shuts
+    for (const [id, t] of toys) t.node.visible = showAll || toysOut.includes(id) || carry.carrying(id) || (carry.inBox.has(id) && lidFrame !== 'closed');
     if (!drive) return;
     let lidMoved = false;
     for (const l of lid) {
