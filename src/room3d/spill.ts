@@ -13,10 +13,15 @@
 //   outlines over the room still line up. Anything still moving at 3 s is set down and put to sleep.
 //
 // Landing sounds come from the real touches (onLand: the toy, the bounce number).
+//
+// Objects 3 to 5 (owner, 2026-12-17: "NOT the exact same physics ... they all come from the toy box
+// as well"): every toy leaves the box this way, each with its own feel (`Feel`): the blocks tumble
+// and wobble on an edge, the flasks flop and rock like a weighted toy, the controller clatters and
+// rocks on its grips, the prints fly flat as one stack.
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { colliderSpec } from './colliders';
-import type { ColliderNode } from './look';
+import { colliderSpec, type Shape } from './colliders';
+import { CAM_FWD, type ColliderNode } from './look';
 
 type R = typeof RAPIER;
 type World = RAPIER.World;
@@ -25,12 +30,43 @@ const G = 9.81;
 const STAGGER_MS = 70; // as the 2D house's spill
 const SETTLE_MS = 3000; // DESIGN.md: toys settle in 3 s
 const GLIDE_MS = 380; // the last glide onto its pad, once it has come to rest
-const WOBBLE_MS = 700; // and its wobble on its edge
 const FLIGHT_S = [0.62, 0.7, 0.66, 0.74, 0.68, 0.72, 0.64, 0.7]; // a little different for each toy
 
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
+/** How a toy flies and lands: its own feel, all from the same box. */
+export type Feel = {
+  /** how far it turns in the air, in whole turns (the least, the most: each toy a little different) */
+  turns: [number, number];
+  /** tumble: end over end, across its path; yaw: flat, about the vertical (a stack of prints) */
+  spin: 'tumble' | 'yaw';
+  /** its damping once it has touched down (the flasks flop instead of bouncing) */
+  landed?: { linear: number; angular: number };
+  /** the wobble once it is down (null: it lies still at once). travel: rocking on the edge it came
+   *  in on; side: side to side as seen from the camera. roll: rocks rolling on a round bottom of this
+   *  radius (m), as a weighted toy, rather than on an edge */
+  wobble: { ms: number; amp: [number, number]; cycles: number; decay: number; axis: 'travel' | 'side'; roll?: number } | null;
+  /** the last glide onto its pad (ms) */
+  glideMs?: number;
+};
+
+/** The building blocks' feel (object 2, approved 2026-12-17). */
+export const BLOCK_FEEL: Feel = { turns: [0.6, 1.1], spin: 'tumble', wobble: { ms: 700, amp: [0.07, 0.12], cycles: 2.5, decay: 3.2, axis: 'travel' } };
+
+/** A shape's volume (m³), to share a toy's mass among its colliders. */
+function volume(sh: Shape) {
+  if (sh.kind === 'cuboid') return 8 * sh.half[0] * sh.half[1] * sh.half[2];
+  if (sh.kind === 'ball') return (4 / 3) * Math.PI * sh.radius ** 3;
+  if (sh.kind === 'capsule') return Math.PI * sh.radius ** 2 * (2 * sh.halfHeight + (4 / 3) * sh.radius);
+  if (sh.kind === 'cylinder') return Math.PI * sh.radius ** 2 * 2 * sh.halfHeight;
+  const b = new THREE.Box3().setFromArray(sh.points);
+  const s = b.getSize(new THREE.Vector3());
+  return s.x * s.y * s.z * 0.6;
+}
+
 export type ToyBodySource = {
+  /** its feel (default: the blocks') */
+  feel?: Feel;
   /** the toy's node (its 2D group's name: block_vault ...), at rest on its pad when loaded */
   node: THREE.Object3D;
   /** its COL_ colliders (children of the node) */
@@ -42,6 +78,7 @@ export type ToyBodySource = {
 type Toy = {
   id: string;
   node: THREE.Object3D;
+  feel: Feel;
   parentInv: THREE.Matrix4;
   rest: { p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 };
   body: RAPIER.RigidBody | null;
@@ -54,7 +91,7 @@ type Toy = {
   delay: number;
   flight: number; // ms: its planned flight
   touched: number; // ms since launch when it first touched down, or -1
-  ease: { p: THREE.Vector3; q: THREE.Quaternion; t: number; axis: THREE.Vector3; amp: number } | null; // its last glide onto its pad
+  ease: { p: THREE.Vector3; q: THREE.Quaternion; t: number; axis: THREE.Vector3; amp: number } | null; // its last glide onto its pad, and its wobble
   bounces: number;
   lastVy: number;
   done: boolean;
@@ -84,21 +121,26 @@ export class Spill {
       const descs: RAPIER.ColliderDesc[] = [];
       let mass = 0;
       let size = 0.05;
+      // the toy's mass (its colliders' mass_g, given on one collider for the whole toy, or on each
+      // part), shared among all its colliders by their volume
+      const specs = s.colliders.map((c) => colliderSpec(c, frame));
+      const givenKg = specs.reduce((a, sp) => a + (sp.massG ?? 0), 0) / 1000 || 0.2;
+      const vols = specs.map((sp) => volume(sp.shape));
+      const allVol = vols.reduce((a, v) => a + v, 0) || 1;
       const pts: THREE.Vector3[] = [];
       const corners = (h: [number, number, number], pos: THREE.Vector3, rot: THREE.Quaternion) => {
         for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(new THREE.Vector3(sx * h[0], sy * h[1], sz * h[2]).applyQuaternion(rot).add(pos));
       };
-      for (const c of s.colliders) {
-        const spec = colliderSpec(c, frame);
+      specs.forEach((spec, ci) => {
         const sh = spec.shape;
-        let d: RAPIER.ColliderDesc | null = null;
+        let d: RAPIER.ColliderDesc | null;
         if (sh.kind === 'cuboid') d = rapier.ColliderDesc.cuboid(...sh.half);
         else if (sh.kind === 'ball') d = rapier.ColliderDesc.ball(sh.radius);
         else if (sh.kind === 'capsule') d = rapier.ColliderDesc.capsule(sh.halfHeight, sh.radius);
         else if (sh.kind === 'cylinder') d = rapier.ColliderDesc.cylinder(sh.halfHeight, sh.radius);
         else d = rapier.ColliderDesc.convexHull(sh.points);
-        if (!d) continue;
-        const kg = (spec.massG ?? 200) / 1000;
+        if (!d) return;
+        const kg = (givenKg * vols[ci]!) / allVol;
         mass += kg;
         d.setTranslation(...spec.position)
           .setRotation({ x: spec.rotation[0], y: spec.rotation[1], z: spec.rotation[2], w: spec.rotation[3] })
@@ -117,7 +159,7 @@ export class Spill {
         if (sh.kind === 'cuboid') size = Math.max(size, ...sh.half);
         else if (sh.kind === 'hull') for (let k = 0; k < sh.points.length; k += 3) size = Math.max(size, Math.hypot(sh.points[k]!, sh.points[k + 1]! , sh.points[k + 2]!));
         else size = Math.max(size, sh.radius + ('halfHeight' in sh ? sh.halfHeight : 0));
-      }
+      });
       // parts that tumble with the toy but have no collider of their own: a box each, light
       for (const part of s.extraBoxes ?? []) {
         const b = new THREE.Box3().setFromObject(part);
@@ -133,6 +175,7 @@ export class Spill {
       this.toys.set(id, {
         id,
         node: s.node,
+        feel: s.feel ?? BLOCK_FEEL,
         parentInv: s.node.parent ? s.node.parent.matrixWorld.clone().invert() : new THREE.Matrix4(),
         rest: { p, q, s: sc },
         body: null,
@@ -192,7 +235,8 @@ export class Spill {
       // longer run up to the rim), tilted part of a turn from its pad pose
       const startCom = new THREE.Vector3(this.box.at.x + along * this.box.halfX * 0.6, this.box.floorY + 0.27, this.box.at.z - Math.sign(toy.rest.p.z - this.box.at.z) * (i % 2 ? 0.12 : 0.06));
       let T = 0, vel = new THREE.Vector3(), axis = new THREE.Vector3(), qStart = new THREE.Quaternion();
-      const turn = Math.PI * 2 * (0.6 + 0.5 * ((i * 0.37) % 1));
+      const [t0, t1] = toy.feel.turns;
+      const turn = Math.PI * 2 * (t0 + (t1 - t0) * ((i * 0.37) % 1));
       for (let pass = 0; pass < 2; pass++) {
         // the flight's length: its own, made longer (a higher arc) until it clears the rim
         T = FLIGHT_S[i % FLIGHT_S.length]!;
@@ -200,10 +244,12 @@ export class Spill {
           vel = targetCom.clone().sub(startCom).addScaledVector(new THREE.Vector3(0, -G, 0), -0.5 * T * T).divideScalar(T);
           if (this.clears(startCom, vel, reach * 0.7)) break;
         }
-        // the tumble: a forward roll about the horizontal axis across its path, 0.6 to 1.1 turns,
-        // started that much behind its pad pose so it lands square
+        // the tumble: a forward roll about the horizontal axis across its path (or, flying flat, a
+        // turn about the vertical, leaning a little into it), started that much behind its pad
+        // pose so it lands square
         axis = new THREE.Vector3(0, 1, 0).cross(new THREE.Vector3(vel.x, 0, vel.z).normalize()).normalize();
         if (!Number.isFinite(axis.x) || axis.lengthSq() < 0.5) axis.set(1, 0, 0);
+        if (toy.feel.spin === 'yaw') axis = new THREE.Vector3(0, i % 2 ? 1 : -1, 0).addScaledVector(axis, 0.18).normalize();
         qStart = new THREE.Quaternion().setFromAxisAngle(axis, -turn).multiply(toy.rest.q);
         // tilted so, it must sit wholly inside the box's walls
         const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = lo.clone().negate();
@@ -278,7 +324,14 @@ export class Spill {
       const vy = b.linvel().y;
       if (toy.lastVy < -0.25 && vy > toy.lastVy + 0.4 && t > 120) {
         toy.bounces++;
-        if (toy.touched < 0) toy.touched = t;
+        if (toy.touched < 0) {
+          toy.touched = t;
+          const d = toy.feel.landed;
+          if (d) {
+            b.setLinearDamping(d.linear);
+            b.setAngularDamping(d.angular);
+          }
+        }
         if (toy.bounces <= 2) this.on.land?.(toy.id, toy.bounces);
       }
       toy.lastVy = vy;
@@ -309,13 +362,15 @@ export class Spill {
       }
       // at rest, or out of time: the last glide onto its pad
       const slow = Math.hypot(lv.x, lv.y, lv.z) < 0.04 && Math.hypot(av.x, av.y, av.z) < 0.3;
-      if ((toy.touched >= 0 && t - toy.touched > 350 && slow) || t > SETTLE_MS - GLIDE_MS) {
+      const glideMs = toy.feel.glideMs ?? GLIDE_MS;
+      if ((toy.touched >= 0 && t - toy.touched > 350 && slow) || t > SETTLE_MS - glideMs) {
         const pos = new THREE.Vector3(p.x, p.y, p.z);
-        // the wobble on its edge (DESIGN.md): about the level line across the way it came, as
-        // much as it was still rocking, never less than a little
+        // its wobble (DESIGN.md): on its edge, about the level line across the way it came, or
+        // side to side as the camera sees it; as much as it was still rocking, never less than a little
+        const wob = toy.feel.wobble;
         const across = new THREE.Vector3(toy.rest.p.x - this.box.at.x, 0, toy.rest.p.z - this.box.at.z).normalize();
-        const axis = new THREE.Vector3(0, 1, 0).cross(across).normalize();
-        const amp = THREE.MathUtils.clamp(0.07 + Math.hypot(av.x, av.y, av.z) * 0.04, 0.07, 0.12);
+        const axis = wob?.axis === 'side' ? new THREE.Vector3(CAM_FWD.x, 0, CAM_FWD.z).normalize() : new THREE.Vector3(0, 1, 0).cross(across).normalize();
+        const amp = wob ? THREE.MathUtils.clamp(wob.amp[0] + Math.hypot(av.x, av.y, av.z) * 0.04, wob.amp[0], wob.amp[1]) : 0;
         this.remove(toy);
         toy.done = false;
         toy.ease = { p: pos, q: this.q.clone(), t: 0, axis, amp };
@@ -324,17 +379,26 @@ export class Spill {
     this.active = any;
   }
 
-  /** The last glide: from where it came to rest onto its pad, square to it, easing out, with the
-   *  wobble on its edge dying away over it (it rocks on its bottom edge, so it never sinks). */
+  /** The last glide: from where it came to rest onto its pad, square to it, easing out, with its
+   *  wobble dying away over it (it rocks on its bottom edge, or rolls on its round bottom, so it
+   *  never sinks). */
   private glide(toy: Toy, dt: number) {
     const e = toy.ease!;
+    const wob = toy.feel.wobble;
+    const glideMs = toy.feel.glideMs ?? GLIDE_MS;
     e.t += dt;
-    const k = smooth(e.t / GLIDE_MS);
-    const w = e.t / WOBBLE_MS;
-    const tilt = w < 1 ? e.amp * Math.exp(-3.2 * w) * Math.sin(w * Math.PI * 2 * 2.5) : 0;
+    const k = smooth(e.t / glideMs);
+    const w = wob ? e.t / wob.ms : 1;
+    const tilt = wob && w < 1 ? e.amp * Math.exp(-wob.decay * w) * Math.sin(w * Math.PI * 2 * wob.cycles) : 0;
     this.q.slerpQuaternions(e.q, toy.rest.q, k);
     this.v.lerpVectors(e.p, toy.rest.p, k);
-    if (tilt) {
+    if (tilt && wob?.roll) {
+      // a weighted toy: it rolls on its round bottom, its centre staying over the rolling point
+      const r = new THREE.Quaternion().setFromAxisAngle(e.axis, tilt);
+      const centre = this.v.clone().add(new THREE.Vector3(0, wob.roll, 0));
+      this.v.sub(centre).applyQuaternion(r).add(centre).addScaledVector(new THREE.Vector3().crossVectors(e.axis, new THREE.Vector3(0, 1, 0)), wob.roll * tilt);
+      this.q.premultiply(r);
+    } else if (tilt) {
       // about the edge it rocks on: the bottom edge on the side it leans to
       const r = new THREE.Quaternion().setFromAxisAngle(e.axis, tilt);
       const edge = new THREE.Vector3().crossVectors(e.axis, new THREE.Vector3(0, 1, 0)).multiplyScalar(Math.sign(tilt) * toy.footprint);
@@ -343,7 +407,7 @@ export class Spill {
       this.q.premultiply(r);
     }
     this.place(toy, this.v, this.q);
-    if (e.t >= Math.max(GLIDE_MS, WOBBLE_MS)) {
+    if (e.t >= Math.max(glideMs, wob?.ms ?? 0)) {
       toy.ease = null;
       toy.done = true;
       this.place(toy, toy.rest.p, toy.rest.q);
