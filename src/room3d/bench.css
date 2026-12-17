@@ -1,0 +1,109 @@
+/* The workbench (Step 5, #80): test builds only. One object on a plain stage, its controls beside it. */
+#bench-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.bench {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  background: #524c47;
+  color: var(--room-paneling-deep, #131c26);
+  font: 500 16px/1.45 'Nunito', system-ui, sans-serif;
+}
+.bench-stage {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+}
+.bench-stage canvas {
+  display: block;
+}
+.bench-stage > div:first-child {
+  width: 100%;
+  height: 100%;
+}
+.bench-busy {
+  position: absolute;
+  inset: auto 0 24px;
+  margin: 0;
+  text-align: center;
+  color: #f4efe6;
+}
+.bench-2d {
+  position: relative;
+  width: min(80%, 900px);
+  max-height: 85%;
+}
+.bench-2d img {
+  position: absolute;
+  display: block;
+  user-select: none;
+}
+.bench-panel {
+  overflow-y: auto;
+  padding: 24px;
+  background: #f4efe6;
+}
+.bench-panel h1 {
+  margin: 0 0 16px;
+  font: 400 28px/1.15 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
+}
+.bench-panel h2 {
+  margin: 20px 0 8px;
+  font: 800 15px/1.3 'Nunito', system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.bench-kicker {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.bench-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bench-panel button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid currentColor;
+  border-radius: 10px;
+  background: #fffaf2;
+  color: inherit;
+  font: 700 15px/1.2 'Nunito', system-ui, sans-serif;
+  cursor: pointer;
+}
+.bench-panel button[aria-pressed='true'] {
+  background: var(--room-paneling-deep, #131c26);
+  color: #f4efe6;
+}
+.bench-panel button:focus-visible {
+  outline: 3px solid #b0641e;
+  outline-offset: 2px;
+}
+.bench-actions {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bench-actions li {
+  display: grid;
+  gap: 2px;
+}
+.bench-actions button {
+  justify-self: start;
+}
+.bench-actions span,
+.bench-note {
+  font-size: 14px;
+}
+.bench-note a {
+  color: inherit;
+}

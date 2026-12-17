@@ -538,11 +538,24 @@ test.describe('3D room (preview builds)', () => {
     await see.click();
     await expect(page.locator('.room3d-layer canvas')).toBeAttached();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
-    // the house's own DOM stays on top: the name on the sign and every object button
-    await expect(page.locator('#house-title')).toBeVisible();
+    // the house's own DOM stays on top: every object button, and the <h1> for screen readers (the
+    // name the eye sees is the room's own lettering on the sign)
+    await expect(page.locator('#house-title')).toHaveText('Ellison Naz');
     await expect(objectButton(page, /toy box/i).first()).toBeAttached();
     await page.locator('.house-topbar').getByRole('button', { name: 'Flat house' }).click();
     await expect(page.locator('.room3d-layer')).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-room3d', /.*/);
+  });
+
+  test('the workbench shows one object on its own, with a button for each motion', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?bench=toybox');
+    await expect(page.getByRole('heading', { level: 1, name: 'Toy box and nameplate' })).toBeVisible();
+    await expect(page.locator('.bench canvas')).toBeAttached();
+    await expect(page.locator('.bench-busy')).toHaveCount(0, { timeout: 90000 });
+    for (const name of ['Hover', 'Open', 'Open as a first visit', 'Close', 'Inviting rattle', 'Nameplate glint'])
+      await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Flat house frames' }).click();
+    await expect(page.locator('.bench-2d img').first()).toBeAttached();
   });
 });
