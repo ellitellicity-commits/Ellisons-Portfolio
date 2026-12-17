@@ -133,8 +133,23 @@ function shapeArea(shape: number[], sw: number, sh: number) {
   return { left, top, width: w, height: h, clipPath: clip };
 }
 
-type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void };
-function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
+type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void; onReady?: () => void };
+
+/** One group's layer. A new state's picture loads and decodes out of sight while the current one
+ *  stays on screen, then they swap in a single frame: a swapped src alone can paint nothing for a
+ *  frame while it decodes (the toy box vanished mid-open, check 1, 2026-12-17). */
+function Layer({ l, width, className, onDone }: { l: LayerEntry; width: number; className: string; onDone: ImgProps['onDone'] }) {
+  const [shown, setShown] = useState(l);
+  const pending = l.file === shown.file ? null : l;
+  return (
+    <>
+      <Img key={shown.file} group={shown.group} file={shown.file} width={width} className={className} rect={shown.rect} z={shown.z + 1} onDone={onDone} />
+      {pending && <Img key={pending.file} file={pending.file} width={width} className={`${className} is-pending`} rect={pending.rect} z={pending.z + 1} onReady={() => setShown(pending)} />}
+    </>
+  );
+}
+
+function Img({ file, width, className, rect, z, group, onDone, onReady }: ImgProps) {
   return (
     <picture>
       <source type="image/avif" srcSet={`${file}-${width}.avif?v=${__ART_V__}`} />
@@ -146,8 +161,11 @@ function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
         decoding="async"
         data-group={group}
         style={{ ...pct(rect), zIndex: z }}
-        onLoad={onDone && (() => onDone(file, true))}
-        onError={onDone && (() => onDone(file, false))}
+        onLoad={(e) => {
+          onDone?.(file, true);
+          if (onReady) e.currentTarget.decode().then(onReady, onReady);
+        }}
+        onError={(onDone || onReady) && (() => (onDone?.(file, false), onReady?.()))}
       />
     </picture>
   );
@@ -851,10 +869,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                 <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
           <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} onDone={artDone} />
           {drawn.map((l) => (
-            // one element per group, whatever its state: a browser keeps painting the old frame until
-            // the new one is in, so the toy box's lid (and every other swap) never blinks (owner,
-            // 2026-12-13: "the box also keeps flickering a little bit when opening")
-            <Img key={l.group} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
+            // one layer per group, whatever its state: the old frame stays until the new one is
+            // decoded, so the toy box's lid (and every other swap) never blinks (owner, 2026-12-13:
+            // "the box also keeps flickering a little bit when opening"; again 2026-12-17)
+            <Layer key={l.group} l={l} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} onDone={artDone} />
           ))}
           {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
           {/* a narrow highlight crosses the brass once (400 ms), clipped to the plate's own shape */}

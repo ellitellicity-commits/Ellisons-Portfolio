@@ -42,6 +42,9 @@ html[data-view='house'] body {
 .house.has-panel .house-art {
   filter: brightness(0.75); /* the room stays visible and dims by 25% */
 }
+.house-layer.is-pending {
+  opacity: 0; /* loading and decoding out of sight; it replaces the current frame once ready */
+}
 .house-layer,
 .house-outline {
   position: absolute;
