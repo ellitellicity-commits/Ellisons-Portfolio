@@ -1,0 +1,434 @@
+// The 3D room's look (Step 5, #80), carried over from the owner-approved Step 4 preview (#44, #74):
+// the baked lightmaps and sheen maps on the room, the toys lit by a cube map of the lightmapped room,
+// and Blender's own AgX applied in a last pass, so the room matches the 2D renders. Plain three.js;
+// the r3f scene (Room3D.tsx) owns the canvas and calls into this.
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+export type Mood = 'lamplit' | 'daylight';
+export const BASE = '/art/room3d/';
+
+// ---------------------------------------------------------------- the 2D house camera
+/** CAM_house2d_desktop: Blender (1.78, -1.95, 1.6) in glTF axes, 22 mm lens on a 36 mm sensor. */
+export const CAM_POS = new THREE.Vector3(1.78, 1.6, 1.95);
+export const CAM_FWD = new THREE.Vector3(-0.0391, -0.2567, -0.9657).normalize();
+export const CAM_ASPECT = 2560 / 1600;
+export const CAM_HFOV = 78.5788;
+
+// ---------------------------------------------------------------- manifest
+type MapEntry = { file: string; set: string; mood: Mood; groups: string[]; scale: number };
+export type Manifest = {
+  files: Record<string, number>;
+  lightmaps: Record<string, MapEntry>;
+  glossmaps?: Record<string, MapEntry>;
+  outside?: Record<string, Record<Mood, string>>;
+};
+
+// ---------------------------------------------------------------- Blender's AgX, as a last pass
+const AGX_N = 49; // art/scripts/bake_agx_lut.py
+const AGX_LO = -12.47393, AGX_RANGE = 25.0;
+
+async function loadAgxLut(): Promise<THREE.Data3DTexture> {
+  const u = new Uint16Array(await (await fetch(`${BASE}agx_lut${AGX_N}.u16`)).arrayBuffer());
+  const n = AGX_N ** 3;
+  const h = new Uint16Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    h[i * 4] = THREE.DataUtils.toHalfFloat(u[i * 3]! / 65535);
+    h[i * 4 + 1] = THREE.DataUtils.toHalfFloat(u[i * 3 + 1]! / 65535);
+    h[i * 4 + 2] = THREE.DataUtils.toHalfFloat(u[i * 3 + 2]! / 65535);
+    h[i * 4 + 3] = 0x3c00; // 1.0
+  }
+  const t = new THREE.Data3DTexture(h, AGX_N, AGX_N, AGX_N);
+  t.format = THREE.RGBAFormat;
+  t.type = THREE.HalfFloatType;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping;
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** The scene renders linear into a float target; this pass adds a touch of softness (owner,
+ *  2026-12-16: "sharp, with a subtle softness") and applies Blender's AgX. */
+export class AgxPass {
+  readonly target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  readonly material: THREE.ShaderMaterial;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.OrthographicCamera();
+  constructor(lut: THREE.Data3DTexture) {
+    this.material = new THREE.ShaderMaterial({
+      uniforms: {
+        tScene: { value: this.target.texture },
+        tLut: { value: lut },
+        exposure: { value: 1 },
+        soft: { value: 0.35 },
+        dim: { value: 1 },
+        texel: { value: new THREE.Vector2(1, 1) },
+      },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D tScene; uniform highp sampler3D tLut; uniform float exposure; uniform float soft; uniform float dim; uniform vec2 texel; varying vec2 vUv;
+        void main() {
+          vec3 c0 = texture2D(tScene, vUv).rgb;
+          vec2 o = texel * 0.6;
+          vec3 nb = 0.25 * (texture2D(tScene, vUv + vec2(o.x, o.y)).rgb + texture2D(tScene, vUv + vec2(-o.x, o.y)).rgb
+                          + texture2D(tScene, vUv + vec2(o.x, -o.y)).rgb + texture2D(tScene, vUv + vec2(-o.x, -o.y)).rgb);
+          vec3 c = max(mix(c0, nb, soft) * exposure, vec3(1e-10));
+          vec3 l = clamp((log2(c) - (${AGX_LO.toFixed(5)})) / ${AGX_RANGE.toFixed(4)}, 0.0, 1.0);
+          gl_FragColor = vec4(texture(tLut, l * ${((AGX_N - 1) / AGX_N).toFixed(6)} + ${(0.5 / AGX_N).toFixed(6)}).rgb * dim, 1.0);
+        }`,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
+    quad.frustumCulled = false;
+    this.scene.add(quad);
+  }
+  setSize(w: number, h: number) {
+    this.target.setSize(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+    (this.material.uniforms.texel!.value as THREE.Vector2).set(1 / this.target.width, 1 / this.target.height);
+  }
+  render(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+    gl.setRenderTarget(this.target); // render targets skip tone mapping: linear
+    gl.render(scene, camera);
+    gl.setRenderTarget(null);
+    gl.render(this.scene, this.camera);
+  }
+  dispose() {
+    this.target.dispose();
+    this.material.dispose();
+  }
+}
+
+// ---------------------------------------------------------------- material patches
+const BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+BLACK.needsUpdate = true;
+
+/** The loose toys' light per mood, matched to the 2D renders' toy layers (2026-12-16). */
+export const TOY_GAIN: Record<Mood, number> = { lamplit: 6.0, daylight: 3.2 };
+const U = {
+  toyGain: { value: TOY_GAIN.lamplit },
+  toySat: { value: 0.5 }, // the cube map sees the orange floor; the toys sit on the white rug
+  toySpecGain: { value: 1.0 },
+  toySheen: { value: 0.5 },
+  litSheen: { value: 1.0 },
+  glossOn: { value: 1 },
+};
+
+/** Loose toys and the pile: lit by the room cube map, boosted per mood; half its reflection on paint and wood. */
+function patchLoose(mat: THREE.MeshStandardMaterial) {
+  const prev = mat.onBeforeCompile;
+  const tinted = mat.customProgramCacheKey() === 'pf_pile_tint';
+  mat.onBeforeCompile = (sh, r) => {
+    prev.call(mat, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <lights_fragment_maps>',
+      THREE.ShaderChunk.lights_fragment_maps
+        .replace(
+          'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
+          'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * mix( pfSheen, 1.0, metalnessFactor ) * mix( 1.0, pfToyGain, pfSpecGain * smoothstep( 0.35, 0.5, material.roughness ) );',
+        )
+        .replace(
+          'iblIrradiance += getIBLIrradiance( geometryNormal );',
+          'vec3 pfIrr = getIBLIrradiance( geometryNormal );\n\tpfIrr = mix( vec3( dot( pfIrr, vec3( 0.2126, 0.7152, 0.0722 ) ) ), pfIrr, pfToySat );\n\tiblIrradiance += pfIrr * pfToyGain;',
+        ),
+    );
+    Object.assign(sh.uniforms, { pfSheen: U.toySheen, pfToyGain: U.toyGain, pfToySat: U.toySat, pfSpecGain: U.toySpecGain });
+    sh.fragmentShader = 'uniform float pfSheen;\nuniform float pfToyGain;\nuniform float pfToySat;\nuniform float pfSpecGain;\n' + sh.fragmentShader;
+  };
+  mat.customProgramCacheKey = () => 'pf_loose_' + (tinted ? 'tint' : 'plain');
+  mat.needsUpdate = true;
+}
+
+type GlossUniforms = { tex: { value: THREE.Texture }; scale: { value: number } };
+/** Lightmapped room surfaces: light = scale * texel^4; the baked sheen added on top. */
+function patchLightmapped(mat: THREE.MeshStandardMaterial): GlossUniforms {
+  const gloss: GlossUniforms = { tex: { value: BLACK }, scale: { value: 0 } };
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <lights_fragment_maps>',
+      'vec3 pfG = vec3( 0.0 );\n' +
+        THREE.ShaderChunk.lights_fragment_maps
+          .replace('lightMapTexel.rgb * lightMapIntensity', 'pow( lightMapTexel.rgb, vec3( 4.0 ) ) * lightMapIntensity')
+          .replace('vec3 lightMapIrradiance', 'pfG = pfGlossScale * pow( texture2D( pfGloss, vLightMapUv ).rgb, vec3( 4.0 ) );\n\tvec3 lightMapIrradiance')
+          .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
+          .replace(
+            'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
+            'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * mix( pfSheen, 1.0, metalnessFactor ) * ( 1.0 - pfGlossOn );',
+          ),
+    );
+    Object.assign(sh.uniforms, { pfSheen: U.litSheen, pfGlossOn: U.glossOn, pfGloss: gloss.tex, pfGlossScale: gloss.scale });
+    sh.fragmentShader =
+      'uniform float pfSheen;\nuniform float pfGlossOn;\nuniform sampler2D pfGloss;\nuniform float pfGlossScale;\n' +
+      sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += pfG * pfGlossOn;\n#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey = () => 'pf_lightmap_pow4';
+  mat.needsUpdate = true;
+  return gloss;
+}
+
+// ---------------------------------------------------------------- the room
+export type ColliderNode = THREE.Mesh & { userData: Record<string, unknown> };
+
+export type LoadedRoom = {
+  root: THREE.Group;
+  groups: Map<string, THREE.Group>;
+  colliders: ColliderNode[];
+  lidClip: THREE.AnimationClip | null;
+  setMood: (mood: Mood) => void;
+  dispose: () => void;
+  stats: { bytes: number; pieces: number };
+};
+
+export async function loadRoom(gl: THREE.WebGLRenderer, onProgress?: (f: number) => void): Promise<{ room: LoadedRoom; agx: AgxPass }> {
+  const ktx2 = new KTX2Loader().setTranscoderPath('/art/room3d/basis/').detectSupport(gl);
+  // the transcoder worker from its own file (vite.config.ts, basisTranscoder), not a blob: URL, so the
+  // page itself never needs to allow eval
+  await ktx2.init();
+  const k = ktx2 as unknown as { workerPool: { setWorkerCreator: (f: () => Worker) => void }; workerConfig: unknown; transcoderBinary: ArrayBuffer; workerSourceURL: string };
+  URL.revokeObjectURL(k.workerSourceURL);
+  k.workerPool.setWorkerCreator(() => {
+    const worker = new Worker('/art/room3d/basis/ktx2-worker.js');
+    const transcoderBinary = k.transcoderBinary.slice(0);
+    worker.postMessage({ type: 'init', config: k.workerConfig, transcoderBinary }, [transcoderBinary]);
+    return worker;
+  });
+  const gltfLoader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  const manifest = (await (await fetch(`${BASE}manifest.json`)).json()) as Manifest;
+  const total = Object.values(manifest.files).reduce((n, kb) => n + kb, 0) * 1024;
+  let bytes = 0;
+  const fetched = async (url: string) => {
+    const b = await (await fetch(url)).arrayBuffer();
+    bytes += b.byteLength;
+    onProgress?.(Math.min(1, bytes / total));
+    return b;
+  };
+  const loadGLB = async (name: string): Promise<GLTF> => gltfLoader.parseAsync(await fetched(BASE + name), BASE);
+  const loadKTX = async (file: string) => {
+    const url = URL.createObjectURL(new Blob([await fetched(BASE + file)]));
+    try {
+      return await ktx2.loadAsync(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const lutP = loadAgxLut();
+  const lightmaps: Record<string, Partial<Record<Mood, { tex: THREE.Texture; scale: number }>>> = {};
+  const glossmaps: Record<string, Partial<Record<Mood, { tex: THREE.Texture; scale: number }>>> = {};
+  const groupSet: Record<string, string> = {};
+  const backdrops: Record<string, Partial<Record<Mood, THREE.Texture>>> = {};
+  const maps = async (list: MapEntry[], into: typeof lightmaps, lm: boolean) =>
+    Promise.all(
+      list.map(async (e) => {
+        const tex = await loadKTX(e.file);
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.flipY = false;
+        if (lm) tex.channel = 1;
+        (into[e.set] ??= {})[e.mood] = { tex, scale: e.scale };
+        if (lm) for (const g of e.groups) groupSet[g] = e.set;
+      }),
+    );
+  await Promise.all([
+    maps(Object.values(manifest.lightmaps), lightmaps, true),
+    maps(Object.values(manifest.glossmaps ?? {}), glossmaps, false),
+    ...Object.entries(manifest.outside ?? {}).flatMap(([which, byMood]) =>
+      Object.entries(byMood).map(async ([mood, file]) => {
+        const tex = await loadKTX(file);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.flipY = false;
+        (backdrops[which] ??= {})[mood as Mood] = tex;
+      }),
+    ),
+  ]);
+
+  const root = new THREE.Group();
+  root.name = 'room3d';
+  const groups = new Map<string, THREE.Group>();
+  const looseRoots: THREE.Object3D[] = [];
+  const lit: { mat: THREE.MeshStandardMaterial; set: string; gloss: GlossUniforms }[] = [];
+  const loose: THREE.MeshStandardMaterial[] = [];
+  const emissive: { mat: THREE.MeshStandardMaterial; intensity: number }[] = [];
+  const backdropMats: { mat: THREE.MeshBasicMaterial; which: string }[] = [];
+  const colliders: ColliderNode[] = [];
+  let lidClip: THREE.AnimationClip | null = null;
+
+  const names = Object.keys(manifest.files).filter((f) => f.endsWith('.glb') && f !== 'pile.glb');
+  const loaded = await Promise.all(names.map(async (f) => [f.replace('.glb', ''), await loadGLB(f)] as const));
+  for (const [group, gltf] of loaded) {
+    const set = groupSet[group];
+    const g = gltf.scene;
+    g.name = group;
+    g.traverse((o) => {
+      const ud = o.userData ?? {};
+      if (ud.collider || o.name.startsWith('COL_')) {
+        if ((o as THREE.Mesh).isMesh) colliders.push(o as ColliderNode);
+        o.visible = false;
+        return;
+      }
+      if (ud.pf_backdrop) {
+        const mat = new THREE.MeshBasicMaterial({ toneMapped: false });
+        backdropMats.push({ mat, which: String(ud.pf_backdrop) });
+        o.traverse((m) => {
+          if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).material = mat;
+        });
+        return;
+      }
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      for (const mat of ([] as THREE.Material[]).concat(mesh.material) as THREE.MeshStandardMaterial[]) {
+        if (mat.emissiveIntensity > 0 && mat.emissive?.getHex()) emissive.push({ mat, intensity: mat.emissiveIntensity });
+        if (set && /^MAT_rt_/.test(mat.name) && mesh.geometry.attributes.uv1) {
+          if (!mat.userData.pfLit) {
+            mat.userData.pfLit = true;
+            lit.push({ mat, set, gloss: patchLightmapped(mat) });
+          }
+        } else if (!mat.userData.pfLoose) {
+          mat.userData.pfLoose = true;
+          patchLoose(mat);
+          loose.push(mat);
+        }
+      }
+    });
+    if (group === 'toybox' && gltf.animations.length) lidClip = gltf.animations.find((a) => a.name.includes('open')) ?? gltf.animations[0]!;
+    if (!set) looseRoots.push(g);
+    groups.set(group, g);
+    root.add(g);
+  }
+
+  // ---- the toy pile: instanced from pile-instances.json; COLOR_0.r marks the tinted faces
+  type Piece = { type: string; p: number[]; q: number[]; s: number[]; tint: [number, number, number] };
+  const [pileJson, pile] = await Promise.all([
+    fetched(`${BASE}pile-instances.json`).then((b) => JSON.parse(new TextDecoder().decode(b)) as { pieces: Piece[] }),
+    loadGLB('pile.glb'),
+  ]);
+  pile.scene.updateMatrixWorld(true);
+  const byType: Record<string, Piece[]> = {};
+  for (const p of pileJson.pieces) (byType[p.type] ??= []).push(p);
+  const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const pileGroup = new THREE.Group();
+  pileGroup.name = 'pile';
+  let pieces = 0;
+  for (const [type, list] of Object.entries(byType)) {
+    const proto = pile.scene.getObjectByName(type);
+    if (!proto) continue;
+    proto.traverse((m) => {
+      const mesh = m as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const rel = mesh.matrixWorld.clone();
+      const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+      const masked = !!mesh.geometry.attributes.color;
+      if (masked) {
+        mat.vertexColors = true;
+        mat.onBeforeCompile = (sh) => {
+          sh.vertexShader = sh.vertexShader.replace(
+            '#include <color_vertex>',
+            'vColor = vec4( 1.0 );\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix( vec3( 1.0 ), instanceColor.rgb, color.r );\n#endif',
+          );
+        };
+        mat.customProgramCacheKey = () => 'pf_pile_tint';
+      }
+      patchLoose(mat);
+      loose.push(mat);
+      const inst = new THREE.InstancedMesh(mesh.geometry, mat, list.length);
+      inst.name = `pile:${type}`;
+      list.forEach((p, i) => {
+        tmp.compose(v.fromArray(p.p), q.fromArray(p.q), s.fromArray(p.s)).multiply(rel);
+        inst.setMatrixAt(i, tmp);
+        if (masked) inst.setColorAt(i, new THREE.Color().setRGB(...p.tint, THREE.LinearSRGBColorSpace));
+      });
+      pileGroup.add(inst);
+    });
+    pieces += list.length;
+  }
+  looseRoots.push(pileGroup);
+  groups.set('pile', pileGroup);
+  root.add(pileGroup);
+
+  // sharp at grazing angles: full anisotropic filtering on every texture
+  const aniso = gl.capabilities.getMaxAnisotropy();
+  const all = new Set<THREE.Texture>();
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of ([] as THREE.Material[]).concat(mesh.material) as THREE.MeshStandardMaterial[])
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const) if (m[k]) all.add(m[k]!);
+  });
+  for (const set of [lightmaps, glossmaps]) for (const byMood of Object.values(set)) for (const e of Object.values(byMood)) all.add(e!.tex);
+  for (const byMood of Object.values(backdrops)) for (const t of Object.values(byMood)) all.add(t!);
+  for (const t of all) {
+    t.anisotropy = aniso;
+    t.needsUpdate = true;
+  }
+
+  // ---- the room's own light on the toys: a cube map from the middle of the lightmapped room
+  const pmrem = new THREE.PMREMGenerator(gl);
+  const cubeRT = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const cubeCam = new THREE.CubeCamera(0.05, 50, cubeRT);
+  cubeCam.position.set(1.6, 1.0, -1.3);
+  const capture = new THREE.Scene();
+  let envTex: THREE.Texture | null = null;
+  const captureRoom = () => {
+    const was = looseRoots.map((o) => o.visible);
+    for (const o of looseRoots) o.visible = false;
+    for (const { mat } of lit) mat.envMap = null;
+    capture.add(root);
+    const tm = gl.toneMapping;
+    gl.toneMapping = THREE.NoToneMapping;
+    cubeCam.update(gl, capture);
+    gl.toneMapping = tm;
+    capture.remove(root);
+    looseRoots.forEach((o, i) => (o.visible = was[i]!));
+    envTex?.dispose();
+    envTex = pmrem.fromCubemap(cubeRT.texture).texture;
+  };
+
+  const setMood = (mood: Mood) => {
+    for (const { mat, set, gloss } of lit) {
+      const lm = lightmaps[set]?.[mood];
+      mat.lightMap = lm?.tex ?? null;
+      mat.lightMapIntensity = lm ? lm.scale * Math.PI : 1;
+      const gm = glossmaps[set]?.[mood];
+      gloss.tex.value = gm?.tex ?? BLACK;
+      gloss.scale.value = gm?.scale ?? 0;
+      mat.needsUpdate = true;
+    }
+    for (const { mat, which } of backdropMats) {
+      mat.map = backdrops[which]?.[mood] ?? null;
+      mat.needsUpdate = true;
+    }
+    const parent = root.parent;
+    parent?.remove(root);
+    captureRoom();
+    parent?.add(root);
+    for (const { mat } of lit) {
+      mat.envMap = envTex;
+      mat.needsUpdate = true;
+    }
+    U.toyGain.value = TOY_GAIN[mood];
+    for (const mat of loose) {
+      mat.envMap = envTex;
+      mat.envMapIntensity = 1;
+      mat.needsUpdate = true;
+    }
+    for (const { mat, intensity } of emissive) mat.emissiveIntensity = mood === 'daylight' ? 0 : intensity;
+  };
+
+  const dispose = () => {
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      for (const m of ([] as THREE.Material[]).concat(mesh.material)) m.dispose();
+    });
+    for (const t of all) t.dispose();
+    envTex?.dispose();
+    cubeRT.dispose();
+    pmrem.dispose();
+    ktx2.dispose();
+  };
+
+  const agx = new AgxPass(await lutP);
+  return { room: { root, groups, colliders, lidClip, setMood, dispose, stats: { bytes, pieces } }, agx };
+}
