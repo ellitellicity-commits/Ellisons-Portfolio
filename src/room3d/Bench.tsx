@@ -80,6 +80,46 @@ const OBJECTS: Record<string, BenchObject> = {
     ],
     note: 'The rug is not drawn: the blocks land on its floor and its soft walls, where the room has them.',
   },
+  flasks: {
+    title: 'Crocheted flasks',
+    groups: ['toybox', 'toy-flasks'],
+    actions: [
+      { id: 'spill', label: 'Open and spill', hint: 'The flasks leave the box on a soft half tumble, flop down without bouncing, rock side to side like weighted toys, then blink once' },
+      { id: 'putback', label: 'Put back', hint: 'As Tidy up: one at a time, then the lid shuts' },
+      { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
+    ],
+    note: 'The rug is not drawn: the flasks land on its floor and its soft walls, where the room has them.',
+  },
+  controller: {
+    title: 'Controller',
+    groups: ['toybox', 'toy-controller'],
+    actions: [
+      { id: 'spill', label: 'Open and spill', hint: 'The controller tumbles out end over end, clatters on the rug, rocks on its grips, then gives a short rumble' },
+      { id: 'putback', label: 'Put back', hint: 'As Tidy up, then the lid shuts' },
+      { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
+    ],
+    note: 'The rug is not drawn: the controller lands on its floor and its soft walls, where the room has them.',
+  },
+  prints: {
+    title: 'Photo prints',
+    groups: ['toybox', 'toy-prints'],
+    actions: [
+      { id: 'spill', label: 'Open and spill', hint: 'The prints fly out as one neat stack, turning flat in the air, slap down and fan out into their places' },
+      { id: 'putback', label: 'Put back', hint: 'As Tidy up, then the lid shuts' },
+      { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
+    ],
+    note: 'The rug is not drawn: the prints land on its floor and its soft walls, where the room has them.',
+  },
+  spill: {
+    title: 'The whole spill',
+    groups: ['toybox', 'toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints'],
+    actions: [
+      { id: 'spill', label: 'Open and spill', hint: 'Every toy leaves the box, each with its own feel, and they bump into each other on the way' },
+      { id: 'putback', label: 'Put back', hint: 'As Tidy up: one at a time, nearest the box first, then the lid shuts' },
+      { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
+    ],
+    note: 'All eight toys together, as in the room. The rug is not drawn.',
+  },
 };
 
 const SPEEDS = [1, 0.5, 0.25];
