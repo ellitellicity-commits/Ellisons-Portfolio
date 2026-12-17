@@ -175,7 +175,8 @@ export type LoadedRoom = {
   root: THREE.Group;
   groups: Map<string, THREE.Group>;
   colliders: ColliderNode[];
-  lidClip: THREE.AnimationClip | null;
+  /** each GLB's animations, by group (toybox: toybox_open, toybox_hover) */
+  clips: Map<string, THREE.AnimationClip[]>;
   setMood: (mood: Mood) => void;
   dispose: () => void;
   stats: { bytes: number; pieces: number };
@@ -252,14 +253,14 @@ export async function loadRoom(gl: THREE.WebGLRenderer, onProgress?: (f: number)
   const emissive: { mat: THREE.MeshStandardMaterial; intensity: number }[] = [];
   const backdropMats: { mat: THREE.MeshBasicMaterial; which: string }[] = [];
   const colliders: ColliderNode[] = [];
-  let lidClip: THREE.AnimationClip | null = null;
+  const clips = new Map<string, THREE.AnimationClip[]>();
 
   const names = Object.keys(manifest.files).filter((f) => f.endsWith('.glb') && f !== 'pile.glb');
   const loaded = await Promise.all(names.map(async (f) => [f.replace('.glb', ''), await loadGLB(f)] as const));
   for (const [group, gltf] of loaded) {
     const set = groupSet[group];
     const g = gltf.scene;
-    g.name = group;
+    g.name = `glb:${group}`; // never the same name as a node inside it (the toybox GLB has a 'toybox' node)
     g.traverse((o) => {
       const ud = o.userData ?? {};
       if (ud.collider || o.name.startsWith('COL_')) {
@@ -291,7 +292,7 @@ export async function loadRoom(gl: THREE.WebGLRenderer, onProgress?: (f: number)
         }
       }
     });
-    if (group === 'toybox' && gltf.animations.length) lidClip = gltf.animations.find((a) => a.name.includes('open')) ?? gltf.animations[0]!;
+    if (gltf.animations.length) clips.set(group, gltf.animations);
     if (!set) looseRoots.push(g);
     groups.set(group, g);
     root.add(g);
@@ -308,7 +309,7 @@ export async function loadRoom(gl: THREE.WebGLRenderer, onProgress?: (f: number)
   for (const p of pileJson.pieces) (byType[p.type] ??= []).push(p);
   const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
   const pileGroup = new THREE.Group();
-  pileGroup.name = 'pile';
+  pileGroup.name = 'glb:pile';
   let pieces = 0;
   for (const [type, list] of Object.entries(byType)) {
     const proto = pile.scene.getObjectByName(type);
@@ -430,5 +431,5 @@ export async function loadRoom(gl: THREE.WebGLRenderer, onProgress?: (f: number)
   };
 
   const agx = new AgxPass(await lutP);
-  return { room: { root, groups, colliders, lidClip, setMood, dispose, stats: { bytes, pieces } }, agx };
+  return { room: { root, groups, colliders, clips, setMood, dispose, stats: { bytes, pieces } }, agx };
 }

@@ -6,18 +6,31 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics, RigidBody, CuboidCollider, BallCollider, CapsuleCollider, CylinderCollider, ConvexHullCollider } from '@react-three/rapier';
-import { CAM_ASPECT, CAM_FWD, CAM_HFOV, CAM_POS, loadRoom, type AgxPass, type LoadedRoom, type Mood } from './look';
+import { CAM_ASPECT, CAM_HFOV, CAM_POS, loadRoom, type AgxPass, type LoadedRoom, type Mood } from './look';
+import { CameraRig } from './camera';
+import { ToyBox } from './toybox';
 import { colliderSpec, type ColliderSpec } from './colliders';
 
 /** The toys start inside the closed box, as in the 2D house: hidden until the spill. */
 const TOY_GROUPS = ['toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints'];
-/** Pointer parallax: the camera swings up to this far about a point on the back wall, so the wall
- *  (and the DOM text laid on it) stays put while the near things shift (DESIGN.md: ±2°). */
-const PARALLAX_DEG = 2;
-const PIVOT_DIST = 2.6;
+
+/** What the 2D house tells the room: the same state drives both views. */
+export type HouseState = {
+  /** the toy box's lid frame: 'closed', 'open_f04' ... 'open' */
+  lid: string;
+  /** the hovered or focused object */
+  hot: string | null;
+  /** the toys out of the box (their 2D groups: block_golazo26, flask_paper ...) */
+  toysOut: string[];
+  /** the object whose panel is open (the camera frames it), or null */
+  focus: string | null;
+  /** the inviting rattle: odd while the lid is lifted */
+  rattle: number;
+};
 
 export type Room3DProps = {
   mood: Mood;
+  house: HouseState;
   /** dev and preview builds: show every collider (?debug=physics) */
   debug?: boolean;
   onProgress?: (f: number) => void;
@@ -47,7 +60,7 @@ export default function Room3D(props: Room3DProps) {
   );
 }
 
-function Scene({ mood, debug, onProgress, onReady, onError }: Room3DProps) {
+function Scene({ mood, house, debug, onProgress, onReady, onError }: Room3DProps) {
   const { gl, scene, camera, size, viewport } = useThree();
   const [loaded, setLoaded] = useState<{ room: LoadedRoom; agx: AgxPass } | null>(null);
 
@@ -59,12 +72,12 @@ function Scene({ mood, debug, onProgress, onReady, onError }: Room3DProps) {
       .then((r) => {
         if (!live) return r.room.dispose();
         got = r;
+        // the toys start inside the closed box
+        for (const g of TOY_GROUPS) for (const c of r.room.groups.get(g)?.children ?? []) c.visible = false;
         scene.background = new THREE.Color(0x0b0b10);
-        for (const g of TOY_GROUPS) {
-          const grp = r.room.groups.get(g);
-          if (grp) grp.visible = Boolean(debug);
-        }
         scene.add(r.room.root);
+        // preview builds: the room for checking from the browser console
+        if ('preview' in document.documentElement.dataset) (window as unknown as { __room3d: unknown }).__room3d = { scene, room: r.room, gl };
         setLoaded(r);
       })
       .catch((e) => onError?.(e));
@@ -90,20 +103,13 @@ function Scene({ mood, debug, onProgress, onReady, onError }: Room3DProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, mood]);
 
-  // ---- the camera: the 2D house camera, the stage's own aspect, and a little pointer parallax
-  const pivot = useMemo(() => CAM_POS.clone().addScaledVector(CAM_FWD, PIVOT_DIST), []);
-  const pointer = useRef({ x: 0, y: 0 });
-  const swing = useRef({ x: 0, y: 0 });
+  // ---- the camera: the 2D house camera with a little pointer parallax, and the focus shots
+  const rig = useMemo(() => new CameraRig(), []);
   useEffect(() => {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) return;
-    const on = (e: PointerEvent) => {
-      pointer.current.x = (e.clientX / innerWidth) * 2 - 1;
-      pointer.current.y = (e.clientY / innerHeight) * 2 - 1;
-    };
+    const on = (e: PointerEvent) => rig.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
     addEventListener('pointermove', on, { passive: true });
     return () => removeEventListener('pointermove', on);
-  }, []);
+  }, [rig]);
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const aspect = size.width / Math.max(1, size.height);
@@ -117,20 +123,70 @@ function Scene({ mood, debug, onProgress, onReady, onError }: Room3DProps) {
     loaded?.agx.setSize(size.width * viewport.dpr, size.height * viewport.dpr);
   }, [camera, size, viewport.dpr, loaded]);
 
-  const off = useMemo(() => CAM_POS.clone().sub(pivot), [pivot]);
-  const tmp = useMemo(() => ({ v: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ'), q: new THREE.Quaternion() }), []);
+  // every clickable object by its id (the GLBs carry pf_id), for the focus shots
+  const byId = useMemo(() => {
+    const m = new Map<string, THREE.Object3D>();
+    loaded?.room.root.traverse((o) => {
+      const id = o.userData?.pf_id;
+      if (typeof id === 'string' && !m.has(id)) m.set(id, o);
+    });
+    return m;
+  }, [loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    // the nameplate is framed with the whole lid it sits on
+    const node = house.focus === 'nameplate' ? (loaded.room.root.getObjectByName('toybox__lid') ?? null) : house.focus ? (byId.get(house.focus) ?? null) : null;
+    const panelFrac = house.focus && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
+    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [house.focus, loaded, byId]);
+
+  // ---- object 1: the toy box and its nameplate
+  const [box, setBox] = useState<ToyBox | null>(null);
+  useEffect(() => {
+    const g = loaded?.room.groups.get('toybox');
+    if (!g) return;
+    const b = new ToyBox(g, loaded!.room.clips.get('toybox') ?? []);
+    setBox(b);
+    const w = window as unknown as { __room3d?: { box?: ToyBox } };
+    if (w.__room3d) w.__room3d.box = b;
+    return () => b.dispose();
+  }, [loaded]);
+  const lidWas = useRef(house.lid);
+  useEffect(() => {
+    box?.setLid(lidWas.current, house.lid);
+    lidWas.current = house.lid;
+  }, [box, house.lid]);
+  useEffect(() => box?.setHot(house.hot), [box, house.hot]);
+  useEffect(() => {
+    if (house.rattle % 4 === 1) box?.lift(2); // one rattle = two quick lifts
+  }, [box, house.rattle]);
+  // the toys out of the box: on their pads (the spill is object 2)
+  useEffect(() => {
+    if (!loaded) return;
+    for (const g of TOY_GROUPS) {
+      const grp = loaded.room.groups.get(g);
+      if (!grp) continue;
+      grp.visible = true;
+      for (const child of grp.children) if (!child.name.startsWith('LBL_') && !child.name.startsWith('PAD_')) child.visible = Boolean(debug) || house.toysOut.includes(child.name);
+    }
+  }, [loaded, house.toysOut, debug]);
+
+  const awayWas = useRef(false);
   useFrame((_, dt) => {
     if (!loaded) return;
-    const k = 1 - Math.exp(-dt * 4);
-    swing.current.x += (pointer.current.x - swing.current.x) * k;
-    swing.current.y += (pointer.current.y - swing.current.y) * k;
-    const yaw = THREE.MathUtils.degToRad(-swing.current.x * PARALLAX_DEG);
-    const pitch = THREE.MathUtils.degToRad(-swing.current.y * PARALLAX_DEG * 0.5);
-    tmp.q.setFromEuler(tmp.e.set(pitch, yaw, 0));
-    camera.position.copy(pivot).add(tmp.v.copy(off).applyQuaternion(tmp.q));
-    camera.lookAt(pivot);
+    const ms = Math.min(100, dt * 1000);
+    rig.update(camera, ms);
+    box?.update(ms);
+    if (rig.away !== awayWas.current) {
+      awayWas.current = rig.away;
+      // the house's DOM over the room (the sign's text, the object buttons, labels) lines up only at home
+      if (rig.away) document.documentElement.dataset.room3dAway = '';
+      else delete document.documentElement.dataset.room3dAway;
+    }
     loaded.agx.render(gl, scene, camera);
   }, 1);
+  useEffect(() => () => void delete document.documentElement.dataset.room3dAway, []);
 
   const specs = useMemo(() => {
     if (!loaded) return [] as ColliderSpec[];
