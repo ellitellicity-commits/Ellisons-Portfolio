@@ -4,7 +4,7 @@
 // - the spill (spill.ts): every toy leaves the box with a real body, each with its own feel
 // <Physics> stays paused: this steps the world itself, only while something moves, so an idle room
 // costs nothing, and at the workbench's slow motion (the world gets that much less time a frame).
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RigidBody, CuboidCollider, BallCollider, CapsuleCollider, CylinderCollider, ConvexHullCollider, useRapier, useBeforePhysicsStep, useAfterPhysicsStep } from '@react-three/rapier';
@@ -175,9 +175,10 @@ export function ToyPhysics({
   };
 
   // toys that come out now leave the box; toys picked up (Tidy up) or gone back are carried in. At
-  // mount, toys already out stay on their pads (the room opened after the spill)
+  // mount, toys already out stay on their pads (the room opened after the spill). Before the next
+  // frame is drawn (a layout effect): a toy just out is never seen for a frame on its pad first
   const was = useRef<string[] | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = was.current;
     was.current = toysOut;
     if (!before) return;
@@ -204,8 +205,9 @@ export function ToyPhysics({
   useFrame((_, dt) => {
     if (motions.busy) motions.update(Math.min(dt, 0.1) * 1000 * speed);
     if (carry.busy) carry.update(Math.min(dt, 0.1) * 1000 * speed);
-    // who is seen: the toys out, those being carried, and those lying in the box until it shuts
-    for (const [id, t] of toys) t.node.visible = showAll || toysOut.includes(id) || carry.carrying(id) || (carry.inBox.has(id) && lidFrame !== 'closed');
+    // who is seen: the toys out (once they leave the box: none hangs still in it, waiting its
+    // turn), those being carried, and those lying in the box until it shuts
+    for (const [id, t] of toys) t.node.visible = showAll || (toysOut.includes(id) && !spill.waiting(id)) || carry.carrying(id) || (carry.inBox.has(id) && lidFrame !== 'closed');
     if (!drive) return;
     let lidMoved = false;
     for (const l of lid) {
