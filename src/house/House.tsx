@@ -141,9 +141,19 @@ type ImgProps = { file: string; width: number; className: string; rect: Rect; z?
 /** One group's layer. A new state's picture loads and decodes out of sight while the current one
  *  stays on screen, then they swap in a single frame: a swapped src alone can paint nothing for a
  *  frame while it decodes (the toy box vanished mid-open, check 1, 2026-12-17). */
-function Layer({ l, width, className, onDone }: { l: LayerEntry; width: number; className: string; onDone: ImgProps['onDone'] }) {
+function Layer({ l, width, className, onDone, box }: { l: LayerEntry; width: number; className: string; onDone: ImgProps['onDone']; /** a toy: its resting place. It moves as one element, whatever frame it shows */ box?: LayerEntry }) {
   const [shown, setShown] = useState(l);
   const pending = l.file === shown.file ? null : l;
+  if (box) {
+    const [x, y, x1, y1] = box.rect, w = x1 - x, h = y1 - y;
+    const within = ({ rect: r }: LayerEntry): Rect => [(r[0] - x) / w, (r[1] - y) / h, (r[2] - x) / w, (r[3] - y) / h];
+    return (
+      <div className="house-layer is-toy" data-group={box.group} style={{ ...pct(box.rect), zIndex: shown.z + 1 }}>
+        <Img key={shown.file} file={shown.file} width={width} className="house-layer" rect={within(shown)} onDone={onDone} />
+        {pending && <Img key={pending.file} file={pending.file} width={width} className="house-layer is-pending" rect={within(pending)} onReady={() => setShown(pending)} />}
+      </div>
+    );
+  }
   return (
     <>
       <Img key={shown.file} group={shown.group} file={shown.file} width={width} className={className} rect={shown.rect} z={shown.z + 1} onDone={onDone} />
@@ -233,6 +243,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
+  // the building blocks' hover, click and landing motions: the rendered frame each one shows
+  const [blockAt, setBlockAt] = useState<Record<string, string>>({});
+  const blocks = useRef<InstanceType<ToyMotion['BlockFrames']> | null>(null);
   const [dropHot, setDropHot] = useState(false);
   const boxOpen = lid !== 'closed';
   const [hot, setHot] = useState<string | null>(null);
@@ -326,10 +339,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         case 'engine':
           return engine;
         default:
-          return DEFAULT_STATE[group] ?? 'rest';
+          return blockAt[group] ?? DEFAULT_STATE[group] ?? 'rest';
       }
     },
-    [lid, hot, panel, pressed, engine, rattle],
+    [lid, hot, panel, pressed, engine, rattle, blockAt],
   );
   const layerOf = (group: string) => {
     const state = stateOf(group);
@@ -504,7 +517,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // ---------------------------------------------------------- choreography
   const px = (p: Pt): Pt => [p[0] * stage.width, p[1] * stage.height];
   const mouth = (): Pt => px(ab?.pads.toybox_mouth ?? [0.5, 0.6]);
-  const toyEl = (g: string) => art.current?.querySelector<HTMLElement>(`img[data-group="${CSS.escape(g)}"]`) ?? null;
+  const toyEl = (g: string) => art.current?.querySelector<HTMLElement>(`[data-group="${CSS.escape(g)}"]`) ?? null;
   const toyCenter = (g: string): Pt => {
     const r = layers[`${g}__rest`]?.rect ?? [0.5, 0.5, 0.5, 0.5];
     return [((r[0] + r[2]) / 2) * stage.width, ((r[1] + r[3]) / 2) * stage.height];
@@ -557,7 +570,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         const [cx, cy] = toyCenter(g);
         const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
         // over the 3D room, a toy with a real body sounds its own touchdowns (landed, below)
-        m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => !physical.current.has(g) && sound.play(snd, { tier: n === 1 ? 1 : 0 }));
+        m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => !physical.current.has(g) && sound.play(snd, { tier: n === 1 ? 1 : 0 }))
+          .finished.then(() => blocks.current?.settled(g), () => {}); // (picked up or put away in the air: cancelled)
       });
     if (toyMotion) return run(toyMotion);
     // not here yet (a very quick first open): the toys wait out of sight, then spill
@@ -658,6 +672,17 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       toyMotion?.springBack(el, `${from} scale(1.05)`);
     }
   };
+
+  // the blocks answer the pointer, the focus and their open panel (over the 3D room, the room does it)
+  const flat = room3d === 'off';
+  useEffect(() => {
+    if (!toyMotion) return;
+    blocks.current ??= new toyMotion.BlockFrames((g, s) => setBlockAt((was) => ({ ...was, [g]: s })), toyEl);
+    const out = (g: string | null | undefined) => (flat && g && toysOut.includes(g) && !tidying.length ? g : null);
+    if (!flat || !toysOut.length) return blocks.current.reset();
+    blocks.current.hot(drag.current?.moved ? null : out(hot));
+    blocks.current.present(out(panel?.kind === 'section' ? panel.by : null));
+  }, [hot, panel, toysOut, flat, tidying]);
 
   // the engine runs one lap of the oval, through the tunnel and over the bridge, while the leave dialog
   // asks (#76). Confirm opens LinkedIn straight from the click and the lap ends with a toot; Stay lets
@@ -762,7 +787,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   const hotObject = dropHot ? (data.objects.find((o) => o.id === 'toybox') ?? null) : hot ? data.objects.find((o) => o.id === hot) : null;
   const hotLayer = hotObject ? (hotObject.mask ? layers[`mask__${hotObject.mask}`] : layerOf(hotObject.group)) : null;
-  const outlineFile = hotObject?.mask ? hotLayer?.file : hotLayer?.cov;
+  const ringLayer = hotLayer && !hotObject?.mask && !hotLayer.cov ? layers[`${hotObject!.group}__rest`] : hotLayer; // (a hover frame keeps the outline it has at rest)
+  const outlineFile = hotObject?.mask ? ringLayer?.file : ringLayer?.cov;
   const hotAnchor = hotObject ? anchorOf(hotObject) : null;
   const [sw, sh] = [stage.width, stage.height];
   const toPx = (q: readonly Pt[]) => q.map(([x, y]) => [x * sw, y * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt];
@@ -924,14 +950,14 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             // one layer per group, whatever its state: the old frame stays until the new one is
             // decoded, so the toy box's lid (and every other swap) never blinks (owner, 2026-12-13:
             // "the box also keeps flickering a little bit when opening"; again 2026-12-17)
-            <Layer key={l.group} l={l} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} onDone={artDone} />
+            <Layer key={l.group} l={l} width={width} className="house-layer" onDone={artDone} box={TOY_GROUPS.has(l.group) ? layers[`${l.group}__rest`] : undefined} />
           ))}
           {hotObject && moved[hotObject.group] && (
             <svg className="house-ring" viewBox="0 0 1 1" preserveAspectRatio="none">
               <polygon points={moved[hotObject.group]!.shape.join(' ')} />
             </svg>
           )}
-          {hotLayer && outlineFile && !moved[hotObject!.group] && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
+          {ringLayer && outlineFile && !moved[hotObject!.group] && <Img file={outlineFile} width={width} className="house-outline" rect={ringLayer.rect} z={500} />}
           {/* a narrow highlight crosses the brass once (400 ms), clipped to the plate's own shape */}
           {hotObject?.id === 'nameplate' && hotLayer && !reducedMotion() && (
             <div className="house-glint" style={{ ...pct(hotLayer.rect), zIndex: 501, ['--m' as string]: `url(${hotLayer.file}-${width}.webp?v=${__ART_V__})` }} />

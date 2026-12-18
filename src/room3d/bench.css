@@ -38,6 +38,12 @@
   width: min(80%, 900px);
   max-height: 85%;
 }
+.bench-stage > div.bench-toys:first-child {
+  /* several toys side by side: the whole row fits the stage */
+  width: 96%;
+  height: auto;
+  max-height: none;
+}
 .bench-2d img {
   position: absolute;
   display: block;
@@ -106,4 +112,13 @@
 }
 .bench-note a {
   color: inherit;
+}
+.bench-hit {
+  position: absolute;
+  inset: 22%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
