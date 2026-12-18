@@ -1,5 +1,6 @@
 // The toys' own moves: out of the box, back in, and a spring back when dropped. Loaded on demand
 // (fetched once the house is idle, before anyone can open the box), not with the house's first view.
+export { BlockFrames } from './blocks-motion';
 
 /**
  * A toy leaving the box: from the box mouth (dx, dy px from where it lands), up in an arc, onto
@@ -77,6 +78,7 @@ export type DragState = { id: string; x: number; y: number; moved: boolean; over
 export function dragMove(d: DragState, e: PointerEvent, btn: HTMLElement, toy: HTMLElement | null | undefined, box: readonly number[] | undefined, stage: DOMRect | undefined): boolean {
   const dx = e.clientX - d.x, dy = e.clientY - d.y;
   if (!d.moved && Math.hypot(dx, dy) < 6) return d.over;
+  if (!d.moved) toy?.getAnimations().forEach((a) => a.cancel()); // still rocking or landing: it follows the hand at once
   d.moved = true;
   const move = `translate(${dx}px, ${dy}px)`;
   if (toy) toy.style.transform = `${move} scale(1.05)`;
