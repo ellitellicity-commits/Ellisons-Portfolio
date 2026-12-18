@@ -391,6 +391,44 @@ def lean(name):
     return apply
 
 
+# Step 5, object 4 (#80): the controller. src/room3d/controller.ts does the same in the 3D room; its
+# shake is the whole layer's, in the browser (src/house/controller-motion.ts).
+STICK_LEAN = 12  # degrees (DESIGN.md)
+
+
+def light_on():
+    """The status light lit."""
+    em = next(n for n in bpy.data.materials["MAT_controller_light"].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Emission Strength"]
+    old = em.default_value
+    em.default_value = 2.6
+
+    def undo():
+        em.default_value = old
+    return undo
+
+
+def sticks(k):
+    """Both sticks leaning k eighths of a turn round from screen right: 2 is away from the camera, up."""
+    def apply():
+        right = cam.matrix_world.to_3x3() @ Vector((1, 0, 0))
+        right = Vector((right.x, right.y, 0)).normalized()
+        a = k * math.pi / 4
+        d = right * math.cos(a) + Vector((-right.y, right.x, 0)) * math.sin(a)
+        olds = []
+        for side in "LR":
+            o = bpy.data.objects[f"controller__stick_{side}"]
+            old = o.matrix_world.copy()
+            olds.append((o, old))
+            piv = Matrix.Translation(old.translation)
+            o.matrix_world = piv @ Matrix.Rotation(math.radians(STICK_LEAN), 4, Vector((0, 0, 1)).cross(d)) @ piv.inverted() @ old
+
+        def undo():
+            for o, old in olds:
+                o.matrix_world = old
+        return undo
+    return apply
+
+
 FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12)]]
 
 # #76: one lap of the oval in 24 even steps (k = 24 is the parked engine again), the house's choppy
@@ -482,7 +520,11 @@ LAYERS = [
     ("block_floodnet-jamaica", "lifted", present("block_floodnet-jamaica", 1)),
     ("block_pomodorocritter", "lift", present("block_pomodorocritter", 0.5)),
     ("block_pomodorocritter", "lifted", present("block_pomodorocritter", 1)),
-    ("controller", "pressed", move_local("controller__button_south", dz=-0.002)),
+    # the controller (Step 5, object 4): the nearest face button pressed in, the status light lit, and
+    # the sticks leaning eight ways (the light stays lit while it is pointed at)
+    ("controller", "pressed", all_of(light_on, move_local("controller__button_south", dz=-0.004))),
+    ("controller", "lit", light_on),
+    *[("controller", f"stick_{k}", all_of(light_on, sticks(k))) for k in range(8)],
     ("photo_prints", "fanned", fan_prints(6)),                  # placeholder: about ±12 degrees (#42)
 ]
 

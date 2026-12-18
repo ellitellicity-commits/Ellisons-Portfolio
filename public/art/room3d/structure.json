@@ -398,6 +398,11 @@
    "parent": "controller.001",
    "moves": true,
    "clickable": false
+  },
+  "controller__light": {
+   "parent": "controller.001",
+   "moves": true,
+   "clickable": false
   }
  },
  "toy-flasks": {
