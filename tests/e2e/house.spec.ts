@@ -48,6 +48,56 @@ async function checkSign(page: Page) {
   expect(m.bottom).toBeLessThanOrEqual(m.vh);
 }
 
+/** Every toy out on the rug takes the click at the middle of what is seen of it (#84: the photo
+ *  prints' margin covered the middle of the V.A.U.L.T. block). What is seen comes from the toys' own
+ *  silhouettes, the pictures their hover outlines are drawn from, in the order the house stacks them. */
+async function checkToyMiddles(page: Page) {
+  await enter(page);
+  await page.keyboard.press('Escape'); // the welcome note
+  await objectButton(page, /^Toy box/).click();
+  await expect(page.locator('.house-layer.is-toy')).toHaveCount(8);
+  // at rest: the open lid has taken the shut one's place, and every toy's picture is in
+  await page.waitForFunction(() => {
+    const all = [...document.querySelectorAll<HTMLImageElement>('.house-art img.house-layer')];
+    const box = document.querySelector<HTMLImageElement>('img[data-group="toybox"]');
+    return Boolean(box?.src.includes('toybox__open-')) && all.every((i) => i.complete && i.naturalWidth > 0 && !i.classList.contains('is-pending'));
+  });
+  const took = await page.evaluate(async () => {
+    const shown = await Promise.all(
+      [...document.querySelectorAll<HTMLElement>('.house-layer.is-toy, img[data-group="toybox"]')].map(async (layer) => {
+        const el = layer instanceof HTMLImageElement ? layer : layer.querySelector('img')!;
+        const r = el.getBoundingClientRect();
+        const cov = new Image();
+        cov.src = el.src.replace(/-(\d+)\.webp/, '__cov-$1.webp');
+        await cov.decode();
+        const c = Object.assign(document.createElement('canvas'), { width: Math.round(r.width), height: Math.round(r.height) });
+        const g = c.getContext('2d')!;
+        g.drawImage(cov, 0, 0, c.width, c.height);
+        const px = g.getImageData(0, 0, c.width, c.height).data;
+        const covers = (x: number, y: number) => {
+          const [X, Y] = [Math.round(x - r.left), Math.round(y - r.top)];
+          return X >= 0 && Y >= 0 && X < c.width && Y < c.height && px[(Y * c.width + X) * 4 + 3]! > 127;
+        };
+        return { group: layer.dataset.group!, z: Number(layer.style.zIndex), r, covers };
+      }),
+    );
+    return Object.fromEntries(
+      shown.filter((t) => t.group !== 'toybox').map((t) => {
+        let n = 0, sx = 0, sy = 0;
+        for (let y = t.r.top; y < t.r.bottom; y += 2)
+          for (let x = t.r.left; x < t.r.right; x += 2)
+            if (t.covers(x, y) && !shown.some((u) => u.z > t.z && u.covers(x, y))) [n, sx, sy] = [n + 1, sx + x, sy + y];
+        return [t.group, document.elementFromPoint(sx / n, sy / n)?.closest('button')?.textContent ?? 'nothing'];
+      }),
+    );
+  });
+  const names: Record<string, RegExp> = {
+    block_golazo26: /^Golazo26 block/, block_vault: /^V\.A\.U\.L\.T\. block/, 'block_floodnet-jamaica': /^FloodNet Jamaica block/, block_pomodorocritter: /^PomodoroCritter block/,
+    flask_paper: /^Paper flask/, flask_ra: /^Research assistant flask/, controller: /^Controller/, photo_prints: /^Photo prints/,
+  };
+  for (const [group, name] of Object.entries(names)) expect.soft(took[group], group).toMatch(name);
+}
+
 test.describe('2D house', () => {
   test('the loading screen shows the sign, then blurs into the house and focuses the wall sign', async ({ page }) => {
     // Hold the room's renders back a moment, so the loading screen is on screen long enough to check.
@@ -101,6 +151,13 @@ test.describe('2D house', () => {
     await page.mouse.click(5, 400); // a touch elsewhere pins it back
     await expect(note).toHaveCount(0);
     await expect(onWall).toHaveCount(1);
+  });
+
+  test.describe('toys on the rug', () => {
+    test.use({ reducedMotion: 'reduce' }); // they are simply there, at rest
+    test('a click on the middle of a toy opens that toy, not its neighbour (#84)', async ({ page }) => {
+      await checkToyMiddles(page);
+    });
   });
 
   test('each flask and the Runonrise folder open their own card, alone (owner, 2026-12-12)', async ({ page }) => {
@@ -349,7 +406,7 @@ test.describe('2D house', () => {
     const delays = await page.evaluate(() =>
       document
         .getAnimations()
-        .filter((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('img.is-toy'))
+        .filter((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('.house-layer.is-toy'))
         .map((a) => (a.effect as KeyframeEffect).getTiming().delay as number)
         .sort((a, b) => a - b),
     );
@@ -357,6 +414,35 @@ test.describe('2D house', () => {
     delays.forEach((d, i) => expect(d).toBe(i * 400));
     await expect(objectButton(page, /block · Projects$/)).toHaveCount(0, { timeout: 8000 });
     await expect(box).toBeFocused();
+  });
+
+  test('a clicked block is held up while its panel is open, and set back down on close (#80)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /^Toy box/).click();
+    const shown = (group: string) => page.locator(`.house-layer.is-toy[data-group="${group}"] img:not(.is-pending)`);
+    for (const [group, name] of [['block_vault', /^V\.A\.U\.L\.T\. block/], ['block_floodnet-jamaica', /^FloodNet Jamaica block/]] as const) {
+      const block = objectButton(page, name);
+      await expect(shown(group)).toHaveAttribute('src', /__rest-/);
+      await page.waitForFunction(() => !document.getAnimations().some((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('.house-layer.is-toy')));
+      const before = await block.boundingBox();
+      await block.click();
+      await expect(page.locator('.house-panel')).toBeVisible();
+      await expect(shown(group)).toHaveAttribute('src', new RegExp(`${group}__lifted-`));
+      expect(await block.boundingBox()).toEqual(before); // its button stays put under the pointer
+      await page.keyboard.press('Escape');
+      await expect(shown(group)).toHaveAttribute('src', new RegExp(`${group}__rest-`));
+      await expect(block).toBeFocused();
+    }
+    // grabbed while it still rocks from the hover, it follows the hand at once
+    const r = (await objectButton(page, /^PomodoroCritter block/).boundingBox())!;
+    const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+    await page.mouse.move(x, y);
+    await page.waitForFunction(() => Boolean(document.querySelector('[data-group="block_pomodorocritter"]')?.getAnimations().length));
+    await page.mouse.down();
+    await page.mouse.move(x - 40, y, { steps: 3 });
+    expect(await page.evaluate(() => document.querySelector('[data-group="block_pomodorocritter"]')!.getAnimations().length)).toBe(0);
+    await page.mouse.up();
   });
 
   test('the front door goes outside to the island; Go inside and Escape come back to the door', async ({ page }) => {
@@ -524,6 +610,13 @@ test.describe('2D house on phones @phone', () => {
     });
   }
 
+  test.describe('toys on the rug', () => {
+    test.use({ reducedMotion: 'reduce' });
+    test('a tap on the middle of a toy opens that toy, not its neighbour (#84) @phone', async ({ page }) => {
+      await checkToyMiddles(page);
+    });
+  });
+
   test('lands in the phone artboard and never requests 3D files @phone', async ({ page }) => {
     const requests: string[] = [];
     page.on('request', (r) => requests.push(r.url()));
@@ -655,6 +748,41 @@ test.describe('3D room (preview builds)', () => {
     await page.getByRole('button', { name: 'Go inside' }).click();
     await expect(html).not.toHaveAttribute('data-outside', /.*/);
     expect(errors).toEqual([]);
+  });
+
+  test('in the room, a clicked block lifts and turns, its vault door ajar, and lies back where it was on close (#80)', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?view=3d');
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
+    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    await page.keyboard.press('Escape'); // the welcome note
+    type Node = { name: string; position: { x: number; y: number; z: number }; quaternion: { w: number }; getObjectByName: (n: string) => Node };
+    type Probes = { __spill: { active: boolean }; __play: object; __room3d: { room: { groups: Map<string, Node & { visible: boolean }> } } };
+    await page.waitForFunction(() => Boolean((window as unknown as Partial<Probes>).__play));
+    await page.evaluate(() => {
+      for (const [name, g] of (window as unknown as Probes).__room3d.room.groups) if (!/^toy/.test(name)) g.visible = false; // (drawn in software: only what this is about)
+    });
+    await objectButton(page, /^Toy box/).first().click();
+    await page.waitForFunction(() => (window as unknown as Probes).__spill.active, null, { timeout: 30000 });
+    await page.waitForFunction(() => !(window as unknown as Probes).__spill.active, null, { timeout: 120000 });
+    const pose = () =>
+      page.evaluate(() => {
+        const b = (window as unknown as Probes).__room3d.room.groups.get('toy-blocks')!.getObjectByName('block_vault');
+        return { y: b.position.y, turn: b.quaternion.w, door: b.getObjectByName('block_vault__door').quaternion.w };
+      });
+    const rest = await pose();
+    const block = objectButton(page, /^V\.A\.U\.L\.T\. block/);
+    await block.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-panel #project-vault')).toBeVisible();
+    await expect.poll(async () => (await pose()).y - rest.y, { timeout: 30000 }).toBeCloseTo(0.03, 4);
+    expect((await pose()).door).toBeCloseTo(Math.cos((28 * Math.PI) / 360), 4);
+    expect((await pose()).turn).not.toBeCloseTo(rest.turn, 2);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await pose()).y, { timeout: 30000 }).toBeCloseTo(rest.y, 6);
+    const after = await pose();
+    expect(after.turn).toBeCloseTo(rest.turn, 6);
+    expect(after.door).toBeCloseTo(rest.door, 6);
   });
 
   test.describe('the hand, by mouse and by touch', () => {

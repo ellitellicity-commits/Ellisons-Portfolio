@@ -205,7 +205,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   if (!loaded) return null;
   return (
     <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused={!debug} debug={Boolean(debug)}>
-      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={onLand} onPhysical={onPhysical} box={box} onError={(e) => onError?.(e, true)} {...play} />
+      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} hot={house.hot} open={house.focus} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={onLand} onPhysical={onPhysical} box={box} onError={(e) => onError?.(e, true)} {...play} />
     </Physics>
   );
 }
