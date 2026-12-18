@@ -76,8 +76,17 @@ export class ToyMotions {
     if (this.stacks.has(id)) this.fans.set(id, { prints: this.stacks.get(id)!, t: 0, back: true });
   }
 
+  /** The pointer or the focus is on this toy (null: none), and the toy whose panel is open (null: none). */
+  hot(id: string | null) {
+    this.blocks.hot(id);
+  }
+  present(id: string | null, still = false) {
+    this.blocks.present(id, still);
+  }
+
   /** Something moved a toy that lay still: the fanned prints close up, so they stay as small as their body. */
   knocked(id: string) {
+    this.blocks.drop(id);
     const fan = this.fans.get(id);
     if (fan && !fan.back) this.stack(id, true); // still fanning out
     else if (this.stacks.has(id) && !this.stacked.has(id)) this.gathered(id);
@@ -116,6 +125,7 @@ export class ToyMotions {
 
   /** Finish whatever this toy is doing now (it is picked up, or put on its pad). */
   stop(id: string) {
+    this.blocks.drop(id);
     const b = this.blinks.get(id);
     if (b) this.eyes(b, 1);
     this.blinks.delete(id);

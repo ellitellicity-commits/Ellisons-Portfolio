@@ -69,6 +69,8 @@ export function ToyPhysics({
   room,
   toysOut,
   tidying = [],
+  hot = null,
+  open = null,
   lid: lidFrame,
   showAll = false,
   speed = 1,
@@ -88,6 +90,9 @@ export function ToyPhysics({
   toysOut: string[];
   /** Tidy up: the toys picked up so far (each is carried into the box as it joins) */
   tidying?: string[];
+  /** the hovered or focused object, and the one whose panel is open: the toys answer both */
+  hot?: string | null;
+  open?: string | null;
   /** the lid's frame ('closed' ... 'open'): toys put away are seen in the box until it shuts */
   lid: string;
   /** ?debug=physics: every toy shown on its pad */
@@ -312,6 +317,7 @@ export function ToyPhysics({
   const join = () => {
     for (const id of outNow.current) {
       if (play.has(id) || spill.flying(id) || carry.carrying(id) || carry.inBox.has(id)) continue;
+      motions.blocks.drop(id); // held up for its panel: it lies on the rug again, as its body does
       const parts = spill.parts(id);
       if (parts) play.add(id, parts);
     }
@@ -430,6 +436,17 @@ export function ToyPhysics({
     for (const id of tidying) pickUp(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tidying]);
+
+  // hover, focus and tap, and the open panel: only for a toy that lies still on the rug
+  const lying = (id: string | null) => (id && toysOut.includes(id) && !tidying.length && !spill.flying(id) && !carry.carrying(id) && !play.holding(id) ? id : null);
+  useEffect(() => {
+    if (!reduced()) motions.hot(lying(hot));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hot, motions]);
+  useEffect(() => {
+    motions.present(lying(open), reduced());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, motions, toysOut]);
 
   const shade = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() }), []);
   // the world steps while the toys move, or the lid does (it pushes them)
