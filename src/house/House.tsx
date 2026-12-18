@@ -250,7 +250,6 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const boxOpen = lid !== 'closed';
   const [hot, setHot] = useState<string | null>(null);
   const [lean, setLean] = useState<string | null>(null); // the object with the keyboard's focus
-  const [pressed, setPressed] = useState<string | null>(null);
   const [rattle, setRattle] = useState(0); // the inviting rattle: how many so far
   const [letters, setLetters] = useState(false); // the engraving lights up on the first open
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -333,8 +332,6 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           return by === 'desk_laptop' || by?.startsWith('sticker_') ? 'turned' : 'rest';
         case 'folder_box':
           return by?.startsWith('folder_0') || by?.startsWith('folder_1') ? `${by}_lifted` : 'rest';
-        case 'controller':
-          return pressed === 'controller' ? 'pressed' : 'rest';
         case 'photo_prints':
           return by === 'photo_prints' ? 'fanned' : 'rest';
         case 'engine':
@@ -343,7 +340,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           return toyAt[group] ?? DEFAULT_STATE[group] ?? 'rest';
       }
     },
-    [lid, hot, panel, pressed, engine, rattle, toyAt],
+    [lid, hot, panel, engine, rattle, toyAt],
   );
   const layerOf = (group: string) => {
     const state = stateOf(group);
@@ -451,10 +448,6 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         else if (toysOut.length) tidyUp();
         else allAway();
         return;
-      }
-      if (o.id === 'controller') {
-        setPressed('controller');
-        setTimeout(() => setPressed(null), 160);
       }
       opener.current = from;
       if (a.kind === 'index') setPanel({ kind: 'index' });
@@ -678,7 +671,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const flat = room3d === 'off';
   useEffect(() => {
     if (!toyMotion) return;
-    frames.current ??= new toyMotion.ToyFrames((g, s) => setToyAt((was) => ({ ...was, [g]: s })), toyEl);
+    frames.current ??= new toyMotion.ToyFrames((g, s) => setToyAt((was) => ({ ...was, [g]: s })), toyEl, (g) => {
+      const h = layers[`${g}__rest`]?.hit, r = stageEl.current?.getBoundingClientRect();
+      return h && r ? [r.left + ((h[0] + h[2]) / 2) * r.width, r.top + ((h[1] + h[3]) / 2) * r.height] : null;
+    });
     const out = (g: string | null | undefined) => (flat && g && toysOut.includes(g) && !tidying.length ? g : null);
     if (!flat || !toysOut.length) return frames.current.reset();
     frames.current.hot(drag.current?.moved ? null : out(hot));
