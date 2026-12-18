@@ -9,7 +9,7 @@ import { Physics } from '@react-three/rapier';
 import { CAM_ASPECT, CAM_HFOV, CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { CameraRig } from './camera';
 import { ToyBox } from './toybox';
-import { TOY_GROUPS, ToyPhysics } from './ToyPhysics';
+import { TOY_GROUPS, ToyPhysics, type Hands, type MovedToy } from './ToyPhysics';
 
 
 /** What the 2D house tells the room: the same state drives both views. */
@@ -35,14 +35,29 @@ export type Room3DProps = {
   debug?: boolean;
   onProgress?: (f: number) => void;
   onReady?: (info: { bytes: number; pieces: number; colliders: number }) => void;
-  onError?: (e: unknown) => void;
+  /** `again`: the room itself is fine, opening it once more puts it right */
+  onError?: (e: unknown, again?: boolean) => void;
   /** a toy touched down in the spill (its 2D group, the bounce number): the house plays its sound */
   onLand?: (toy: string, bounce: number) => void;
   /** the toys this room flies with real physics */
   onPhysical?: (ids: string[]) => void;
+  /** object 7: the hand, the toys away from their pads, the toys put in the box by hand, the pile's sounds */
+  hands?: { current: Hands | null };
+  onMoved?: (id: string, at: MovedToy | null) => void;
+  onBoxed?: (id: string) => void;
+  onSound?: (name: string, opts?: { tier?: 0 | 1 | 2 }) => void;
 };
 
 export default function Room3D(props: Room3DProps) {
+  // Leaving the room makes the renderer drop its context half a second later, on purpose. That is not
+  // a failure: reported as one, it threw out a visitor who had already opened the room again (#80).
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
+  const fail = useRef(props.onError);
+  fail.current = props.onError;
   return (
     <Canvas
       className="room3d-canvas"
@@ -53,7 +68,7 @@ export default function Room3D(props: Room3DProps) {
       onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
-          props.onError?.(new Error('webgl context lost'));
+          if (here.current) fail.current?.(new Error('webgl context lost'), true);
         });
       }}
     >
@@ -64,7 +79,7 @@ export default function Room3D(props: Room3DProps) {
   );
 }
 
-function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhysical }: Room3DProps) {
+function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhysical, ...play }: Room3DProps) {
   const { gl, scene, camera, size, viewport } = useThree();
   const [loaded, setLoaded] = useState<{ room: LoadedRoom; agx: AgxPass } | null>(null);
 
@@ -74,7 +89,10 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     let got: { room: LoadedRoom; agx: AgxPass } | null = null;
     loadRoom(gl, onProgress)
       .then((r) => {
-        if (!live) return r.room.dispose();
+        if (!live) {
+          r.agx.dispose();
+          return r.room.dispose();
+        }
         got = r;
         // the toys start inside the closed box
         for (const g of TOY_GROUPS) for (const c of r.room.groups.get(g)?.children ?? []) c.visible = false;
@@ -92,6 +110,8 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
         got.room.dispose();
         got.agx.dispose();
       }
+      // test builds: nothing may keep the old room in memory
+      for (const k of ['__room3d', '__play', '__pile', '__spill']) delete (window as unknown as Record<string, unknown>)[k];
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -185,7 +205,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   if (!loaded) return null;
   return (
     <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused={!debug} debug={Boolean(debug)}>
-      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={onLand} onPhysical={onPhysical} />
+      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={onLand} onPhysical={onPhysical} box={box} onError={(e) => onError?.(e, true)} {...play} />
     </Physics>
   );
 }
