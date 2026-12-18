@@ -618,6 +618,45 @@ test.describe('3D room (preview builds)', () => {
     expect(await pushed()).toBeGreaterThan(3); // it stays pushed
   });
 
+  test('leaving in the middle of the spill, coming back at once and going outside all work (#80)', async ({ page }) => {
+    test.setTimeout(300000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && m.text().includes('[room3d]') && errors.push(m.text()));
+    await page.goto('/?view=3d');
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
+    await expect(html).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    await page.keyboard.press('Escape'); // the welcome note
+    type Probes = { __spill?: { active: boolean }; __room3d: { room: { groups: Map<string, { visible: boolean }> } } };
+    const light = () =>
+      page.evaluate(() => {
+        for (const [name, g] of (window as unknown as Probes).__room3d.room.groups) if (!/^toy/.test(name)) g.visible = false;
+      });
+    await page.waitForFunction(() => Boolean((window as unknown as Probes).__spill));
+    await light();
+    await objectButton(page, /^Toy box/).first().click();
+    await page.waitForFunction(() => (window as unknown as Probes).__spill?.active === true, null, { timeout: 30000 });
+    // the toys are in the air: their bodies used to be taken out of a physics world already gone
+    const bar = page.locator('.house-topbar');
+    await bar.getByRole('button', { name: 'Flat house' }).click();
+    await bar.getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(html).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
+    await light();
+    // the first room's renderer lets go half a second after it went: that must not close this one
+    await page.waitForTimeout(1500);
+    await expect(html).toHaveAttribute('data-room3d', 'on');
+    await expect(page.locator('.room3d-layer canvas')).toHaveCount(1);
+    // out of the front door: the island, not a black page
+    await objectButton(page, /^Front door/).click();
+    await expect(html).toHaveAttribute('data-outside', '', { timeout: 20000 });
+    await expect(page.locator('#loading')).toBeVisible();
+    expect(await page.locator('.house').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    await page.getByRole('button', { name: 'Go inside' }).click();
+    await expect(html).not.toHaveAttribute('data-outside', /.*/);
+    expect(errors).toEqual([]);
+  });
+
   test.describe('the hand, by mouse and by touch', () => {
     test.use({ hasTouch: true });
     test('a toy can be dragged into the open box; after a finger drag the next tap still opens its section (#80)', async ({ page }) => {
