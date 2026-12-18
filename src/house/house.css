@@ -825,7 +825,7 @@ html[data-room3d='on'] .house-art,
 html[data-room3d='on'] .house-backdrop {
   visibility: hidden;
 }
-html[data-room3d='on'] .house {
+html[data-room3d='on']:not([data-outside]) .house {
   background: #0b0b10;
 }
 /* the hover and focus outline stays: at the home camera the room is the same Blender view, so the

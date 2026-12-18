@@ -12,6 +12,7 @@
 // tumbles and lands on a number; a peg doll is knocked up on end and tips over. Bricks just slide.
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { letGo } from './bodies';
 import type { ContactShadows } from './shadows';
 
 type R = typeof RAPIER;
@@ -175,7 +176,7 @@ export class Pile {
   }
 
   private demote(pc: Piece) {
-    if (pc.body) this.world.removeRigidBody(pc.body);
+    if (pc.body) letGo(this.world, pc.body);
     pc.body = null;
     pc.spin = 0;
   }
