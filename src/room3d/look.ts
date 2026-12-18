@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { PileData } from './pile';
 
 export type Mood = 'lamplit' | 'daylight';
 export const BASE = '/art/room3d/';
@@ -177,6 +178,8 @@ export type LoadedRoom = {
   colliders: ColliderNode[];
   /** each GLB's animations, by group (toybox: toybox_open, toybox_hover) */
   clips: Map<string, THREE.AnimationClip[]>;
+  /** the toy pile's pieces and the meshes that draw them (pile.ts moves them), if it is loaded */
+  pile: PileData | null;
   setMood: (mood: Mood) => void;
   dispose: () => void;
   stats: { bytes: number; pieces: number };
@@ -313,13 +316,15 @@ export async function loadRoom(
 
   // ---- the toy pile: instanced from pile-instances.json; COLOR_0.r marks the tinted faces
   let pieces = 0;
+  let pileData: PileData | null = null;
   if (want('pile')) {
     type Piece = { type: string; p: number[]; q: number[]; s: number[]; tint: [number, number, number] };
     const [pileJson, pile] = await Promise.all([
-      fetched(`${BASE}pile-instances.json`).then((b) => JSON.parse(new TextDecoder().decode(b)) as { pieces: Piece[] }),
+      fetched(`${BASE}pile-instances.json`).then((b) => JSON.parse(new TextDecoder().decode(b)) as { pieces: Piece[]; types: PileData['types'] }),
       loadGLB('pile.glb'),
     ]);
     pile.scene.updateMatrixWorld(true);
+    pileData = { types: pileJson.types, pieces: pileJson.pieces, meshes: new Map() };
     const byType: Record<string, Piece[]> = {};
     for (const p of pileJson.pieces) (byType[p.type] ??= []).push(p);
     const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
@@ -354,6 +359,7 @@ export async function loadRoom(
           if (masked) inst.setColorAt(i, new THREE.Color().setRGB(...p.tint, THREE.LinearSRGBColorSpace));
         });
         pileGroup.add(inst);
+        pileData!.meshes.set(type, [...(pileData!.meshes.get(type) ?? []), { inst, rel }]);
       });
       pieces += list.length;
     }
@@ -450,7 +456,7 @@ export async function loadRoom(
   };
 
   const agx = new AgxPass(await lutP);
-  return { room: { root, groups, colliders, clips, setMood, dispose, stats: { bytes, pieces } }, agx };
+  return { room: { root, groups, colliders, clips, pile: pileData, setMood, dispose, stats: { bytes, pieces } }, agx };
 }
 
 /** Everything that only shows later (the toys out of the box, the glint and letter overlays) is
