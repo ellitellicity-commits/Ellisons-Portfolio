@@ -445,6 +445,67 @@ test.describe('2D house', () => {
     await page.mouse.up();
   });
 
+  test('a flask blinks on hover, leans toward you on keyboard focus, and squashes on a click (#80)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /^Toy box/).click();
+    const toy = page.locator('.house-layer.is-toy[data-group="flask_ra"]');
+    const shown = toy.locator('img:not(.is-pending)');
+    await expect(shown).toHaveAttribute('src', /flask_ra__rest-/);
+    await page.waitForFunction(() => !document.getAnimations().some((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('.house-layer.is-toy')));
+    await toy.evaluate((el) => {
+      const seen: string[] = ((window as unknown as { __seen: string[] }).__seen = []);
+      new MutationObserver(() => {
+        const s = /__([a-z]+)-/.exec(el.querySelector<HTMLImageElement>('img:not(.is-pending)')?.src ?? '')?.[1];
+        if (s && seen.at(-1) !== s) seen.push(s);
+      }).observe(el, { subtree: true, childList: true, attributes: true });
+    });
+    const seen = () => page.evaluate(() => (window as unknown as { __seen: string[] }).__seen.splice(0));
+    const flask = objectButton(page, /^Research assistant flask/);
+    await flask.hover();
+    await expect.poll(seen).toContain('blink');
+    await expect(shown).toHaveAttribute('src', /flask_ra__rest-/);
+    await page.mouse.move(5, 300);
+    // by keyboard: along the list to it
+    await objectButton(page, /^Toy box/).focus();
+    for (let i = 0; i < 30 && !(await flask.evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press('ArrowRight');
+    await expect(flask).toBeFocused();
+    await expect(shown).toHaveAttribute('src', /flask_ra__lean-/);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-panel')).toBeVisible();
+    await expect(shown).toHaveAttribute('src', /flask_ra__rest-/);
+    await page.keyboard.press('Escape');
+    await expect(flask).toBeFocused();
+    await expect(shown).toHaveAttribute('src', /flask_ra__lean-/);
+  });
+
+  test('a toy nudged where it lies stays out; carried over the box, it goes in (#85)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /^Toy box/).click();
+    await expect(page.locator('.house-layer.is-toy').first()).toBeAttached(); // (the toys leave the box)
+    const still = () => page.waitForFunction(() => !document.getAnimations().some((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('.house-layer.is-toy')));
+    await still();
+    const block = objectButton(page, /^Golazo26 block/);
+    const drag = async (dx: number, dy: number) => {
+      const r = (await block.boundingBox())!;
+      const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 5 });
+      await page.mouse.up();
+      await page.waitForTimeout(50);
+      await still();
+    };
+    for (const [dx, dy] of [[-60, 0], [0, 60], [25, 0], [0, -25]] as const) {
+      await drag(dx, dy);
+      await expect(block, `${dx}, ${dy}`).toHaveCount(1);
+    }
+    const [b, box] = [(await block.boundingBox())!, (await objectButton(page, /^Toy box/).boundingBox())!];
+    await drag(box.x + box.width / 2 - b.x - b.width / 2, box.y + box.height * 0.7 - b.y - b.height / 2);
+    await expect(block).toHaveCount(0);
+  });
+
   test('the front door goes outside to the island; Go inside and Escape come back to the door', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note

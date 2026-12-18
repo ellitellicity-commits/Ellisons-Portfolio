@@ -70,6 +70,7 @@ export function ToyPhysics({
   toysOut,
   tidying = [],
   hot = null,
+  lean = null,
   open = null,
   lid: lidFrame,
   showAll = false,
@@ -92,6 +93,8 @@ export function ToyPhysics({
   tidying?: string[];
   /** the hovered or focused object, and the one whose panel is open: the toys answer both */
   hot?: string | null;
+  /** the object with the keyboard's focus */
+  lean?: string | null;
   open?: string | null;
   /** the lid's frame ('closed' ... 'open'): toys put away are seen in the box until it shuts */
   lid: string;
@@ -317,7 +320,7 @@ export function ToyPhysics({
   const join = () => {
     for (const id of outNow.current) {
       if (play.has(id) || spill.flying(id) || carry.carrying(id) || carry.inBox.has(id)) continue;
-      motions.blocks.drop(id); // held up for its panel: it lies on the rug again, as its body does
+      motions.drop(id); // held up for its panel: it lies on the rug again, as its body does
       const parts = spill.parts(id);
       if (parts) play.add(id, parts);
     }
@@ -443,6 +446,10 @@ export function ToyPhysics({
     if (!reduced()) motions.hot(lying(hot));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hot, motions]);
+  useEffect(() => {
+    motions.lean(reduced() ? null : lying(lean));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lean, motions]);
   useEffect(() => {
     motions.present(lying(open), reduced());
     // eslint-disable-next-line react-hooks/exhaustive-deps

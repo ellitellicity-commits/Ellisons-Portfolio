@@ -1,16 +1,16 @@
 /**
- * Adds the building blocks' hover and lifted frames (art/scripts/render_2d.py, Step 5, #80) to the
+ * Adds the building blocks' and the flasks' frames (art/scripts/render_2d.py, Step 5, #80) to the
  * committed layouts, and nothing else: a fresh export_layout.py brings back entries the committed
  * layout leaves out, and the house's JS budget counts the layout (#82). Run after
  * compose-house2d.ts:  npx tsx scripts/layout-frames.ts
  *
  * A frame is drawn where its toy is, so it takes the depth its toy has at rest; its button and tap
- * outline are the resting toy's too (src/house/layout.ts). Only a lifted block has an outline of its own:
- * on hover a block keeps its silhouette.
+ * outline are the resting toy's too (src/house/layout.ts). Only a lifted block and a leaning flask have an
+ * outline of their own: on hover a toy keeps its silhouette.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const FRAME = /^(block_[a-z0-9-]+)__(?!rest$)\w+$/;
+const FRAME = /^(block_[a-z0-9-]+|flask_[a-z]+)__(?!rest$)\w+$/;
 type Layers = Record<string, { rect: number[]; z: number; cov?: 1 }>;
 
 for (const artboard of ['desktop', 'phone']) {
@@ -25,7 +25,7 @@ for (const artboard of ['desktop', 'phone']) {
     for (const [id, l] of Object.entries(made)) {
       const group = FRAME.exec(id)?.[1];
       if (!group) continue;
-      const lifted = /__lift(ed)?$/.test(id);
+      const lifted = /__(lift(ed)?|lean)$/.test(id);
       layers[id] = { rect: l.rect.map((v, i) => +(v / (i % 2 ? h : w)).toFixed(4)), z: layers[`${group}__rest`]!.z, ...(lifted ? { cov: 1 as const } : {}) };
       n++;
     }

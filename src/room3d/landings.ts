@@ -1,16 +1,18 @@
 // Step 5 (#80), objects 3 to 5: what the flasks, the controller and the photo prints do as they come
 // out of the box and land (DESIGN.md, Crocheted flasks, Controller, Photo prints), beside the
 // blocks' own (blocks.ts):
-// - Flasks: the stitched face blinks once, once it has settled after landing
+// - Flasks: the stitched face blinks once, once it has settled after landing, and on hover (their
+//   jiggle, squash and lean: flasks.ts)
 // - Controller: a short vibration shake once it is down (about ±1 mm, 150 ms), as a rumble
 // - Photo prints: they leave the box as one neat stack and fan out into their places on their pad
 // The moving parts are their own Blender objects (flask_*__eyes, photo_prints__print_*).
 import * as THREE from 'three';
 import { BlockMotions } from './blocks';
+import { FlaskMotions } from './flasks';
 
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
-type Blink = { node: THREE.Object3D; y: THREE.Vector3; s: number; centre: number; t: number };
+type Blink = { node: THREE.Object3D; y: THREE.Vector3; s: number; centre: number; t: number; delay: number };
 type Buzz = { node: THREE.Object3D; p: THREE.Vector3; t: number };
 type Print = { node: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; sp: THREE.Vector3; sq: THREE.Quaternion; rank: number };
 type Fan = { prints: Print[]; t: number; /** squaring up into a stack (picked up), not fanning out */ back?: boolean };
@@ -23,7 +25,8 @@ const FAN_STAGGER = 45;
 const GATHER_MS = 160; // picked up: squared up into a stack
 
 export class ToyMotions {
-  readonly blocks: BlockMotions;
+  private readonly blocks: BlockMotions;
+  private readonly flasks: FlaskMotions;
   private readonly blinks = new Map<string, Blink>();
   private readonly buzzes = new Map<string, Buzz>();
   private readonly fans = new Map<string, Fan>();
@@ -34,6 +37,7 @@ export class ToyMotions {
 
   constructor(private readonly groups: Map<string, THREE.Object3D>) {
     this.blocks = new BlockMotions(groups.get('toy-blocks'));
+    this.flasks = new FlaskMotions(groups.get('toy-flasks'));
     for (const stack of groups.get('toy-prints')?.children ?? []) {
       const prints = stack.children.filter((c) => c.name.startsWith(`${stack.name}__print_`));
       if (!prints.length) continue;
@@ -55,7 +59,7 @@ export class ToyMotions {
   }
 
   get busy() {
-    return this.blocks.busy || this.blinks.size > 0 || this.buzzes.size > 0 || this.fans.size > 0;
+    return this.blocks.busy || this.flasks.busy || this.blinks.size > 0 || this.buzzes.size > 0 || this.fans.size > 0;
   }
 
   /** A print stack's prints squared up into one stack (`on`), or fanned as made. */
@@ -79,14 +83,26 @@ export class ToyMotions {
   /** The pointer or the focus is on this toy (null: none), and the toy whose panel is open (null: none). */
   hot(id: string | null) {
     this.blocks.hot(id);
+    this.flasks.hot(id);
+    if (id) this.blink(id, 60);
   }
   present(id: string | null, still = false) {
     this.blocks.present(id, still);
+    this.flasks.present(id, still);
+  }
+  /** The keyboard's focus is on this toy (null: none): a flask leans toward the camera. */
+  lean(id: string | null) {
+    this.flasks.lean(id);
+  }
+  /** As it lay on the rug, now: its body, or the hand, moves it from here on. */
+  drop(id: string) {
+    this.blocks.drop(id);
+    this.flasks.drop(id);
   }
 
   /** Something moved a toy that lay still: the fanned prints close up, so they stay as small as their body. */
   knocked(id: string) {
-    this.blocks.drop(id);
+    this.drop(id);
     const fan = this.fans.get(id);
     if (fan && !fan.back) this.stack(id, true); // still fanning out
     else if (this.stacks.has(id) && !this.stacked.has(id)) this.gathered(id);
@@ -106,8 +122,7 @@ export class ToyMotions {
   /** A toy is set down on its pad, or lies still somewhere else; `room`: the prints can fan out here. */
   rested(id: string, room = true) {
     this.blocks.rested(id);
-    const eyes = this.groups.get('toy-flasks')?.getObjectByName(`${id}__eyes`);
-    if (eyes) this.blink(id, eyes);
+    this.blink(id, BLINK_DELAY);
     if (id === 'controller') {
       const node = this.groups.get('toy-controller')?.getObjectByName(id);
       if (node) this.buzzes.set(id, { node, p: node.position.clone(), t: 0 });
@@ -125,7 +140,7 @@ export class ToyMotions {
 
   /** Finish whatever this toy is doing now (it is picked up, or put on its pad). */
   stop(id: string) {
-    this.blocks.drop(id);
+    this.drop(id);
     const b = this.blinks.get(id);
     if (b) this.eyes(b, 1);
     this.blinks.delete(id);
@@ -138,14 +153,16 @@ export class ToyMotions {
   /** Back to how they were made (the toys put away). */
   reset() {
     this.blocks.reset();
+    this.flasks.reset();
     for (const id of [...this.blinks.keys(), ...this.buzzes.keys(), ...this.stacks.keys()]) this.stop(id);
   }
 
   update(dt: number) {
     if (this.blocks.busy) this.blocks.update(dt);
+    if (this.flasks.busy) this.flasks.update(dt);
     for (const [id, b] of this.blinks) {
       b.t += dt;
-      const t = b.t - BLINK_DELAY;
+      const t = b.t - b.delay;
       // shut fast, a beat closed, open a little slower
       const open = t < 0 ? 1 : t < 70 ? 1 - smooth(t / 70) : t < 120 ? 0 : smooth((t - 120) / 140);
       this.eyes(b, Math.max(0.08, open));
@@ -195,12 +212,14 @@ export class ToyMotions {
     b.node.position.copy(b.node.userData.__eyesAt as THREE.Vector3).addScaledVector(b.y, b.centre * b.s * (1 - open));
   }
 
-  private blink(id: string, node: THREE.Object3D) {
+  private blink(id: string, delay: number) {
+    const node = this.groups.get('toy-flasks')?.getObjectByName(`${id}__eyes`);
+    if (!node) return;
     const mesh = ((node as THREE.Mesh).isMesh ? node : node.children.find((c) => (c as THREE.Mesh).isMesh)) as THREE.Mesh | undefined;
     mesh?.geometry.computeBoundingBox();
     const centre = mesh?.geometry.boundingBox ? mesh.geometry.boundingBox.getCenter(new THREE.Vector3()).y : 0;
     node.userData.__eyesAt ??= node.position.clone();
     const was = this.blinks.get(id);
-    this.blinks.set(id, { node, y: new THREE.Vector3(0, 1, 0).applyQuaternion(node.quaternion), s: was?.s ?? node.scale.y, centre, t: 0 });
+    this.blinks.set(id, { node, y: new THREE.Vector3(0, 1, 0).applyQuaternion(node.quaternion), s: was?.s ?? node.scale.y, centre, t: 0, delay });
   }
 }
