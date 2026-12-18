@@ -389,9 +389,19 @@ def bake_pass(target, sources, img, kind, cage):
 
 
 def bake_ao(objs, img):
-    """Ambient occlusion of the group's own low-poly copies (each toy shades itself)."""
+    """Ambient occlusion of the group's own low-poly copies (each toy shades itself).
+    Baked with a plain material: the copies already wear the sheet of the bake before, and its normal
+    map, read through the new UVs, stamped the old layout's outlines into the occlusion (panels and
+    lines all over the blocks; owner, 2026-12-17: "you can still see the overlapping parts")."""
+    plain = bpy.data.materials.new("BAKE_ao_plain")
+    plain.use_nodes = True
+    worn = {}
     for o in objs:
         BAKE.collection.objects.link(o)
+        worn[o.name] = list(o.data.materials)
+        for i, m in enumerate(worn[o.name]):
+            if m and not keeps_own_material(m):
+                o.data.materials[i] = plain
     vl = BAKE.view_layers[0]
     BAKE.cycles.samples = AO_SAMPLES
     try:
@@ -409,8 +419,44 @@ def bake_ao(objs, img):
             ti.restore()
     finally:
         BAKE.cycles.samples = 1
+        for o in objs:
+            for i, m in enumerate(worn[o.name]):
+                o.data.materials[i] = m
+        bpy.data.materials.remove(plain)
         for o in list(BAKE.collection.objects):
             BAKE.collection.objects.unlink(o)
+
+
+def rebake_ao(name):
+    """--ao-only: the toys' occlusion again, on their saved UVs, into the ORM sheets' red channel. The
+    prints get none: they are one stack in the hand and a fan on the rug, so each would carry the dark
+    outline of the others where they no longer lie."""
+    sheets = {}
+    for o in bpy.data.collections[f"RT_{name}"].all_objects:
+        if o.type == "MESH" and o.get("pf_sheet") and atlas_faces(o.data):
+            o.data.uv_layers.active = o.data.uv_layers["UV_atlas"]
+            sheets.setdefault(o["pf_sheet"], []).append(o)
+    for base, objs in sheets.items():
+        path = os.path.join(OUT, f"{base}_orm.png")
+        orm = bpy.data.images.load(path, check_existing=False)
+        orm.colorspace_settings.name = "Non-Color"
+        size = orm.size[0]
+        px = channel(orm).copy()
+        if name == "toy-prints":
+            px[:, 0] = 1.0
+        else:
+            ao = new_image(f"BAKE_{base}_ao", size, True, True)
+            bake_ao(objs, ao)
+            dilate(ao, DILATE_PX)
+            px[:, 0] = channel(ao)[:, 0]
+            bpy.data.images.remove(ao)
+        out = new_image(f"BAKE_{base}_orm", size, False, True)
+        px[:, 3] = 1.0
+        out.pixels.foreach_set(px.ravel())
+        save(out, path)
+        bpy.data.images.remove(out)
+        bpy.data.images.remove(orm)
+        log(f"AO {base}: {len(objs)} objects, {size}px")
 
 
 def island_mask(objs, size, layer="UV_atlas", faces=None):
@@ -740,6 +786,10 @@ if __name__ == "__main__":
     setup()
     for name in GROUPS:
         if ONLY and name not in ONLY:
+            continue
+        if "--ao-only" in ARGS:
+            if GROUPS[name]["ao"]:
+                rebake_ao(name)
             continue
         bake_group(name)
     teardown()
