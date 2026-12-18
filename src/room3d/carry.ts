@@ -15,8 +15,11 @@ type Item = {
   qRest: THREE.Quaternion;
   tip: THREE.Vector3; // the axis it tips about while carried
   t: number;
+  /** let go over the box (the hand's drop, a throw that went in): it only falls, from p0 */
+  fall?: number;
 };
 
+const FALL_MS = 240;
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const easeOut = (x: number) => 1 - (1 - x) * (1 - x);
 
@@ -72,9 +75,27 @@ export class Carry {
     });
   }
 
+  /** Let go over the box, or thrown in: it falls from where it is. `done` as it lands. */
+  drop(id: string, node: THREE.Object3D, done: () => void) {
+    this.start(id, node);
+    const it = this.items.get(id);
+    if (!it) return done();
+    this.done.set(id, done);
+    const { at, rimY, halfX, halfZ } = this.box;
+    // let go before it got there: carried in on the arc, as Tidy up does
+    if (Math.abs(it.p0.x - at.x) > halfX || Math.abs(it.p0.z - at.z) > halfZ + 0.06 || it.p0.y < rimY - 0.3) return;
+    // straight down, as near where it was let go as the box's walls allow
+    it.rest.x = THREE.MathUtils.clamp(it.p0.x, at.x - halfX * 0.7, at.x + halfX * 0.7);
+    it.rest.z = THREE.MathUtils.clamp(it.p0.z, at.z - halfZ * 0.45, at.z + halfZ * 0.45);
+    it.qRest.slerp(it.q0, 0.5);
+    it.fall = FALL_MS;
+  }
+  private readonly done = new Map<string, () => void>();
+
   /** Out of the box again (the next spill places it). */
   forget(id: string) {
     this.items.delete(id);
+    this.done.delete(id);
     this.inBox.delete(id);
   }
 
@@ -87,9 +108,12 @@ export class Carry {
   update(dt: number) {
     for (const [id, it] of this.items) {
       it.t += dt;
-      const f = Math.min(1, it.t / TIDY_MOVE);
+      const f = Math.min(1, it.t / (it.fall ?? TIDY_MOVE));
       let tipBy = 0;
-      if (f < 0.2) {
+      if (it.fall) {
+        this.v.lerpVectors(it.p0, it.rest, f * f);
+        this.q.slerpQuaternions(it.q0, it.qRest, smooth(f));
+      } else if (f < 0.2) {
         // picked up
         const u = easeOut(f / 0.2);
         this.v.lerpVectors(it.p0, it.lift, u);
@@ -121,6 +145,8 @@ export class Carry {
       if (f >= 1) {
         this.items.delete(id);
         this.inBox.add(id);
+        this.done.get(id)?.();
+        this.done.delete(id);
       }
     }
   }

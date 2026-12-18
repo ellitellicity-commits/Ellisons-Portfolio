@@ -22,6 +22,8 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { colliderSpec, type Shape } from './colliders';
 import { CAM_FWD, type ColliderNode } from './look';
+import type { Pusher } from './pile';
+import type { ToyParts } from './play';
 
 type R = typeof RAPIER;
 type World = RAPIER.World;
@@ -83,6 +85,7 @@ type Toy = {
   rest: { p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 };
   body: RAPIER.RigidBody | null;
   colliders: RAPIER.ColliderDesc[];
+  full: { colliders: RAPIER.ColliderDesc[]; pts: THREE.Vector3[] }; // at the size it is drawn
   mass: number;
   size: number; // its largest half-extent (m)
   pts: THREE.Vector3[]; // its colliders' corners and hull points, in its own frame
@@ -96,6 +99,84 @@ type Toy = {
   lastVy: number;
   done: boolean;
 };
+
+/** A toy's colliders in `frame`, its mass, its size, and its corners and hull points. */
+function shapesOf(rapier: R, s: ToyBodySource, frame: THREE.Matrix4, exact = false) {
+  const descs: RAPIER.ColliderDesc[] = [];
+  let mass = 0;
+  let size = 0.05;
+  // the toy's mass (its colliders' mass_g, given on one collider for the whole toy, or on each
+  // part), shared among all its colliders by their volume
+  const specs = s.colliders.map((c) => colliderSpec(c, frame));
+  const givenKg = specs.reduce((a, sp) => a + (sp.massG ?? 0), 0) / 1000 || 0.2;
+  const vols = specs.map((sp) => volume(sp.shape));
+  const allVol = vols.reduce((a, v) => a + v, 0) || 1;
+  const pts: THREE.Vector3[] = [];
+  const corners = (h: [number, number, number], pos: THREE.Vector3, rot: THREE.Quaternion) => {
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(new THREE.Vector3(sx * h[0], sy * h[1], sz * h[2]).applyQuaternion(rot).add(pos));
+  };
+  specs.forEach((spec, ci) => {
+    const sh = spec.shape;
+    let d: RAPIER.ColliderDesc | null;
+    if (sh.kind === 'cuboid') d = rapier.ColliderDesc.cuboid(...sh.half);
+    else if (sh.kind === 'ball') d = rapier.ColliderDesc.ball(sh.radius);
+    else if (sh.kind === 'capsule') d = rapier.ColliderDesc.capsule(sh.halfHeight, sh.radius);
+    else if (sh.kind === 'cylinder') d = rapier.ColliderDesc.cylinder(sh.halfHeight, sh.radius);
+    else d = rapier.ColliderDesc.convexHull(sh.points);
+    if (!d) return;
+    const kg = (givenKg * vols[ci]!) / allVol;
+    mass += kg;
+    d.setTranslation(...spec.position)
+      .setRotation({ x: spec.rotation[0], y: spec.rotation[1], z: spec.rotation[2], w: spec.rotation[3] })
+      .setFriction(spec.frictionRug ?? spec.friction)
+      .setRestitution(spec.restitution)
+      .setMass(kg);
+    descs.push(d);
+    // its size: the largest half-extent of its shape, from the toy's origin
+    const sp = new THREE.Vector3(...spec.position), sq = new THREE.Quaternion(...spec.rotation);
+    if (sh.kind === 'cuboid') corners(sh.half, sp, sq);
+    else if (sh.kind === 'hull') for (let k = 0; k < sh.points.length; k += 3) pts.push(new THREE.Vector3(sh.points[k]!, sh.points[k + 1]!, sh.points[k + 2]!).applyQuaternion(sq).add(sp));
+    else {
+      const r = sh.radius, hh = 'halfHeight' in sh ? sh.halfHeight + r : r;
+      corners([r, hh, r], sp, sq);
+    }
+    if (sh.kind === 'cuboid') size = Math.max(size, ...sh.half);
+    else if (sh.kind === 'hull') for (let k = 0; k < sh.points.length; k += 3) size = Math.max(size, Math.hypot(sh.points[k]!, sh.points[k + 1]! , sh.points[k + 2]!));
+    else size = Math.max(size, sh.radius + ('halfHeight' in sh ? sh.halfHeight : 0));
+  });
+  // parts that tumble with the toy but have no collider of their own: a box each, light
+  for (const part of s.extraBoxes ?? []) {
+    if (exact) {
+      // its own outline: the box below is the room's, so on a block that stands at an angle it comes
+      // out far wider than the part
+      const inv = frame.clone().invert();
+      const own: THREE.Vector3[] = [];
+      part.updateWorldMatrix(true, true);
+      part.traverse((o) => {
+        const g = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).geometry.attributes.position : undefined;
+        for (let k = 0; g && k < g.count; k++) own.push(new THREE.Vector3().fromBufferAttribute(g, k).applyMatrix4(o.matrixWorld).applyMatrix4(inv));
+      });
+      const hull = rapier.ColliderDesc.convexHull(new Float32Array(own.flatMap((v) => [v.x, v.y, v.z])));
+      if (hull) {
+        pts.push(...own);
+        size = own.reduce((m, v) => Math.max(m, v.length()), size);
+        descs.push(hull.setFriction(0.85).setRestitution(0.15).setMass(0.03));
+        mass += 0.03;
+        continue;
+      }
+    }
+    const b = new THREE.Box3().setFromObject(part);
+    const inv = frame.clone().invert();
+    const local = b.clone().applyMatrix4(inv);
+    const c = local.getCenter(new THREE.Vector3());
+    const h = local.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    size = Math.max(size, local.min.length(), local.max.length());
+    corners([Math.max(0.004, h.x), Math.max(0.004, h.y), Math.max(0.004, h.z)], c, new THREE.Quaternion());
+    descs.push(rapier.ColliderDesc.cuboid(Math.max(0.004, h.x), Math.max(0.004, h.y), Math.max(0.004, h.z)).setTranslation(c.x, c.y, c.z).setFriction(0.85).setRestitution(0.15).setMass(0.03));
+    mass += 0.03;
+  }
+  return { descs, mass, size, pts };
+}
 
 export class Spill {
   private readonly toys = new Map<string, Toy>();
@@ -118,60 +199,10 @@ export class Spill {
       const frame = s.node.matrixWorld.clone();
       const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
       frame.decompose(p, q, sc);
-      const descs: RAPIER.ColliderDesc[] = [];
-      let mass = 0;
-      let size = 0.05;
-      // the toy's mass (its colliders' mass_g, given on one collider for the whole toy, or on each
-      // part), shared among all its colliders by their volume
-      const specs = s.colliders.map((c) => colliderSpec(c, frame));
-      const givenKg = specs.reduce((a, sp) => a + (sp.massG ?? 0), 0) / 1000 || 0.2;
-      const vols = specs.map((sp) => volume(sp.shape));
-      const allVol = vols.reduce((a, v) => a + v, 0) || 1;
-      const pts: THREE.Vector3[] = [];
-      const corners = (h: [number, number, number], pos: THREE.Vector3, rot: THREE.Quaternion) => {
-        for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(new THREE.Vector3(sx * h[0], sy * h[1], sz * h[2]).applyQuaternion(rot).add(pos));
-      };
-      specs.forEach((spec, ci) => {
-        const sh = spec.shape;
-        let d: RAPIER.ColliderDesc | null;
-        if (sh.kind === 'cuboid') d = rapier.ColliderDesc.cuboid(...sh.half);
-        else if (sh.kind === 'ball') d = rapier.ColliderDesc.ball(sh.radius);
-        else if (sh.kind === 'capsule') d = rapier.ColliderDesc.capsule(sh.halfHeight, sh.radius);
-        else if (sh.kind === 'cylinder') d = rapier.ColliderDesc.cylinder(sh.halfHeight, sh.radius);
-        else d = rapier.ColliderDesc.convexHull(sh.points);
-        if (!d) return;
-        const kg = (givenKg * vols[ci]!) / allVol;
-        mass += kg;
-        d.setTranslation(...spec.position)
-          .setRotation({ x: spec.rotation[0], y: spec.rotation[1], z: spec.rotation[2], w: spec.rotation[3] })
-          .setFriction(spec.frictionRug ?? spec.friction)
-          .setRestitution(spec.restitution)
-          .setMass(kg);
-        descs.push(d);
-        // its size: the largest half-extent of its shape, from the toy's origin
-        const sp = new THREE.Vector3(...spec.position), sq = new THREE.Quaternion(...spec.rotation);
-        if (sh.kind === 'cuboid') corners(sh.half, sp, sq);
-        else if (sh.kind === 'hull') for (let k = 0; k < sh.points.length; k += 3) pts.push(new THREE.Vector3(sh.points[k]!, sh.points[k + 1]!, sh.points[k + 2]!).applyQuaternion(sq).add(sp));
-        else {
-          const r = sh.radius, hh = 'halfHeight' in sh ? sh.halfHeight + r : r;
-          corners([r, hh, r], sp, sq);
-        }
-        if (sh.kind === 'cuboid') size = Math.max(size, ...sh.half);
-        else if (sh.kind === 'hull') for (let k = 0; k < sh.points.length; k += 3) size = Math.max(size, Math.hypot(sh.points[k]!, sh.points[k + 1]! , sh.points[k + 2]!));
-        else size = Math.max(size, sh.radius + ('halfHeight' in sh ? sh.halfHeight : 0));
-      });
-      // parts that tumble with the toy but have no collider of their own: a box each, light
-      for (const part of s.extraBoxes ?? []) {
-        const b = new THREE.Box3().setFromObject(part);
-        const inv = frame.clone().invert();
-        const local = b.clone().applyMatrix4(inv);
-        const c = local.getCenter(new THREE.Vector3());
-        const h = local.getSize(new THREE.Vector3()).multiplyScalar(0.5);
-        size = Math.max(size, local.min.length(), local.max.length());
-        corners([Math.max(0.004, h.x), Math.max(0.004, h.y), Math.max(0.004, h.z)], c, new THREE.Quaternion());
-        descs.push(rapier.ColliderDesc.cuboid(Math.max(0.004, h.x), Math.max(0.004, h.y), Math.max(0.004, h.z)).setTranslation(c.x, c.y, c.z).setFriction(0.85).setRestitution(0.15).setMass(0.03));
-        mass += 0.03;
-      }
+      const { descs, mass, size, pts } = shapesOf(rapier, s, frame);
+      // at the size it is drawn, for the hand and the throw: `frame` carries the blocks' 1.5 scale, so
+      // the shapes above come out that much smaller than the block (the spill the owner approved)
+      const full = shapesOf(rapier, s, new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)), true);
       this.toys.set(id, {
         id,
         node: s.node,
@@ -180,6 +211,7 @@ export class Spill {
         rest: { p, q, s: sc },
         body: null,
         colliders: descs,
+        full: { colliders: full.descs, pts: full.pts },
         mass,
         size,
         pts,
@@ -211,6 +243,34 @@ export class Spill {
 
   ids() {
     return [...this.toys.keys()];
+  }
+
+  /** In the air, or still settling onto its pad. */
+  flying(id: string) {
+    return Boolean(this.toys.get(id) && !this.toys.get(id)!.done);
+  }
+
+  /** Not down on the rug yet: still in the box, or on its way out (it cannot be picked up there). */
+  airborne(id: string) {
+    const t = this.toys.get(id);
+    return Boolean(t && !t.done && !t.ease && t.touched < 0);
+  }
+
+  /** What a toy is made of, for the hand and the throw (play.ts). */
+  parts(id: string): ToyParts | null {
+    const t = this.toys.get(id);
+    return t ? { node: t.node, rest: t.rest, ...t.full, parentInv: t.parentInv } : null;
+  }
+
+  /** The toys in the air now: what can reach the pile (pile.ts). */
+  pushers(): Pusher[] {
+    const out: Pusher[] = [];
+    for (const t of this.toys.values()) {
+      if (!t.body || t.done || t.t < t.delay) continue;
+      const c = t.body.worldCom(), v = t.body.linvel();
+      out.push({ p: new THREE.Vector3(c.x, c.y, c.z), v: new THREE.Vector3(v.x, v.y, v.z), r: t.size });
+    }
+    return out;
   }
 
   /** Still waiting in the box for its turn to leave: not seen until it moves. */
