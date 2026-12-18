@@ -66,10 +66,10 @@ export async function loadArtboard(name: ArtboardName): Promise<Artboard | undef
       raw.state ??= state;
       raw.file = `/art/house2d/${mood}/${name}/${id}`;
       raw.cov = raw.cov ? `${raw.file}__cov` : undefined;
-      const shape = ab.shapes?.[id]?.map((v) => v / 1000);
+      const shape = (ab.shapes?.[id] ?? (group.startsWith('block_') ? ab.shapes?.[`${group}__rest`] : undefined))?.map((v) => v / 1000);
       if (shape) {
         raw.shape = shape;
-        raw.hit ??= shapeBox(shape, ab.size);
+        raw.hit ??= (layers?.[`${group}__rest`] as LayerEntry | undefined)?.hit ?? shapeBox(shape, ab.size);
       }
     }
   return ab;

@@ -14,12 +14,13 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { CAM_FWD, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
+import { CAM_FWD, CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { ToyBox } from './toybox';
 import { PHYSICS_GROUPS, ToyPhysics, type Hands } from './ToyPhysics';
 import type { Pile } from './pile';
 import { TIDY_STRIDE, tidyLength } from '../house/tidy';
 import type { ColliderSpec } from './colliders';
+import { BlockFrames } from '../house/blocks-motion';
 import './bench.css';
 
 // The house's own timings (src/house/motion.ts, House.tsx), copied rather than imported: sharing
@@ -42,7 +43,7 @@ async function frames2d(group: string, mood: Mood): Promise<Record<string, Layer
 }
 
 type Action = { id: string; label: string; hint: string };
-type BenchObject = { title: string; groups: string[]; group2d?: string; actions: Action[]; note?: string; /** the box open and the toys on their pads from the start */ out?: boolean };
+type BenchObject = { title: string; groups: string[]; group2d?: string; /** toys shown together in the flat view, moved by the house's own code */ flat?: string[]; actions: Action[]; note?: string; /** the box open and the toys on their pads from the start */ out?: boolean };
 
 // the room's floor, at the height of the rug's top, with no room drawn round it (the room's walls are
 // there too, floor.ts)
@@ -76,6 +77,23 @@ const OBJECTS: Record<string, BenchObject> = {
       { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
     ],
     note: 'The rug is not drawn: the blocks land at its height, as in the room.',
+  },
+  'blocks-touch': {
+    title: 'Building blocks: hover and click',
+    groups: ['toybox', 'toy-blocks'],
+    flat: ['block_golazo26', 'block_vault', 'block_floodnet-jamaica', 'block_pomodorocritter'],
+    out: true,
+    actions: [
+      { id: 'hover:block_golazo26', label: 'Golazo26: hover', hint: 'The inlaid ball spins once (flat house: the cube rocks once, like a nudged ball)' },
+      { id: 'click:block_golazo26', label: 'Golazo26: click, click again to close', hint: 'The cube lifts 3 cm and turns its G toward you, and is set back down on close' },
+      { id: 'hover:block_vault', label: 'V.A.U.L.T.: hover', hint: 'The vault dial spins once (flat house: the block rocks once; the dial is too small there to see it turn)' },
+      { id: 'click:block_vault', label: 'V.A.U.L.T.: click, click again to close', hint: 'It lifts and turns, and the brass vault door swings open a crack' },
+      { id: 'hover:block_floodnet-jamaica', label: 'FloodNet Jamaica: hover', hint: 'The wave blocks rise and fall, one after another, like a tide' },
+      { id: 'click:block_floodnet-jamaica', label: 'FloodNet Jamaica: click, click again to close', hint: 'It lifts and turns its F toward you, waves and all' },
+      { id: 'hover:block_pomodorocritter', label: 'PomodoroCritter: hover', hint: 'The tomato dial winds up, and eases back when the pointer leaves (flat house: the block rocks once)' },
+      { id: 'click:block_pomodorocritter', label: 'PomodoroCritter: click, click again to close', hint: 'The wound dial ticks back while the block lifts and turns' },
+    ],
+    note: 'You can also point at a block to hover it, and click it as in the room. The rug is not drawn.',
   },
   flasks: {
     title: 'Crocheted flasks',
@@ -260,6 +278,9 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
   const physical = useRef<string[]>([]);
   const [tidying, setTidying] = useState<string[]>([]);
   const [lidShown, setLidShown] = useState('closed');
+  // what the house would pass on: the hovered toy, and the toy whose panel is open
+  const [hot, setHot] = useState<string | null>(null);
+  const [up, setUp] = useState<string | null>(null);
   // the pile and the throw start after a spill: the box open, the toys on their pads
   useEffect(() => {
     if (!box || !obj.out) return;
@@ -278,22 +299,31 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     if (!loaded) return;
     const el = gl.domElement;
     const cast = new THREE.Raycaster();
-    const down = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+    const toyAt = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       cast.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
       const toys = PHYSICS_GROUPS.flatMap((g) => loaded.room.groups.get(g)?.children ?? []).filter((c) => c.visible);
       let o: THREE.Object3D | null = cast.intersectObjects(toys, true).find((h) => !h.object.name.startsWith('COL_'))?.object ?? null;
       while (o && !toys.includes(o)) o = o.parent;
-      if (!o || !hands.current?.down(o.name, e)) return;
+      return o?.name ?? null;
+    };
+    let pressed: string | null = null;
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      pressed = toyAt(e);
+      if (!pressed || !hands.current?.down(pressed, e)) return;
       controls.enabled = false;
       el.setPointerCapture(e.pointerId);
     };
-    const move = (e: PointerEvent) => void (!controls.enabled && hands.current?.move(e));
+    const move = (e: PointerEvent) => {
+      if (!controls.enabled) hands.current?.move(e);
+      else if (obj.flat && !e.buttons) setHot(toyAt(e));
+    };
     const up = () => {
       if (controls.enabled) return;
-      hands.current?.up();
+      const dragged = hands.current?.up();
       controls.enabled = true;
+      if (obj.flat && !dragged) setUp((was) => (was === pressed ? null : pressed)); // a click: its panel opens, or shuts
     };
     el.addEventListener('pointerdown', down, true);
     el.addEventListener('pointermove', move);
@@ -335,7 +365,23 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     else if (cmd.id === 'again') later(putBack() + 500, spill);
     const where = (id: string) => loaded!.room.root.getObjectByName(id)!.getWorldPosition(new THREE.Vector3());
     const [what, which] = cmd.id.split(':') as [string, string | undefined];
-    if (what === 'knock') {
+    if ((what === 'hover' || what === 'click') && which) {
+      // close up on that block, from the house camera's side (Reset view goes back)
+      const at = where(which).add(new THREE.Vector3(0, 0.06, 0));
+      const dir = at.clone().sub(CAM_POS).normalize();
+      controls.target.copy(at);
+      controls.minDistance = 0.2;
+      camera.position.copy(at).addScaledVector(dir, -0.85);
+    }
+    if (what === 'hover' && which) {
+      setHot(null);
+      later(30, () => setHot(which));
+      later(1400, () => setHot(null));
+    } else if (what === 'click' && which) {
+      setHot(which); // as the pointer is on it when it is clicked
+      later(up === which ? 0 : 600, () => setUp((was) => (was === which ? null : which)));
+      later(700, () => setHot(null));
+    } else if (what === 'knock') {
       // close up on that piece, then knocked away from its neighbours, toward open rug
       const pile = (window as unknown as { __pile?: Pile | null }).__pile;
       const pc = pile?.report().filter((x) => x.type === `pile_${which}`).sort((a, b) => b.p[2]! - a.p[2]!)[0]; // the nearest: the box hides none of it
@@ -417,6 +463,8 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
         room={loaded.room}
         toysOut={toysOut}
         tidying={tidying}
+        hot={hot}
+        open={up}
         lid={lidShown}
         speed={speed}
         onPhysical={(ids) => (physical.current = ids)}
@@ -502,6 +550,49 @@ function Stage2D({ obj, mood, speed, cmd, onFrame }: { obj: BenchObject; mood: M
   );
 }
 
+/** Several toys in the flat house, where they lie there, moved by the house's own code
+ *  (src/house/blocks-motion.ts): point at one, click it, or use the buttons. */
+function FlatToys({ ids, mood, cmd }: { ids: string[]; mood: Mood; cmd: Cmd | null }) {
+  const [layers, setLayers] = useState<Record<string, Record<string, Layer2D>> | null>(null);
+  const [at, setAt] = useState<Record<string, string>>({});
+  const els = useRef(new Map<string, HTMLDivElement>());
+  const open = useRef<string | null>(null);
+  const frames = useMemo(() => new BlockFrames((id, state) => setAt((was) => ({ ...was, [id]: state })), (id) => els.current.get(id) ?? null), []);
+  useEffect(() => () => frames.reset(), [frames]);
+  useEffect(() => void Promise.all(ids.map((id) => frames2d(id, mood))).then((all) => setLayers(Object.fromEntries(ids.map((id, i) => [id, all[i]!])))), [ids, mood]);
+  const click = (id: string) => frames.present((open.current = open.current === id ? null : id));
+  useEffect(() => {
+    const [what, which] = cmd?.id.split(':') ?? [];
+    if (!which) return;
+    const timers: number[] = [];
+    frames.hot(null);
+    frames.hot(which);
+    if (what === 'click') timers.push(window.setTimeout(() => click(which), open.current === which ? 0 : 600));
+    timers.push(window.setTimeout(() => frames.hot(null), 1400));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cmd]);
+  if (!layers) return <p className="bench-busy">Loading the frames</p>;
+  const rects = ids.flatMap((id) => Object.values(layers[id]!).map((l) => l.rect));
+  const u = [Math.min(...rects.map((r) => r[0])), Math.min(...rects.map((r) => r[1])), Math.max(...rects.map((r) => r[2])), Math.max(...rects.map((r) => r[3]))] as const;
+  const within = (r: readonly number[], b: readonly number[]) => ({
+    left: `${((r[0]! - b[0]!) / (b[2]! - b[0]!)) * 100}%`, top: `${((r[1]! - b[1]!) / (b[3]! - b[1]!)) * 100}%`,
+    width: `${((r[2]! - r[0]!) / (b[2]! - b[0]!)) * 100}%`, height: `${((r[3]! - r[1]!) / (b[3]! - b[1]!)) * 100}%`,
+  });
+  return (
+    <div className="bench-2d bench-toys" style={{ aspectRatio: `${(u[2] - u[0]) * 16} / ${(u[3] - u[1]) * 10}` }}>
+      {ids.map((id) => (
+        <div key={id} style={{ position: 'absolute', ...within(layers[id]!.rest!.rect, u) }} ref={(el) => void (el ? els.current.set(id, el) : els.current.delete(id))}>
+          {Object.entries(layers[id]!).map(([state, l]) => (
+            <img key={l.file} src={`${l.file}-2560.webp?v=${__ART_V__}`} alt="" draggable={false} style={{ ...within(l.rect, layers[id]!.rest!.rect), maxWidth: 'none', opacity: state === (at[id] ?? 'rest') ? 1 : 0 }} />
+          ))}
+          <button type="button" className="bench-hit" aria-label={id} onPointerEnter={() => frames.hot(id)} onPointerLeave={() => frames.hot(null)} onClick={() => click(id)} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- the page
 function Bench({ id }: { id: string }) {
   const obj = OBJECTS[id];
@@ -535,6 +626,8 @@ function Bench({ id }: { id: string }) {
           <Canvas dpr={[1, 2]} flat gl={{ antialias: false }} camera={{ fov: 30 }}>
             <Stage3D obj={obj} mood={mood} speed={speed} turn={turn} cmd={cmd} resetN={resetN} onBusy={setBusy} />
           </Canvas>
+        ) : obj.flat ? (
+          <FlatToys ids={obj.flat} mood={mood} cmd={cmd} />
         ) : (
           <Stage2D obj={obj} mood={mood} speed={speed} cmd={cmd} onFrame={setFrame} />
         )}
@@ -543,7 +636,7 @@ function Bench({ id }: { id: string }) {
       <main className="bench-panel">
         <p className="bench-kicker">Workbench, test builds only</p>
         <h1>{obj.title}</h1>
-        {obj.group2d && (
+        {(obj.group2d || obj.flat) && (
           <div className="bench-row" role="group" aria-label="View">
             <button type="button" aria-pressed={view === '3d'} onClick={() => setView('3d')}>3D model</button>
             <button type="button" aria-pressed={view === '2d'} onClick={() => setView('2d')}>Flat house frames</button>
@@ -559,7 +652,7 @@ function Bench({ id }: { id: string }) {
             </li>
           ))}
         </ul>
-        {view === '2d' && (
+        {view === '2d' && !obj.flat && (
           <>
             <h2>Frame by frame</h2>
             <div className="bench-row">
