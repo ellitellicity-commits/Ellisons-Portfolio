@@ -16,7 +16,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CAM_FWD, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { ToyBox } from './toybox';
-import { PHYSICS_GROUPS, ToyPhysics } from './ToyPhysics';
+import { PHYSICS_GROUPS, ToyPhysics, type Hands } from './ToyPhysics';
+import type { Pile } from './pile';
 import { TIDY_STRIDE, tidyLength } from '../house/tidy';
 import type { ColliderSpec } from './colliders';
 import './bench.css';
@@ -41,7 +42,7 @@ async function frames2d(group: string, mood: Mood): Promise<Record<string, Layer
 }
 
 type Action = { id: string; label: string; hint: string };
-type BenchObject = { title: string; groups: string[]; group2d?: string; actions: Action[]; note?: string };
+type BenchObject = { title: string; groups: string[]; group2d?: string; actions: Action[]; note?: string; /** the box open and the toys on their pads from the start */ out?: boolean };
 
 // the room's floor under the rug and the rug's soft walls (room-shell.glb's COL_rug_*), so toys land
 // and stay on a rug-sized patch with no room drawn round them
@@ -120,6 +121,37 @@ const OBJECTS: Record<string, BenchObject> = {
     ],
     note: 'All eight toys together, as in the room. The rug is not drawn.',
   },
+  pile: {
+    title: 'Toy pile',
+    groups: ['toybox', 'toy-blocks', 'pile'],
+    out: true,
+    actions: [
+      { id: 'knock:spinning_top', label: 'Spinning top', hint: 'Knocked, it stands up and spins, totters and falls over' },
+      { id: 'knock:marble', label: 'Marble', hint: 'Rolls away' },
+      { id: 'knock:bouncy_ball', label: 'Bouncy ball', hint: 'Rolls away, and bounces off what it meets' },
+      { id: 'knock:wooden_car', label: 'Wooden car', hint: 'Rolls a short way, along its own wheels' },
+      { id: 'knock:die', label: 'Die', hint: 'Hops, tumbles and lands on a number' },
+      { id: 'knock:peg_doll', label: 'Peg doll', hint: 'Knocked up on its end, then tips over' },
+      { id: 'plough', label: 'Throw a block through', hint: 'The Golazo26 block rolls through the pile and pushes it aside; it stays pushed' },
+    ],
+    note: 'You can also pick up any block and drag it through the pile. The rug is not drawn.',
+  },
+  throw: {
+    title: 'Drag and throw',
+    groups: ['toybox', 'toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints', 'pile'],
+    out: true,
+    actions: [
+      { id: 'throw:block_golazo26', label: 'Golazo26', hint: 'The cube rolls on like a ball' },
+      { id: 'throw:block_vault', label: 'V.A.U.L.T.', hint: 'Tumbles and knocks down; the dial spins' },
+      { id: 'throw:flask_ra', label: 'Flask', hint: 'Soft: it flops, then rights itself like a weighted toy' },
+      { id: 'throw:controller', label: 'Controller', hint: 'Clatters; a click if it lands on its buttons' },
+      { id: 'throw:photo_prints', label: 'Photo prints', hint: 'Squared up into one stack, slides flat and fans out again' },
+      { id: 'basket', label: 'Throw one into the box', hint: 'It goes in, and the box gives a small hop' },
+      { id: 'putback', label: 'Put back', hint: 'As Tidy up, from wherever the toys are, then the lid shuts' },
+      { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
+    ],
+    note: 'Better by hand: press a toy, drag it and let go to throw it. Held over the open box, the rim glows; let go and it drops in. The rug is not drawn.',
+  },
 };
 
 const SPEEDS = [1, 0.5, 0.25];
@@ -181,6 +213,8 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
         shadow.position.set(c.x, box.min.y, c.z);
         shadow.name = 'bench:shadow';
         scene.add(floor, shadow);
+        // the pile and the throw start after a spill: the toys out, at rest on their pads
+        if (obj.out) setToysOut(PHYSICS_GROUPS.flatMap((g) => (obj.groups.includes(g) ? (r.room.groups.get(g)?.children ?? []) : [])).map((c) => c.name).filter((n) => !/^(LBL|PAD)_/.test(n)));
         r.room.setMood(mood); // its light now: it picks the shaders the warm-up compiles
         setLoaded(r);
         onBusy('');
@@ -225,10 +259,57 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     if (box) box.speed = speed;
   }, [box, speed]);
   const open = useRef(false);
+  const hands = useRef<Hands | null>(null);
   const [toysOut, setToysOut] = useState<string[]>([]);
   const physical = useRef<string[]>([]);
   const [tidying, setTidying] = useState<string[]>([]);
   const [lidShown, setLidShown] = useState('closed');
+  // the pile and the throw start after a spill: the box open, the toys on their pads
+  useEffect(() => {
+    if (!box || !obj.out) return;
+    box.setLid('closed', 'open_f04');
+    open.current = true;
+    setLidShown('open');
+  }, [box, obj.out]);
+  const shut = () => {
+    if (open.current) box?.setLid('open', 'open_f12');
+    open.current = false;
+    window.setTimeout(() => setLidShown('closed'), 450 / speed);
+  };
+
+  // a toy under the pointer is picked up; anywhere else turns the view
+  useEffect(() => {
+    if (!loaded) return;
+    const el = gl.domElement;
+    const cast = new THREE.Raycaster();
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      const r = el.getBoundingClientRect();
+      cast.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
+      const toys = PHYSICS_GROUPS.flatMap((g) => loaded.room.groups.get(g)?.children ?? []).filter((c) => c.visible);
+      let o: THREE.Object3D | null = cast.intersectObjects(toys, true).find((h) => !h.object.name.startsWith('COL_'))?.object ?? null;
+      while (o && !toys.includes(o)) o = o.parent;
+      if (!o || !hands.current?.down(o.name, e)) return;
+      controls.enabled = false;
+      el.setPointerCapture(e.pointerId);
+    };
+    const move = (e: PointerEvent) => void (!controls.enabled && hands.current?.move(e));
+    const up = () => {
+      if (controls.enabled) return;
+      hands.current?.up();
+      controls.enabled = true;
+    };
+    el.addEventListener('pointerdown', down, true);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    return () => {
+      el.removeEventListener('pointerdown', down, true);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+    };
+  }, [loaded, gl, camera, controls]);
   useEffect(() => {
     if (!box || !cmd) return;
     const later = (ms: number, f: () => void) => window.setTimeout(f, ms / speed);
@@ -256,6 +337,45 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     if (cmd.id === 'spill') spill();
     else if (cmd.id === 'putback') putBack();
     else if (cmd.id === 'again') later(putBack() + 500, spill);
+    const where = (id: string) => loaded!.room.root.getObjectByName(id)!.getWorldPosition(new THREE.Vector3());
+    const [what, which] = cmd.id.split(':') as [string, string | undefined];
+    if (what === 'knock') {
+      // close up on that piece, then knocked away from its neighbours, toward open rug
+      const pile = (window as unknown as { __pile?: Pile | null }).__pile;
+      const pc = pile?.report().filter((x) => x.type === `pile_${which}`).sort((a, b) => b.p[2]! - a.p[2]!)[0]; // the nearest: the box hides none of it
+      if (!pile || !pc) return;
+      const at = new THREE.Vector3().fromArray(pc.p);
+      const dir = new THREE.Vector3(at.z < -0.65 ? 0.9 : 0, -0.6, -1).normalize(); // beside the box: from its open side
+      controls.target.copy(at);
+      controls.minDistance = 0.15;
+      camera.position.copy(at).addScaledVector(dir, -0.75);
+      const v = new THREE.Vector3();
+      for (const o of pile.report()) {
+        const d = at.clone().sub(new THREE.Vector3().fromArray(o.p)).setY(0);
+        if (d.length() > 0.001 && d.length() < 0.12) v.addScaledVector(d, 1 / d.lengthSq());
+      }
+      if (v.length() < 0.01) v.set(0, 0, -1);
+      v.setLength(0.6);
+      if (which === 'wooden_car') v.set(1, 0, 0).applyQuaternion(new THREE.Quaternion().fromArray(pc.q)).setY(0).setLength(0.6);
+      later(350, () => pile.knock(pc.i, v));
+    } else if (what === 'throw' && which) {
+      // toward the middle of the rug, from wherever it lies
+      const p = where(which);
+      const v = new THREE.Vector3(1.5 - p.x, 0, -0.5 - p.z);
+      if (v.length() < 0.3) v.set(-1, 0, 0.1);
+      hands.current?.toss(which, v.setLength(which === 'photo_prints' ? 1.4 : 2));
+    } else if (what === 'plough') {
+      const p = where('block_golazo26');
+      hands.current?.toss('block_golazo26', new THREE.Vector3(1.22 - p.x, 0, -1.4 - p.z).setLength(3));
+    } else if (what === 'basket') {
+      // the toy nearest the box, thrown on an arc that comes down in the middle of it
+      const at = where('toybox');
+      const id = [...toysOut].sort((a, b) => where(a).distanceTo(at) - where(b).distanceTo(at))[0];
+      if (!id) return;
+      const T = 0.68, d = at.clone().setY(at.y + 0.45).sub(where(id)).divideScalar(T);
+      d.y += 0.5 * 9.81 * T;
+      hands.current?.toss(id, d);
+    }
     const openIt = () => {
       if (!open.current) box.setLid('closed', 'open_f04');
       open.current = true;
@@ -294,6 +414,7 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     loaded?.agx.setSize(size.width * viewport.dpr, size.height * viewport.dpr);
   }, [camera, size, viewport.dpr, loaded]);
   if (!loaded || !hasToys) return null;
+  const later0 = (f: () => void) => void window.setTimeout(f, 350 / speed);
   return (
     <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused>
       <ToyPhysics
@@ -303,6 +424,13 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
         lid={lidShown}
         speed={speed}
         onPhysical={(ids) => (physical.current = ids)}
+        box={box}
+        hands={hands}
+        onBoxed={(id) => {
+          const left = toysOut.filter((t) => t !== id);
+          setToysOut(left);
+          if (!left.length) later0(shut);
+        }}
         extraStatics={GROUND}
       />
     </Physics>

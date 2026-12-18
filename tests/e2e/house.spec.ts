@@ -599,4 +599,66 @@ test.describe('3D room (preview builds)', () => {
     // all eight down, exactly on their pads (the house's buttons over the room line up); slow on CI, as above
     await expect.poll(async () => (await report()).filter((r) => !r.moving && r.off < 0.002).length, { timeout: 90000 }).toBe(8);
   });
+
+  test('a block thrown through the toy pile pushes the pieces aside, and everything comes to rest (#80)', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?bench=pile');
+    await expect(page.locator('.bench-busy')).toHaveCount(0, { timeout: 90000 });
+    type Piece = { p: number[]; body: boolean };
+    type Probes = { __pile: { active: boolean; report: () => Piece[] }; __play: { active: boolean } };
+    await page.waitForFunction(() => Boolean((window as unknown as Partial<Probes>).__pile));
+    const pieces = () => page.evaluate(() => (window as unknown as Probes).__pile.report());
+    const before = await pieces();
+    expect(before.length).toBeGreaterThan(100);
+    expect(before.some((p) => p.body)).toBe(false); // at rest the pile costs nothing
+    await page.getByRole('button', { name: 'Throw a block through', exact: true }).click();
+    const pushed = async () => (await pieces()).filter((p, i) => Math.hypot(p.p[0]! - before[i]!.p[0]!, p.p[2]! - before[i]!.p[2]!) > 0.01).length;
+    await expect.poll(pushed, { timeout: 60000 }).toBeGreaterThan(3);
+    await page.waitForFunction(() => !(window as unknown as Probes).__pile.active && !(window as unknown as Probes).__play.active, null, { timeout: 120000 });
+    expect(await pushed()).toBeGreaterThan(3); // it stays pushed
+  });
+
+  test.describe('the hand, by mouse and by touch', () => {
+  test.use({ hasTouch: true });
+  test('a toy can be dragged into the open box; after a finger drag the next tap still opens its section (#80)', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?view=3d');
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
+    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    await page.keyboard.press('Escape'); // the welcome note
+    type Probes = { __spill: { active: boolean }; __play: { over: boolean; holding: () => string | null } };
+    const box = objectButton(page, /^Toy box/).first();
+    await box.click();
+    await page.waitForFunction(() => (window as unknown as Probes).__spill.active, null, { timeout: 30000 });
+    await page.waitForFunction(() => !(window as unknown as Probes).__spill.active, null, { timeout: 120000 });
+    const toy = objectButton(page, /^V\.A\.U\.L\.T\. block/);
+    const [from, to] = [(await toy.boundingBox())!, (await box.boundingBox())!];
+    const [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 12, y - 4);
+    await page.mouse.move(to.x + to.width * 0.5, to.y + to.height * 0.48, { steps: 12 });
+    await page.waitForFunction(() => (window as unknown as Probes).__play.over, null, { timeout: 60000 });
+    await page.mouse.up();
+    await expect(toy).toHaveCount(0, { timeout: 60000 }); // put away
+    await expect(page.locator('.house-panel')).toHaveCount(0); // a drag is not a click
+    // by touch: no click follows a finger drag, so nothing may be left waiting to swallow the next tap
+    const block = objectButton(page, /^Golazo26 block/);
+    const middle = async () => {
+      const r = (await block.boundingBox())!;
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    };
+    const at = await middle();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + i * 8, y: at.y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForFunction(() => !(window as unknown as { __play: { active: boolean } }).__play.active, null, { timeout: 120000 });
+    await expect(page.locator('.house-panel')).toHaveCount(0);
+    await expect.poll(async () => Math.abs((await middle()).x - at.x), { timeout: 10000 }).toBeGreaterThan(4); // its button went with it
+    const now = await middle();
+    await page.touchscreen.tap(now.x, now.y);
+    await expect(page.locator('.house-panel #project-golazo26')).toBeVisible();
+  });
+  });
 });
