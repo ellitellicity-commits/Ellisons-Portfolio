@@ -14,6 +14,8 @@ import { sound } from './sound';
 import { flipbook, LID_FRAMES, LID_TIMES } from './motion';
 
 type ToyMotion = typeof import('./toys-motion');
+type Hands = import('../room3d/ToyPhysics').Hands;
+type MovedToy = import('../room3d/ToyPhysics').MovedToy;
 let toyMotion: ToyMotion | null = null;
 const loadToyMotion = () => import('./toys-motion').then((m) => (toyMotion = m));
 import './house.css';
@@ -221,6 +223,13 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // the toys the 3D room flies with real physics (it names them), and their touchdowns' sounds
   const physical = useRef(new Set<string>());
   const landed = useCallback((g: string, n: number) => sound.play((LANDING[g] ?? ['block-clunk'])[0], { tier: n === 1 ? 1 : 0 }), []);
+  // the 3D room's hand (it takes over the drags while the room is on), and where the toys it has
+  // thrown or knocked off their pads are now: their buttons, labels and outlines follow them
+  const hands = useRef<Hands | null>(null);
+  const [moved, setMoved] = useState<Record<string, MovedToy>>({});
+  useEffect(() => {
+    if (room3d === 'off') setMoved({}); // the flat house draws every toy on its pad
+  }, [room3d]);
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
@@ -360,7 +369,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   );
 
   // where each object's button sits
-  const entryOf = (o: HouseObject): LayerEntry | undefined => (o.mask ? layers[`mask__${o.mask}`] : layerOf(o.group));
+  const entryOf = (o: HouseObject): LayerEntry | undefined => {
+    const e = o.mask ? layers[`mask__${o.mask}`] : layerOf(o.group);
+    return e && { ...e, ...moved[o.group] };
+  };
   // the button covers the object itself (hit), not its soft shadow (rect)
   const rectOf = (o: HouseObject): Rect | null => {
     const e = entryOf(o);
@@ -385,7 +397,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const labelBelow = (o: HouseObject) => o.id === 'welcome_note';
   const anchorOf = (o: HouseObject): Pt | null => {
     const a = ab?.labels[o.id];
-    if (a) return a;
+    if (a && !moved[o.group]) return a;
     const r = rectOf(o);
     return r ? [(r[0] + r[2]) / 2, labelBelow(o) ? r[3] : r[1]] : null;
   };
@@ -592,18 +604,39 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   // drag a spilled toy back into the box (the rim lights up)
   const onToyDown = (o: HouseObject, e: React.PointerEvent<HTMLButtonElement>) => {
+    suppressClick.current = false; // a drag by touch ends with no click to ignore: never the next tap
     if (!o.toy || e.button !== 0) return;
+    if (hands.current) {
+      if (hands.current.down(o.group, e.nativeEvent)) e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
     if (drag.current) toyEl(drag.current.id)?.style.removeProperty('transform'); // a drag whose release never came
     drag.current = { id: o.group, x: e.clientX, y: e.clientY, moved: false, over: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onToyMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (hands.current) {
+      if (!e.buttons) return onToyUp(e);
+      const h = hands.current.move(e.nativeEvent);
+      if (h.moved) setHot(null); // its label waits until it lies still
+      return setDropHot(h.over);
+    }
     const d = drag.current;
     if (!d || !toyMotion) return;
     if (!e.buttons) return onToyUp(e); // let go where the page never heard it (outside the window): end the drag here
     setDropHot(toyMotion.dragMove(d, e.nativeEvent, e.currentTarget, toyEl(d.id), layerOf('toybox')?.rect, stageEl.current?.getBoundingClientRect()));
   };
+  /** A toy is in the box: it is no longer out, and the last one shuts the lid. */
+  const putIn = (id: string) => {
+    const left = toysOut.filter((g) => g !== id);
+    setToysOut(left);
+    if (!left.length) allAway();
+  };
   const onToyUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (hands.current) {
+      if (hands.current.up()) suppressClick.current = true;
+      return setDropHot(false);
+    }
     const d = drag.current;
     drag.current = null;
     setDropHot(false);
@@ -618,11 +651,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       const [mx, my] = mouth();
       const [cx, cy] = toyCenter(d.id);
       sound.play('tidy-thunk', { delay: 300 });
-      const finish = () => {
-        const left = toysOut.filter((g) => g !== d.id);
-        setToysOut(left);
-        if (!left.length) allAway();
-      };
+      const finish = () => putIn(d.id);
       if (el && !reducedMotion() && toyMotion) toyMotion.putAway(el, mx - cx, my - cy, 0, from).finished.then(finish, finish);
       else finish();
     } else if (el && !reducedMotion()) {
@@ -880,7 +909,13 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, toysOut, tidying, rattle, panel }} physical={physical.current} onLand={landed} />
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, toysOut, tidying, rattle, panel }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
+              onMoved={(id, at) => setMoved(({ [id]: _, ...m }) => (at ? { ...m, [id]: at } : m))}
+              onBoxed={(id) => {
+                sound.play('tidy-thunk');
+                putIn(id);
+              }}
+            />
           </Suspense>
         )}
                 <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
@@ -891,7 +926,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             // "the box also keeps flickering a little bit when opening"; again 2026-12-17)
             <Layer key={l.group} l={l} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} onDone={artDone} />
           ))}
-          {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
+          {hotObject && moved[hotObject.group] && (
+            <svg className="house-ring" viewBox="0 0 1 1" preserveAspectRatio="none">
+              <polygon points={moved[hotObject.group]!.shape.join(' ')} />
+            </svg>
+          )}
+          {hotLayer && outlineFile && !moved[hotObject!.group] && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
           {/* a narrow highlight crosses the brass once (400 ms), clipped to the plate's own shape */}
           {hotObject?.id === 'nameplate' && hotLayer && !reducedMotion() && (
             <div className="house-glint" style={{ ...pct(hotLayer.rect), zIndex: 501, ['--m' as string]: `url(${hotLayer.file}-${width}.webp?v=${__ART_V__})` }} />
