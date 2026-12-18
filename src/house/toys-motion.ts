@@ -1,6 +1,32 @@
 // The toys' own moves: out of the box, back in, and a spring back when dropped. Loaded on demand
 // (fetched once the house is idle, before anyone can open the box), not with the house's first view.
-export { BlockFrames } from './blocks-motion';
+import { BlockFrames } from './blocks-motion';
+import { FlaskFrames } from './flasks-motion';
+
+/** What the toys out on the rug do in the flat house: each kind its own, told of the same things. */
+export class ToyFrames {
+  private readonly kinds: [BlockFrames, FlaskFrames];
+  constructor(show: (id: string, state: string) => void, el: (id: string) => HTMLElement | null) {
+    this.kinds = [new BlockFrames(show, el), new FlaskFrames(show, el)];
+  }
+  /** On this toy now (null: none): the pointer or the focus; the keyboard's focus; the open panel. */
+  hot(id: string | null) {
+    for (const k of this.kinds) k.hot(id);
+  }
+  lean(id: string | null) {
+    this.kinds[1].lean(id);
+  }
+  present(id: string | null) {
+    for (const k of this.kinds) k.present(id);
+  }
+  /** It has come out of the box and lies still. */
+  settled(id: string) {
+    for (const k of this.kinds) k.settled(id);
+  }
+  reset() {
+    for (const k of this.kinds) k.reset();
+  }
+}
 
 /**
  * A toy leaving the box: from the box mouth (dx, dy px from where it lands), up in an arc, onto
@@ -72,9 +98,12 @@ export function springBack(el: HTMLElement, from: string): Animation {
   );
 }
 
+const CARRIED = 40; // px
 export type DragState = { id: string; x: number; y: number; moved: boolean; over: boolean };
 /** A drag's move (spilled toys only): past 6 px the toy and its button follow the pointer.
- *  Returns whether it is over the toy box (`box`, as a fraction of the stage), where the rim lights up. */
+ *  Returns whether it is over the toy box, where the rim lights up: over the box as drawn (`box`, its
+ *  outline, as fractions of the stage: x, y, x, y ...), and carried there, not nudged where it lay: some
+ *  toys lie in front of the box (#85). */
 export function dragMove(d: DragState, e: PointerEvent, btn: HTMLElement, toy: HTMLElement | null | undefined, box: readonly number[] | undefined, stage: DOMRect | undefined): boolean {
   const dx = e.clientX - d.x, dy = e.clientY - d.y;
   if (!d.moved && Math.hypot(dx, dy) < 6) return d.over;
@@ -83,9 +112,14 @@ export function dragMove(d: DragState, e: PointerEvent, btn: HTMLElement, toy: H
   const move = `translate(${dx}px, ${dy}px)`;
   if (toy) toy.style.transform = `${move} scale(1.05)`;
   btn.style.transform = move;
-  if (!box || !stage) return (d.over = false);
+  if (!box || !stage || Math.hypot(dx, dy) < CARRIED) return (d.over = false);
   const x = (e.clientX - stage.left) / stage.width, y = (e.clientY - stage.top) / stage.height;
-  return (d.over = x >= box[0]! && x <= box[2]! && y >= box[1]! && y <= box[3]!);
+  let inside = false;
+  for (let i = 0, j = box.length - 2; i < box.length; j = i, i += 2) {
+    const [xi, yi, xj, yj] = [box[i]!, box[i + 1]!, box[j]!, box[j + 1]!];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return (d.over = inside);
 }
 
 /** The inviting rattle (DESIGN.md, Toy box, Ambient Motion Rule): if nobody has opened the box
