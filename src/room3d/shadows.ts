@@ -62,7 +62,7 @@ export class ContactShadows {
 
   constructor(
     count: number,
-    private readonly floorY: number,
+    private readonly floorY: (x: number, z: number) => number,
   ) {
     const geometry = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     this.shape = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -100,10 +100,12 @@ export class ContactShadows {
   set(i: number, box: Bounds | null, p?: THREE.Vector3, q?: THREE.Quaternion) {
     this.changed = true;
     if (!box || !p || !q) return void this.shape.setW(i, 0);
-    const f = footprint(box, p, q, this.floorY);
+    // (its own place is near enough its middle to tell the rug from the boards)
+    const y = this.floorY(p.x, p.z);
+    const f = footprint(box, p, q, y);
     this.shape.setXYZW(i, f.a, f.b, f.soft, f.dark);
     this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -f.turn);
-    this.mesh.setMatrixAt(i, this.m.compose(this.at.set(f.x, this.floorY + 0.0008, f.z), this.q, this.s.set(f.a + f.soft, 1, f.b + f.soft)));
+    this.mesh.setMatrixAt(i, this.m.compose(this.at.set(f.x, y + 0.0008, f.z), this.q, this.s.set(f.a + f.soft, 1, f.b + f.soft)));
   }
 
   /** Once a frame, after the moves. */

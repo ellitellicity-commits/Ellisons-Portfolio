@@ -20,6 +20,7 @@
 // rocks on its grips, the prints fly flat as one stack.
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { letGo, setGroups, TOY, TOY_FREE } from './bodies';
 import { colliderSpec, type Shape } from './colliders';
 import { CAM_FWD, type ColliderNode } from './look';
 import type { Pusher } from './pile';
@@ -85,7 +86,6 @@ type Toy = {
   rest: { p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 };
   body: RAPIER.RigidBody | null;
   colliders: RAPIER.ColliderDesc[];
-  full: { colliders: RAPIER.ColliderDesc[]; pts: THREE.Vector3[] }; // at the size it is drawn
   mass: number;
   size: number; // its largest half-extent (m)
   pts: THREE.Vector3[]; // its colliders' corners and hull points, in its own frame
@@ -98,10 +98,11 @@ type Toy = {
   bounces: number;
   lastVy: number;
   done: boolean;
+  clear: boolean; // out of the box: solid to the other toys
 };
 
 /** A toy's colliders in `frame`, its mass, its size, and its corners and hull points. */
-function shapesOf(rapier: R, s: ToyBodySource, frame: THREE.Matrix4, exact = false) {
+function shapesOf(rapier: R, s: ToyBodySource, frame: THREE.Matrix4) {
   const descs: RAPIER.ColliderDesc[] = [];
   let mass = 0;
   let size = 0.05;
@@ -144,35 +145,21 @@ function shapesOf(rapier: R, s: ToyBodySource, frame: THREE.Matrix4, exact = fal
     else if (sh.kind === 'hull') for (let k = 0; k < sh.points.length; k += 3) size = Math.max(size, Math.hypot(sh.points[k]!, sh.points[k + 1]! , sh.points[k + 2]!));
     else size = Math.max(size, sh.radius + ('halfHeight' in sh ? sh.halfHeight : 0));
   });
-  // parts that tumble with the toy but have no collider of their own: a box each, light
+  // parts that tumble with the toy but have no collider of their own: a shape each, light
   for (const part of s.extraBoxes ?? []) {
-    if (exact) {
-      // its own outline: the box below is the room's, so on a block that stands at an angle it comes
-      // out far wider than the part
-      const inv = frame.clone().invert();
-      const own: THREE.Vector3[] = [];
-      part.updateWorldMatrix(true, true);
-      part.traverse((o) => {
-        const g = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).geometry.attributes.position : undefined;
-        for (let k = 0; g && k < g.count; k++) own.push(new THREE.Vector3().fromBufferAttribute(g, k).applyMatrix4(o.matrixWorld).applyMatrix4(inv));
-      });
-      const hull = rapier.ColliderDesc.convexHull(new Float32Array(own.flatMap((v) => [v.x, v.y, v.z])));
-      if (hull) {
-        pts.push(...own);
-        size = own.reduce((m, v) => Math.max(m, v.length()), size);
-        descs.push(hull.setFriction(0.85).setRestitution(0.15).setMass(0.03));
-        mass += 0.03;
-        continue;
-      }
-    }
-    const b = new THREE.Box3().setFromObject(part);
+    // its own outline: the box round it is the room's, far wider than a part that stands at an angle
     const inv = frame.clone().invert();
-    const local = b.clone().applyMatrix4(inv);
-    const c = local.getCenter(new THREE.Vector3());
-    const h = local.getSize(new THREE.Vector3()).multiplyScalar(0.5);
-    size = Math.max(size, local.min.length(), local.max.length());
-    corners([Math.max(0.004, h.x), Math.max(0.004, h.y), Math.max(0.004, h.z)], c, new THREE.Quaternion());
-    descs.push(rapier.ColliderDesc.cuboid(Math.max(0.004, h.x), Math.max(0.004, h.y), Math.max(0.004, h.z)).setTranslation(c.x, c.y, c.z).setFriction(0.85).setRestitution(0.15).setMass(0.03));
+    const own: THREE.Vector3[] = [];
+    part.updateWorldMatrix(true, true);
+    part.traverse((o) => {
+      const g = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).geometry.attributes.position : undefined;
+      for (let k = 0; g && k < g.count; k++) own.push(new THREE.Vector3().fromBufferAttribute(g, k).applyMatrix4(o.matrixWorld).applyMatrix4(inv));
+    });
+    const hull = rapier.ColliderDesc.convexHull(new Float32Array(own.flatMap((v) => [v.x, v.y, v.z])));
+    if (!hull) continue;
+    pts.push(...own);
+    size = own.reduce((m, v) => Math.max(m, v.length()), size);
+    descs.push(hull.setFriction(0.85).setRestitution(0.15).setMass(0.03));
     mass += 0.03;
   }
   return { descs, mass, size, pts };
@@ -199,10 +186,9 @@ export class Spill {
       const frame = s.node.matrixWorld.clone();
       const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
       frame.decompose(p, q, sc);
-      const { descs, mass, size, pts } = shapesOf(rapier, s, frame);
-      // at the size it is drawn, for the hand and the throw: `frame` carries the blocks' 1.5 scale, so
-      // the shapes above come out that much smaller than the block (the spill the owner approved)
-      const full = shapesOf(rapier, s, new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)), true);
+      // at the size it is drawn: `frame` carries the blocks' 1.5 scale, and shapes taken in it came out
+      // a third smaller than the block, so the blocks sank into what they touched (owner, 2026-12-17)
+      const { descs, mass, size, pts } = shapesOf(rapier, s, new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)));
       this.toys.set(id, {
         id,
         node: s.node,
@@ -211,7 +197,6 @@ export class Spill {
         rest: { p, q, s: sc },
         body: null,
         colliders: descs,
-        full: { colliders: full.descs, pts: full.pts },
         mass,
         size,
         pts,
@@ -224,6 +209,7 @@ export class Spill {
         bounces: 0,
         lastVy: 0,
         done: true,
+        clear: true,
       });
     }
   }
@@ -259,7 +245,7 @@ export class Spill {
   /** What a toy is made of, for the hand and the throw (play.ts). */
   parts(id: string): ToyParts | null {
     const t = this.toys.get(id);
-    return t ? { node: t.node, rest: t.rest, ...t.full, parentInv: t.parentInv } : null;
+    return t ? { node: t.node, rest: t.rest, colliders: t.colliders, pts: t.pts, parentInv: t.parentInv } : null;
   }
 
   /** The toys in the air now: what can reach the pile (pile.ts). */
@@ -337,6 +323,9 @@ export class Spill {
       toy.body.setAngvel(ang, false);
       // held still and out of the world until its turn: asleep, no gravity
       toy.body.setEnabled(false);
+      // they leave from closer together than they are wide: solid to each other only once out of the box
+      setGroups(toy.body, TOY_FREE);
+      toy.clear = false;
       toy.delay = i * STAGGER_MS;
       toy.t = 0;
       toy.touched = -1;
@@ -386,6 +375,11 @@ export class Spill {
       if (toy.t < toy.delay) continue;
       if (!b.isEnabled()) b.setEnabled(true);
       const t = toy.t - toy.delay;
+      // (the prints never: they lie partly under a block on their pads, as made)
+      if (!toy.clear && toy.feel.spin !== 'yaw' && b.worldCom().y > this.box.rimY + toy.size) {
+        toy.clear = true;
+        setGroups(b, TOY);
+      }
       // a touch: falling, then not
       const vy = b.linvel().y;
       if (toy.lastVy < -0.25 && vy > toy.lastVy + 0.4 && t > 120) {
@@ -427,7 +421,9 @@ export class Spill {
         b.setAngvel({ x: av.x + a * (want.x - av.x), y: av.y + a * (want.y - av.y), z: av.z + a * (want.z - av.z) }, true);
       }
       // at rest, or out of time: the last glide onto its pad
-      const slow = Math.hypot(lv.x, lv.y, lv.z) < 0.04 && Math.hypot(av.x, av.y, av.z) < 0.3;
+      const speed = Math.hypot(lv.x, lv.y, lv.z), spin = Math.hypot(av.x, av.y, av.z);
+      // (a round flask would roll gently on for seconds: after a moment, nearly still is enough)
+      const slow = (speed < 0.04 && spin < 0.3) || (t - toy.touched > 750 && speed < 0.12 && spin < 1.2);
       const glideMs = toy.feel.glideMs ?? GLIDE_MS;
       if ((toy.touched >= 0 && t - toy.touched > 350 && slow) || t > SETTLE_MS - glideMs) {
         const pos = new THREE.Vector3(p.x, p.y, p.z);
@@ -508,7 +504,7 @@ export class Spill {
   }
 
   private remove(toy: Toy) {
-    if (toy.body) this.world.removeRigidBody(toy.body);
+    if (toy.body) letGo(this.world, toy.body);
     toy.body = null;
     toy.done = true;
     toy.ease = null;

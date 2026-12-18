@@ -1,10 +1,10 @@
 // Step 5 (#80), object 7: drag, throw and drop in the box (DESIGN.md, Interaction: "Drag (spilled
 // toys only)", "Put back"). While a toy is in the hand, or any toy still moves after it, every toy
-// out on the rug has a real body, so a thrown toy knocks the others; once all lie still the bodies
+// out of the box has a real body, so a thrown toy knocks the others; once all lie still the bodies
 // go, and the toys stay where they stopped.
 //
 // - Held: the toy follows the pointer by its speed, not by jumps, so it shoves what is in its way
-//   (the pile, other toys) and never goes through the furniture. It hangs just over the rug, swings
+//   (the pile, other toys) and never goes through the furniture. It hangs just over the floor, swings
 //   a little into its movement, and climbs the box's front to come in over the rim.
 // - Thrown: it leaves with the hand's own speed (at most 3 m/s) and a little lift. Each toy keeps its
 //   own feel: the blocks tumble, the Golazo26 cube rolls on like a ball, the flasks right themselves
@@ -12,6 +12,7 @@
 // - In the box: let go over the opening, or a throw that lands in it, and it is put away.
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { letGo, setGroups, TOY, TOY_FREE } from './bodies';
 import type { Pusher } from './pile';
 import type { BoxInside } from './carry';
 
@@ -28,7 +29,7 @@ export type ToyParts = {
   parentInv: THREE.Matrix4;
 };
 
-export type Box = BoxInside & { q: THREE.Quaternion };
+export type Box = BoxInside;
 
 type Kind = 'block' | 'roller' | 'flask' | 'controller' | 'prints';
 type Toy = {
@@ -50,7 +51,7 @@ type Toy = {
 
 const MAX_THROW = 3; // m/s (DESIGN.md)
 const HOLD_GAP = 0.012; // it hangs this far over the rug: low enough to push the pile aside
-const FREE_MS = 130; // picked up, it slips free of what it lies against or under (the prints lie under a block)
+const FREE_MS = 130; // picked up, it slips free of the toys it lies against or under (the prints lie under a block)
 const QUIET_MS = 260;
 const CAP_MS = 3000; // everything settles in 3 s
 const UP = new THREE.Vector3(0, 1, 0);
@@ -60,7 +61,6 @@ const kindOf = (id: string): Kind =>
 
 export class Play {
   private readonly toys = new Map<string, Toy>();
-  private walls: RAPIER.RigidBody | null = null;
   private held: Toy | null = null;
   private readonly target = new THREE.Vector3();
   private heldYaw = new THREE.Quaternion();
@@ -75,10 +75,13 @@ export class Play {
     private readonly rapier: R,
     private readonly world: World,
     private readonly box: Box,
-    private readonly rug: { x0: number; x1: number; z0: number; z1: number; y: number },
+    /** how far the hand may take a toy, and the rug's top */
+    private readonly area: { x0: number; x1: number; z0: number; z1: number; y: number },
     private readonly on: {
       /** it touched something (1 the first time, 2 after) */
       land?: (id: string, n: number) => void;
+      /** it lay still and something moved it */
+      knocked?: (id: string) => void;
       /** it lies still; `moved`: not where it lay before */
       rested?: (id: string, moved: boolean, faceDown: boolean) => void;
       /** it is in the box: its body is gone, the box takes it from here */
@@ -120,7 +123,6 @@ export class Play {
   /** A body for this toy where it lies now, asleep until something touches it. */
   add(id: string, parts: ToyParts) {
     if (this.toys.has(id)) return;
-    this.fence();
     const kind = kindOf(id);
     parts.node.updateWorldMatrix(true, false);
     const p = new THREE.Vector3(), q = new THREE.Quaternion();
@@ -130,7 +132,7 @@ export class Play {
     if (kind === 'prints') d.enabledRotations(false, true, false);
     this.damp(d, kind);
     const body = this.world.createRigidBody(d);
-    for (const c of parts.colliders) this.world.createCollider(c, body);
+    for (const c of parts.colliders) this.world.createCollider(c, body).setCollisionGroups(TOY);
     const lc = body.localCom();
     const com = new THREE.Vector3(lc.x, lc.y, lc.z);
     const r = Math.max(...parts.pts.map((pt) => pt.distanceTo(com)));
@@ -172,8 +174,9 @@ export class Play {
     return true;
   }
 
+  /** Solid to the other toys, or not yet (to everything else it always is). */
   private solid(t: Toy, on: boolean) {
-    for (let i = 0; i < t.body.numColliders(); i++) t.body.collider(i).setSensor(!on);
+    setGroups(t.body, on ? TOY : TOY_FREE);
   }
 
   /** The pointer's ray, in the world: where the hand goes. `boxOpen`: the lid is up. */
@@ -199,12 +202,12 @@ export class Play {
         return true;
       }
     }
-    // low over the rug; on the box's front, up along it
-    const low = this.rug.y + HOLD_GAP + t.low;
+    // low over the floor; on the box, or on what it hides, up along its front
+    const low = this.area.y + HOLD_GAP + t.low;
     at(low, this.target);
     const g = toBox(this.target);
     const front = b.halfZ + 0.035 + t.r;
-    if (Math.abs(g.x) < b.halfX + 0.035 + t.r * 0.7 && g.z < front && g.z > -b.halfZ - 0.6) {
+    if (Math.abs(g.x) < b.halfX + 0.035 + t.r * 0.7 && g.z < front) {
       // where the ray meets the box's front, held off by the toy's own size
       const o = toBox(origin), d = dir.clone().applyQuaternion(this.q.copy(b.q).invert());
       const k = Math.abs(d.z) > 1e-4 ? (front - o.z) / d.z : 0;
@@ -213,8 +216,8 @@ export class Play {
       this.target.y = THREE.MathUtils.clamp(this.target.y, low, rise);
     }
     const pad = Math.min(0.12, t.r);
-    this.target.x = THREE.MathUtils.clamp(this.target.x, this.rug.x0 + pad, this.rug.x1 - pad);
-    this.target.z = THREE.MathUtils.clamp(this.target.z, this.rug.z0 + pad, this.rug.z1 - pad);
+    this.target.x = THREE.MathUtils.clamp(this.target.x, this.area.x0 + pad, this.area.x1 - pad);
+    this.target.z = THREE.MathUtils.clamp(this.target.z, this.area.z0 + pad, this.area.z1 - pad);
     return false;
   }
 
@@ -277,6 +280,15 @@ export class Play {
     this.on.boxed?.(id);
   }
 
+  /** Whether a flat thing this wide fits where the toy lies, clear of all else (the prints' fan). */
+  roomFor(id: string, centre: THREE.Vector3, half: THREE.Vector3) {
+    const t = this.toys.get(id);
+    if (!t) return true;
+    const p = t.body.translation(), r = t.body.rotation();
+    const at = this.v.copy(centre).applyQuaternion(this.q.set(r.x, r.y, r.z, r.w)).add(this.w.set(p.x, p.y + 0.018, p.z)); // (over the rug's edge)
+    return !this.world.intersectionWithShape(at, this.q, new this.rapier.Cuboid(half.x, 0.004, half.z), undefined, undefined, undefined, t.body);
+  }
+
   /** Its body goes; the toy stays where it is. */
   remove(id: string) {
     const t = this.toys.get(id);
@@ -285,9 +297,8 @@ export class Play {
       this.held = null;
       this.over = false;
     }
-    this.world.removeRigidBody(t.body);
+    letGo(this.world, t.body);
     this.toys.delete(id);
-    if (!this.toys.size) this.unfence();
   }
 
   clear() {
@@ -302,11 +313,14 @@ export class Play {
         // woken: knocked by another toy, or only by lying against one that moved a hair. Those two
         // would keep waking each other for good, so it joins in only once it really moves
         const v = b.linvel(), a = b.angvel();
-        if (Math.hypot(v.x, v.y, v.z) < 0.2 && Math.hypot(a.x, a.y, a.z) < 1.2) {
+        // (slowly pushed along counts too: it would be drawn where it no longer is)
+        const p = b.translation();
+        if (Math.hypot(v.x, v.y, v.z) < 0.2 && Math.hypot(a.x, a.y, a.z) < 1.2 && t.from.p.distanceTo(this.v.set(p.x, p.y, p.z)) < 0.003) {
           if (!this.held && (t.quiet += dt) > 200) b.sleep();
           continue;
         }
         this.free(t);
+        this.on.knocked?.(t.id);
       }
       if (t.state === 'held') this.carry(t, dt);
       else this.fly(t, dt);
@@ -321,14 +335,17 @@ export class Play {
     const c = b.worldCom(), lv = b.linvel();
     const goal = this.v.copy(this.target);
     // over the rim first, then across it: the toy never drags through the box's front
-    if (this.over && c.y < this.box.rimY + t.low * 0.8) {
+    if (this.over && c.y < this.box.rimY + t.low + 0.015) {
       const p = new THREE.Vector3(c.x, 0, c.z).sub(this.box.at).applyQuaternion(this.q.copy(this.box.q).invert());
       if (Math.abs(p.z) > this.box.halfZ || Math.abs(p.x) > this.box.halfX) goal.set(c.x, goal.y, c.z);
     }
     goal.sub(this.w.set(c.x, c.y, c.z)).multiplyScalar(14); // there in about 0.07 s
     if (goal.length() > 4.5) goal.setLength(4.5);
     const k = 0.45;
-    b.setLinvel({ x: lv.x + (goal.x - lv.x) * k, y: lv.y + (goal.y - lv.y) * k, z: lv.z + (goal.z - lv.z) * k }, true);
+    const go = new THREE.Vector3(lv.x + (goal.x - lv.x) * k, lv.y + (goal.y - lv.y) * k, lv.z + (goal.z - lv.z) * k);
+    const pressed = this.against(t, go);
+    this.upTo(t, go, dt / 1000);
+    b.setLinvel(go, true);
     // upright, leaning back from its movement as a thing held from above swings
     const flat = this.w.set(lv.x, 0, lv.z);
     const sp = flat.length();
@@ -339,7 +356,45 @@ export class Play {
     if (err.w < 0) err.set(-err.x, -err.y, -err.z, -err.w);
     const s = Math.sqrt(Math.max(1e-12, 1 - err.w * err.w));
     const a = 2 * Math.acos(Math.min(1, err.w)) * 11;
+    // pressed on something it does not turn into it either
+    if (pressed) return void b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     b.setAngvel(s > 1e-5 ? { x: (err.x / s) * a, y: (err.y / s) * a, z: (err.z / s) * a } : { x: 0, y: 0, z: 0 }, true);
+  }
+
+  /** What stands still is solid however hard the hand pushes: no speed into it, and back out of it.
+   *  Returns whether the toy touches any such thing other than the floor. */
+  private against(t: Toy, go: THREE.Vector3) {
+    let touching = false;
+    for (let i = 0; i < t.body.numColliders(); i++) {
+      const mine = t.body.collider(i);
+      this.world.contactPairsWith(mine, (other) => {
+        if (other.parent()?.isDynamic()) return;
+        this.world.contactPair(mine, other, (m, flipped) => {
+          let gap = Infinity;
+          for (let c = 0; c < m.numContacts(); c++) gap = Math.min(gap, m.contactDist(c));
+          if (gap > 0.004) return;
+          const n = m.normal(), away = flipped ? 1 : -1; // it points out of the pair's first collider
+          const out = this.w.set(n.x * away, n.y * away, n.z * away);
+          if (out.y < 0.8) touching = true;
+          const into = go.dot(out), least = gap < -0.002 ? Math.min(0.6, -gap * 20) : 0;
+          if (into < least) go.addScaledVector(out, least - into);
+        });
+      });
+    }
+    return touching;
+  }
+
+  /** It stops at what stands in its way instead of a step into it: no further than it gets in `s`. */
+  private upTo(t: Toy, go: THREE.Vector3, s: number) {
+    if (go.lengthSq() < 0.04) return;
+    let part = 1;
+    for (let i = 0; i < t.body.numColliders(); i++) {
+      const c = t.body.collider(i);
+      const hit = this.world.castShape(c.translation(), c.rotation(), go, c.shape, 0.001, s, false, this.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
+      // (what it touches already, the floor it was picked up from too, `against` sees to)
+      if (hit && hit.time_of_impact > 1e-4) part = Math.min(part, hit.time_of_impact / s);
+    }
+    if (part < 1) go.multiplyScalar(Math.max(0.05, part));
   }
 
   private fly(t: Toy, dt: number) {
@@ -358,7 +413,7 @@ export class Play {
 
     const rot = new THREE.Quaternion(r.x, r.y, r.z, r.w);
     const flat = Math.hypot(v.x, v.z);
-    const down = c.y < this.rug.y + t.r * 1.15;
+    const down = c.y < this.area.y + t.r * 1.15;
     if (t.kind === 'flask' && down) {
       // a weighted toy: heavy at the bottom, it always rights itself, rocking as it does
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(rot);
@@ -419,24 +474,5 @@ export class Play {
     this.m.compose(p, q, rest.s).premultiply(parentInv);
     this.m.decompose(node.position, node.quaternion, node.scale);
     node.updateMatrixWorld(true);
-  }
-
-  /** The rug's edges, high enough to keep any throw in the picture, only while toys are in play. */
-  private fence() {
-    if (this.walls) return;
-    const { x0, x1, z0, z1 } = this.rug;
-    const b = this.world.createRigidBody(this.rapier.RigidBodyDesc.fixed());
-    const wall = (x: number, z: number, hx: number, hz: number) =>
-      this.world.createCollider(this.rapier.ColliderDesc.cuboid(hx, 0.8, hz).setTranslation(x, 0.8, z).setFriction(0.3).setRestitution(0.1), b);
-    const [cx, cz, hx, hz] = [(x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2];
-    wall(x0 - 0.05, cz, 0.05, hz + 0.1);
-    wall(x1 + 0.05, cz, 0.05, hz + 0.1);
-    wall(cx, z0 - 0.05, hx + 0.1, 0.05);
-    wall(cx, z1 + 0.05, hx + 0.1, 0.05);
-    this.walls = b;
-  }
-  private unfence() {
-    if (this.walls) this.world.removeRigidBody(this.walls);
-    this.walls = null;
   }
 }
