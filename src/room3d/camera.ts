@@ -45,6 +45,7 @@ export class CameraRig {
    * of the view wide. `camera` gives the field of view and aspect.
    */
   focus(obj: THREE.Object3D | null, camera: THREE.PerspectiveCamera, panelFrac = 0, fill = 0.42) {
+    if (!obj && !this.to && this.t >= 1) return; // home already: the house's buttons stay where they are
     this.from = { pos: this.cur.pos.clone(), target: this.cur.target.clone() };
     if (!obj) {
       this.to = null;

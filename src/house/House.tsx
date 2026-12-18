@@ -228,7 +228,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const hands = useRef<Hands | null>(null);
   const [moved, setMoved] = useState<Record<string, MovedToy>>({});
   useEffect(() => {
-    if (room3d === 'off') setMoved({}); // the flat house draws every toy on its pad
+    if (room3d !== 'on') setMoved({}); // the flat house draws every toy on its pad
   }, [room3d]);
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
