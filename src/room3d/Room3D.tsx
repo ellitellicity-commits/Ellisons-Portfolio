@@ -18,6 +18,8 @@ export type HouseState = {
   lid: string;
   /** the hovered or focused object */
   hot: string | null;
+  /** the object with the keyboard's focus */
+  lean: string | null;
   /** the toys out of the box (their 2D groups: block_golazo26, flask_paper ...) */
   toysOut: string[];
   /** Tidy up: the toys picked up so far, in order */
@@ -205,7 +207,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   if (!loaded) return null;
   return (
     <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused={!debug} debug={Boolean(debug)}>
-      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} hot={house.hot} open={house.focus} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={onLand} onPhysical={onPhysical} box={box} onError={(e) => onError?.(e, true)} {...play} />
+      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} hot={house.hot} lean={house.lean} open={house.focus} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={onLand} onPhysical={onPhysical} box={box} onError={(e) => onError?.(e, true)} {...play} />
     </Physics>
   );
 }

@@ -354,6 +354,43 @@ def tide(i):
     return apply
 
 
+# Step 5, object 3 (#80): the crocheted flasks. src/room3d/flasks.ts does the same in the 3D room; the
+# jiggle and the squash are the whole layer's, in the browser (src/house/flasks-motion.ts).
+FLASK_LEAN, FLASK_FOOT = 9, 0.055  # degrees toward the camera; the base's radius, the edge it tips over
+
+
+def eyes_shut(name):
+    """The stitched eyes drawn down to two short stitches, about their own middle."""
+    def apply():
+        e = bpy.data.objects[f"{name}__eyes"]
+        old = e.matrix_basis.copy()
+        zs = [v.co.z for v in e.data.vertices]
+        mid = Matrix.Translation((0, 0, (min(zs) + max(zs)) / 2))
+        e.matrix_basis = old @ mid @ Matrix.Diagonal((1.12, 1, 0.2, 1)) @ mid.inverted()
+
+        def undo():
+            e.matrix_basis = old
+        return undo
+    return apply
+
+
+def lean(name):
+    """Tipped toward the camera over the near edge of its base."""
+    def apply():
+        o = bpy.data.objects[name]
+        old = o.matrix_world.copy()
+        d = cam.matrix_world.translation - old.translation
+        d.z = 0
+        d.normalize()
+        piv = Matrix.Translation(old.translation + d * FLASK_FOOT)
+        o.matrix_world = piv @ Matrix.Rotation(math.radians(FLASK_LEAN), 4, Vector((0, 0, 1)).cross(d)) @ piv.inverted() @ old
+
+        def undo():
+            o.matrix_world = old
+        return undo
+    return apply
+
+
 FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12)]]
 
 # #76: one lap of the oval in 24 even steps (k = 24 is the parked engine again), the house's choppy
@@ -434,6 +471,8 @@ LAYERS = [
     # the building blocks (Step 5, object 2): half way up and up, on a click; on hover, the flood
     # blocks' tide. The two dials turn only in the 3D room: at this size a turned vault dial changes
     # no pixel anyone could see, and the tomato's a few dozen (measured 2026-12-18)
+    # the crocheted flasks (Step 5, object 3): a blink, and the lean toward the camera on keyboard focus
+    *[(f, s, p(f)) for f in ("flask_paper", "flask_ra") for s, p in (("blink", eyes_shut), ("lean", lean))],
     ("block_golazo26", "lift", present("block_golazo26", 0.5)),
     ("block_golazo26", "lifted", present("block_golazo26", 1)),
     ("block_vault", "lift", all_of(vault_door(12), present("block_vault", 0.5))),

@@ -243,12 +243,13 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
-  // the building blocks' hover, click and landing motions: the rendered frame each one shows
-  const [blockAt, setBlockAt] = useState<Record<string, string>>({});
-  const blocks = useRef<InstanceType<ToyMotion['BlockFrames']> | null>(null);
+  // the toys' hover, click, focus and landing motions: the rendered frame each one shows
+  const [toyAt, setToyAt] = useState<Record<string, string>>({});
+  const frames = useRef<InstanceType<ToyMotion['ToyFrames']> | null>(null);
   const [dropHot, setDropHot] = useState(false);
   const boxOpen = lid !== 'closed';
   const [hot, setHot] = useState<string | null>(null);
+  const [lean, setLean] = useState<string | null>(null); // the object with the keyboard's focus
   const [pressed, setPressed] = useState<string | null>(null);
   const [rattle, setRattle] = useState(0); // the inviting rattle: how many so far
   const [letters, setLetters] = useState(false); // the engraving lights up on the first open
@@ -339,10 +340,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         case 'engine':
           return engine;
         default:
-          return blockAt[group] ?? DEFAULT_STATE[group] ?? 'rest';
+          return toyAt[group] ?? DEFAULT_STATE[group] ?? 'rest';
       }
     },
-    [lid, hot, panel, pressed, engine, rattle, blockAt],
+    [lid, hot, panel, pressed, engine, rattle, toyAt],
   );
   const layerOf = (group: string) => {
     const state = stateOf(group);
@@ -571,7 +572,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
         // over the 3D room, a toy with a real body sounds its own touchdowns (landed, below)
         m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => !physical.current.has(g) && sound.play(snd, { tier: n === 1 ? 1 : 0 }))
-          .finished.then(() => blocks.current?.settled(g), () => {}); // (picked up or put away in the air: cancelled)
+          .finished.then(() => frames.current?.settled(g), () => {}); // (picked up or put away in the air: cancelled)
       });
     if (toyMotion) return run(toyMotion);
     // not here yet (a very quick first open): the toys wait out of sight, then spill
@@ -638,7 +639,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     const d = drag.current;
     if (!d || !toyMotion) return;
     if (!e.buttons) return onToyUp(e); // let go where the page never heard it (outside the window): end the drag here
-    setDropHot(toyMotion.dragMove(d, e.nativeEvent, e.currentTarget, toyEl(d.id), layerOf('toybox')?.rect, stageEl.current?.getBoundingClientRect()));
+    setDropHot(toyMotion.dragMove(d, e.nativeEvent, e.currentTarget, toyEl(d.id), layerOf('toybox')?.shape, stageEl.current?.getBoundingClientRect()));
   };
   /** A toy is in the box: it is no longer out, and the last one shuts the lid. */
   const putIn = (id: string) => {
@@ -673,16 +674,17 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     }
   };
 
-  // the blocks answer the pointer, the focus and their open panel (over the 3D room, the room does it)
+  // the toys answer the pointer, the focus and their open panel (over the 3D room, the room does it)
   const flat = room3d === 'off';
   useEffect(() => {
     if (!toyMotion) return;
-    blocks.current ??= new toyMotion.BlockFrames((g, s) => setBlockAt((was) => ({ ...was, [g]: s })), toyEl);
+    frames.current ??= new toyMotion.ToyFrames((g, s) => setToyAt((was) => ({ ...was, [g]: s })), toyEl);
     const out = (g: string | null | undefined) => (flat && g && toysOut.includes(g) && !tidying.length ? g : null);
-    if (!flat || !toysOut.length) return blocks.current.reset();
-    blocks.current.hot(drag.current?.moved ? null : out(hot));
-    blocks.current.present(out(panel?.kind === 'section' ? panel.by : null));
-  }, [hot, panel, toysOut, flat, tidying]);
+    if (!flat || !toysOut.length) return frames.current.reset();
+    frames.current.hot(drag.current?.moved ? null : out(hot));
+    frames.current.lean(out(lean));
+    frames.current.present(out(panel?.kind === 'section' ? panel.by : null));
+  }, [hot, lean, panel, toysOut, flat, tidying]);
 
   // the engine runs one lap of the oval, through the tunnel and over the bridge, while the leave dialog
   // asks (#76). Confirm opens LinkedIn straight from the click and the lap ends with a toot; Stay lets
@@ -935,7 +937,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, toysOut, tidying, rattle, panel }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, lean, toysOut, tidying, rattle, panel }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
               onMoved={(id, at) => setMoved(({ [id]: _, ...m }) => (at ? { ...m, [id]: at } : m))}
               onBoxed={(id) => {
                 sound.play('tidy-thunk');
@@ -1021,14 +1023,18 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                     sound.hover(o.id);
                   }}
                   onPointerLeave={() => setHot((h) => (h === o.id ? null : h))}
-                  onFocus={() => {
+                  onFocus={(e) => {
                     settleNote();
                     setCurrent(i);
                     setHot(o.id);
+                    if (e.currentTarget.matches(':focus-visible')) setLean(o.id);
                     warm(o);
                     sound.hover(o.id);
                   }}
-                  onBlur={() => setHot((h) => (h === o.id ? null : h))}
+                  onBlur={() => {
+                    setHot((h) => (h === o.id ? null : h));
+                    setLean(null);
+                  }}
                   onPointerDown={(e) => onToyDown(o, e)}
                   onPointerMove={onToyMove}
                   onPointerUp={onToyUp}

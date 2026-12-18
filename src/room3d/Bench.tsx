@@ -20,7 +20,7 @@ import { PHYSICS_GROUPS, ToyPhysics, type Hands } from './ToyPhysics';
 import type { Pile } from './pile';
 import { TIDY_STRIDE, tidyLength } from '../house/tidy';
 import type { ColliderSpec } from './colliders';
-import { BlockFrames } from '../house/blocks-motion';
+import { ToyFrames } from '../house/toys-motion';
 import './bench.css';
 
 // The house's own timings (src/house/motion.ts, House.tsx), copied rather than imported: sharing
@@ -104,6 +104,21 @@ const OBJECTS: Record<string, BenchObject> = {
       { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
     ],
     note: 'The rug is not drawn: the flasks land at its height, as in the room.',
+  },
+  'flasks-touch': {
+    title: 'Crocheted flasks: hover, click and focus',
+    groups: ['toybox', 'toy-flasks'],
+    flat: ['flask_paper', 'flask_ra'],
+    out: true,
+    actions: [
+      { id: 'hover:flask_ra', label: 'Green flask: hover', hint: 'It jiggles like something soft and heavy, and its stitched eyes blink' },
+      { id: 'click:flask_ra', label: 'Green flask: click, click again to close', hint: 'A tiny squash, and it springs back up' },
+      { id: 'focus:flask_ra', label: 'Green flask: keyboard focus', hint: 'It leans toward you while the focus is on it (two seconds here)' },
+      { id: 'hover:flask_paper', label: 'Plum flask: hover', hint: 'The same, for the paper' },
+      { id: 'click:flask_paper', label: 'Plum flask: click, click again to close', hint: 'The same, for the paper' },
+      { id: 'focus:flask_paper', label: 'Plum flask: keyboard focus', hint: 'The same, for the paper' },
+    ],
+    note: 'You can also point at a flask to hover it, and click it as in the room. The rug is not drawn.',
   },
   controller: {
     title: 'Controller',
@@ -281,6 +296,7 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
   // what the house would pass on: the hovered toy, and the toy whose panel is open
   const [hot, setHot] = useState<string | null>(null);
   const [up, setUp] = useState<string | null>(null);
+  const [lean, setLean] = useState<string | null>(null);
   // the pile and the throw start after a spill: the box open, the toys on their pads
   useEffect(() => {
     if (!box || !obj.out) return;
@@ -365,8 +381,8 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     else if (cmd.id === 'again') later(putBack() + 500, spill);
     const where = (id: string) => loaded!.room.root.getObjectByName(id)!.getWorldPosition(new THREE.Vector3());
     const [what, which] = cmd.id.split(':') as [string, string | undefined];
-    if ((what === 'hover' || what === 'click') && which) {
-      // close up on that block, from the house camera's side (Reset view goes back)
+    if ((what === 'hover' || what === 'click' || what === 'focus') && which) {
+      // close up on that toy, from the house camera's side (Reset view goes back)
       const at = where(which).add(new THREE.Vector3(0, 0.06, 0));
       const dir = at.clone().sub(CAM_POS).normalize();
       controls.target.copy(at);
@@ -377,6 +393,13 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
       setHot(null);
       later(30, () => setHot(which));
       later(1400, () => setHot(null));
+    } else if (what === 'focus' && which) {
+      setHot(which); // the focus is a hover too, as in the house
+      setLean(which);
+      later(2000, () => {
+        setHot(null);
+        setLean(null);
+      });
     } else if (what === 'click' && which) {
       setHot(which); // as the pointer is on it when it is clicked
       later(up === which ? 0 : 600, () => setUp((was) => (was === which ? null : which)));
@@ -464,6 +487,7 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
         toysOut={toysOut}
         tidying={tidying}
         hot={hot}
+        lean={lean}
         open={up}
         lid={lidShown}
         speed={speed}
@@ -557,7 +581,7 @@ function FlatToys({ ids, mood, cmd }: { ids: string[]; mood: Mood; cmd: Cmd | nu
   const [at, setAt] = useState<Record<string, string>>({});
   const els = useRef(new Map<string, HTMLDivElement>());
   const open = useRef<string | null>(null);
-  const frames = useMemo(() => new BlockFrames((id, state) => setAt((was) => ({ ...was, [id]: state })), (id) => els.current.get(id) ?? null), []);
+  const frames = useMemo(() => new ToyFrames((id, state) => setAt((was) => ({ ...was, [id]: state })), (id) => els.current.get(id) ?? null), []);
   useEffect(() => () => frames.reset(), [frames]);
   useEffect(() => void Promise.all(ids.map((id) => frames2d(id, mood))).then((all) => setLayers(Object.fromEntries(ids.map((id, i) => [id, all[i]!])))), [ids, mood]);
   const click = (id: string) => frames.present((open.current = open.current === id ? null : id));
@@ -568,7 +592,11 @@ function FlatToys({ ids, mood, cmd }: { ids: string[]; mood: Mood; cmd: Cmd | nu
     frames.hot(null);
     frames.hot(which);
     if (what === 'click') timers.push(window.setTimeout(() => click(which), open.current === which ? 0 : 600));
-    timers.push(window.setTimeout(() => frames.hot(null), 1400));
+    if (what === 'focus') frames.lean(which);
+    timers.push(window.setTimeout(() => {
+      frames.hot(null);
+      frames.lean(null);
+    }, what === 'focus' ? 2000 : 1400));
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cmd]);
