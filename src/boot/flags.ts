@@ -3,3 +3,7 @@
 // the plain view stays underneath for no-JS visitors, crawlers and the failure card, with no toggle
 // to it (#40). ?view=plain still reaches it on preview and dev builds, for tests and checking.
 export const HOUSE_SHIPPED = true;
+
+// The 3D room (Step 5, #80) is built one object at a time with the owner checking each. Until the
+// owner ships it, "See it in 3D" is offered only on preview and dev builds (html[data-preview]).
+export const ROOM3D_SHIPPED = false;

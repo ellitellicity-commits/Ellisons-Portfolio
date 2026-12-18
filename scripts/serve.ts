@@ -24,6 +24,10 @@ const types: Record<string, string> = {
   '.xml': 'application/xml',
   '.webp': 'image/webp',
   '.avif': 'image/avif',
+  // the 3D room (Step 5, #80)
+  '.wasm': 'application/wasm',
+  '.glb': 'model/gltf-binary',
+  '.ktx2': 'image/ktx2',
 };
 
 // ---------- Mocked Resend ----------

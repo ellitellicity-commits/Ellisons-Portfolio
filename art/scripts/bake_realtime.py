@@ -633,7 +633,9 @@ def bake_group(name):
         # out orange and dark beside the 2D renders' pale wood
         return
     col = bpy.data.collections[f"RT_{name}"]
-    meshes = [o for o in col.all_objects if o.type == "MESH" and len(o.data.polygons) and atlas_faces(o.data)]
+    # pf_no_sheet: built straight in Room3D, flat colours, no source to bake from (the sign's name)
+    meshes = [o for o in col.all_objects if o.type == "MESH" and len(o.data.polygons) and atlas_faces(o.data)
+              and not o.get("pf_no_sheet")]
     src_cols = [bpy.data.collections[f"GLB_{name}"]] + ([bpy.data.collections["ROOM_enclosure"]] if name == "room-shell" else [])
     fonts = [font_mesh(o) for c in src_cols for o in c.all_objects if o.type == "FONT" and not o.hide_render]
     decals = [o for c in src_cols for o in c.all_objects

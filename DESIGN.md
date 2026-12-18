@@ -452,7 +452,7 @@ The same bedroom as the 3D room, rendered from Blender as flat layers. Same floo
 - **Back wall:** the bed with its headboard against the wall, flanked by the two red sconces, a poster above, and the same wooden wall sign and welcome note as the 2D house (name, role and About intro, duplicated as DOM text). To its right, the desk (paper stacks and the sticker-covered laptop) with the floating trophy shelf above it.
 - **Floor:** oak boards. The checkerboard rug (2.0 × 1.5 m) is centered toward the front, messy with the toy pile.
 - **Placement of clickable objects:** toy box at the rug's back edge, in front of the bed's foot. Spilled toys land on pads across the rug. Mailbox at the rug's front-left corner. The train track is an oval loop on the rug's left third, behind the mailbox ([#76](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/76)): the engine runs a lap and never leaves the room. Folder box on the floor between the rug and the desk. Trophies on the shelf, paper stacks and laptop on the desk.
-- **Camera:** starts **inside the room, at the 2D house's desktop camera** (`CAM_house2d_desktop`: eye level just inside the front of the room, 22 mm lens), so switching between the 2D house and the 3D room shows the same view (owner, 2026-12-05, [#41](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/41)). Pointer parallax of ±2° only. No free orbit or zoom. Selecting an object dollies the camera to frame it (0.7s ease-in-out); Escape returns it.
+- **Camera:** starts **inside the room, at the 2D house's desktop camera** (`CAM_house2d_desktop`: eye level just inside the front of the room, 22 mm lens), so switching between the 2D house and the 3D room shows the same view (owner, 2026-12-05, [#41](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/41)). Pointer parallax of ±2° only. No free orbit or zoom. Selecting an object dollies the camera to frame it (0.7s ease-in-out); Escape returns it. **Focus shots on every clickable object** (owner, 2026-12-17, Step 5): each one gets its own framed angle, left of the open panel, while the room dims by 25%. The house's DOM over the room (the sign's text, labels, outlines) steps aside while the camera is away; the name on the wall sign is the room's own lettering (`wall_sign__name__rt`), so it stays on the board.
 - **Clear patches:** every clickable object owns a keep-out pad on the rug (its footprint radius + 12 cm) where no pile piece rests. From the default camera, each clickable object's silhouette sits against bare rug, wall or floor on at least two sides.
 - **HUD (DOM over canvas):** the same top bar as the 2D house: **All sections** (top left, always visible), then **Flat house** (back to the 2D house), theme switch and mute toggle (top right). Bottom-center "Tidy up" (appears after the spill). First-visit hint above the box: "Click the toy box (or press Enter)", dismissed after first open.
 - **Section panel:** desktop slides in from the right, 440px wide, `--surface` card, same components as the 2D house and the plain view. Tablet: bottom sheet at 60% height. The scene stays visible and dimmed by 25%.
@@ -684,7 +684,7 @@ Shared rules for all clickable objects:
 - **Keyboard:** every clickable object is an entry in one roving-tabindex object list (arrow keys move, Enter/Space opens, Escape closes and returns focus to the object). Focus plays the hover sound and shows the hover label. Order: nameplate → (spilled toys, once out) blocks → flasks → controller → photo prints → (fixed objects) trophy shelf → Education papers → Interests papers → laptop → folder box → bridge → mailbox. Stickers are reached inside the folder box and laptop panels, not in this list.
 - **Touch:** `pointerdown` plays the hover sound and shows the label, `pointerup` opens. A press-and-hold over 300ms starts a drag (spilled toys only).
 - **Drag (spilled toys only):** pointer movement over 6px turns a click into a drag. The toy becomes kinematic, follows the pointer on a plane 15 cm above the rug, and is thrown on release (velocity clamped to 3 m/s). Dropping it over the box opening (the rim glows lamplight while hovering) puts it away.
-- **Put back:** drag into the box, use the "Put it back" button in the toy's panel, or **Tidy up** (all toys arc back one by one, 120ms apart, each with a soft wood thunk). When the last toy is in, the lid closes with a slower creak and a soft thud. Tidy up does not touch the decorative pile.
+- **Put back:** drag into the box, use the "Put it back" button in the toy's panel, or **Tidy up**: the toys go back **as a kid puts them back, one at a time** (owner, 2026-12-17): the one nearest the box first; each is picked up (it lifts and tips a little), carried over the box and dropped in with a soft wood thunk, and the next is picked up as the one before drops (a pick-up every 400ms, 700ms from pick-up to thunk; `src/house/tidy.ts`, shared by both views). In 3D the toys lie in the box, seen through the open top, until the lid shuts. When the last toy is in, the lid closes with a slower creak and a soft thud. Tidy up does not touch the decorative pile.
 - **Reduced motion:** no spill, no throws, no camera dolly. Toys appear already on their pads, the lid is simply open, panels fade in over 150ms, and Tidy up removes toys with a short fade.
 
 #### 1. Toy box: entry, with the nameplate index
@@ -829,7 +829,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - Holds 60 fps on a mid-range phone in the 2D house: transforms and opacity only.
 - Every extra 2D layer or render named below counts against the 2D art budget (Performance Budget).
 - Sound follows the Sound system: nothing before the first click, and every sound has a visual change. A motion that plays before the first click plays silently.
-- Items driven by real collisions (bumps, throws, rolling, pile reactions) wait for the physics work ([#36](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/36), on hold).
+- Items driven by real collisions (bumps, throws, rolling, pile reactions) are built in Step 5 ([#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)). This list is the physics spec ([#36](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/36), closed 2026-12-17); the numbers in the toy spec are starting points, tuned by feel with the owner one object at a time.
 
 **The Ambient Motion Rule** (replaces "no decorative motion"): motion nobody triggered (the inviting rattle, the curtains, the chair, the wall sign's first swing) is allowed only if it is small, slow and rare. It plays at most once every 20s, never while a panel or dialog is open, never loops, is never bigger or louder than a clickable toy's reaction, and is off under reduced motion. Decoration still never reacts to hover (Principle 5). It may react to toy impacts.
 
@@ -853,7 +853,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - V.A.U.L.T.: the vault dial spins on hover and on landing. Both *(2D: the dial is its own layer)*. On click, the vault door swings open a crack. Both *(2D: one "door ajar" render)*.
 - FloodNet Jamaica: on hover and after landing, the wave blocks rise and fall like a tide and the foam caps bob. Both *(2D: each wave block and cap is its own layer)*.
 - PomodoroCritter: the tomato dial winds up on hover and ticks back on click. Both *(2D: the dial is its own layer)*.
-- Tidy up: the blocks hop onto each other into a tower, then the tower drops into the box in one move, instead of arcing in one by one. Both.
+- Tidy up: like every toy, the blocks are put back one at a time, as a kid puts them back (owner, 2026-12-17; this replaces the earlier tower idea, where the blocks hopped into a tower that dropped into the box in one move). Both.
 
 #### Crocheted flasks
 - Tiny squash on click; flops instead of bouncing *(planned)*. Both.
@@ -861,6 +861,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - The stitched face blinks on hover and once after landing. Both *(2D: one "eyes closed" sprite per flask)*.
 - Leans toward the camera on keyboard focus. Both.
 - Wobbles side to side after landing, like a weighted toy. Both.
+- *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80); owner, 2026-12-17: every toy comes from the box, each with its own physics, not the blocks'):* a soft half tumble out of the box (0.35 to 0.6 of a turn), damping 0.6 and 0.8 from the first touch so it flops over instead of bouncing, then it rights itself and rocks side to side as the camera sees it, rolling on its round bottom like a weighted toy (about 1.1 s), and blinks once. Its landing sound is the soft yarn thump (both views).
 
 #### Controller
 - A face button presses in on click *(planned)*. Both *(2D: the button is its own layer)*.
@@ -868,6 +869,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - A short vibration shake (±1px, 150ms) at the start of hover and on landing. Both.
 - A small status light on the top edge of the shell blinks on hover. Both *(2D: a lit-light sprite; the light is a new small part on the Blender model)*.
 - If it lands face down, a hard-plastic button click plays. 3D (2D landings are always face up).
+- *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* a full tumble out of the box (0.7 to 1 turn), a hard-plastic clatter (restitution 0.2), a quick rock on its grips (about 0.4 s), then the short rumble (about 1 mm, 150 ms). It is always set down face up on its pad, so the face-down click does not come up.
 
 #### Photo prints
 - Spills as one stack and fans out *(planned)*. Both.
@@ -875,6 +877,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - On hover, the top two prints shuffle a few pixels past each other. Both *(2D: the top two prints are their own layers)*.
 - The top print lifts and curls at a corner. 3D.
 - When the gallery closes, the prints slide back into a neat stack, then fan again. Both.
+- *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* the five prints are squared up into one stack, a single body of their five paper colliders (50 g). It flies out flat, turning about the vertical (about a third of a turn), slaps down without bouncing, and the prints slide out into their fanned places, the bottom one first (420 ms).
 
 #### Mailbox
 - The flap opens with a synced creak; the letter slides up; after sending, the letter folds and slides in, the flap closes and the flag raises *(planned)*. Both.
@@ -1285,7 +1288,7 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
 - **Triangles on screen:** tier 3 ≤ 250k, tier 2 ≤ 180k, tier 1 ≤ 100k (the pile instance count is the main lever).
 - **Draw calls:** ≤ 90 (static room merged by material; one call per pile piece type).
 - **Plain HTML:** works with no JavaScript at all; the theme switch adds ≤ 10 KB JS gzipped. LCP ≤ 2.0s on a mid-range phone over 4G. The heading font subset is preloaded (≈35 KB).
-- **2D house** (on top of the plain view's HTML): ≤ 80 KB JS gzipped (house layer, choreography, sound engine), rendered art layers (AVIF) ≤ 400 KB for the first view on desktop and ≤ 260 KB on phones (220 KB until #63), never below 1920 × 1080 (budgets in [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets); Stage 2 replaced the earlier inline SVG budget), LCP ≤ 2.5s on a mid-range phone over 4G, 60 fps during the spill on a mid-range phone. Audio (≤ 600 KB) downloads only after the first gesture (phones: ≤ 150 KB sprite, rest on demand). No physics engine, no WebGL.
+- **2D house** (on top of the plain view's HTML): ≤ 90 KB JS gzipped (house layer, choreography, sound engine; 80 KB until Step 5, #82), rendered art layers (AVIF) ≤ 400 KB for the first view on desktop and ≤ 260 KB on phones (220 KB until #63), never below 1920 × 1080 (budgets in [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets); Stage 2 replaced the earlier inline SVG budget), LCP ≤ 2.5s on a mid-range phone over 4G, 60 fps during the spill on a mid-range phone. Audio (≤ 600 KB) downloads only after the first gesture (phones: ≤ 150 KB sprite, rest on demand). No physics engine, no WebGL.
 - **3D JS chunk** (three, r3f, rapier wasm): lazy-loaded only after the visitor chooses 3D, about 1.2 MB gz, never on the 2D house or plain path.
 - **GPU tier detection** (e.g. `detect-gpu`) runs only on non-phones, only to decide whether to offer "See it in 3D", and again before downloading 3D assets:
   - **Save-Data on, or `deviceMemory` ≤ 2:** the 2D house, phone-light (smallest layers, sound only after the first tap) ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)).

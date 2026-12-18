@@ -1,6 +1,7 @@
 // The 2D house (Step 3, #41): the room rendered in Blender, as layers, under real DOM.
 // Every clickable object is a real <button> over its drawing, in one roving-tabindex list;
 // the wall sign and welcome note are real text; panels show the real prerendered sections.
+import { TIDY_MOVE, TIDY_STRIDE, tidyLength } from './tidy';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useStore } from 'zustand';
 import { store } from '../state/store';
@@ -23,6 +24,10 @@ const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
 const NameTags = lazy(() => import('./NameTags'));
+// the 3D room (Step 5, #80): its button loads with the house's other small parts, and three.js,
+// r3f and rapier only when the visitor chooses it
+const See3D = lazy(() => import('./See3D'));
+const Room3DLayer = lazy(() => import('../room3d/Room3DLayer'));
 
 type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; one?: boolean; by: string };
 
@@ -129,8 +134,23 @@ function shapeArea(shape: number[], sw: number, sh: number) {
   return { left, top, width: w, height: h, clipPath: clip };
 }
 
-type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void };
-function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
+type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void; onReady?: () => void };
+
+/** One group's layer. A new state's picture loads and decodes out of sight while the current one
+ *  stays on screen, then they swap in a single frame: a swapped src alone can paint nothing for a
+ *  frame while it decodes (the toy box vanished mid-open, check 1, 2026-12-17). */
+function Layer({ l, width, className, onDone }: { l: LayerEntry; width: number; className: string; onDone: ImgProps['onDone'] }) {
+  const [shown, setShown] = useState(l);
+  const pending = l.file === shown.file ? null : l;
+  return (
+    <>
+      <Img key={shown.file} group={shown.group} file={shown.file} width={width} className={className} rect={shown.rect} z={shown.z + 1} onDone={onDone} />
+      {pending && <Img key={pending.file} file={pending.file} width={width} className={`${className} is-pending`} rect={pending.rect} z={pending.z + 1} onReady={() => setShown(pending)} />}
+    </>
+  );
+}
+
+function Img({ file, width, className, rect, z, group, onDone, onReady }: ImgProps) {
   return (
     <picture>
       <source type="image/avif" srcSet={`${file}-${width}.avif?v=${__ART_V__}`} />
@@ -142,8 +162,11 @@ function Img({ file, width, className, rect, z, group, onDone }: ImgProps) {
         decoding="async"
         data-group={group}
         style={{ ...pct(rect), zIndex: z }}
-        onLoad={onDone && (() => onDone(file, true))}
-        onError={onDone && (() => onDone(file, false))}
+        onLoad={(e) => {
+          onDone?.(file, true);
+          if (onReady) e.currentTarget.decode().then(onReady, onReady);
+        }}
+        onError={(onDone || onReady) && (() => (onDone?.(file, false), onReady?.()))}
       />
     </picture>
   );
@@ -162,8 +185,8 @@ const LANDING: Record<string, [string, number]> = {
   block_vault: ['wood-thud', 2],
   'block_floodnet-jamaica': ['wood-thud', 2],
   block_pomodorocritter: ['wood-thud', 2],
-  flask_paper: ['plastic-clack', 1],
-  flask_ra: ['plastic-clack', 1],
+  flask_paper: ['yarn-thump', 1], // DESIGN.md: nearly silent, a soft yarn thump
+  flask_ra: ['yarn-thump', 1],
   controller: ['plastic-clack', 2],
   photo_prints: ['paper-slap', 1],
 };
@@ -192,6 +215,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const ui = data.ui;
   const t = (k: string) => ui[k] ?? k;
 
+  const [room3d, setRoom3d] = useState<'off' | 'loading' | 'on'>('off');
+  // Tidy up: the toys picked up so far, in order (the 3D room carries each as it is picked up)
+  const [tidying, setTidying] = useState<string[]>([]);
+  // the toys the 3D room flies with real physics (it names them), and their touchdowns' sounds
+  const physical = useRef(new Set<string>());
+  const landed = useCallback((g: string, n: number) => sound.play((LANDING[g] ?? ['block-clunk'])[0], { tier: n === 1 ? 1 : 0 }), []);
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
@@ -199,6 +228,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const boxOpen = lid !== 'closed';
   const [hot, setHot] = useState<string | null>(null);
   const [pressed, setPressed] = useState<string | null>(null);
+  const [rattle, setRattle] = useState(0); // the inviting rattle: how many so far
+  const [letters, setLetters] = useState(false); // the engraving lights up on the first open
   const [panel, setPanel] = useState<Panel | null>(null);
   const [current, setCurrent] = useState(0); // roving tabindex
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -267,7 +298,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       const by = panel?.kind === 'section' ? panel.by : null;
       switch (group) {
         case 'toybox':
-          return lid !== 'closed' ? lid : hot === 'toybox' ? 'hover' : 'closed';
+          return lid !== 'closed' ? lid : hot === 'toybox' || rattle % 2 ? 'hover' : 'closed';
         case 'mailbox':
           return by === 'mailbox' ? 'letter_out' : 'closed';
         case 'trophy_shelf':
@@ -289,7 +320,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           return DEFAULT_STATE[group] ?? 'rest';
       }
     },
-    [lid, hot, panel, pressed, engine],
+    [lid, hot, panel, pressed, engine, rattle],
   );
   const layerOf = (group: string) => {
     const state = stateOf(group);
@@ -469,6 +500,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   function openBox() {
     cancelLid.current();
+    if (!opened.current && !reducedMotion()) setLetters(true);
+    opened.current = true;
     sound.play('toybox-creak-open');
     announce(t('live.boxOpen').replace('{n}', String(allToys.length)));
     if (reducedMotion()) {
@@ -493,6 +526,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     sound.play('toybox-creak-close');
     cancelLid.current = flipbook([...LID_FRAMES].reverse(), [0, 80, 170, 280, 420], setLid, () => {
       sound.play('toybox-close-thud');
+      toyMotion?.jolt(toyEl('toybox'));
       after?.();
     });
   }
@@ -510,7 +544,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         el.style.removeProperty('opacity');
         const [cx, cy] = toyCenter(g);
         const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
-        m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => sound.play(snd, { tier: n === 1 ? 1 : 0 }));
+        // over the 3D room, a toy with a real body sounds its own touchdowns (landed, below)
+        m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => !physical.current.has(g) && sound.play(snd, { tier: n === 1 ? 1 : 0 }));
       });
     if (toyMotion) return run(toyMotion);
     // not here yet (a very quick first open): the toys wait out of sight, then spill
@@ -526,33 +561,36 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   }
 
   const tidyUp = () => {
+    if (tidying.length) return; // already putting them back
     const [mx, my] = mouth();
-    const out = [...toysOut];
     if (reducedMotion()) {
       setToysOut([]);
       allAway();
       return;
     }
+    // one at a time, as a kid puts them back: the one nearest the box first
+    // the box's front rim on screen: a little below its mouth (the top's centre), in proportion to the box
+    const rimY = my + 0.155 * (buttons.current.get('toybox')?.getBoundingClientRect().width ?? 0);
+    const far = (g: string) => Math.hypot(toyCenter(g)[0] - mx, toyCenter(g)[1] - my);
+    const out = [...toysOut].sort((a, b) => far(a) - far(b));
     out.forEach((g, i) => {
       const el = toyEl(g);
       const [cx, cy] = toyCenter(g);
-      if (el) toyMotion?.putAway(el, mx - cx, my - cy, i * 120);
-      sound.play('tidy-thunk', { delay: i * 120 + 380 }); // as each lands in the box, 120 ms apart
+      if (el) {
+        for (const a of el.getAnimations()) a.cancel(); // still landing from the spill: picked up from here
+        toyMotion?.putBack(el, mx - cx, rimY - cy, i * TIDY_STRIDE, TIDY_MOVE);
+      }
+      sound.play('tidy-thunk', { delay: i * TIDY_STRIDE + TIDY_MOVE }); // as it lands in the box
+      setTimeout(() => setTidying((was) => [...was, g]), i * TIDY_STRIDE); // the 3D room picks it up too
     });
     setTimeout(() => {
       setToysOut([]);
+      setTidying([]);
       allAway();
-    }, 400 + out.length * 120);
+    }, tidyLength(out.length));
   };
 
   // drag a spilled toy back into the box (the rim lights up)
-  const overBox = (clientX: number, clientY: number) => {
-    const r = layerOf('toybox')?.rect;
-    const s = stageEl.current?.getBoundingClientRect();
-    if (!r || !s) return false;
-    const x = (clientX - s.left) / s.width, y = (clientY - s.top) / s.height;
-    return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
-  };
   const onToyDown = (o: HouseObject, e: React.PointerEvent<HTMLButtonElement>) => {
     if (!o.toy || e.button !== 0) return;
     if (drag.current) toyEl(drag.current.id)?.style.removeProperty('transform'); // a drag whose release never came
@@ -561,17 +599,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   };
   const onToyMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || !toyMotion) return;
     if (!e.buttons) return onToyUp(e); // let go where the page never heard it (outside the window): end the drag here
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (!d.moved && Math.hypot(dx, dy) < 6) return;
-    d.moved = true;
-    const move = `translate(${dx}px, ${dy}px)`;
-    const el = toyEl(d.id);
-    if (el) el.style.transform = `${move} scale(1.05)`;
-    e.currentTarget.style.transform = move;
-    d.over = overBox(e.clientX, e.clientY);
-    setDropHot(d.over);
+    setDropHot(toyMotion.dragMove(d, e.nativeEvent, e.currentTarget, toyEl(d.id), layerOf('toybox')?.rect, stageEl.current?.getBoundingClientRect()));
   };
   const onToyUp = (e: React.PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
@@ -620,14 +650,21 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     });
   }
 
+  // the inviting rattle, until the box is first opened: two quick lifts of the lid (2D: its hover frame)
+  const opened = useRef(false);
+  const cancelInvite = useRef(() => {});
+
   // warm the frames the house will need, once it is idle
   useEffect(() => {
     const go = () => {
-      void loadToyMotion();
+      void loadToyMotion().then((m) => (cancelInvite.current = m.invite(setRattle, opened, () => sound.hover('toybox'))));
       for (const l of Object.values(layers)) if (l.group === 'toybox' || TOY_GROUPS.has(l.group)) preload(l.file, width);
     };
     const id = setTimeout(go, 1500);
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      cancelInvite.current();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mood, width]);
 
@@ -770,7 +807,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               )}
             </div>
           ) : (
-            <ThemeSwitch t={t} theme={theme} />
+            <>
+              <Suspense fallback={null}>
+                <See3D artboard={artboard} state={room3d} t={t} onState={setRoom3d} />
+              </Suspense>
+              <ThemeSwitch t={t} theme={theme} />
+            </>
           )}
           <button type="button" className="btn btn-house btn-small" aria-pressed={muted} onClick={() => store.getState().setMuted(!muted)}>
             {muted ? t('sound.off') : t('sound.on')}
@@ -836,15 +878,27 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             <feComposite in="ring" in2="SourceAlpha" operator="out" />
           </filter>
         </svg>
-        <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
+        {room3d !== 'off' && (
+          <Suspense fallback={null}>
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, toysOut, tidying, rattle, panel }} physical={physical.current} onLand={landed} />
+          </Suspense>
+        )}
+                <div className={`house-art${carousel ? ' is-blurred' : ''}`} aria-hidden="true" ref={art}>
           <Img file={`${base}/plate`} width={width} className="house-layer" rect={[0, 0, 1, 1]} z={0} onDone={artDone} />
           {drawn.map((l) => (
-            // one element per group, whatever its state: a browser keeps painting the old frame until
-            // the new one is in, so the toy box's lid (and every other swap) never blinks (owner,
-            // 2026-12-13: "the box also keeps flickering a little bit when opening")
-            <Img key={l.group} group={l.group} file={l.file} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} rect={l.rect} z={l.z + 1} onDone={artDone} />
+            // one layer per group, whatever its state: the old frame stays until the new one is
+            // decoded, so the toy box's lid (and every other swap) never blinks (owner, 2026-12-13:
+            // "the box also keeps flickering a little bit when opening"; again 2026-12-17)
+            <Layer key={l.group} l={l} width={width} className={`house-layer${TOY_GROUPS.has(l.group) ? ' is-toy' : ''}`} onDone={artDone} />
           ))}
           {hotLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={hotLayer.rect} z={500} />}
+          {/* a narrow highlight crosses the brass once (400 ms), clipped to the plate's own shape */}
+          {hotObject?.id === 'nameplate' && hotLayer && !reducedMotion() && (
+            <div className="house-glint" style={{ ...pct(hotLayer.rect), zIndex: 501, ['--m' as string]: `url(${hotLayer.file}-${width}.webp?v=${__ART_V__})` }} />
+          )}
+          {letters && layers.toybox__closed && (
+            <div className="house-letters" style={{ ...pct(layers.toybox__closed.rect), zIndex: 499, ['--m' as string]: `url(/art/house2d/masks/${artboard}/engraving.webp?v=${__ART_V__})` }} onAnimationEnd={() => setLetters(false)} />
+          )}
         </div>
 
         {/* the name: real text laid on the rendered sign board above the bed (owner, 2026-12-12: part of

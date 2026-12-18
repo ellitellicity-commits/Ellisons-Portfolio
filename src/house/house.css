@@ -42,6 +42,9 @@ html[data-view='house'] body {
 .house.has-panel .house-art {
   filter: brightness(0.75); /* the room stays visible and dims by 25% */
 }
+.house-layer.is-pending {
+  opacity: 0; /* loading and decoding out of sight; it replaces the current frame once ready */
+}
 .house-layer,
 .house-outline {
   position: absolute;
@@ -805,4 +808,91 @@ html[data-outside] #loading .loading-status {
   margin: 0;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the 3D room (Step 5, #80) ----------
+   The canvas fills the stage box, under the house's DOM (sign text, object buttons, labels), and
+   the 2D renders hide once the room is drawn. While it loads, the flat house stays as it is. */
+.room3d-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.room3d-layer canvas {
+  display: block;
+}
+html[data-room3d='on'] .house-art,
+html[data-room3d='on'] .house-backdrop {
+  visibility: hidden;
+}
+html[data-room3d='on'] .house {
+  background: #0b0b10;
+}
+/* the hover and focus outline stays: at the home camera the room is the same Blender view, so the
+   2D silhouette sits on the 3D object (it is the visible focus ring too) */
+html[data-room3d='on'] .house-outline {
+  visibility: visible;
+}
+html[data-room3d-away] .house-outline {
+  visibility: hidden;
+}
+/* the name on the sign is the room's own lettering in 3D (wall_sign__name__rt, so it stays on the
+   board as the camera moves); the <h1> stays in place for screen readers, out of sight */
+html[data-room3d='on'] .house-sign {
+  opacity: 0;
+}
+
+/* ---------- the toy box (Step 5, #80, object 1) ---------- */
+/* The nameplate's glint: a narrow highlight that crosses the brass once in 400 ms, clipped to the
+   plate's own rendered shape (its hover mask). */
+.house-glint,
+.house-letters {
+  position: absolute;
+  pointer-events: none;
+  -webkit-mask: var(--m) center / 100% 100% no-repeat;
+  mask: var(--m) center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+}
+.house-glint {
+  background: linear-gradient(105deg, transparent 42%, rgb(255 236 196 / 0.95) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat;
+  animation: pf-glint 400ms ease-out both;
+}
+@keyframes pf-glint {
+  to {
+    background-position: 0 0;
+  }
+}
+/* On the first open, the "Ellison's Toys" letters light up one by one, left to right, then fade
+   back together (the mask is the engraving itself, keyed from the render). */
+.house-letters {
+  background: linear-gradient(90deg, rgb(255 168 92 / 0.6) 0 46%, transparent 54%) 100% 0 / 260% 100% no-repeat;
+  animation: pf-letters 1300ms linear both;
+}
+@keyframes pf-letters {
+  60% {
+    background-position: 0 0;
+    opacity: 1;
+  }
+  to {
+    background-position: 0 0;
+    opacity: 0;
+  }
+}
+/* The 3D room: while the camera is away on a focus shot, the house's DOM laid over the room no
+   longer lines up with it, so the sign's text and the labels step aside (still in the DOM). */
+html[data-room3d-away] .house-sign,
+html[data-room3d-away] .house-label,
+html[data-room3d-away] .house-objects {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.house.has-panel .room3d-layer {
+  filter: brightness(0.75); /* the room stays visible and dims by 25% */
+  transition: filter 200ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-glint,
+  .house-letters {
+    display: none;
+  }
 }

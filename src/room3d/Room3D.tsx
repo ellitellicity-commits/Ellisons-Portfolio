@@ -1,0 +1,192 @@
+// The 3D room (Step 5, #80). Loaded only after the visitor chooses "See it in 3D", never on phones.
+// The canvas fills the 2D house's stage box and starts at the 2D house's own camera
+// (CAM_house2d_desktop), so the room lines up with the house's DOM over it: the wall sign's text,
+// the object buttons, the hover labels and the keyboard list all keep working on top of it.
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Physics } from '@react-three/rapier';
+import { CAM_ASPECT, CAM_HFOV, CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
+import { CameraRig } from './camera';
+import { ToyBox } from './toybox';
+import { TOY_GROUPS, ToyPhysics } from './ToyPhysics';
+
+
+/** What the 2D house tells the room: the same state drives both views. */
+export type HouseState = {
+  /** the toy box's lid frame: 'closed', 'open_f04' ... 'open' */
+  lid: string;
+  /** the hovered or focused object */
+  hot: string | null;
+  /** the toys out of the box (their 2D groups: block_golazo26, flask_paper ...) */
+  toysOut: string[];
+  /** Tidy up: the toys picked up so far, in order */
+  tidying: string[];
+  /** the object whose panel is open (the camera frames it), or null */
+  focus: string | null;
+  /** the inviting rattle: odd while the lid is lifted */
+  rattle: number;
+};
+
+export type Room3DProps = {
+  mood: Mood;
+  house: HouseState;
+  /** dev and preview builds: show every collider (?debug=physics) */
+  debug?: boolean;
+  onProgress?: (f: number) => void;
+  onReady?: (info: { bytes: number; pieces: number; colliders: number }) => void;
+  onError?: (e: unknown) => void;
+  /** a toy touched down in the spill (its 2D group, the bounce number): the house plays its sound */
+  onLand?: (toy: string, bounce: number) => void;
+  /** the toys this room flies with real physics */
+  onPhysical?: (ids: string[]) => void;
+};
+
+export default function Room3D(props: Room3DProps) {
+  return (
+    <Canvas
+      className="room3d-canvas"
+      dpr={[1, 2]}
+      gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
+      flat
+      camera={{ fov: 50, near: 0.02, far: 200, position: CAM_POS.toArray() }}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+          props.onError?.(new Error('webgl context lost'));
+        });
+      }}
+    >
+      <Suspense fallback={null}>
+        <Scene {...props} />
+      </Suspense>
+    </Canvas>
+  );
+}
+
+function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhysical }: Room3DProps) {
+  const { gl, scene, camera, size, viewport } = useThree();
+  const [loaded, setLoaded] = useState<{ room: LoadedRoom; agx: AgxPass } | null>(null);
+
+  // ---- load once
+  useEffect(() => {
+    let live = true;
+    let got: { room: LoadedRoom; agx: AgxPass } | null = null;
+    loadRoom(gl, onProgress)
+      .then((r) => {
+        if (!live) return r.room.dispose();
+        got = r;
+        // the toys start inside the closed box
+        for (const g of TOY_GROUPS) for (const c of r.room.groups.get(g)?.children ?? []) c.visible = false;
+        scene.background = new THREE.Color(0x0b0b10);
+        scene.add(r.room.root);
+        // preview builds: the room for checking from the browser console
+        if ('preview' in document.documentElement.dataset) (window as unknown as { __room3d: unknown }).__room3d = { scene, room: r.room, gl };
+        setLoaded(r);
+      })
+      .catch((e) => onError?.(e));
+    return () => {
+      live = false;
+      if (got) {
+        scene.remove(got.room.root);
+        got.room.dispose();
+        got.agx.dispose();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- mood: lightmaps, sheen, backdrops and the toys' cube map
+  useEffect(() => {
+    if (!loaded) return;
+    loaded.room.setMood(mood);
+    if (!(loaded as { ready?: boolean }).ready) {
+      (loaded as { ready?: boolean }).ready = true;
+      onReady?.({ ...loaded.room.stats, colliders: loaded.room.colliders.length });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, mood]);
+
+  // ---- the camera: the 2D house camera with a little pointer parallax, and the focus shots
+  const rig = useMemo(() => new CameraRig(), []);
+  useEffect(() => {
+    const on = (e: PointerEvent) => rig.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+    addEventListener('pointermove', on, { passive: true });
+    return () => removeEventListener('pointermove', on);
+  }, [rig]);
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const aspect = size.width / Math.max(1, size.height);
+    const vfov = (h: number, a: number) => THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(h / 2)) / a));
+    // the stage keeps the render's 16:10, so this is the render's own vertical view; at any other
+    // aspect the render's width is kept when wider, its height when taller (the stage covers, never bars)
+    cam.fov = aspect >= CAM_ASPECT ? vfov(CAM_HFOV, aspect) : vfov(CAM_HFOV, CAM_ASPECT);
+    cam.aspect = aspect;
+    cam.near = 0.02;
+    cam.updateProjectionMatrix();
+    loaded?.agx.setSize(size.width * viewport.dpr, size.height * viewport.dpr);
+  }, [camera, size, viewport.dpr, loaded]);
+
+  // every clickable object by its id (the GLBs carry pf_id), for the focus shots
+  const byId = useMemo(() => {
+    const m = new Map<string, THREE.Object3D>();
+    loaded?.room.root.traverse((o) => {
+      const id = o.userData?.pf_id;
+      if (typeof id === 'string' && !m.has(id)) m.set(id, o);
+    });
+    return m;
+  }, [loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    // the nameplate is framed with the whole lid it sits on
+    const node = house.focus === 'nameplate' ? (loaded.room.root.getObjectByName('toybox__lid') ?? null) : house.focus ? (byId.get(house.focus) ?? null) : null;
+    const panelFrac = house.focus && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
+    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [house.focus, loaded, byId]);
+
+  // ---- object 1: the toy box and its nameplate
+  const [box, setBox] = useState<ToyBox | null>(null);
+  useEffect(() => {
+    const g = loaded?.room.groups.get('toybox');
+    if (!g) return;
+    const b = new ToyBox(g, loaded!.room.clips.get('toybox') ?? []);
+    warmUp(gl, scene, camera, loaded!.agx.target, loaded!.room, TOY_GROUPS);
+    setBox(b);
+    const w = window as unknown as { __room3d?: { box?: ToyBox } };
+    if (w.__room3d) w.__room3d.box = b;
+    return () => b.dispose();
+  }, [loaded]);
+  const lidWas = useRef(house.lid);
+  useEffect(() => {
+    box?.setLid(lidWas.current, house.lid);
+    lidWas.current = house.lid;
+  }, [box, house.lid]);
+  useEffect(() => box?.setHot(house.hot), [box, house.hot]);
+  useEffect(() => {
+    if (house.rattle % 4 === 1) box?.lift(2); // one rattle = two quick lifts
+  }, [box, house.rattle]);
+  const awayWas = useRef(false);
+  useFrame((_, dt) => {
+    if (!loaded) return;
+    const ms = Math.min(100, dt * 1000);
+    rig.update(camera, ms);
+    box?.update(ms);
+    if (rig.away !== awayWas.current) {
+      awayWas.current = rig.away;
+      // the house's DOM over the room (the sign's text, the object buttons, labels) lines up only at home
+      if (rig.away) document.documentElement.dataset.room3dAway = '';
+      else delete document.documentElement.dataset.room3dAway;
+    }
+    loaded.agx.render(gl, scene, camera);
+  }, 1);
+  useEffect(() => () => void delete document.documentElement.dataset.room3dAway, []);
+
+  if (!loaded) return null;
+  return (
+    <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused={!debug} debug={Boolean(debug)}>
+      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={onLand} onPhysical={onPhysical} />
+    </Physics>
+  );
+}
+

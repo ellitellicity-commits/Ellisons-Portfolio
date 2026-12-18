@@ -1,0 +1,99 @@
+// The 3D room's camera (Step 5, #80): at rest it is the 2D house's own camera with a little pointer
+// parallax; a focus shot glides it to frame one object, set to the left of the open panel, and back.
+// DESIGN.md: selecting an object dollies the camera to frame it (0.7 s, ease in and out); Escape
+// returns it; under reduced motion it cuts.
+import * as THREE from 'three';
+import { CAM_FWD, CAM_POS } from './look';
+
+const PARALLAX_DEG = 2;
+const PIVOT_DIST = 2.6;
+const MOVE_MS = 700;
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+type Pose = { pos: THREE.Vector3; target: THREE.Vector3 };
+
+export class CameraRig {
+  private readonly pivot = CAM_POS.clone().addScaledVector(CAM_FWD, PIVOT_DIST);
+  private readonly off = CAM_POS.clone().sub(this.pivot);
+  private readonly pointer = { x: 0, y: 0 };
+  private readonly swing = { x: 0, y: 0 };
+  private from: Pose | null = null;
+  private to: Pose | null = null; // null = home
+  private t = 1;
+  private readonly cur: Pose = { pos: CAM_POS.clone(), target: this.pivot.clone() };
+  private readonly q = new THREE.Quaternion();
+  private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
+  private readonly v = new THREE.Vector3();
+  /** the camera is away from home, or on its way: the house's DOM over the room no longer lines up */
+  away = false;
+
+  setPointer(x: number, y: number) {
+    this.pointer.x = x;
+    this.pointer.y = y;
+  }
+
+  private home(): Pose {
+    const yaw = THREE.MathUtils.degToRad(-this.swing.x * PARALLAX_DEG);
+    const pitch = THREE.MathUtils.degToRad(-this.swing.y * PARALLAX_DEG * 0.5);
+    this.q.setFromEuler(this.e.set(pitch, yaw, 0));
+    return { pos: this.pivot.clone().add(this.v.copy(this.off).applyQuaternion(this.q)), target: this.pivot.clone() };
+  }
+
+  /**
+   * Frame `obj` (its bounding box) from the 2D house camera's side of it, filling about `fill` of
+   * the view's height, and shifted so it sits in the middle of the room left of a panel `panelFrac`
+   * of the view wide. `camera` gives the field of view and aspect.
+   */
+  focus(obj: THREE.Object3D | null, camera: THREE.PerspectiveCamera, panelFrac = 0, fill = 0.42) {
+    this.from = { pos: this.cur.pos.clone(), target: this.cur.target.clone() };
+    if (!obj) {
+      this.to = null;
+    } else {
+      const box = new THREE.Box3().setFromObject(obj);
+      const centre = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const radius = Math.max(0.05, size.length() / 2);
+      const vfov = THREE.MathUtils.degToRad(camera.fov);
+      const dist = Math.max(0.35, radius / Math.tan((vfov * fill) / 2));
+      // look at it along the 2D camera's own direction, a little more from above
+      const dir = centre.clone().sub(CAM_POS).normalize();
+      dir.y = Math.min(dir.y, -0.38);
+      dir.normalize();
+      const pos = centre.clone().addScaledVector(dir, -dist);
+      // set the object left of the panel: aim the camera right of it by half the panel's width
+      const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+      const halfW = Math.tan(vfov / 2) * camera.aspect * dist;
+      const target = centre.clone().addScaledVector(right, halfW * panelFrac);
+      pos.addScaledVector(right, halfW * panelFrac);
+      this.to = { pos, target };
+    }
+    this.t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
+    this.away = true;
+  }
+
+  /** Moves the camera; true while it is moving. */
+  update(camera: THREE.Camera, dtMs: number): boolean {
+    const k = 1 - Math.exp(-(dtMs / 1000) * 4);
+    const parallax = !this.to && this.t >= 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (parallax) {
+      this.swing.x += (this.pointer.x - this.swing.x) * k;
+      this.swing.y += (this.pointer.y - this.swing.y) * k;
+    }
+    const goal = this.to ?? this.home();
+    let moving = false;
+    if (this.t < 1 && this.from) {
+      this.t = Math.min(1, this.t + dtMs / MOVE_MS);
+      const e = ease(this.t);
+      this.cur.pos.lerpVectors(this.from.pos, goal.pos, e);
+      this.cur.target.lerpVectors(this.from.target, goal.target, e);
+      moving = true;
+    } else {
+      this.cur.pos.copy(goal.pos);
+      this.cur.target.copy(goal.target);
+    }
+    if (!this.to && this.t >= 1) this.away = false;
+    camera.position.copy(this.cur.pos);
+    camera.lookAt(this.cur.target);
+    return moving || (parallax && (Math.abs(this.pointer.x - this.swing.x) > 1e-3 || Math.abs(this.pointer.y - this.swing.y) > 1e-3));
+  }
+}
