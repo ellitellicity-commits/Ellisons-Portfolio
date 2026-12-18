@@ -11,6 +11,8 @@
  *
  * Shapes come from the lamplit renders and apply to both moods (same geometry).
  * Run after the renders and compose:  npx tsx scripts/hit-shapes.ts
+ * --toys: only trim the toys' shapes in the committed layout (the last step below), from the raw
+ * renders; everything else in the layout stays as it is.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -64,6 +66,90 @@ function grow(poly: [number, number][], pad: number): [number, number][] {
   });
 }
 
+// The toys on the rug lie close together, some in front of others, so the margin round one toy's
+// button covered its neighbour: a click on the middle of the V.A.U.L.T. block opened Photos (#84).
+// Where another toy (or the open box) is what the visitor sees, the margin gives way to it.
+const ON_RUG = ['toybox__open', 'block_golazo26__rest', 'block_vault__rest', 'block_floodnet-jamaica__rest', 'block_pomodorocritter__rest',
+  'flask_paper__rest', 'flask_ra__rest', 'controller__rest', 'photo_prints__rest'];
+const SAME_PLACE: Record<string, string> = { controller__rest: 'controller__pressed' }; // the same outline in another state
+const TRIM_BANDS = 14;
+type Entry = { rect: Rect; z: number; hit?: number[] };
+
+async function trimToys(raw: string, [W, H]: [number, number], rects: Record<string, { rect: Rect }>, layers: Record<string, Record<string, Entry>>, shapes: Record<string, number[]>) {
+  const ids = ON_RUG.filter((id) => shapes[id] && rects[id]);
+  // who is seen at each pixel: the nearest toy, as the house stacks its layers
+  const seen = new Int8Array(W * H).fill(-1);
+  for (const id of [...ids].sort((a, b) => layers.lamplit![a]!.z - layers.lamplit![b]!.z)) {
+    const { a, w, h } = await alpha(join(raw, `${id}__C.png`));
+    const [x0, y0] = rects[id]!.rect;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[y * w + x]! > 127) seen[(y0 + y) * W + x0 + x] = ids.indexOf(id);
+  }
+  for (const [me, id] of ids.entries()) {
+    const was = shapes[id]!;
+    const pts = Array.from({ length: was.length / 2 }, (_, i) => [(was[2 * i]! / 1e3) * W, (was[2 * i + 1]! / 1e3) * H] as [number, number]);
+    const ys = pts.map((p) => p[1]), y0 = Math.max(0, Math.floor(Math.min(...ys))), y1 = Math.min(H, Math.ceil(Math.max(...ys)));
+    /** the button's left and right edge on a row */
+    const span = (y: number): [number, number] | null => {
+      const xs: number[] = [];
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [ax, ay] = pts[i]!, [bx, by] = pts[j]!;
+        if (ay > y !== by > y) xs.push(((bx - ax) * (y - ay)) / (by - ay) + ax);
+      }
+      return xs.length ? [Math.max(0, Math.ceil(Math.min(...xs))), Math.min(W, Math.floor(Math.max(...xs)))] : null;
+    };
+    const other = (x: number, y: number) => seen[y * W + x]! >= 0 && seen[y * W + x] !== me;
+    let taken = 0;
+    for (let y = y0; y < y1; y++) {
+      const sp = span(y);
+      if (sp) for (let x = sp[0]; x < sp[1]; x++) if (other(x, y)) taken++;
+    }
+    if (!taken) continue;
+    const rows: [number, number, number, number][] = [];
+    for (let b = 0; b < TRIM_BANDS; b++) {
+      const t0 = Math.round(y0 + ((y1 - y0) * b) / TRIM_BANDS), t1 = Math.round(y0 + ((y1 - y0) * (b + 1)) / TRIM_BANDS);
+      let lo = W, hi = 0, mineLo = W, mineHi = -1;
+      const blocked = new Uint8Array(W);
+      for (let y = t0; y < t1; y++) {
+        const sp = span(y);
+        if (sp) [lo, hi] = [Math.min(lo, sp[0]), Math.max(hi, sp[1])];
+        for (let x = 0; x < W; x++) {
+          if (other(x, y)) blocked[x] = 1;
+          else if (seen[y * W + x] === me) [mineLo, mineHi] = [Math.min(mineLo, x), Math.max(mineHi, x)];
+        }
+      }
+      if (hi <= lo) continue;
+      if (mineHi < 0) {
+        // only margin on this row: its widest stretch with no other toy
+        let best: [number, number] = [0, 0];
+        for (let x = lo, from = lo; x <= hi; x++)
+          if (x === hi || blocked[x]) {
+            if (x - from > best[1] - best[0]) best = [from, x];
+            from = x + 1;
+          }
+        if (best[1] - best[0] > PAD * W) rows.push([t0, t1, ...best]);
+        continue;
+      }
+      // the toy itself, and its margin out to the first pixel of another toy
+      let l = mineLo, r = mineHi + 1;
+      while (l > lo && !blocked[l - 1]) l--;
+      while (r < hi && !blocked[r]) r++;
+      rows.push([t0, t1, l, r]);
+    }
+    const left = rows.flatMap(([a, b, l]) => [[l, a], [l, b]] as [number, number][]);
+    const right = rows.flatMap(([a, b, , r]) => [[r, a], [r, b]] as [number, number][]).reverse();
+    const shape = simplify([...left, ...right]).flatMap(([x, y]) => [Math.round((x / W) * 1e3), Math.round((y / H) * 1e3)]);
+    // the toy's own box is read off the untrimmed outline (src/house/layout.ts): kept as it was
+    const xs = was.filter((_, i) => i % 2 === 0), vs = was.filter((_, i) => i % 2 === 1), py = (PAD * W) / H;
+    const hit = [Math.min(...xs) / 1e3 + PAD, Math.min(...vs) / 1e3 + py, Math.max(...xs) / 1e3 - PAD, Math.max(...vs) / 1e3 - py].map((v) => +v.toFixed(4));
+    for (const name of [id, SAME_PLACE[id]]) {
+      if (!name || !shapes[name]) continue;
+      shapes[name] = shape;
+      for (const mood of Object.values(layers)) if (mood[name]) mood[name]!.hit ??= hit;
+    }
+    console.log(`  trimmed ${id}`);
+  }
+}
+
 for (const artboard of ['desktop', 'phone'] as const) {
   const raw = join('art/exports/house2d/raw', artboard, 'lamplit');
   const layoutPath = `src/generated/house2d-layout-${artboard}.json`;
@@ -74,6 +160,11 @@ for (const artboard of ['desktop', 'phone'] as const) {
   const manifest = JSON.parse(readFileSync(join(raw, 'manifest.json'), 'utf8')) as { size: [number, number]; layers: Record<string, { rect: Rect }> };
   const layout = JSON.parse(readFileSync(layoutPath, 'utf8')) as { layers: Record<string, Record<string, { shape?: number[]; hit?: number[]; kind?: string; group?: string; state?: string }>>; shapes?: Record<string, number[]>; hits?: Record<string, number[]> };
   const [W, H] = manifest.size;
+  if (process.argv.includes('--toys')) {
+    await trimToys(raw, manifest.size, manifest.layers, layout.layers as never, layout.shapes!);
+    writeFileSync(layoutPath, JSON.stringify(layout));
+    continue;
+  }
   const shapes: Record<string, number[]> = {};
   for (const [id, e] of Object.entries(manifest.layers)) {
     if (NOT_BUTTONS.has(id.split('__')[0]!)) continue;
@@ -99,6 +190,7 @@ for (const artboard of ['desktop', 'phone'] as const) {
       }
     }
   delete layout.hits;
+  await trimToys(raw, manifest.size, manifest.layers, layout.layers as never, shapes);
   layout.shapes = shapes;
   writeFileSync(layoutPath, JSON.stringify(layout));
   console.log(`${artboard}: ${Object.keys(shapes).length} shapes`);
