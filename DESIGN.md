@@ -519,9 +519,9 @@ Conventions for units, naming, origins, colliders and export go in ASSETS.md (St
 
 **Baking.**
 - The static room (shell, floor, rug, furniture, static set pieces, shelf, trophies, desk, paper stacks) gets baked **lightmaps** (diffuse + indirect + AO, Cycles, 512 samples, denoised) into a second UV channel: one 2048² map for the shell and rug, one 2048² map for furniture and props, per mood.
-- The toy pile's **default resting layout** is baked into the rug lightmap as soft contact darkening, so the pile sits on the rug without realtime shadows.
+- ~~The toy pile's **default resting layout** is baked into the rug lightmap as soft contact darkening.~~ Changed 2026-12-17 ([#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)): the pieces move now, and a baked shadow stayed on the rug as a dark smudge where a piece had been. The rug is baked without the pile.
 - Moving toys can't use baked light, so they get **baked AO only**, plus realtime shading from one matched warm directional light and an environment map rendered from the room's center.
-- A single blob/contact shadow per dynamic toy (soft decal) replaces realtime shadows on tier 1.
+- A single soft contact shadow per toy and per pile piece stands in for realtime shadows, on every tier. It has the thing's own size and turn, goes where it goes, and widens and fades as it leaves the rug (`src/room3d/shadows.ts`, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80): one draw call for all of them).
 
 **Color management.** Author in Blender with AgX. three.js renders with `AgXToneMapping` and sRGB output so the browser matches Blender renders. Exposure is set per theme (Room 1.0, Daylight 1.4).
 
@@ -684,6 +684,8 @@ Shared rules for all clickable objects:
 - **Keyboard:** every clickable object is an entry in one roving-tabindex object list (arrow keys move, Enter/Space opens, Escape closes and returns focus to the object). Focus plays the hover sound and shows the hover label. Order: nameplate → (spilled toys, once out) blocks → flasks → controller → photo prints → (fixed objects) trophy shelf → Education papers → Interests papers → laptop → folder box → bridge → mailbox. Stickers are reached inside the folder box and laptop panels, not in this list.
 - **Touch:** `pointerdown` plays the hover sound and shows the label, `pointerup` opens. A press-and-hold over 300ms starts a drag (spilled toys only).
 - **Drag (spilled toys only):** pointer movement over 6px turns a click into a drag. The toy becomes kinematic, follows the pointer on a plane 15 cm above the rug, and is thrown on release (velocity clamped to 3 m/s). Dropping it over the box opening (the rim glows lamplight while hovering) puts it away.
+  - *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* the toy in the hand keeps a real body and hangs about 1 cm over the rug, not 15 cm, so it ploughs through the loose pieces and knocks the other toys; at the box it climbs the front and goes over the rim. Picked up, it first slips free of whatever it lies under or against (130ms). Let go, it is thrown at the hand's own speed (at most 3 m/s) and everything is still again within about 5 s. Let go over the open box, or thrown in, it drops inside and the box hops. Its button, hover label and outline move to where it now lies, and Tidy up collects it from there. Under reduced motion it goes into the box or back to its pad, never thrown.
+  - *Each toy its own way:* the Golazo26 cube rolls on like a ball; the other blocks tumble; a flask flops and rights itself like a weighted toy; the controller clatters, and clicks if it lands on its buttons; the prints square up in the hand, slide flat and fan out again.
 - **Put back:** drag into the box, use the "Put it back" button in the toy's panel, or **Tidy up**: the toys go back **as a kid puts them back, one at a time** (owner, 2026-12-17): the one nearest the box first; each is picked up (it lifts and tips a little), carried over the box and dropped in with a soft wood thunk, and the next is picked up as the one before drops (a pick-up every 400ms, 700ms from pick-up to thunk; `src/house/tidy.ts`, shared by both views). In 3D the toys lie in the box, seen through the open top, until the lid shuts. When the last toy is in, the lid closes with a slower creak and a soft thud. Tidy up does not touch the decorative pile.
 - **Reduced motion:** no spill, no throws, no camera dolly. Toys appear already on their pads, the lid is simply open, panels fade in over 150ms, and Tidy up removes toys with a short fade.
 
@@ -691,7 +693,8 @@ Shared rules for all clickable objects:
 - **Reference:** ToyBox.webp: cream painted body, engraved serif lettering, oak lid with stays, plinth base, notched rim. Front engraving reads **"Ellison's Toys"** (wording confirmed in [#7](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/7); mixed case, Bagel Fat One and the painted fill chosen by the owner in [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)), duplicated in the DOM as the box's accessible name.
 - **Idle (closed):** sits at the back of the rug, lid closed. Hover: lid lifts 2° and settles; sound: a tiny lid rattle.
 - **Click (box body):** lid swings open 0°→105° over 600ms with ease-out and a 3° overshoot; the **creak** starts on the same frame and matches the swing length. At 250ms, toys leave the box with an upward and forward impulse in a **guided spill**: each toy has a landing pad (a clear patch on the rug), and a gentle horizontal spring that fades out after the first bounce steers it there, so spills look natural but toys end within about 10 cm of their pads and never inside the pile. Toys settle in ≤3s; anything still moving at 3s is put to sleep.
-- **Bounds:** invisible soft walls around the rug keep toys in frame.
+- **Bounds** (3D room, owner, 2026-12-17, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)): the toys and the loose pieces may leave the rug. The room itself stops them: its walls, the bed, the desk and chair, the bookcase, the curtains and the plant are solid (`src/room3d/floor.ts`), and toward the camera the floor ends where the picture does. The places no one can see (behind the toy box, behind the bookcase) are filled in, so a toy never comes to rest out of sight. Off the rug a toy lies on the boards, 12 mm lower, and its shadow with it. Tidy up brings every toy back from anywhere.
+- **The box is solid** (owner, 2026-12-17): a held toy stops at its walls, a thrown one bounces off, and a toy that is put away rises above the rim before it crosses it and comes in from the front or a side, never through the raised lid. Inside, each toy has its own place. Every toy's body is the size it is drawn. The prints fan out only where there is room for the fan; against something they stay a stack.
 - **Nameplate (lid top):** a brass plate with "Index" engraved. It is a separate clickable object, available whether the lid is open or closed. Click, Enter or tap opens the **index panel**: the About intro (final, [#5](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/5)) and then a list of every section as real links (`<nav aria-label="All sections">`). Choosing one opens that section directly (and opens the box first if the section's toy is still inside). Hover sound: a light brass tick.
 - **Physics:** static compound collider (floor, four walls, rim); lid is kinematic and animated, not simulated.
 
@@ -836,7 +839,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 #### Toy box and nameplate
 - Hover: the lid lifts 2° and settles, with a small rattle *(planned)*. Both.
 - Click: the lid swings open with a creak and a 3° overshoot; toys spill in a burst *(planned)*. Both.
-- The rim glows lamplight under a dragged toy *(planned)*. Both.
+- The rim glows lamplight under a dragged toy. Both.
 - After Tidy up, the lid closes with a slow creak *(planned)*. Both.
 - The box jolts slightly when the lid slams shut. Both.
 - The box gives a small hop when a toy is dropped in. Both.
@@ -935,8 +938,9 @@ The bridge keeps its own exit (the engine runs its lap, and the tab opens straig
 - In the panel, the stickers light up one by one when it opens. Both.
 
 #### Toy pile (decoration; reacts to toys, never to hover)
-- Pieces are pushed aside by toys in the 3D room *(planned)*. 3D. (The planned 2D nudge never triggers: see the 2D house's pile note.)
+- Pieces are pushed aside by toys in the 3D room. 3D. (The planned 2D nudge never triggers: see the 2D house's pile note.)
 - A spinning top spins after being hit; the marble and the bouncy ball roll away; the small wooden car rolls a short way; a die tumbles and lands on a number; a peg doll tips over. 3D (physics).
+- *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* a top stands up, spins and wanders in a small circle, kicks off what it touches, then totters and falls (about 2 s); the car rolls along its own wheels only; the peg dolls lie on their sides, so a knock sends one up on end before it tips over. Pieces that move push their neighbours. What was pushed stays pushed.
 
 #### Room (not clickable)
 - The sconces click off and on with the theme switch, and the light shifts from lamplight to daylight (a 600ms cross-fade between the theme renders in 2D; a lighting blend in 3D). Both.
@@ -974,7 +978,7 @@ The bridge keeps its own exit (the engine runs its lap, and the tab opens straig
 - **Rendering:** one `InstancedMesh` per piece type (about 12–16 types). Instance count by GPU tier: tier 3: 320, tier 2: 220, tier 1: 100 (largest pieces kept).
 - **Physics (capped bodies):**
   - At rest, pile pieces are render-only instances with **no physics bodies**.
-  - When a moving toy (spill, throw, drag, tidy) comes within its radius + speed × 0.1 s of a piece, that piece is **promoted** to a dynamic body from a fixed pool. A 10 cm uniform grid makes the lookup cheap.
+  - When a moving toy (spill, throw, drag, tidy) comes within its radius + speed × 0.1 s of a piece, that piece is **promoted** to a dynamic body from a fixed pool. A 10 cm uniform grid makes the lookup cheap. *(As built, 2026-12-17: every piece is checked directly; at 186 pieces that costs nothing measurable, so there is no grid.)*
   - **Pool cap:** tier 3: 64, tier 2: 40, tier 1: 16, reduced motion: 0. When the pool is full, the oldest sleeping body is demoted first. If none are asleep, extra pieces get a small kinematic nudge instead of simulation.
   - Promoted pieces use simple colliders (cuboid for bricks, ball for marbles, capsule for crayons) and density 1.05 g/cm³ (plastic) or 0.65 (wood).
   - Pieces auto-sleep after 0.5 s below threshold and are **demoted** back to instances with their new transform. The pile stays where it was pushed for the rest of the visit.

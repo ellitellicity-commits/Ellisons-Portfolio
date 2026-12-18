@@ -133,7 +133,7 @@ Runs only on non-phones, only when deciding whether to offer 3D, and again befor
 | Tier 2 | DPR ≤ 1.5, 220 pile instances, pool 40 |
 | Tier 3 | DPR ≤ 2, 320 pile instances, pool 64 |
 | Runtime: under 45 fps for 3 s | step down one tier (drei `PerformanceMonitor`), small HUD note; below tier 1, offer "The flat house will run smoother here." |
-| WebGL context lost | show the failure card with **Flat house** |
+| WebGL context lost, or the physics engine fails | the flat house shows at once, toys where they were out, and the room opens itself again (at most twice a minute); if it keeps failing, the flat house stays and says so |
 
 ### State (zustand)
 
@@ -200,8 +200,8 @@ The 2D house uses choreographed arcs and spring keyframes and loads no physics e
 - **World:** Rapier via @react-three/rapier, meters, gravity −9.81, fixed 60 Hz step (30 Hz with interpolation on tier 1), auto-sleep on.
 - **Toy bodies:** ≤ 16 dynamic (about 12: 4 to 6 blocks, 2 or 3 flasks, the controller, the photo stack). Mass, friction and restitution per toy from DESIGN.md.
 - **Separate simple collision shapes:** every collider is authored in Blender as its own hidden object (`COL_<asset>_<n>`, custom properties `collider = cuboid | ball | capsule | cylinder | hull` and `material = wood | …`), exported in the GLB, and turned into a Rapier collider at load. Never a trimesh for a dynamic body; hulls ≤ 32 vertices.
-- **Guided spill:** each toy has a landing pad. A horizontal spring toward its pad fades out after the first bounce, so toys land within about 10 cm of their pads. Soft walls around the rug keep toys in frame.
-- **Capped brick bodies:** the pile is render-only instances at rest. A 10 cm grid finds pieces near a moving toy (radius + speed × 0.1 s) and **promotes** them into a fixed pool (tier 3: 64, tier 2: 40, tier 1: 16, reduced motion: 0). When the pool is full the oldest sleeping body is demoted first; if none sleep, extra pieces get a kinematic nudge. Hard cap: 80 dynamic bodies.
+- **Guided spill:** each toy has a landing pad. A horizontal spring toward its pad fades out after the first bounce, so toys land within about 10 cm of their pads. The room's own walls and furniture keep toys in frame (`src/room3d/floor.ts`; they may leave the rug, owner, 2026-12-17).
+- **Capped brick bodies:** the pile is render-only instances at rest. Pieces near a moving toy (radius + speed × 0.1 s; checked directly, no grid) are **promoted** into a fixed pool (tier 3: 64, tier 2: 40, tier 1: 16, reduced motion: 0). When the pool is full the oldest sleeping body is demoted first; if none sleep, extra pieces get a kinematic nudge. Hard cap: 80 dynamic bodies.
 - **Sleeping:** pieces sleep after 0.5 s below threshold and are **demoted** back to instances at their new transform. Spill and settle cap at 3 s; then everything sleeps and the physics step stops until the next interaction. The renderer switches to `frameloop="demand"`.
 - **Putting toys back:** drag a toy over the box opening (the rim glows) and drop; the "Put it back" button in its panel; or **Tidy up**, which turns toys kinematic and arcs them back one by one, 120 ms apart. When the last toy is in, the lid closes (slow creak, soft thud). The pile is never tidied.
 - **Drag:** a press-and-hold over 300 ms, or movement over 6 px, turns a click into a drag; the toy becomes kinematic on a plane 15 cm above the rug and is thrown on release (≤ 3 m/s).
@@ -256,7 +256,8 @@ Target WCAG 2.2 AA in all three views. The checklist (also in [CLAUDE.md](CLAUDE
 | No JavaScript | the plain view (complete). The house never appears. |
 | Loading fails or stalls 15 s | the loading failure card: "The house didn't load. Here is everything as plain text." with Try again (+ Flat house for 3D); the plain HTML is revealed |
 | A render layer or toy sprite fails after loading | that object's button still works and opens its section; the console warns |
-| WebGL context lost, or 3D chunk fails | failure card with Flat house |
+| WebGL context lost, or the physics engine fails | flat house at once, then the room reopens by itself, at most twice a minute |
+| 3D chunk fails | flat house |
 | Audio fails to load or decode | silent; mute toggle still works; no error shown |
 | Mailbox: validation | "Error:" text under each field, never color alone; nothing lost |
 | Mailbox: rate limited | "The mailbox is full for now. Try again in a few minutes." |

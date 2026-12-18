@@ -13,6 +13,7 @@ const CLOSE_MS = 420;
 const GLINT_MS = 400;
 const LETTERS_MS = 1300;
 const JOLT_MS = 220;
+const HOP_MS = 300;
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** An additive overlay on a mesh: a band of light that sweeps along the mesh's local x.
@@ -74,6 +75,37 @@ function sweepOverlay(mesh: THREE.Mesh, letters: boolean) {
   return { overlay, uniforms };
 }
 
+/** The rim's glow (DESIGN.md, Toy box: "the rim glows lamplight under a dragged toy"): a soft
+ *  band of warm light round the top of the box's walls, flat on the rim, brightest at its edge. */
+function rimGlow() {
+  const [hx, hz, out] = [0.421, 0.211, 0.07]; // the walls' middles (COL_toybox_*), and how far it spreads
+  const geo = new THREE.PlaneGeometry(2 * (hx + out), 2 * (hz + out));
+  geo.rotateX(-Math.PI / 2);
+  const uniforms = { uOn: { value: 0 }, uHalf: { value: new THREE.Vector2(hx, hz) }, uColor: { value: new THREE.Color(1.0, 0.62, 0.26).multiplyScalar(1.6) } };
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uOn; uniform vec2 uHalf; uniform vec3 uColor; varying vec2 vP;
+      void main() {
+        vec2 d = abs(vP) - uHalf;
+        float r = abs(length(max(d, 0.0)) + min(max(d.x, d.y), 0.0)); // distance to the rim line
+        float glow = exp(-r * r / 0.00012) + 0.35 * exp(-r / 0.02);
+        gl_FragColor = vec4(uColor * glow * uOn * (1.0 - smoothstep(0.045, 0.07, r)), 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'toybox:rim';
+  mesh.userData.pfSweep = true; // drawn once at load (look.ts, warmUp)
+  mesh.position.y = 0.503;
+  mesh.renderOrder = 3;
+  mesh.visible = false;
+  return { mesh, uniforms };
+}
+
 export class ToyBox {
   private readonly mixer: THREE.AnimationMixer;
   private readonly open: THREE.AnimationAction | null;
@@ -83,6 +115,9 @@ export class ToyBox {
   private readonly restRot: THREE.Euler;
   private readonly glint: ReturnType<typeof sweepOverlay> | null;
   private readonly letters: ReturnType<typeof sweepOverlay> | null;
+  private readonly rim = rimGlow();
+  private rimOn = false;
+  private hopT = -1; // ms since a toy was dropped in, or -1
   private isOpen = false;
   private everOpened = false;
   private jolt = -1; // ms since the lid came down, or -1
@@ -115,6 +150,17 @@ export class ToyBox {
     const node = group.getObjectByName('toybox') ?? group;
     const body = (node.children.find((o) => (o as THREE.Mesh).isMesh && !o.name.startsWith('COL_')) as THREE.Mesh | undefined) ?? null;
     this.letters = body ? sweepOverlay(body, true) : null;
+    node.add(this.rim.mesh);
+  }
+
+  /** A toy is held over the open box: its rim glows. */
+  glow(on: boolean) {
+    this.rimOn = on;
+  }
+
+  /** A toy was dropped in: the box gives a small hop. */
+  hop() {
+    if (!reduce()) this.hopT = 0;
   }
 
   /** The 2D house's lid frame: 'closed', 'open_f04' ... 'open'. Opening starts on the first step
@@ -187,6 +233,26 @@ export class ToyBox {
     const dtMs = realMs * this.speed;
     this.mixer.update(dtMs / 1000);
     let busy = Boolean(this.open?.isRunning() || this.hover?.isRunning());
+    const glow = this.rim.uniforms.uOn;
+    const to = this.rimOn ? 1 : 0;
+    if (glow.value !== to) {
+      const step = dtMs / (this.rimOn ? 120 : 220);
+      glow.value = reduce() ? to : THREE.MathUtils.clamp(glow.value + (this.rimOn ? step : -step), 0, 1);
+      this.rim.mesh.visible = glow.value > 0;
+      busy = true;
+    }
+    // the hop: it squats a hair under the toy, jumps 9 mm and lands
+    if (this.hopT >= 0) {
+      this.hopT += dtMs;
+      const t = Math.min(1, this.hopT / HOP_MS);
+      const y = t < 0.18 ? -0.0015 * Math.sin((t / 0.18) * Math.PI) : 0.009 * Math.sin(((t - 0.18) / 0.82) * Math.PI);
+      this.group.position.set(this.rest.x, this.rest.y + y, this.rest.z);
+      if (t >= 1) {
+        this.hopT = -1;
+        this.group.position.copy(this.rest);
+      }
+      busy = true;
+    }
     // the jolt: the box dips 2.5 mm and rocks back a hair as the lid lands, then settles
     if (this.jolt >= 0) {
       this.jolt += dtMs;
@@ -225,6 +291,9 @@ export class ToyBox {
   dispose() {
     clearTimeout(this.closeTimer);
     this.mixer.stopAllAction();
+    this.rim.mesh.removeFromParent();
+    this.rim.mesh.geometry.dispose();
+    this.rim.mesh.material.dispose();
     for (const s of [this.glint, this.letters]) {
       s?.overlay.removeFromParent();
       (s?.overlay.material as THREE.Material | undefined)?.dispose();

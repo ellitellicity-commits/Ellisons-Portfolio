@@ -825,7 +825,7 @@ html[data-room3d='on'] .house-art,
 html[data-room3d='on'] .house-backdrop {
   visibility: hidden;
 }
-html[data-room3d='on'] .house {
+html[data-room3d='on']:not([data-outside]) .house {
   background: #0b0b10;
 }
 /* the hover and focus outline stays: at the home camera the room is the same Blender view, so the
@@ -835,6 +835,31 @@ html[data-room3d='on'] .house-outline {
 }
 html[data-room3d-away] .house-outline {
   visibility: hidden;
+}
+/* a toy thrown or knocked off its pad in the 3D room (#80, object 7): its outline where it lies now */
+.house-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 500;
+}
+.house-ring polygon {
+  fill: none;
+  stroke: var(--focus);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+html[data-room3d-away] .house-ring {
+  visibility: hidden;
+}
+/* the toys are picked up by touch too: the page must not scroll or zoom under the finger */
+html[data-room3d='on'] .house-object {
+  touch-action: none;
 }
 /* the name on the sign is the room's own lettering in 3D (wall_sign__name__rt, so it stays on the
    board as the camera moves); the <h1> stays in place for screen readers, out of sight */
