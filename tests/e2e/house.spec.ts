@@ -48,6 +48,55 @@ async function checkSign(page: Page) {
   expect(m.bottom).toBeLessThanOrEqual(m.vh);
 }
 
+/** Every toy out on the rug takes the click at the middle of what is seen of it (#84: the photo
+ *  prints' margin covered the middle of the V.A.U.L.T. block). What is seen comes from the toys' own
+ *  silhouettes, the pictures their hover outlines are drawn from, in the order the house stacks them. */
+async function checkToyMiddles(page: Page) {
+  await enter(page);
+  await page.keyboard.press('Escape'); // the welcome note
+  await objectButton(page, /^Toy box/).click();
+  await expect(page.locator('img.is-toy')).toHaveCount(8);
+  // at rest: the open lid has taken the shut one's place, and every toy's picture is in
+  await page.waitForFunction(() => {
+    const all = [...document.querySelectorAll<HTMLImageElement>('.house-art img.house-layer')];
+    const box = document.querySelector<HTMLImageElement>('img[data-group="toybox"]');
+    return Boolean(box?.src.includes('toybox__open-')) && all.every((i) => i.complete && i.naturalWidth > 0 && !i.classList.contains('is-pending'));
+  });
+  const took = await page.evaluate(async () => {
+    const shown = await Promise.all(
+      [...document.querySelectorAll<HTMLImageElement>('img.is-toy, img[data-group="toybox"]:not(.is-pending)')].map(async (el) => {
+        const r = el.getBoundingClientRect();
+        const cov = new Image();
+        cov.src = el.src.replace(/-(\d+)\.webp/, '__cov-$1.webp');
+        await cov.decode();
+        const c = Object.assign(document.createElement('canvas'), { width: Math.round(r.width), height: Math.round(r.height) });
+        const g = c.getContext('2d')!;
+        g.drawImage(cov, 0, 0, c.width, c.height);
+        const px = g.getImageData(0, 0, c.width, c.height).data;
+        const covers = (x: number, y: number) => {
+          const [X, Y] = [Math.round(x - r.left), Math.round(y - r.top)];
+          return X >= 0 && Y >= 0 && X < c.width && Y < c.height && px[(Y * c.width + X) * 4 + 3]! > 127;
+        };
+        return { group: el.dataset.group!, z: Number(el.style.zIndex), r, covers };
+      }),
+    );
+    return Object.fromEntries(
+      shown.filter((t) => t.group !== 'toybox').map((t) => {
+        let n = 0, sx = 0, sy = 0;
+        for (let y = t.r.top; y < t.r.bottom; y += 2)
+          for (let x = t.r.left; x < t.r.right; x += 2)
+            if (t.covers(x, y) && !shown.some((u) => u.z > t.z && u.covers(x, y))) [n, sx, sy] = [n + 1, sx + x, sy + y];
+        return [t.group, document.elementFromPoint(sx / n, sy / n)?.closest('button')?.textContent ?? 'nothing'];
+      }),
+    );
+  });
+  const names: Record<string, RegExp> = {
+    block_golazo26: /^Golazo26 block/, block_vault: /^V\.A\.U\.L\.T\. block/, 'block_floodnet-jamaica': /^FloodNet Jamaica block/, block_pomodorocritter: /^PomodoroCritter block/,
+    flask_paper: /^Paper flask/, flask_ra: /^Research assistant flask/, controller: /^Controller/, photo_prints: /^Photo prints/,
+  };
+  for (const [group, name] of Object.entries(names)) expect.soft(took[group], group).toMatch(name);
+}
+
 test.describe('2D house', () => {
   test('the loading screen shows the sign, then blurs into the house and focuses the wall sign', async ({ page }) => {
     // Hold the room's renders back a moment, so the loading screen is on screen long enough to check.
@@ -101,6 +150,13 @@ test.describe('2D house', () => {
     await page.mouse.click(5, 400); // a touch elsewhere pins it back
     await expect(note).toHaveCount(0);
     await expect(onWall).toHaveCount(1);
+  });
+
+  test.describe('toys on the rug', () => {
+    test.use({ reducedMotion: 'reduce' }); // they are simply there, at rest
+    test('a click on the middle of a toy opens that toy, not its neighbour (#84)', async ({ page }) => {
+      await checkToyMiddles(page);
+    });
   });
 
   test('each flask and the Runonrise folder open their own card, alone (owner, 2026-12-12)', async ({ page }) => {
@@ -523,6 +579,13 @@ test.describe('2D house on phones @phone', () => {
       expect(await page.locator('.petal:visible').count()).toBe(12);
     });
   }
+
+  test.describe('toys on the rug', () => {
+    test.use({ reducedMotion: 'reduce' });
+    test('a tap on the middle of a toy opens that toy, not its neighbour (#84) @phone', async ({ page }) => {
+      await checkToyMiddles(page);
+    });
+  });
 
   test('lands in the phone artboard and never requests 3D files @phone', async ({ page }) => {
     const requests: string[] = [];
