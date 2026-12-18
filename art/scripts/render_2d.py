@@ -63,7 +63,7 @@ REFERENCE = bool(arg("reference", False))
 FROM = arg("from", None)
 MIN_PX = 8  # a region narrower or shorter than this is out of frame (Cycles refuses it)
 assert ARTBOARD in ("desktop", "phone") and MOOD in ("lamplit", "daylight")
-OUT = f"{REPO}/art/exports/house2d/raw/{ARTBOARD}/{MOOD}"
+OUT = f"{arg('out', f'{REPO}/art/exports/house2d/raw')}/{ARTBOARD}/{MOOD}"
 os.makedirs(OUT, exist_ok=True)
 
 # ------------------------------------------------------------------ mood (build_lighting.py's set_mood)
@@ -271,6 +271,89 @@ def fan_prints(step_deg):
     return apply
 
 
+def all_of(*poses):
+    """Several poses at once, undone in reverse."""
+    def apply():
+        undos = [p() for p in poses if p]
+
+        def undo():
+            for u in reversed(undos):
+                u()
+        return undo
+    return apply
+
+
+# Step 5, object 2 (#80): the building blocks' own motions as held frames, the house's choppy cartoon
+# style (owner, 2026-12-12). src/room3d/blocks.ts does the same in the 3D room.
+# The face each block shows when it is picked up (its own axes): the G, the vault door, the F, the P.
+BLOCK_FACE = {"block_golazo26": (0, -1, 0), "block_vault": (0, -1, 0),
+              "block_floodnet-jamaica": (1, 0, 0), "block_pomodorocritter": (-1, 0, 0)}
+BLOCK_LIFT, BLOCK_TURN = 0.03, 15  # 3 cm up, at most 15 degrees toward the camera (DESIGN.md)
+
+
+def present(name, k):
+    """A clicked block, k of the way up: lifted, its face turned toward the camera."""
+    def apply():
+        o = bpy.data.objects[name]
+        old = o.matrix_world.copy()
+        piv = old.translation.copy()
+        face = old.to_3x3() @ Vector(BLOCK_FACE[name])
+        to_cam = cam.matrix_world.translation - piv
+        a = math.atan2(to_cam.y, to_cam.x) - math.atan2(face.y, face.x)
+        a = (a + math.pi) % (2 * math.pi) - math.pi
+        a = max(-math.radians(BLOCK_TURN), min(math.radians(BLOCK_TURN), a)) * k
+        r = Matrix.Translation(piv) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation(-piv)
+        o.matrix_world = Matrix.Translation((0, 0, BLOCK_LIFT * k)) @ r @ old
+
+        def undo():
+            o.matrix_world = old
+        return undo
+    return apply
+
+
+def turn_part(names, pivot, axis, deg):
+    """Parts of a block turned about a line in the block's own space (pivot and axis)."""
+    def apply():
+        olds = [(bpy.data.objects[n], bpy.data.objects[n].matrix_basis.copy()) for n in names]
+        r = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(deg), 4, Vector(axis)) @ Matrix.Translation(-Vector(pivot))
+        for o, m in olds:
+            inv = o.matrix_parent_inverse
+            o.matrix_basis = inv.inverted() @ r @ inv @ m
+
+        def undo():
+            for o, m in olds:
+                o.matrix_basis = m
+        return undo
+    return apply
+
+
+def vault_door(deg):
+    """The brass door, its dial and hinges, swung open on the hinge at its left edge."""
+    return turn_part(["block_vault__inlay_door", "block_vault__inlay_dial", "block_vault__inlay_hinge_0", "block_vault__inlay_hinge_1"],
+                     (-0.0615, -0.0436, 0), (0, 0, 1), -deg)
+
+
+WAVES = ["front_low", "front", "end_a", "back", "end_b"]
+TIDE_FRAMES, TIDE_MS = 6, 1100
+
+
+def tide(i):
+    """One swell passing through the five wave blocks, each a little behind the one before."""
+    def apply():
+        t = (i / (TIDE_FRAMES + 1)) * (TIDE_MS / 2 + 490) / TIDE_MS * 2 * math.pi
+        olds = []
+        for n, w in enumerate(WAVES):
+            o = bpy.data.objects[f"block_floodnet-jamaica__wave_{w}"]
+            olds.append((o, o.location.copy()))
+            o.location.z += 0.013 * max(0.0, math.sin(min(math.pi, max(0.0, t - n * 0.7))))
+
+        def undo():
+            for o, loc in olds:
+                o.location = loc
+        return undo
+    return apply
+
+
 FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12)]]
 
 # #76: one lap of the oval in 24 even steps (k = 24 is the parked engine again), the house's choppy
@@ -348,6 +431,18 @@ LAYERS = [
     ("door", "ajar", None),                            # the front door (go outside)
     ("welcome_note", "rest", None),
     *[(t, "rest", None) for t in TOYS],
+    # the building blocks (Step 5, object 2): half way up and up, on a click; on hover, the flood
+    # blocks' tide. The two dials turn only in the 3D room: at this size a turned vault dial changes
+    # no pixel anyone could see, and the tomato's a few dozen (measured 2026-12-18)
+    ("block_golazo26", "lift", present("block_golazo26", 0.5)),
+    ("block_golazo26", "lifted", present("block_golazo26", 1)),
+    ("block_vault", "lift", all_of(vault_door(12), present("block_vault", 0.5))),
+    ("block_vault", "lifted", all_of(vault_door(28), present("block_vault", 1))),
+    *[("block_floodnet-jamaica", f"tide_{i}", tide(i)) for i in range(1, TIDE_FRAMES + 1)],
+    ("block_floodnet-jamaica", "lift", present("block_floodnet-jamaica", 0.5)),
+    ("block_floodnet-jamaica", "lifted", present("block_floodnet-jamaica", 1)),
+    ("block_pomodorocritter", "lift", present("block_pomodorocritter", 0.5)),
+    ("block_pomodorocritter", "lifted", present("block_pomodorocritter", 1)),
     ("controller", "pressed", move_local("controller__button_south", dz=-0.002)),
     ("photo_prints", "fanned", fan_prints(6)),                  # placeholder: about ±12 degrees (#42)
 ]
