@@ -345,7 +345,17 @@ test.describe('2D house', () => {
     await expect(panel).toHaveCount(0);
     await expect(blocks.first()).toBeFocused();
     await page.getByRole('button', { name: 'Tidy up' }).click();
-    await expect(objectButton(page, /block · Projects$/)).toHaveCount(0, { timeout: 5000 });
+    // one at a time, as a kid puts them back (owner, 2026-12-17): a pick-up every 400 ms
+    const delays = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('img.is-toy'))
+        .map((a) => (a.effect as KeyframeEffect).getTiming().delay as number)
+        .sort((a, b) => a - b),
+    );
+    expect(delays.length).toBeGreaterThanOrEqual(4);
+    delays.forEach((d, i) => expect(d).toBe(i * 400));
+    await expect(objectButton(page, /block · Projects$/)).toHaveCount(0, { timeout: 8000 });
     await expect(box).toBeFocused();
   });
 
@@ -522,5 +532,71 @@ test.describe('2D house on phones @phone', () => {
     expect(requests.filter((u) => /room3d|\.glb|\.ktx2|three|rapier|detect-gpu/i.test(u))).toEqual([]);
     expect(requests.filter((u) => /\/art\/house2d\/[^/]+\/desktop\//.test(u))).toEqual([]);
     expect(requests.filter((u) => /\/art\/loading\/desktop\//.test(u))).toEqual([]);
+  });
+});
+
+// The 3D room (Step 5, #80): offered on preview builds while it is built, loaded only on the click.
+test.describe('3D room (preview builds)', () => {
+  test('"See it in 3D" loads the room over the house, and "Flat house" goes back', async ({ page }) => {
+    test.setTimeout(240000); // headless Chrome draws WebGL in software: slow, but real
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await enter(page);
+    const see = page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' });
+    await expect(see).toBeVisible();
+    expect(requests.filter((u) => /room3d|\.glb|\.ktx2|rapier/i.test(u))).toEqual([]);
+    await see.click();
+    await expect(page.locator('.room3d-layer canvas')).toBeAttached();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    // the house's own DOM stays on top: every object button, and the <h1> for screen readers (the
+    // name the eye sees is the room's own lettering on the sign)
+    await expect(page.locator('#house-title')).toHaveText('Ellison Naz');
+    await expect(objectButton(page, /toy box/i).first()).toBeAttached();
+    await page.locator('.house-topbar').getByRole('button', { name: 'Flat house' }).click();
+    await expect(page.locator('.room3d-layer')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-room3d', /.*/);
+  });
+
+  test('the workbench shows one object on its own, with a button for each motion', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?bench=toybox');
+    await expect(page.getByRole('heading', { level: 1, name: 'Toy box and nameplate' })).toBeVisible();
+    await expect(page.locator('.bench canvas')).toBeAttached();
+    await expect(page.locator('.bench-busy')).toHaveCount(0, { timeout: 90000 });
+    for (const name of ['Hover', 'Open', 'Open as a first visit', 'Close', 'Inviting rattle', 'Nameplate glint'])
+      await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Flat house frames' }).click();
+    await expect(page.locator('.bench-2d img').first()).toBeAttached();
+  });
+
+  test('the blocks spill from the box with real physics and settle on their pads', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?bench=blocks');
+    await expect(page.locator('.bench-busy')).toHaveCount(0, { timeout: 90000 });
+    await page.waitForFunction(() => 'report' in ((window as unknown as { __spill?: object }).__spill ?? {}));
+    type Row = { id: string; y: number; off: number; moving: boolean };
+    const report = () => page.evaluate(() => (window as unknown as { __spill: { report: () => Row[] } }).__spill.report());
+    await page.getByRole('button', { name: 'Open and spill', exact: true }).click();
+    // in the air above the box, then all four down on their pads. Headless Chrome draws in software,
+    // at a few frames a second on CI, and the physics then runs in slow motion (each frame gives the
+    // world at most 0.1 s): the 3 seconds are checked on real hardware, here only that they land
+    await expect.poll(async () => Math.max(...(await report()).map((r) => r.y)), { timeout: 20000 }).toBeGreaterThan(0.6);
+    await expect.poll(async () => (await report()).filter((r) => !r.moving && r.off < 0.002).length, { timeout: 60000 }).toBe(4);
+  });
+
+  test('every toy leaves the box with its own feel and settles on its pad: flasks, controller, prints (#80)', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?bench=spill');
+    await expect(page.locator('.bench-busy')).toHaveCount(0, { timeout: 90000 });
+    await page.waitForFunction(() => 'report' in ((window as unknown as { __spill?: object }).__spill ?? {}));
+    type Row = { id: string; y: number; off: number; moving: boolean };
+    const report = () => page.evaluate(() => (window as unknown as { __spill: { report: () => Row[] } }).__spill.report());
+    expect((await report()).map((r) => r.id).sort()).toEqual(
+      ['block_floodnet-jamaica', 'block_golazo26', 'block_pomodorocritter', 'block_vault', 'controller', 'flask_paper', 'flask_ra', 'photo_prints'],
+    );
+    await page.getByRole('button', { name: 'Open and spill', exact: true }).click();
+    await expect.poll(async () => Math.max(...(await report()).map((r) => r.y)), { timeout: 20000 }).toBeGreaterThan(0.6);
+    // all eight down, exactly on their pads (the house's buttons over the room line up); slow on CI, as above
+    await expect.poll(async () => (await report()).filter((r) => !r.moving && r.off < 0.002).length, { timeout: 90000 }).toBe(8);
   });
 });

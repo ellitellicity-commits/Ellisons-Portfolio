@@ -92,7 +92,7 @@ Not used: a router library (one page, hash sections, plus `/credits`), a CSS fra
 | View | What it is | Code it loads |
 |---|---|---|
 | **Plain view** (hidden, [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)) | the prerendered HTML itself, styled for reading; hidden while a house view shows, never offered as a view | HTML + CSS + ≤ 10 KB JS (theme). Works with no JavaScript; shown without JS and in the failure state. |
-| **2D house** | a layer over the same HTML: Blender renders positioned in an artboard, real `<button>`s over each object, sections shown as panels | + house chunk ≤ 80 KB gz, render layers, audio after the first click |
+| **2D house** | a layer over the same HTML: Blender renders positioned in an artboard, real `<button>`s over each object, sections shown as panels | + house chunk ≤ 90 KB gz, render layers, audio after the first click |
 | **3D room** | a WebGL canvas over the same HTML, same buttons mirrored in a hidden DOM list, same panels | + 3D chunk (three, r3f, drei, rapier) ~1.2 MB gz, GLBs. Never on phones. |
 
 ### One content file, real HTML underneath
@@ -276,7 +276,7 @@ From DESIGN.md, with the 2D art budget restated for Blender renders.
 | Heading font | Latin subset ≈ 35 KB, preloaded; all fonts WOFF2 subsets, `font-display: swap` |
 | Boot script (inline) | ≤ 2 KB |
 | Loading screen, 2D/phone | ≤ 340 KB desktop, ≤ 300 KB phone (layers + bird sheet, full 1920 × 1080; #63), ≤ 3 KB JS |
-| 2D house JS | ≤ 80 KB gz (house layer, choreography, audio engine) |
+| 2D house JS | ≤ 90 KB gz (house layer, choreography, audio engine; raised from 80 KB for Step 5's motions, owner 2026-12-17, #82) |
 | **2D house art, first view** (background plate, fixed objects, closed toy box, one mood) | **≤ 400 KB desktop, ≤ 260 KB phone** (AVIF), approved in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18); phone raised from 220 KB for lighter compression, and desktop served at 2560 and 1920 wide, never below 1920 × 1080 (owner, 2026-12-12, [#63](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/63)) |
 | 2D house art, streamed after | toys + state renders ≤ 250 KB desktop, ≤ 150 KB phone; the other mood only on theme switch |
 | 2D house | LCP ≤ 2.5 s on a mid-range phone over 4G; 60 fps during the spill |
@@ -369,8 +369,9 @@ Each step is its own stage: one issue, its own branch, a PR that closes the issu
 | **1. Stage 3: scaffold** | Vite + React + TS app; the content file with validation; the **complete plain view** (all sections, real content, both themes, toggle placeholder); prerender; `/credits`; GitHub fetch + snapshot; photo pipeline; mailbox function; env automation (setup-env, env:push, secret scan); Playwright smoke tests; Vercel project | **The plain view**, live on a preview URL, then production when the owner approves. It needs no art. Every visitor gets the plain view until the 2D house ships. |
 | **2. Blender P0 assets** | every model visible in the 2D house (room, props, toys, pile, set pieces, stickers) and the loading scene, in `scene.blend`, with the render cameras | Nothing on the site. Review renders for the owner. |
 | **3. 2D house art + release** | **phone test first:** render the toy box, the rug and two toys, view them on a real phone, check load time and look; if too heavy or off, switch to a simpler stylized render (flatter shading, fewer shadows) from the same models. Then render the 2D layers, layout JSON, toy glyphs, sticker art and loading layers from the P0 models; the 2D house layer, choreography, audio engine and sounds, loading screen, service worker | **The 2D house** as the default landing on every device (phones in portrait). No visible plain view; the plain HTML stays underneath ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). |
-| **4. Remaining Blender assets (P1)** | realtime versions: colliders, decimated meshes, lightmap bakes, GLB exports, KTX2, pile instance transforms, the 3D loading scene | Nothing visible yet; optimized GLBs committed behind the 3D flag. |
-| **5. 3D room** | r3f scene, Rapier physics, GPU tiers, hover labels and mirror list, camera dolly, 3D loading scene | **"See it in 3D"** on capable laptops, desktops and tablets. Never phones. |
+| **4. The Blueprint: remaining Blender assets (P1)** | realtime versions: colliders, decimated meshes, lightmap bakes, GLB exports, KTX2, pile instance transforms, the 3D loading scene | Nothing visible yet; optimized GLBs committed behind the 3D flag. |
+| **5. Bringing Items to Life: 3D room** ([#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)) | r3f scene, Rapier physics, GPU tiers, hover labels and mirror list, a focus shot per object (the camera moves to the object's own framed angle), 3D loading scene, and the 2D motions moved here on 2026-12-16. Built one object at a time; after each, the owner sees how it acts and approves it before the next (owner, 2026-12-17) | **"See it in 3D"** on capable laptops, desktops and tablets. Never phones. |
+| **6. The Icing on the Cake** | extra items, transitions and cut scenes (owner to list) | to be planned after Step 5 |
 
 ## Stage 2 cross-check: contradictions and resolutions
 

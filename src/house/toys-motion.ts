@@ -41,10 +41,69 @@ export function putAway(el: HTMLElement, dx: number, dy: number, delay = 0, from
   );
 }
 
+/** Tidy up, one toy (owner, 2026-12-17): picked up, carried over the box, dropped in behind its
+ *  front rim (`rim`: the rim's height from the toy's centre, px; the toy is cut off below it). */
+export function putBack(el: HTMLElement, dx: number, rim: number, delay: number, ms: number): Animation {
+  const hh = (el.getBoundingClientRect().height / 2) * 0.9; // its half height as carried (scale 0.9)
+  const over = rim - hh - 22; // held over the box, its bottom clear of the rim
+  const end = rim + hh + 2; // fallen in, wholly below the rim
+  const at = (c: number, scale = 0.9, turn = 0) => ({
+    transform: `translate(${dx}px, ${c}px) rotate(${turn}deg) scale(${scale})`,
+    clipPath: `inset(0% 0% ${Math.min(100, (Math.max(0, c + hh - rim) / (2 * hh)) * 100).toFixed(1)}% 0%)`,
+  });
+  return el.animate(
+    [
+      { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', clipPath: 'inset(0% 0% 0% 0%)', easing: 'cubic-bezier(.2,.7,.4,1)' },
+      { offset: 0.2, transform: 'translate(0px, -16px) rotate(-5deg) scale(1.04)', clipPath: 'inset(0% 0% 0% 0%)', easing: 'cubic-bezier(.45,0,.55,1)' },
+      { offset: 0.72, ...at(over, 0.9, 4), easing: 'cubic-bezier(.5,0,1,1)' },
+      { offset: 0.86, ...at(over + (end - over) * 0.35, 0.9, 2), easing: 'cubic-bezier(.3,0,1,1)' },
+      { ...at(end) },
+    ],
+    { duration: ms, delay, fill: 'forwards' },
+  );
+}
+
 /** Dropped away from the box: spring back to the pad. */
 export function springBack(el: HTMLElement, from: string): Animation {
   return el.animate(
     [{ transform: from }, { offset: 0.7, transform: 'translate(0, 0) scale(1, 0.96)' }, { transform: 'translate(0, 0) scale(1)' }],
     { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' },
   );
+}
+
+export type DragState = { id: string; x: number; y: number; moved: boolean; over: boolean };
+/** A drag's move (spilled toys only): past 6 px the toy and its button follow the pointer.
+ *  Returns whether it is over the toy box (`box`, as a fraction of the stage), where the rim lights up. */
+export function dragMove(d: DragState, e: PointerEvent, btn: HTMLElement, toy: HTMLElement | null | undefined, box: readonly number[] | undefined, stage: DOMRect | undefined): boolean {
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.moved && Math.hypot(dx, dy) < 6) return d.over;
+  d.moved = true;
+  const move = `translate(${dx}px, ${dy}px)`;
+  if (toy) toy.style.transform = `${move} scale(1.05)`;
+  btn.style.transform = move;
+  if (!box || !stage) return (d.over = false);
+  const x = (e.clientX - stage.left) / stage.width, y = (e.clientY - stage.top) / stage.height;
+  return (d.over = x >= box[0]! && x <= box[2]! && y >= box[1]! && y <= box[3]!);
+}
+
+/** The inviting rattle (DESIGN.md, Toy box, Ambient Motion Rule): if nobody has opened the box
+ *  8 s after arriving, it rattles once to invite a click, at most three times in all, 20 s apart,
+ *  never while a panel or dialog is open. Silent until the first click (the sound engine's own rule).
+ *  One rattle is two quick lifts of the lid: `step` counts four steps (odd = lifted; 2D: its hover
+ *  frame). Never once the box has been `opened`. Returns a cancel function. */
+export function invite(step: (f: (n: number) => number) => void, opened: { current: boolean }, sound: () => void): () => void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  const timers = [8000, 28000, 48000].map((ms) =>
+    setTimeout(() => {
+      if (opened.current || document.querySelector('.house-panel, dialog[open]')) return;
+      sound();
+      for (const at of [0, 120, 240, 360]) timers.push(setTimeout(() => step((n) => n + 1), at));
+    }, ms),
+  );
+  return () => timers.forEach(clearTimeout);
+}
+
+/** The box jolts slightly as the lid comes down (DESIGN.md, Toy box): a 2 px dip and back. */
+export function jolt(el: HTMLElement | null) {
+  el?.animate([{ transform: 'none' }, { transform: 'translateY(2px) rotate(-0.3deg)', offset: 0.35 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
 }

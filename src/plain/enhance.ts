@@ -199,7 +199,12 @@ document.addEventListener('click', (e) => {
   switchView(want, el.hasAttribute('data-skip-to-plain') ? $('#main') : null);
 });
 
-if (store.getState().view === 'house' && $('#loading')) void enterHouse();
+// test builds: /?bench=<object> is the workbench, one object on its own for review (#80)
+const bench = 'preview' in document.documentElement.dataset ? new URLSearchParams(location.search).get('bench') : null;
+if (bench) {
+  delete document.documentElement.dataset.loading;
+  void import('../house/main').then((m) => m.mountBench(bench)); // through the house's chunk, as the 3D room loads
+} else if (store.getState().view === 'house' && $('#loading')) void enterHouse();
 
 // ---------- Leave dialog ----------
 document.addEventListener('click', (e) => {
