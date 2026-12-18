@@ -291,7 +291,7 @@ export async function loadRoom(
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       for (const mat of ([] as THREE.Material[]).concat(mesh.material) as THREE.MeshStandardMaterial[]) {
-        if (mat.emissiveIntensity > 0 && mat.emissive?.getHex()) emissive.push({ mat, intensity: mat.emissiveIntensity });
+        if (mat.emissiveIntensity > 0 && mat.emissive?.getHex() && mat.name !== 'MAT_controller_light') emissive.push({ mat, intensity: mat.emissiveIntensity });
         if (set && /^MAT_rt_/.test(mat.name) && mesh.geometry.attributes.uv1) {
           if (!mat.userData.pfLit) {
             mat.userData.pfLit = true;

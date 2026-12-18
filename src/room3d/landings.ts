@@ -3,11 +3,13 @@
 // blocks' own (blocks.ts):
 // - Flasks: the stitched face blinks once, once it has settled after landing, and on hover (their
 //   jiggle, squash and lean: flasks.ts)
-// - Controller: a short vibration shake once it is down (about ±1 mm, 150 ms), as a rumble
+// - Controller: a short vibration shake once it is down (about ±1 mm, 150 ms), as a rumble, and at
+//   the start of a hover (its light, sticks and button: controller.ts)
 // - Photo prints: they leave the box as one neat stack and fan out into their places on their pad
 // The moving parts are their own Blender objects (flask_*__eyes, photo_prints__print_*).
 import * as THREE from 'three';
 import { BlockMotions } from './blocks';
+import { ControllerMotions } from './controller';
 import { FlaskMotions } from './flasks';
 
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
@@ -27,6 +29,7 @@ const GATHER_MS = 160; // picked up: squared up into a stack
 export class ToyMotions {
   private readonly blocks: BlockMotions;
   private readonly flasks: FlaskMotions;
+  readonly controller: ControllerMotions;
   private readonly blinks = new Map<string, Blink>();
   private readonly buzzes = new Map<string, Buzz>();
   private readonly fans = new Map<string, Fan>();
@@ -34,10 +37,13 @@ export class ToyMotions {
   private readonly stacks = new Map<string, Print[]>();
   /** the stacks squared up now: only those fan out when they come to rest */
   private readonly stacked = new Set<string>();
+  /** the controller moved in the last frame: one more puts its light out */
+  private lit = false;
 
   constructor(private readonly groups: Map<string, THREE.Object3D>) {
     this.blocks = new BlockMotions(groups.get('toy-blocks'));
     this.flasks = new FlaskMotions(groups.get('toy-flasks'));
+    this.controller = new ControllerMotions(groups.get('toy-controller'));
     for (const stack of groups.get('toy-prints')?.children ?? []) {
       const prints = stack.children.filter((c) => c.name.startsWith(`${stack.name}__print_`));
       if (!prints.length) continue;
@@ -59,7 +65,7 @@ export class ToyMotions {
   }
 
   get busy() {
-    return this.blocks.busy || this.flasks.busy || this.blinks.size > 0 || this.buzzes.size > 0 || this.fans.size > 0;
+    return this.lit || this.blocks.busy || this.flasks.busy || this.controller.busy || this.blinks.size > 0 || this.buzzes.size > 0 || this.fans.size > 0;
   }
 
   /** A print stack's prints squared up into one stack (`on`), or fanned as made. */
@@ -84,20 +90,28 @@ export class ToyMotions {
   hot(id: string | null) {
     this.blocks.hot(id);
     this.flasks.hot(id);
+    this.controller.hot(id);
     if (id) this.blink(id, 60);
+    if (id) this.buzz(id);
   }
   present(id: string | null, still = false) {
     this.blocks.present(id, still);
     this.flasks.present(id, still);
+    this.controller.present(id, still);
   }
-  /** The keyboard's focus is on this toy (null: none): a flask leans toward the camera. */
+  /** The keyboard's focus is on this toy (null: none): a flask leans toward the camera, the
+   *  controller's sticks make a circle. */
   lean(id: string | null) {
     this.flasks.lean(id);
+    this.controller.lean(id);
   }
   /** As it lay on the rug, now: its body, or the hand, moves it from here on. */
   drop(id: string) {
     this.blocks.drop(id);
     this.flasks.drop(id);
+    const z = this.buzzes.get(id);
+    if (z) z.node.position.copy(z.p);
+    this.buzzes.delete(id);
   }
 
   /** Something moved a toy that lay still: the fanned prints close up, so they stay as small as their body. */
@@ -123,10 +137,7 @@ export class ToyMotions {
   rested(id: string, room = true) {
     this.blocks.rested(id);
     this.blink(id, BLINK_DELAY);
-    if (id === 'controller') {
-      const node = this.groups.get('toy-controller')?.getObjectByName(id);
-      if (node) this.buzzes.set(id, { node, p: node.position.clone(), t: 0 });
-    }
+    this.buzz(id);
     if (this.fans.get(id)?.back) this.stack(id, true); // put down before it was squared up
     if (this.stacked.has(id) && room) this.fans.set(id, { prints: this.stacks.get(id)!, t: 0 });
     // knocked while they lay fanned out, up against something: gathered into a stack again
@@ -144,9 +155,6 @@ export class ToyMotions {
     const b = this.blinks.get(id);
     if (b) this.eyes(b, 1);
     this.blinks.delete(id);
-    const z = this.buzzes.get(id);
-    if (z) z.node.position.copy(z.p);
-    this.buzzes.delete(id);
     if (this.fans.has(id) || this.stacks.has(id)) this.stack(id, false);
   }
 
@@ -154,12 +162,15 @@ export class ToyMotions {
   reset() {
     this.blocks.reset();
     this.flasks.reset();
+    this.controller.reset();
     for (const id of [...this.blinks.keys(), ...this.buzzes.keys(), ...this.stacks.keys()]) this.stop(id);
   }
 
   update(dt: number) {
     if (this.blocks.busy) this.blocks.update(dt);
     if (this.flasks.busy) this.flasks.update(dt);
+    if (this.controller.busy || this.lit) this.controller.update(dt);
+    this.lit = this.controller.busy;
     for (const [id, b] of this.blinks) {
       b.t += dt;
       const t = b.t - b.delay;
@@ -204,6 +215,11 @@ export class ToyMotions {
         this.fans.delete(id);
       }
     }
+  }
+
+  private buzz(id: string) {
+    const node = id === 'controller' && !this.buzzes.has(id) ? this.groups.get('toy-controller')?.getObjectByName(id) : null;
+    if (node) this.buzzes.set(id, { node, p: node.position.clone(), t: 0 });
   }
 
   /** The eyes shut along their own up, about their own middle (open = 1). */

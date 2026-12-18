@@ -869,12 +869,13 @@ The owner approved every planned motion and every new idea on the December 10 li
 - *As built, hover, click and focus (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80), 2026-12-18):* the jiggle (about 6% taller and flatter, dying away in 0.8 s) and the squash (about 14%, springing back in 0.65 s) stretch the whole flask about its base and keep its volume. On keyboard focus it tips 9° toward the camera over the near edge of its base, for as long as the focus is on it; pointing at it does not make it lean. In the flat house the blink and the lean are rendered frames, and the jiggle, the squash and the rocking after it lands move the whole picture. Reduced motion: none of them.
 
 #### Controller
-- A face button presses in on click *(planned)*. Both *(2D: the button is its own layer)*.
+- A face button presses in on click. Both *(2D: the button is its own layer)*.
 - **The sticks lean toward the cursor** (owner refinement): while hovered, each stick leans up to 12° toward the pointer and follows it, then eases back over 250ms on leave. On touch, they lean toward the tap point. On keyboard focus, they make one small circle. Both *(2D: each stick cap is its own layer and shifts 1 to 3px toward the pointer)*.
 - A short vibration shake (±1px, 150ms) at the start of hover and on landing. Both.
 - A small status light on the top edge of the shell blinks on hover. Both *(2D: a lit-light sprite; the light is a new small part on the Blender model)*.
 - If it lands face down, a hard-plastic button click plays. 3D (2D landings are always face up).
 - *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* a full tumble out of the box (0.7 to 1 turn), a hard-plastic clatter (restitution 0.2), a quick rock on its grips (about 0.4 s), then the short rumble (about 1 mm, 150 ms). It is always set down face up on its pad, so the face-down click does not come up.
+- *As built, hover, click and focus (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80), 2026-12-18):* the status light is a small amber pill (Lamplight Amber) in the ridge at the top of the shell, `controller__light`, all but dark at rest; it blinks twice and stays lit while the controller is pointed at or focused. The button nearest the camera goes 4 mm in and comes back out (about 0.3 s). On keyboard focus the sticks go once round in 0.65 s, then stand up. In the flat house these are rendered frames: the light lit, the button in, and both sticks leaning one of eight ways, the one nearest the pointer; the shake moves the whole picture. Reduced motion: none of them.
 
 #### Photo prints
 - Spills as one stack and fans out *(planned)*. Both.

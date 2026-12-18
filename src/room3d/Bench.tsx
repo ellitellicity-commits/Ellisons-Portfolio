@@ -32,13 +32,13 @@ function flipbook(frames: string[], times: number[], show: (f: string) => void) 
   const timers = frames.map((f, i) => setTimeout(() => show(f), times[i]));
   return () => timers.forEach(clearTimeout);
 }
-type Layer2D = { rect: [number, number, number, number]; file: string };
+type Layer2D = { rect: [number, number, number, number]; /** the object itself, without its shadow */ hit?: [number, number, number, number]; file: string };
 /** The object's rendered frames, by state (the layout JSON, as src/house/layout.ts reads it). */
 async function frames2d(group: string, mood: Mood): Promise<Record<string, Layer2D>> {
-  const ab = (await import('../generated/house2d-layout-desktop.json')).default as unknown as { layers: Record<string, Record<string, { rect: Layer2D['rect'] }>> };
+  const ab = (await import('../generated/house2d-layout-desktop.json')).default as unknown as { layers: Record<string, Record<string, Pick<Layer2D, 'rect' | 'hit'>>> };
   const out: Record<string, Layer2D> = {};
   for (const [id, l] of Object.entries(ab.layers[mood] ?? {}))
-    if (id.startsWith(`${group}__`)) out[id.slice(group.length + 2)] = { rect: l.rect, file: `/art/house2d/${mood}/desktop/${id}` };
+    if (id.startsWith(`${group}__`)) out[id.slice(group.length + 2)] = { rect: l.rect, hit: l.hit, file: `/art/house2d/${mood}/desktop/${id}` };
   return out;
 }
 
@@ -129,6 +129,18 @@ const OBJECTS: Record<string, BenchObject> = {
       { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
     ],
     note: 'The rug is not drawn: the controller lands at its height, as in the room.',
+  },
+  'controller-touch': {
+    title: 'Controller: hover, click and focus',
+    groups: ['toybox', 'toy-controller'],
+    flat: ['controller'],
+    out: true,
+    actions: [
+      { id: 'hover:controller', label: 'Hover', hint: 'A short shake, the status light blinks twice and stays lit, and both sticks lean toward your pointer. Better by hand: move the pointer around on the controller' },
+      { id: 'click:controller', label: 'Click, click again to close', hint: 'The nearest face button presses in' },
+      { id: 'focus:controller', label: 'Keyboard focus', hint: 'No pointer to follow, so the sticks make one small circle' },
+    ],
+    note: 'Point at the controller and move around on it: the sticks follow. The rug is not drawn.',
   },
   prints: {
     title: 'Photo prints',
@@ -581,7 +593,14 @@ function FlatToys({ ids, mood, cmd }: { ids: string[]; mood: Mood; cmd: Cmd | nu
   const [at, setAt] = useState<Record<string, string>>({});
   const els = useRef(new Map<string, HTMLDivElement>());
   const open = useRef<string | null>(null);
-  const frames = useMemo(() => new ToyFrames((id, state) => setAt((was) => ({ ...was, [id]: state })), (id) => els.current.get(id) ?? null), []);
+  const made = useRef(layers);
+  made.current = layers;
+  const frames = useMemo(() => new ToyFrames((id, state) => setAt((was) => ({ ...was, [id]: state })), (id) => els.current.get(id) ?? null, (id) => {
+    const l = made.current?.[id]?.rest, r = els.current.get(id)?.getBoundingClientRect();
+    if (!l || !r) return null;
+    const [x, y, x1, y1] = l.rect, h = l.hit ?? l.rect;
+    return [r.left + (((h[0] + h[2]) / 2 - x) / (x1 - x)) * r.width, r.top + (((h[1] + h[3]) / 2 - y) / (y1 - y)) * r.height];
+  }), []);
   useEffect(() => () => frames.reset(), [frames]);
   useEffect(() => void Promise.all(ids.map((id) => frames2d(id, mood))).then((all) => setLayers(Object.fromEntries(ids.map((id, i) => [id, all[i]!])))), [ids, mood]);
   const click = (id: string) => frames.present((open.current = open.current === id ? null : id));

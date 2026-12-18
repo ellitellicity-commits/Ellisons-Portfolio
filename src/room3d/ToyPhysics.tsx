@@ -455,11 +455,27 @@ export function ToyPhysics({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, motions, toysOut]);
 
+  // where the pointer is, for the controller's sticks (a tap counts: they lean toward it)
+  const eye = useRef<THREE.Vector2 | null>(null);
+  useEffect(() => {
+    const on = (e: PointerEvent) => {
+      const r = gl.domElement.getBoundingClientRect();
+      (eye.current ??= new THREE.Vector2()).set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+    };
+    const types = ['pointermove', 'pointerdown'] as const;
+    for (const t of types) addEventListener(t, on, { passive: true, capture: true });
+    return () => types.forEach((t) => removeEventListener(t, on, { capture: true }));
+  }, [gl]);
+
   const shade = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() }), []);
   // the world steps while the toys move, or the lid does (it pushes them)
   const lidWas = useRef(new THREE.Matrix4());
   const failed = useRef(false);
   useFrame((_, dt) => {
+    if (motions.controller.following && eye.current) {
+      ray.setFromCamera(eye.current, camera);
+      motions.controller.aim(ray.ray);
+    }
     if (motions.busy) motions.update(Math.min(dt, 0.1) * 1000 * speed);
     if (carry.busy) carry.update(Math.min(dt, 0.1) * 1000 * speed);
     // who is seen: the toys out (once they leave the box: none hangs still in it, waiting its

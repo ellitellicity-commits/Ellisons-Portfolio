@@ -1,13 +1,14 @@
 // The toys' own moves: out of the box, back in, and a spring back when dropped. Loaded on demand
 // (fetched once the house is idle, before anyone can open the box), not with the house's first view.
 import { BlockFrames } from './blocks-motion';
+import { ControllerFrames } from './controller-motion';
 import { FlaskFrames } from './flasks-motion';
 
 /** What the toys out on the rug do in the flat house: each kind its own, told of the same things. */
 export class ToyFrames {
-  private readonly kinds: [BlockFrames, FlaskFrames];
-  constructor(show: (id: string, state: string) => void, el: (id: string) => HTMLElement | null) {
-    this.kinds = [new BlockFrames(show, el), new FlaskFrames(show, el)];
+  private readonly kinds: [BlockFrames, FlaskFrames, ControllerFrames];
+  constructor(show: (id: string, state: string) => void, el: (id: string) => HTMLElement | null, middle: (id: string) => [number, number] | null) {
+    this.kinds = [new BlockFrames(show, el), new FlaskFrames(show, el), new ControllerFrames(show, el, middle)];
   }
   /** On this toy now (null: none): the pointer or the focus; the keyboard's focus; the open panel. */
   hot(id: string | null) {
@@ -15,6 +16,7 @@ export class ToyFrames {
   }
   lean(id: string | null) {
     this.kinds[1].lean(id);
+    this.kinds[2].lean(id);
   }
   present(id: string | null) {
     for (const k of this.kinds) k.present(id);

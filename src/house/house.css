@@ -49,6 +49,7 @@ html[data-view='house'] body {
 .house-outline {
   position: absolute;
   display: block;
+  max-width: none; /* a toy's frame can be wider than its resting picture: drawn over its edges, never squeezed */
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
