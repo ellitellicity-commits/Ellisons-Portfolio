@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Room3D from './Room3D';
 import type { Mood } from './look';
-import type { HouseState } from './Room3D';
+import type { HouseState, Room3DProps } from './Room3D';
 
 const announce = (text: string) => {
   const live = document.getElementById('live');
@@ -19,6 +19,7 @@ export default function Layer({
   house,
   physical,
   onLand,
+  ...play
 }: {
   mood: Mood;
   t: (k: string) => string;
@@ -27,7 +28,7 @@ export default function Layer({
   /** filled with the toys the room flies with real physics (their landing sounds come from here) */
   physical: Set<string>;
   onLand: (toy: string, bounce: number) => void;
-}) {
+} & Pick<Room3DProps, 'hands' | 'onMoved' | 'onBoxed' | 'onSound'>) {
   // the camera frames the object whose panel is open; the index is the nameplate's
   const { panel, ...rest } = house;
   const focus = panel ? (panel.kind === 'section' ? panel.by : 'nameplate') : null;
@@ -55,6 +56,7 @@ export default function Layer({
           if (preview) console.info('[room3d] ready', info);
         }}
         onLand={onLand}
+        {...play}
         onPhysical={(ids) => {
           physical.clear();
           ids.forEach((id) => physical.add(id));
