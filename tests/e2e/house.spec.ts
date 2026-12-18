@@ -619,46 +619,52 @@ test.describe('3D room (preview builds)', () => {
   });
 
   test.describe('the hand, by mouse and by touch', () => {
-  test.use({ hasTouch: true });
-  test('a toy can be dragged into the open box; after a finger drag the next tap still opens its section (#80)', async ({ page }) => {
-    test.setTimeout(240000);
-    await page.goto('/?view=3d');
-    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
-    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
-    await page.keyboard.press('Escape'); // the welcome note
-    type Probes = { __spill: { active: boolean }; __play: { over: boolean; holding: () => string | null } };
-    const box = objectButton(page, /^Toy box/).first();
-    await box.click();
-    await page.waitForFunction(() => (window as unknown as Probes).__spill.active, null, { timeout: 30000 });
-    await page.waitForFunction(() => !(window as unknown as Probes).__spill.active, null, { timeout: 120000 });
-    const toy = objectButton(page, /^V\.A\.U\.L\.T\. block/);
-    const [from, to] = [(await toy.boundingBox())!, (await box.boundingBox())!];
-    const [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 12, y - 4);
-    await page.mouse.move(to.x + to.width * 0.5, to.y + to.height * 0.48, { steps: 12 });
-    await page.waitForFunction(() => (window as unknown as Probes).__play.over, null, { timeout: 60000 });
-    await page.mouse.up();
-    await expect(toy).toHaveCount(0, { timeout: 60000 }); // put away
-    await expect(page.locator('.house-panel')).toHaveCount(0); // a drag is not a click
-    // by touch: no click follows a finger drag, so nothing may be left waiting to swallow the next tap
-    const block = objectButton(page, /^Golazo26 block/);
-    const middle = async () => {
-      const r = (await block.boundingBox())!;
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    };
-    const at = await middle();
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
-    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + i * 8, y: at.y }] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await page.waitForFunction(() => !(window as unknown as { __play: { active: boolean } }).__play.active, null, { timeout: 120000 });
-    await expect(page.locator('.house-panel')).toHaveCount(0);
-    await expect.poll(async () => Math.abs((await middle()).x - at.x), { timeout: 10000 }).toBeGreaterThan(4); // its button went with it
-    const now = await middle();
-    await page.touchscreen.tap(now.x, now.y);
-    await expect(page.locator('.house-panel #project-golazo26')).toBeVisible();
-  });
+    test.use({ hasTouch: true });
+    test('a toy can be dragged into the open box; after a finger drag the next tap still opens its section (#80)', async ({ page }) => {
+      test.setTimeout(240000);
+      await page.goto('/?view=3d');
+      await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
+      await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+      await page.keyboard.press('Escape'); // the welcome note
+      type Probes = { __spill: { active: boolean }; __play: { active: boolean; over: boolean }; __room3d: { room: { groups: Map<string, { visible: boolean }> } } };
+      // this is about the hand, not the look: without a graphics card the whole room draws at under a
+      // frame a second, so only the box and the toys are drawn (everything stays solid)
+      await page.waitForFunction(() => Boolean((window as unknown as Partial<Probes>).__play));
+      await page.evaluate(() => {
+        for (const [name, g] of (window as unknown as Probes).__room3d.room.groups) if (!/^toy/.test(name)) g.visible = false;
+      });
+      const box = objectButton(page, /^Toy box/).first();
+      await box.click();
+      await page.waitForFunction(() => (window as unknown as Probes).__spill.active, null, { timeout: 30000 });
+      await page.waitForFunction(() => !(window as unknown as Probes).__spill.active, null, { timeout: 120000 });
+      const toy = objectButton(page, /^Golazo26 block/);
+      const [from, to] = [(await toy.boundingBox())!, (await box.boundingBox())!];
+      const [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 12, y - 4);
+      await page.mouse.move(to.x + to.width * 0.5, to.y + to.height * 0.48, { steps: 12 });
+      await page.waitForFunction(() => (window as unknown as Probes).__play.over, null, { timeout: 60000 });
+      await page.mouse.up();
+      await expect(toy).toHaveCount(0, { timeout: 60000 }); // put away
+      await expect(page.locator('.house-panel')).toHaveCount(0); // a drag is not a click
+      // by touch: no click follows a finger drag, so nothing may be left waiting to swallow the next tap
+      const block = objectButton(page, /^PomodoroCritter block/);
+      const middle = async () => {
+        const r = (await block.boundingBox())!;
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      };
+      const at = await middle();
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+      for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + i * 8, y: at.y }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForFunction(() => !(window as unknown as Probes).__play.active, null, { timeout: 120000 });
+      await expect(page.locator('.house-panel')).toHaveCount(0);
+      await expect.poll(async () => Math.abs((await middle()).x - at.x), { timeout: 10000 }).toBeGreaterThan(4); // its button went with it
+      const now = await middle();
+      await page.touchscreen.tap(now.x, now.y);
+      await expect(page.locator('.house-panel #project-pomodorocritter')).toBeVisible();
+    });
   });
 });
