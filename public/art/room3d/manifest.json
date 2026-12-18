@@ -16,12 +16,12 @@
   "toybox.glb": 394,
   "lightmaps/glossmap_props_daylight.ktx2": 792,
   "lightmaps/glossmap_props_lamplit.ktx2": 800,
-  "lightmaps/glossmap_shell_daylight.ktx2": 698,
-  "lightmaps/glossmap_shell_lamplit.ktx2": 738,
+  "lightmaps/glossmap_shell_daylight.ktx2": 694,
+  "lightmaps/glossmap_shell_lamplit.ktx2": 735,
   "lightmaps/lightmap_props_daylight.ktx2": 1930,
   "lightmaps/lightmap_props_lamplit.ktx2": 2227,
-  "lightmaps/lightmap_shell_daylight.ktx2": 1825,
-  "lightmaps/lightmap_shell_lamplit.ktx2": 2113,
+  "lightmaps/lightmap_shell_daylight.ktx2": 1820,
+  "lightmaps/lightmap_shell_lamplit.ktx2": 2110,
   "outside/outside_door_daylight.ktx2": 206,
   "outside/outside_door_lamplit.ktx2": 167,
   "outside/outside_window_daylight.ktx2": 29,
@@ -35,7 +35,7 @@
    "groups": [
     "room-shell"
    ],
-   "scale": 8.16621,
+   "scale": 8.03825,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },
@@ -62,7 +62,7 @@
    "groups": [
     "room-shell"
    ],
-   "scale": 108.15,
+   "scale": 108.169,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },
@@ -91,7 +91,7 @@
    "groups": [
     "room-shell"
    ],
-   "scale": 1.36685,
+   "scale": 1.30391,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },
@@ -102,7 +102,7 @@
    "groups": [
     "room-shell"
    ],
-   "scale": 13.527,
+   "scale": 13.4271,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },

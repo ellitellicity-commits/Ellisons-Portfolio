@@ -10,8 +10,9 @@ room looks lit like the 2D renders without computing that light in the browser.
 - Both moods, from build_lighting.py's own set_mood, so they match the 2D renders exactly:
   "lamplit" and "daylight". The 3D room blends between them on the theme switch (DESIGN.md, Room:
   "a lighting blend in 3D"). The mood's exposure is baked in (daylight +0.5 EV).
-- The toy pile is in the bake as an occluder (its contact shadows land on the rug); the spilled toys
-  are not (they start in the box, and they move: AO only, bake_realtime.py).
+- The toy pile and the spilled toys are not in the bake: both move (Step 5, #80), and a baked shadow
+  would stay on the rug as a dark smudge where a piece was. Each has its own soft contact shadow in
+  the 3D room instead (src/room3d/shadows.ts). Until 2026-12-17 the pile was in it.
 - Faces that keep their own material (glass, glowing shades) get no lightmap.
 
 Output (gitignored): art/textures/bake/lightmap_<set>_<mood>.exr (linear, float), the same as an
@@ -81,7 +82,7 @@ SETS = {
 MOODS = ("lamplit", "daylight")
 ONLY_MOODS = set(filter(None, (arg("--moods") or "").split(",")))  # e.g. --moods daylight
 LIGHT_COLLECTIONS = ("LIGHT_lamplit", "LIGHT_daylight", "LIGHT_blockers", "ROOM_outside")
-OCCLUDERS = ("GLB_pile",)
+OCCLUDERS = ()  # the toy pile moves now (#80): not baked in
 
 # set_mood and the mood tables from build_lighting.py (the same lighting the 2D renders use)
 _src = open(os.path.join(REPO, "art", "scripts", "build_lighting.py")).read()
