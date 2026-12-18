@@ -13,10 +13,12 @@ import { colliderSpec, type ColliderSpec } from './colliders';
 import { CAM_FWD, CAM_POS, type ColliderNode, type LoadedRoom } from './look';
 import { BLOCK_FEEL, Spill, type Feel, type ToyBodySource } from './spill';
 import { ToyMotions } from './landings';
+import { letGo } from './bodies';
 import { Carry } from './carry';
 import { Pile } from './pile';
 import { Play } from './play';
 import { boundsOf, ContactShadows } from './shadows';
+import { BEHIND_BOX, floorAt, FURNITURE, RUG, WALLS, YARD } from './floor';
 import type { ToyBox } from './toybox';
 
 /** The hand (object 7, #80): the house's pointer events on a toy's button, or the workbench's on the
@@ -30,13 +32,12 @@ export type Hands = {
   /** the workbench: a throw, without a hand (m/s) */
   toss: (id: string, v: THREE.Vector3) => void;
 };
-/** Where a toy that no longer lies on its pad is in the picture: its outline and bounds, 0 to 1. */
-export type MovedToy = { shape: number[]; hit: [number, number, number, number] };
+/** Where a toy that no longer lies on its pad is in the picture: its outline and bounds, 0 to 1, and
+ *  how near it is, as the house's layers count it (the box 61, the mailbox 84): the nearest gets the click. */
+export type MovedToy = { shape: number[]; hit: [number, number, number, number]; z: number };
 
 const DRAG_PX = 6;
 const HOLD_MS = 300;
-/** The rug (room-shell.glb, COL_rug_1): its edges and its top. */
-const RUG = { x0: 0.55, x1: 2.55, z0: -1.65, z1: -0.15, y: 0.012 };
 
 /** The toy groups whose toys have real bodies (objects 2 to 5, #80). */
 export const PHYSICS_GROUPS = ['toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints'];
@@ -80,6 +81,7 @@ export function ToyPhysics({
   onMoved,
   onBoxed,
   onSound,
+  onError,
 }: {
   room: LoadedRoom;
   /** the toys out of the box (their 2D group names) */
@@ -96,7 +98,7 @@ export function ToyPhysics({
   drive?: boolean;
   onLand?: (toy: string, bounce: number) => void;
   onPhysical?: (ids: string[]) => void;
-  /** fixed colliders besides the loaded groups' own (the workbench's floor and rug walls) */
+  /** fixed colliders besides the loaded groups' own (the workbench's floor) */
   extraStatics?: ColliderSpec[];
   /** the toy box: its rim glows under a held toy, and it hops as one drops in */
   box?: ToyBox | null;
@@ -108,12 +110,18 @@ export function ToyPhysics({
   onBoxed?: (id: string) => void;
   /** the pile's ticks and clatter, the controller's click face down */
   onSound?: (name: string, opts?: { tier?: 0 | 1 | 2 }) => void;
+  /** the physics failed (it cannot go on): the room is opened again */
+  onError?: (e: unknown) => void;
 }) {
   const { world, rapier, step } = useRapier();
   const { camera, gl, scene } = useThree();
   const statics = useMemo(() => {
     room.root.updateMatrixWorld(true);
-    const all = [...room.colliders.filter((c) => (c.userData.body ?? 'static') === 'static').map((c) => colliderSpec(c)), ...(extraStatics ?? [])];
+    // the rug's own soft walls (COL_rug_wall_*) are left out: toys and pieces may leave the rug
+    // (owner, 2026-12-17). The walls of the room and its furniture stop them instead (floor.ts)
+    const all = [...room.colliders.filter((c) => (c.userData.body ?? 'static') === 'static' && !/rug_wall/.test(c.name)).map((c) => colliderSpec(c)), ...WALLS, ...(extraStatics ?? [])];
+    if (room.groups.get('toybox')) all.push(BEHIND_BOX);
+    if (room.groups.get('furniture')) all.push(...FURNITURE);
     // the parked engine has no collider of its own: a box round it, so no toy comes to rest inside it
     const engine = room.groups.get('bridge')?.visible ? room.root.getObjectByName('bridge__engine') : null;
     if (engine) {
@@ -143,7 +151,7 @@ export function ToyPhysics({
       return { node: c, body, collider: body.collider(0) };
     });
   }, [room, world, rapier]);
-  useEffect(() => () => lid.forEach((l) => world.getRigidBody(l.body.handle) && world.removeRigidBody(l.body)), [lid, world]);
+  useEffect(() => () => lid.forEach((l) => letGo(world, l.body)), [lid, world]);
 
   // ---- the toys with bodies
   const onLandRef = useRef(onLand);
@@ -201,7 +209,8 @@ export function ToyPhysics({
   const carry = useMemo(() => {
     const box = room.root.getObjectByName('toybox');
     const at = box ? box.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(1.82, 0.012, -0.9);
-    return new Carry({ at, floorY: at.y + 0.1, rimY: at.y + 0.5, halfX: 0.41, halfZ: 0.2 });
+    const q = box ? box.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+    return new Carry({ at, q, floorY: at.y + 0.1, rimY: at.y + 0.5, halfX: 0.41, halfZ: 0.2 });
   }, [room]);
 
   // ---- objects 6 and 7: the pile's reactions, and toys in the hand, thrown and knocked
@@ -209,7 +218,7 @@ export function ToyPhysics({
   say.current = { onMoved, onBoxed, onSound, toyBox };
   // the soft contact shadows: the pile's pieces first, then the toys
   const pieces = room.pile?.pieces.length ?? 0;
-  const shadows = useMemo(() => new ContactShadows(pieces + toys.size, RUG.y), [pieces, toys]);
+  const shadows = useMemo(() => new ContactShadows(pieces + toys.size, room.groups.get('room-shell') ? floorAt : () => RUG.y), [pieces, toys, room]);
   const toyBounds = useMemo(() => new Map([...toys.keys()].flatMap((id) => {
     const parts = spill.parts(id);
     return parts ? [[id, boundsOf(parts.pts, parts.rest.q)] as const] : [];
@@ -226,18 +235,35 @@ export function ToyPhysics({
     () => (room.pile ? new Pile(rapier as typeof RAPIER, world, room.pile, reduced() ? 0 : (navigator.hardwareConcurrency ?? 8) <= 4 ? 40 : 64, (name, tier) => say.current.onSound?.(name, { tier }), shadows) : null),
     [room, world, rapier, shadows],
   );
+  const playRef = useRef<Play | null>(null);
+  // how far the prints reach fanned out, as made, in their stack's own frame
+  const fans = useMemo(() => new Map([...toys].filter(([id]) => id === 'photo_prints').map(([id, t]) => {
+    t.node.updateWorldMatrix(true, true);
+    const back = t.node.matrixWorld.clone().invert(), box = new THREE.Box3(), m = new THREE.Matrix4();
+    t.node.traverse((o) => {
+      const g = (o as THREE.Mesh).isMesh && !o.name.startsWith('COL_') ? (o as THREE.Mesh).geometry : null;
+      if (!g) return;
+      if (!g.boundingBox) g.computeBoundingBox();
+      box.union(g.boundingBox!.clone().applyMatrix4(m.multiplyMatrices(back, o.matrixWorld)));
+    });
+    return [id, box] as const;
+  })), [toys]);
   const play = useMemo(() => {
     const node = room.root.getObjectByName('toybox');
     const at = node ? node.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(1.82, 0.012, -0.9);
     const q = node ? node.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
-    return new Play(rapier as typeof RAPIER, world, { at, q, floorY: at.y + 0.1, rimY: at.y + 0.5, halfX: 0.41, halfZ: 0.2 }, RUG, {
+    return new Play(rapier as typeof RAPIER, world, { at, q, floorY: at.y + 0.1, rimY: at.y + 0.5, halfX: 0.41, halfZ: 0.2 }, { ...YARD, y: RUG.y }, {
       land: (id, n) => {
         motions.landed(id, n);
         onLandRef.current?.(id, n);
       },
+      knocked: (id) => motions.knocked(id),
       rested: (id, moved, faceDown) => {
-        if (!moved) return motions.settled(id);
-        motions.rested(id);
+        // the prints fan out only where there is room: against the box or a toy they stay a stack
+        const fan = fans.get(id);
+        const room = !fan || playRef.current!.roomFor(id, fan.getCenter(new THREE.Vector3()), fan.getSize(new THREE.Vector3()).multiplyScalar(0.5));
+        if (!moved) return motions.settled(id, room);
+        motions.rested(id, room);
         if (id === 'controller' && faceDown) say.current.onSound?.('controller-click'); // DESIGN.md: a button pressed by the rug
         say.current.onMoved?.(id, outline(id));
       },
@@ -248,11 +274,12 @@ export function ToyPhysics({
           say.current.toyBox?.hop();
           say.current.onMoved?.(id, null);
           say.current.onBoxed?.(id);
-        });
+        }, toyBounds.get(id));
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room, world, rapier, toys, carry, motions]);
+  playRef.current = play;
   useEffect(() => {
     if ('preview' in document.documentElement.dataset) Object.assign(window, { __play: play, __pile: pile }); // test builds: for probes
     return () => {
@@ -276,7 +303,7 @@ export function ToyPhysics({
     const pts = parts.pts.map((p) => p.clone().applyQuaternion(q0).add(p0).project(cam)).map((p) => [p.x / 2 + 0.5, 0.5 - p.y / 2] as const);
     const hull = convexHull(pts);
     const xs = hull.map((p) => p[0]), ys = hull.map((p) => p[1]);
-    return { shape: hull.flat(), hit: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    return { shape: hull.flat(), hit: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], z: Math.max(45, Math.round(84 + (p0.z + 0.3) * 40)) };
   };
 
   // while a toy is in play, every other toy out on the rug has a body too: they can be knocked
@@ -371,7 +398,7 @@ export function ToyPhysics({
     play.remove(id);
     motions.stop(id);
     if (reduced()) return; // no carry: it is simply gone
-    carry.start(id, t.node);
+    carry.start(id, t.node, toyBounds.get(id));
   };
 
   // toys that come out now leave the box; toys picked up (Tidy up) or gone back are carried in. At
@@ -407,6 +434,7 @@ export function ToyPhysics({
   const shade = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() }), []);
   // the world steps while the toys move, or the lid does (it pushes them)
   const lidWas = useRef(new THREE.Matrix4());
+  const failed = useRef(false);
   useFrame((_, dt) => {
     if (motions.busy) motions.update(Math.min(dt, 0.1) * 1000 * speed);
     if (carry.busy) carry.update(Math.min(dt, 0.1) * 1000 * speed);
@@ -439,7 +467,14 @@ export function ToyPhysics({
       play.reach(ray.ray.origin, ray.ray.direction, lidFrame !== 'closed');
     }
     toyBox?.glow(play.over);
-    if (spill.active || lidMoved || play.active || pile?.active) step(Math.min(dt, 0.1) * speed);
+    if (failed.current || !(spill.active || lidMoved || play.active || pile?.active)) return;
+    try {
+      step(Math.min(dt, 0.1) * speed);
+    } catch (e) {
+      // a physics engine that threw throws on every step after it: never again in this room
+      failed.current = true;
+      onError?.(e);
+    }
   });
 
   const lidM = useRef({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() });

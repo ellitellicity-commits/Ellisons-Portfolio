@@ -1,5 +1,6 @@
 // Step 5 (#80): the contact shadows under the toys and the loose pieces.
 import * as THREE from 'three';
+import { floorAt, RUG } from '../../src/room3d/floor';
 import { describe, expect, it } from 'vitest';
 import { boundsOf, ContactShadows, footprint } from '../../src/room3d/shadows';
 
@@ -38,8 +39,18 @@ describe('contact shadows', () => {
     expect(f.dark).toBeGreaterThan(0.7);
   });
 
+  it('lies on the rug or on the boards, whichever is under it', () => {
+    const s = new ContactShadows(2, floorAt);
+    const m = new THREE.Matrix4(), at = new THREE.Vector3();
+    const y = (i: number) => (s.mesh.getMatrixAt(i, m), at.setFromMatrixPosition(m).y);
+    s.set(0, brick, new THREE.Vector3(1.5, 0.012, -0.4), yaw(0));
+    s.set(1, brick, new THREE.Vector3(0.3, 0, -0.4), yaw(0));
+    expect(y(0)).toBeCloseTo(RUG.y + 0.0008, 5);
+    expect(y(1)).toBeCloseTo(0.0008, 5);
+  });
+
   it('a thing that is not seen has none', () => {
-    const s = new ContactShadows(2, 0.012);
+    const s = new ContactShadows(2, () => 0.012);
     s.set(0, brick, new THREE.Vector3(0, 0.012, 0), yaw(0));
     s.set(0, null);
     expect(s.mesh.geometry.getAttribute('shape').getW(0)).toBe(0);

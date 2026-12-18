@@ -44,17 +44,13 @@ async function frames2d(group: string, mood: Mood): Promise<Record<string, Layer
 type Action = { id: string; label: string; hint: string };
 type BenchObject = { title: string; groups: string[]; group2d?: string; actions: Action[]; note?: string; /** the box open and the toys on their pads from the start */ out?: boolean };
 
-// the room's floor under the rug and the rug's soft walls (room-shell.glb's COL_rug_*), so toys land
-// and stay on a rug-sized patch with no room drawn round them
+// the room's floor, at the height of the rug's top, with no room drawn round it (the room's walls are
+// there too, floor.ts)
 const cuboid = (name: string, position: [number, number, number], half: [number, number, number]): ColliderSpec => ({
   name, asset: 'bench', body: 'static', material: 'rug', shape: { kind: 'cuboid', half }, position, rotation: [0, 0, 0, 1], friction: 0.85, restitution: 0.15,
 });
 const GROUND: ColliderSpec[] = [
   cuboid('bench_floor', [1.55, -0.038, -0.9], [2.5, 0.05, 2.5]),
-  cuboid('bench_rug_wall_1', [0.525, 0.137, -0.9], [0.025, 0.125, 0.8]),
-  cuboid('bench_rug_wall_2', [2.575, 0.137, -0.9], [0.025, 0.125, 0.8]),
-  cuboid('bench_rug_wall_3', [1.55, 0.137, -0.125], [1, 0.125, 0.025]),
-  cuboid('bench_rug_wall_4', [1.55, 0.137, -1.675], [1, 0.125, 0.025]),
 ];
 
 const OBJECTS: Record<string, BenchObject> = {
@@ -79,7 +75,7 @@ const OBJECTS: Record<string, BenchObject> = {
       { id: 'putback', label: 'Put back', hint: 'As Tidy up: one at a time, as a kid puts them back, then the lid shuts' },
       { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
     ],
-    note: 'The rug is not drawn: the blocks land on its floor and its soft walls, where the room has them.',
+    note: 'The rug is not drawn: the blocks land at its height, as in the room.',
   },
   flasks: {
     title: 'Crocheted flasks',
@@ -89,7 +85,7 @@ const OBJECTS: Record<string, BenchObject> = {
       { id: 'putback', label: 'Put back', hint: 'As Tidy up: one at a time, then the lid shuts' },
       { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
     ],
-    note: 'The rug is not drawn: the flasks land on its floor and its soft walls, where the room has them.',
+    note: 'The rug is not drawn: the flasks land at its height, as in the room.',
   },
   controller: {
     title: 'Controller',
@@ -99,7 +95,7 @@ const OBJECTS: Record<string, BenchObject> = {
       { id: 'putback', label: 'Put back', hint: 'As Tidy up, then the lid shuts' },
       { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
     ],
-    note: 'The rug is not drawn: the controller lands on its floor and its soft walls, where the room has them.',
+    note: 'The rug is not drawn: the controller lands at its height, as in the room.',
   },
   prints: {
     title: 'Photo prints',
@@ -109,7 +105,7 @@ const OBJECTS: Record<string, BenchObject> = {
       { id: 'putback', label: 'Put back', hint: 'As Tidy up, then the lid shuts' },
       { id: 'again', label: 'Spill again', hint: 'Put back, then spill' },
     ],
-    note: 'The rug is not drawn: the prints land on its floor and its soft walls, where the room has them.',
+    note: 'The rug is not drawn: the prints land at its height, as in the room.',
   },
   spill: {
     title: 'The whole spill',

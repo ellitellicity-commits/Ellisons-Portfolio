@@ -76,6 +76,13 @@ export class ToyMotions {
     if (this.stacks.has(id)) this.fans.set(id, { prints: this.stacks.get(id)!, t: 0, back: true });
   }
 
+  /** Something moved a toy that lay still: the fanned prints close up, so they stay as small as their body. */
+  knocked(id: string) {
+    const fan = this.fans.get(id);
+    if (fan && !fan.back) this.stack(id, true); // still fanning out
+    else if (this.stacks.has(id) && !this.stacked.has(id)) this.gathered(id);
+  }
+
   /** A toy leaves the box. */
   launched(id: string) {
     this.stop(id);
@@ -87,8 +94,8 @@ export class ToyMotions {
     if (n === 1) this.blocks.landed(id);
   }
 
-  /** A toy is set down on its pad. */
-  rested(id: string) {
+  /** A toy is set down on its pad, or lies still somewhere else; `room`: the prints can fan out here. */
+  rested(id: string, room = true) {
     this.blocks.rested(id);
     const eyes = this.groups.get('toy-flasks')?.getObjectByName(`${id}__eyes`);
     if (eyes) this.blink(id, eyes);
@@ -97,12 +104,14 @@ export class ToyMotions {
       if (node) this.buzzes.set(id, { node, p: node.position.clone(), t: 0 });
     }
     if (this.fans.get(id)?.back) this.stack(id, true); // put down before it was squared up
-    if (this.stacked.has(id)) this.fans.set(id, { prints: this.stacks.get(id)!, t: 0 });
+    if (this.stacked.has(id) && room) this.fans.set(id, { prints: this.stacks.get(id)!, t: 0 });
+    // knocked while they lay fanned out, up against something: gathered into a stack again
+    else if (!room && !this.stacked.has(id) && this.stacks.has(id)) this.fans.set(id, { prints: this.stacks.get(id)!, t: 0, back: true });
   }
 
   /** Put down just where it was: only the prints have something left to do, fan out again. */
-  settled(id: string) {
-    if (this.stacked.has(id) || this.fans.get(id)?.back) this.rested(id);
+  settled(id: string, room = true) {
+    if (this.stacked.has(id) || !room || this.fans.get(id)?.back) this.rested(id, room);
   }
 
   /** Finish whatever this toy is doing now (it is picked up, or put on its pad). */
