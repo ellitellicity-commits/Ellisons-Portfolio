@@ -534,10 +534,13 @@ test.describe('2D house', () => {
       await page.mouse.move(5, 300);
       await page.getByRole('button', { name: mood, exact: true }).first().click();
       await objectButton(page, /^Controller/).hover();
-      await expect(shown).toHaveAttribute('src', new RegExp(`${mood.toLowerCase()}/.*controller__(lit|stick_\\d)-`));
-      // drawn in the proportions it was rendered in: the daylight frames are far wider than the one at rest
-      const off = await shown.evaluate((i: HTMLImageElement) => (i.offsetWidth / i.offsetHeight) / (i.naturalWidth / i.naturalHeight));
-      expect(Math.abs(off - 1), mood).toBeLessThan(0.03);
+      // drawn in the proportions it was rendered in: the daylight frames are far wider than the one at rest.
+      // Its name and its size are read at once: the light blinks, so the picture may be swapped in between
+      await expect.poll(() => shown.evaluate((i: HTMLImageElement, m) => {
+        if (!new RegExp(`${m}/.*controller__(lit|stick_\\d)-`).test(i.src)) return 'another frame';
+        const off = (i.offsetWidth / i.offsetHeight) / (i.naturalWidth / i.naturalHeight);
+        return Number.isNaN(off) ? 'swapped out' : Math.abs(off - 1) < 0.03 ? 'in proportion' : `squeezed: ${off.toFixed(2)}`;
+      }, mood.toLowerCase()), mood).toBe('in proportion');
     }
   });
 
