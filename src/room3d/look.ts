@@ -123,6 +123,13 @@ function patchLoose(mat: THREE.MeshStandardMaterial) {
   const tinted = mat.customProgramCacheKey() === 'pf_pile_tint';
   mat.onBeforeCompile = (sh, r) => {
     prev.call(mat, sh, r);
+    // the sheets' normal maps are stored as x and y only (optimize-glb.ts, --normal-mode). three rebuilds z
+    // just for two-channel formats, and these arrive as RGBA with z at 0: read as pointing into the toy,
+    // it broke the reflections into blocky patches (#80)
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <normal_fragment_maps>',
+      THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.z = sqrt( saturate( 1.0 - dot( mapN.xy, mapN.xy ) ) );\n\tmapN.xy *= normalScale;'),
+    );
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <lights_fragment_maps>',
       THREE.ShaderChunk.lights_fragment_maps
