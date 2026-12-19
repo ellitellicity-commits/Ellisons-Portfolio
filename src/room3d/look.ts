@@ -123,6 +123,13 @@ function patchLoose(mat: THREE.MeshStandardMaterial) {
   const tinted = mat.customProgramCacheKey() === 'pf_pile_tint';
   mat.onBeforeCompile = (sh, r) => {
     prev.call(mat, sh, r);
+    // the sheets' normal maps are stored as x and y only (optimize-glb.ts, --normal-mode). three rebuilds z
+    // just for two-channel formats, and these arrive as RGBA with z at 0: read as pointing into the toy,
+    // it broke the reflections into blocky patches (#80)
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <normal_fragment_maps>',
+      THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.z = sqrt( saturate( 1.0 - dot( mapN.xy, mapN.xy ) ) );\n\tmapN.xy *= normalScale;'),
+    );
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <lights_fragment_maps>',
       THREE.ShaderChunk.lights_fragment_maps
@@ -291,7 +298,7 @@ export async function loadRoom(
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       for (const mat of ([] as THREE.Material[]).concat(mesh.material) as THREE.MeshStandardMaterial[]) {
-        if (mat.emissiveIntensity > 0 && mat.emissive?.getHex()) emissive.push({ mat, intensity: mat.emissiveIntensity });
+        if (mat.emissiveIntensity > 0 && mat.emissive?.getHex() && mat.name !== 'MAT_controller_light') emissive.push({ mat, intensity: mat.emissiveIntensity });
         if (set && /^MAT_rt_/.test(mat.name) && mesh.geometry.attributes.uv1) {
           if (!mat.userData.pfLit) {
             mat.userData.pfLit = true;
