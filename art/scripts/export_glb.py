@@ -108,6 +108,7 @@ PARTS = {
     "toy-controller": [
         ("{0}", r"^(controller__stick_[LR])$"),                   # lean toward the pointer
         ("{0}", r"^(controller__button_[a-z]+)$"),                # press in
+        ("controller__light", r"^controller__light$"),            # the status light, lit on hover
         ("controller", r"^controller"),
     ],
     "toy-prints": [

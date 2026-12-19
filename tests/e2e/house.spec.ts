@@ -479,6 +479,68 @@ test.describe('2D house', () => {
     await expect(shown).toHaveAttribute('src', /flask_ra__lean-/);
   });
 
+  test('the controller lights up and its sticks follow the pointer; focus turns them once round; a click presses a button (#80)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /^Toy box/).click();
+    const toy = page.locator('.house-layer.is-toy[data-group="controller"]');
+    const shown = toy.locator('img:not(.is-pending)');
+    await expect(shown).toHaveAttribute('src', /controller__rest-/);
+    await page.waitForFunction(() => !document.getAnimations().some((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('.house-layer.is-toy')));
+    await toy.evaluate((el) => {
+      const seen: string[] = ((window as unknown as { __seen: string[] }).__seen = []);
+      new MutationObserver(() => {
+        const s = /controller__([a-z]+(?:_\d)?)-/.exec(el.querySelector<HTMLImageElement>('img:not(.is-pending)')?.src ?? '')?.[1];
+        if (s && seen.at(-1) !== s) seen.push(s);
+      }).observe(el, { subtree: true, childList: true, attributes: true });
+    });
+    const seen = () => page.evaluate(() => (window as unknown as { __seen: string[] }).__seen.splice(0));
+    const controller = objectButton(page, /^Controller/);
+    await controller.hover();
+    await expect(shown).toHaveAttribute('src', /controller__(lit|stick_\d)-/);
+    // round it: to its right, then to its left
+    const b = (await controller.boundingBox())!;
+    const at = async (x: number) => page.mouse.move(b.x + b.width * x, b.y + b.height / 2);
+    await at(0.75);
+    await expect(shown).toHaveAttribute('src', /controller__stick_[017]-/);
+    await at(0.25);
+    await expect(shown).toHaveAttribute('src', /controller__stick_[345]-/);
+    await page.mouse.move(5, 300);
+    await expect(shown).toHaveAttribute('src', /controller__rest-/);
+    await seen();
+    // by keyboard: along the list to it
+    await objectButton(page, /^Toy box/).focus();
+    for (let i = 0; i < 30 && !(await controller.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('ArrowRight');
+    await expect(controller).toBeFocused();
+    const turned = new Set<string>();
+    await expect.poll(async () => {
+      for (const s of await seen()) if (s.startsWith('stick')) turned.add(s);
+      return turned.size;
+    }).toBeGreaterThanOrEqual(6);
+    await expect(shown).toHaveAttribute('src', /controller__lit-/);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-panel')).toBeVisible();
+    await expect.poll(seen).toContain('pressed');
+  });
+
+  test('a toy keeps its place and its shape in every frame, in both lights (#80)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /^Toy box/).click();
+    await expect(page.locator('.house-layer.is-toy').first()).toBeAttached();
+    await page.waitForFunction(() => !document.getAnimations().some((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('.house-layer.is-toy')));
+    const shown = page.locator('.house-layer.is-toy[data-group="controller"] img:not(.is-pending)');
+    for (const mood of ['Lamplit', 'Daylight']) {
+      await page.mouse.move(5, 300);
+      await page.getByRole('button', { name: mood, exact: true }).first().click();
+      await objectButton(page, /^Controller/).hover();
+      await expect(shown).toHaveAttribute('src', new RegExp(`${mood.toLowerCase()}/.*controller__(lit|stick_\\d)-`));
+      // drawn in the proportions it was rendered in: the daylight frames are far wider than the one at rest
+      const off = await shown.evaluate((i: HTMLImageElement) => (i.offsetWidth / i.offsetHeight) / (i.naturalWidth / i.naturalHeight));
+      expect(Math.abs(off - 1), mood).toBeLessThan(0.03);
+    }
+  });
+
   test('a toy nudged where it lies stays out; carried over the box, it goes in (#85)', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note
