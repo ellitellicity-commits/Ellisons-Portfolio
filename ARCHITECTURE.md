@@ -363,7 +363,7 @@ Portfolio-Forge/
 
 ## Build order
 
-Each step is its own stage: one issue, its own branch, a PR that closes the issue, and the owner merges.
+Each step is its own stage with one issue. It may use several PRs, each on its own branch and marked "Part of #N"; the last one closes the issue. The owner merges.
 
 | Step | What is built | What ships |
 |---|---|---|
