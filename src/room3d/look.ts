@@ -321,6 +321,18 @@ export async function loadRoom(
     }
   }
 
+  // ---- the trophies close enough to read (art/scripts/export_trophies.py), in the places of the ones the
+  // extras carry for the view from across the room
+  const shelf = groups.get('extras')?.getObjectByName('trophy_shelf');
+  for (const fine of [...(groups.get('trophies')?.children ?? [])]) {
+    const far = shelf?.getObjectByName(fine.name);
+    if (!shelf || !far) continue;
+    shelf.updateWorldMatrix(true, false);
+    shelf.attach(fine);
+    far.removeFromParent();
+    far.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+  }
+
   // ---- the toy pile: instanced from pile-instances.json; COLOR_0.r marks the tinted faces
   let pieces = 0;
   let pileData: PileData | null = null;

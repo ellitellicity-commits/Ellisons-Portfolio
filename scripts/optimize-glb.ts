@@ -34,7 +34,7 @@ const KB = 1024;
 const BUDGET: Record<string, number> = {
   'room-shell': 4300, furniture: 3170, pile: 330, toybox: 460,
   'toy-blocks': 810, 'toy-flasks': 1430, 'toy-controller': 460, 'toy-prints': 200,
-  mailbox: 150, bridge: 460, folderbox: 360, extras: 850,
+  mailbox: 150, bridge: 460, folderbox: 360, extras: 850, trophies: 480,
 };
 // Owner 2026-12-16 (#75, option B): lightmaps and sheen maps in UASTC, which made them ~5x larger.
 const LIGHTMAP_BUDGET_KB = 10600;

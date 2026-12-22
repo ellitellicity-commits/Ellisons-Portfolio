@@ -6,6 +6,7 @@
 // the house's other keys) goes back.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { HouseObject } from './objects';
+import type { TrophyFrames } from './trophies-motion';
 
 export type CloseUpProps = {
   /** /art/house2d/<mood>/<artboard>/closeup_<name>, without the width and extension */
@@ -27,11 +28,42 @@ export type CloseUpProps = {
   maskBase?: string;
   /** names under the parts, not over them (the trophies: their plates and faces stay clear) */
   namesBelow?: boolean;
+  /** moves drawn over the picture (the trophies): each frame's rect in fractions; the files are in <frameBase>/ */
+  frames?: Record<string, number[]>;
+  frameBase?: string;
+  /** the part whose panel is open (null: none) */
+  open?: string | null;
+  /** the 3D room is on and its camera goes there itself: no picture, only the buttons, once it has arrived */
+  live?: boolean;
+  /** the part the pointer or the focus is on (null: none) */
+  onHot?: (id: string | null) => void;
 };
 
-export default function CloseUp({ file, width, parts, objects, sw, sh, back, onPick, onBack, focusId, masks, maskBase, namesBelow }: CloseUpProps) {
+export default function CloseUp({ file, width, parts, objects, sw, sh, back, onPick, onBack, focusId, masks, maskBase, namesBelow, frames, frameBase, open = null, live, onHot }: CloseUpProps) {
   const list = useRef<HTMLUListElement>(null);
   const [hot, setHot] = useState<string | null>(null);
+  useEffect(() => onHot?.(hot), [hot, onHot]);
+  useEffect(() => () => onHot?.(null), [onHot]);
+  // ---- the trophies' own moves: every frame is in the page from the start, so none is fetched mid-move
+  const moves = frames && frameBase && !live ? frames : null;
+  const [frame, setFrame] = useState<string | null>(null);
+  const [motion, setMotion] = useState<TrophyFrames | null>(null);
+  const moving = Boolean(moves);
+  useEffect(() => {
+    if (!moving) return;
+    let made: TrophyFrames | null = null, gone = false;
+    void import('./trophies-motion').then((m) => {
+      if (!gone) setMotion((made = new m.TrophyFrames(setFrame)));
+    });
+    return () => {
+      gone = true;
+      made?.dispose();
+      setMotion(null);
+      setFrame(null);
+    };
+  }, [moving]);
+  useEffect(() => motion?.hot(hot), [motion, hot]);
+  useEffect(() => motion?.present(open), [motion, open]);
   const ring = hot && masks?.[hot] && maskBase ? masks[hot] : null;
   // top to bottom, the way the eye reads down it (a part inside another, a sticker on the laptop, comes
   // after it, so it sits on top and takes the tap)
@@ -59,13 +91,36 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
   };
 
   return (
-    <div className="house-closeup" onKeyDown={onKey}>
-      <picture>
+    <div className={live ? 'house-closeup is-live' : 'house-closeup'} onKeyDown={onKey}>
+      {!live && <picture>
         <source type="image/avif" srcSet={`${file}-${width}.avif?v=${__ART_V__}`} />
         <img className="house-closeup-art" src={`${file}-${width}.webp?v=${__ART_V__}`} alt="" draggable={false} decoding="async" />
-      </picture>
-      {ring && (
+      </picture>}
+      {moves && Object.entries(moves).map(([id, r]) => (
+        <picture key={id}>
+          <source type="image/avif" srcSet={`${frameBase}/${id}-${width}.avif?v=${__ART_V__}`} />
+          <img
+            className="house-closeup-frame"
+            data-frame={id}
+            data-on={frame === id || undefined}
+            src={`${frameBase}/${id}-${width}.webp?v=${__ART_V__}`}
+            alt=""
+            draggable={false}
+            style={{ left: r[0]! * sw, top: r[1]! * sh, width: (r[2]! - r[0]!) * sw, height: (r[3]! - r[1]!) * sh }}
+          />
+        </picture>
+      ))}
+      {ring && moves && open !== hot && (
+        <div
+          key={hot}
+          className="house-glint"
+          style={{ left: (ring[0]! / 1000) * sw, top: (ring[1]! / 1000) * sh, width: ((ring[2]! - ring[0]!) / 1000) * sw, height: ((ring[3]! - ring[1]!) / 1000) * sh, ['--m' as string]: `url(${maskBase}__${hot}.webp?v=${__ART_V__})` }}
+        />
+      )}
+      {/* (while the part moves, its outline at rest would stand empty: it comes back as the part settles) */}
+      {ring && !frame?.startsWith(hot!) && (
         <img
+          key={`ring-${hot}`}
           className="house-closeup-ring"
           src={`${maskBase}__${hot}.webp?v=${__ART_V__}`}
           alt=""
