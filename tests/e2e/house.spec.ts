@@ -973,19 +973,21 @@ test.describe('3D room (preview builds)', () => {
     const shelf = objectButton(page, /^Trophy shelf/);
     await shelf.focus();
     await page.keyboard.press('Enter');
+    // (drawn in software on CI, under one frame a second: every step of the room takes its time)
+    const slow = { timeout: 30000 };
     const closeup = page.locator('.house-closeup.is-live');
-    await expect(closeup.locator('.house-closeup-part')).toHaveCount(4);
+    await expect(closeup.locator('.house-closeup-part')).toHaveCount(4, slow);
     await expect(closeup.locator('.house-closeup-art, .house-closeup-frame')).toHaveCount(0); // the real ones, no picture over them
     const york = closeup.getByRole('button', { name: /^York University trophy/ });
     await york.focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.house-panel')).toContainText('Engraved on the trophy');
+    await expect(page.locator('.house-panel')).toContainText('Engraved on the trophy', slow);
     await page.keyboard.press('Escape');
-    await expect(page.locator('.house-panel')).toHaveCount(0);
-    await expect(york).toBeFocused();
+    await expect(page.locator('.house-panel')).toHaveCount(0, slow);
+    await expect(york).toBeFocused(slow);
     await page.keyboard.press('Escape');
-    await expect(closeup).toHaveCount(0);
-    await expect(shelf).toBeFocused();
+    await expect(closeup).toHaveCount(0, slow);
+    await expect(shelf).toBeFocused(slow);
   });
 
   test('the workbench shows the trophies on their own, in 3D and as the flat house frames (#80)', async ({ page }) => {

@@ -10,7 +10,7 @@
  * close-up, which replaces them (the room shows the object at rest).
  *
  * Run after the close-up renders, and after export_layout.py (which rewrites the layout):
- *   npx tsx scripts/compose-closeups.ts
+ *   npx tsx scripts/compose-closeups.ts [--only trophy_shelf]   (just that one; the others, and its moves' rects, stay)
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +21,7 @@ const WIDTHS = { desktop: [2560, 1920], phone: [1080] } as const; // never below
 // the folder box's close-up is kept for reference only: the folder carousel replaced it (#50), so its
 // part silhouettes would be layout weight the house never reads (#63)
 const REFERENCE_ONLY = new Set(['folder_box']);
+const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1]! : null;
 type Manifest = { size: [number, number]; parts: Record<string, [number, number, number, number]>; masks?: Record<string, [number, number, number, number]> };
 
 if (!existsSync(RAW)) {
@@ -34,8 +35,10 @@ for (const artboard of ['desktop', 'phone'] as const) {
     layers: Record<string, Record<string, unknown>>;
     shapes?: Record<string, number[]>;
   };
-  layout.closeups = {};
+  if (!ONLY) layout.closeups = {};
+  const closeups = (layout.closeups ??= {});
   for (const name of readdirSync(RAW)) {
+    if (ONLY && name !== ONLY) continue;
     for (const mood of ['lamplit', 'daylight'] as const) {
       const dir = join(RAW, name, artboard, mood);
       if (!existsSync(join(dir, 'closeup.png'))) {
@@ -53,7 +56,8 @@ for (const artboard of ['desktop', 'phone'] as const) {
         await img.clone().webp({ quality: 80 }).toFile(`${base}.webp`);
       }
       if (mood === 'lamplit') {
-        layout.closeups[name] = {
+        closeups[name] = {
+          ...(ONLY ? closeups[name] : {}),
           parts: Object.fromEntries(Object.entries(m.parts).map(([k, r]) => [k, r.map((v) => Math.round(v * 1000))])),
         };
         // each part's own silhouette, for a hover and focus ring in its shape (owner, 2026-12-12):
@@ -69,7 +73,7 @@ for (const artboard of ['desktop', 'phone'] as const) {
             await sharp(src).resize({ width: w }).toColourspace('srgb').webp({ quality: 60, alphaQuality: 80 }).toFile(join(mdir, `closeup_${name}__${part}.webp`));
             masks[part] = r.map((v) => Math.round(v * 1000));
           }
-          layout.closeups[name].masks = masks;
+          closeups[name].masks = masks;
         }
       }
       let dropped = 0;
