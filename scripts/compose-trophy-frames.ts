@@ -1,18 +1,22 @@
 /**
- * The trophies' moves in the flat house's close-up (Step 5, object 11, #80): encodes the frames of
- * art/scripts/render_trophy_frames.py for the web and puts their rects into each artboard's layout.
+ * The moves drawn over the flat house's close-ups (Step 5, #80): encodes the frames of
+ * art/scripts/render_trophy_frames.py (object 11) and render_desk_frames.py (the papers, object 12) for the
+ * web and puts their rects into each artboard's layout.
  *
- *   public/art/house2d/<mood>/<artboard>/trophies/<frame>-<width>.(avif|webp)
- *   src/generated/house2d-layout-<artboard>.json  closeups.trophy_shelf.frames.<frame> = [x0, y0, x1, y1] (fractions)
+ *   public/art/house2d/<mood>/<artboard>/<trophies|desk>/<frame>-<width>.(avif|webp)
+ *   src/generated/house2d-layout-<artboard>.json  closeups.<trophy_shelf|desk>.frames.<frame> = [x0, y0, x1, y1] (fractions)
  *
  * Each crop is feathered into the close-up at its edges, so the renders' last grain never draws a box.
- *   npx tsx scripts/compose-trophy-frames.ts     (after compose-closeups.ts, which rewrites `closeups`)
+ *   npx tsx scripts/compose-trophy-frames.ts [trophy_shelf|desk]     (after compose-closeups.ts, which rewrites `closeups`)
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
-const RAW = 'art/exports/house2d/raw/closeup/trophy_shelf';
+const CLOSEUP = process.argv[2] ?? 'trophy_shelf';
+const FOLDER = { trophy_shelf: 'trophies', desk: 'desk' }[CLOSEUP];
+if (!FOLDER) throw new Error(`no moves for ${CLOSEUP}`);
+const RAW = `art/exports/house2d/raw/closeup/${CLOSEUP}`;
 const WIDTHS = { desktop: [2560, 1920], phone: [1080] } as const; // as the close-up (compose-closeups.ts)
 
 for (const artboard of ['desktop', 'phone'] as const) {
@@ -25,7 +29,7 @@ for (const artboard of ['desktop', 'phone'] as const) {
       continue;
     }
     const rects = JSON.parse(readFileSync(join(dir, 'frames.json'), 'utf8')) as Record<string, [number, number, number, number]>;
-    const out = join('public/art/house2d', mood, artboard, 'trophies');
+    const out = join('public/art/house2d', mood, artboard, FOLDER);
     mkdirSync(out, { recursive: true });
     let bytes = 0;
     for (const [name, r] of Object.entries(rects))
@@ -45,8 +49,9 @@ for (const artboard of ['desktop', 'phone'] as const) {
         bytes += (await img.clone().avif({ quality: 62, effort: 6 }).toFile(`${base}.avif`)).size;
         await img.clone().webp({ quality: 80 }).toFile(`${base}.webp`);
       }
-    if (mood === 'lamplit' && layout.closeups?.trophy_shelf)
-      layout.closeups.trophy_shelf.frames = Object.fromEntries(Object.entries(rects).map(([k, r]) => [k, r.map((v) => Math.round(v * 1e4) / 1e4)]));
+    const closeup = layout.closeups?.[CLOSEUP];
+    if (mood === 'lamplit' && closeup)
+      closeup.frames = Object.fromEntries(Object.entries(rects).map(([k, r]) => [k, r.map((v) => Math.round(v * 1e4) / 1e4)]));
     console.log(`${artboard} ${mood}: ${Object.keys(rects).length} frames, ${Math.round(bytes / 1024)} KB avif, ${readdirSync(out).length} files`);
   }
   writeFileSync(path, JSON.stringify(layout));

@@ -34,7 +34,7 @@ const KB = 1024;
 const BUDGET: Record<string, number> = {
   'room-shell': 4300, furniture: 3170, pile: 330, toybox: 460,
   'toy-blocks': 810, 'toy-flasks': 1430, 'toy-controller': 460, 'toy-prints': 200,
-  mailbox: 150, bridge: 460, folderbox: 360, extras: 850, trophies: 520,
+  mailbox: 150, bridge: 460, folderbox: 360, extras: 850, trophies: 520, desk: 600,
 };
 // Owner 2026-12-16 (#75, option B): lightmaps and sheen maps in UASTC, which made them ~5x larger.
 const LIGHTMAP_BUDGET_KB = 10600;
@@ -61,6 +61,8 @@ const SIZES: Record<string, Partial<Sizes>> = {
   extras: { ...LARGE, ...BAKED_LIGHT }, toybox: { ...LARGE, ...BAKED_LIGHT },
   folderbox: { ...LARGE, ...BAKED_LIGHT }, bridge: { ...LARGE, ...BAKED_LIGHT },
   mailbox: BAKED_LIGHT,
+  // the desk's papers and lid: small print, read up close
+  desk: { color: 2048, normal: 0, orm: 512 },
   // seen up close after a click: served at the sheets' full 2048
   'toy-blocks': LARGE, 'toy-controller': LARGE,
   // the crocheted flasks: every stitch in the normal map, finer than a pixel from the 3D camera,
@@ -107,7 +109,7 @@ async function encodeTextures(doc: Document, sizes: Sizes): Promise<void> {
       const out = join(dir, `${i}.ktx2`);
       const meta = await sharp(img).metadata();
       const w = Math.min(side, meta.width ?? side);
-      await sharp(img).removeAlpha().resize(w, w, { kernel: 'lanczos3' }).png().toFile(src);
+      await sharp(img).removeAlpha().resize(w, w, { kernel: 'lanczos3', fit: 'fill' }).png().toFile(src);
       const fmt = slot === 'color'
         ? ['--format', 'R8G8B8_SRGB', '--assign-tf', 'srgb']
         : ['--format', 'R8G8B8_UNORM', '--assign-tf', 'linear'];

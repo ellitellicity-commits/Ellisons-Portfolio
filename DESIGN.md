@@ -938,6 +938,7 @@ The bridge keeps its own exit (the engine runs its lap, and the tab opens straig
 - On click, the top sheet slides toward the camera *(planned)*. On close, it slides back. Both.
 - The corners flutter on hover. 3D.
 - The Interests sheets fan out to show all five headings. Both *(2D: five sheet layers)*.
+- **As built** ([#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80), object 12): in 3D, clicking the desk moves the camera over it, to the place and lens of the flat house's close-up, and the papers there are full models with their print sharp enough to read (`desk.glb`, `src/room3d/desk.ts`). The top sheet slides 3 cm out from under the clip in 250 ms; opened, the camera leans in until the page can be read beside the panel. The top Interests sheet is the owner's handwritten list and already names all five, so the four sheets fanning out under it (up to about 4 degrees each way about the clip) are blank: no heading is cut off by the sheet above. On hover or focus the near corner lifts three times, each time less, in 0.9 s. The flat house plays the slide and the fan as three rendered frames per stack (`art/scripts/render_desk_frames.py`). Reduced motion: no flutter, and the open stack simply lies slid out.
 
 #### Laptop and stickers
 - On click, the laptop turns 10° toward the camera *(planned)* and opens, and the screen comes on (see the laptop spec). On close, it shuts and turns back. Both *(2D: an "open" render with the screen area left for the DOM layer)*.
@@ -1287,6 +1288,7 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
 | `mailbox.glb`, `bridge.glb`, `folderbox.glb` | fixed clickable set pieces | ≤ 150 / 460 / 360 KB |
 | `extras.glb` | shelf, four trophies, paper stacks, desk laptop, wall sign, sticker decals | ≤ 850 KB |
 | `trophies.glb` | the four trophies close enough to read: the full models with their engraved words (no baked maps, lit by the room) | ≤ 520 KB |
+| `desk.glb` | the desk's papers, laptop lid with its stickers, and pencil cup, close enough to read: print drawn by Blender into one image each (lit by the room) | ≤ 600 KB |
 | `outside.glb` + backdrops | the door and window views, one image per mood | ≤ 400 KB |
 | Lightmaps + sheen maps (KTX2, UASTC: [#75](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/75)) | light: shell + rug 2048², furniture + props 2048²; sheen: 1024² each; per mood (denoised) | ≤ 10.4 MB both moods (≤ 5.3 MB per mood) |
 | Audio | sprite + mechanism files | ≤ 600 KB |
