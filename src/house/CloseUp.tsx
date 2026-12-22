@@ -4,9 +4,12 @@
 // The desk (#50) works the same way: both papers, the laptop and each of its stickers.
 // Loaded on demand (the house's first view never needs it). Back to the room (or Escape, handled with
 // the house's other keys) goes back.
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { HouseObject } from './objects';
 import type { TrophyFrames } from './trophies-motion';
+import type { Pt } from './quad';
+
+const LaptopScreen = lazy(() => import('./LaptopScreen'));
 
 export type CloseUpProps = {
   /** /art/house2d/<mood>/<artboard>/closeup_<name>, without the width and extension */
@@ -31,6 +34,8 @@ export type CloseUpProps = {
   /** moves drawn over the picture (the trophies): each frame's rect in fractions; the files are in <frameBase>/ */
   frames?: Record<string, number[]>;
   frameBase?: string;
+  /** the open laptop's display in the view close on it: its corners in fractions (none on phones: it is in the panel) */
+  screen?: number[][];
   /** the part whose panel is open (null: none) */
   open?: string | null;
   /** the 3D room is on and its camera goes there itself: no picture, only the buttons, once it has arrived */
@@ -39,7 +44,7 @@ export type CloseUpProps = {
   onHot?: (id: string | null) => void;
 };
 
-export default function CloseUp({ file, width, parts, objects, sw, sh, back, onPick, onBack, focusId, masks, maskBase, namesBelow, frames, frameBase, open = null, live, onHot }: CloseUpProps) {
+export default function CloseUp({ file, width, parts, objects, sw, sh, back, onPick, onBack, focusId, masks, maskBase, namesBelow, frames, frameBase, screen, open = null, live, onHot }: CloseUpProps) {
   const list = useRef<HTMLUListElement>(null);
   const [hot, setHot] = useState<string | null>(null);
   useEffect(() => onHot?.(hot), [hot, onHot]);
@@ -64,6 +69,14 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
   }, [moving]);
   useEffect(() => motion?.hot(hot), [motion, hot]);
   useEffect(() => motion?.present(open), [motion, open]);
+  // the open laptop's screen comes on once the laptop is open and the view has moved in on it (0.7 s, both views)
+  const laptop = Boolean(screen) && (open === 'desk_laptop' || Boolean(open?.startsWith('sticker_')));
+  const [lit, setLit] = useState(false);
+  useEffect(() => {
+    if (!laptop) return setLit(false);
+    const timer = setTimeout(() => setLit(true), matchMedia('(prefers-reduced-motion: reduce)').matches ? 60 : 820);
+    return () => clearTimeout(timer);
+  }, [laptop]);
   const ring = hot && masks?.[hot] && maskBase ? masks[hot] : null;
   // top to bottom, the way the eye reads down it (a part inside another, a sticker on the laptop, comes
   // after it, so it sits on top and takes the tap)
@@ -91,7 +104,7 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
   };
 
   return (
-    <div className={live ? 'house-closeup is-live' : 'house-closeup'} onKeyDown={onKey}>
+    <div className={live ? 'house-closeup is-live' : 'house-closeup'} data-laptop={laptop || undefined} onKeyDown={onKey}>
       {!live && <picture>
         <source type="image/avif" srcSet={`${file}-${width}.avif?v=${__ART_V__}`} />
         <img className="house-closeup-art" src={`${file}-${width}.webp?v=${__ART_V__}`} alt="" draggable={false} decoding="async" />
@@ -102,7 +115,7 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
           <img
             className="house-closeup-frame"
             data-frame={id}
-            data-on={frame === id || undefined}
+            data-on={frame === id || (frame === 'desk_laptop__open' && id === 'desk_laptop__open_4') || undefined /* (it stays under the view that fades in) */}
             src={`${frameBase}/${id}-${width}.webp?v=${__ART_V__}`}
             alt=""
             draggable={false}
@@ -110,7 +123,12 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
           />
         </picture>
       ))}
-      {ring && moves && open !== hot && (
+      {laptop && lit && (
+        <Suspense fallback={null}>
+          <LaptopScreen quad={screen!.map(([x, y]) => [x! * sw, y! * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt]} />
+        </Suspense>
+      )}
+      {ring && moves && open !== hot && !frame && (
         <div
           key={hot}
           className="house-glint"
@@ -118,7 +136,7 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
         />
       )}
       {/* (while the part moves, its outline at rest would stand empty: it comes back as the part settles) */}
-      {ring && !frame?.startsWith(hot!) && (
+      {ring && !frame?.startsWith(hot!) && !laptop && (
         <img
           key={`ring-${hot}`}
           className="house-closeup-ring"

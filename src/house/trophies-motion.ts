@@ -17,6 +17,10 @@ const SWAY: Record<string, [string[], number]> = {
 const SLIDE = ['slid_1', 'slid_2', 'slid_3'];
 const SLIDE_AT = [40, 120, 210];
 const isPaper = (id: string | null) => Boolean(id?.startsWith('papers_'));
+/** The laptop (object 13): it turns, opens, and the view moves in on it; closed, the same way back. */
+const OPEN = ['open_1', 'open_2', 'open_3', 'open_4', 'open'];
+const OPEN_AT = [70, 200, 340, 480, 680];
+export const isLaptop = (id: string | null) => id === 'desk_laptop' || Boolean(id?.startsWith('sticker_'));
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class TrophyFrames {
@@ -46,7 +50,11 @@ export class TrophyFrames {
     if (id === this.open) return;
     const was = this.open;
     this.open = id;
-    if (id && !isPaper(id) && !id.startsWith('trophy_')) return; // (nothing of its own to move)
+    if (isLaptop(id) || (isLaptop(was) && !id)) {
+      const f = (n: string) => `desk_laptop__${n}`;
+      if (still()) return this.play([[0, id && f('open')]]);
+      return this.play(id ? OPEN.map((n, i) => [OPEN_AT[i]!, f(n)]) : [[0, f('open_4')], [120, f('open_3')], [240, f('open_2')], [360, f('open_1')], [460, null]]);
+    }
     if (still()) return this.play([[0, id && `${id}__${isPaper(id) ? 'slid_3' : 'up_3'}`]]);
     if (isPaper(id)) return this.play(SLIDE.map((f, i) => [SLIDE_AT[i]!, `${id}__${f}`]));
     if (isPaper(was) && !id) return this.play([[0, `${was}__slid_2`], [80, `${was}__slid_1`], [160, null]]);

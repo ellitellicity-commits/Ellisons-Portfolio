@@ -18,6 +18,8 @@ type Pose = { pos: THREE.Vector3; target: THREE.Vector3; h: number };
 export const SHOTS: Record<string, Pose> = {
   trophy_shelf: { pos: new THREE.Vector3(2.73, 1.52, -2.28), target: new THREE.Vector3(2.73, 1.44, -3.4), h: 48.4555 }, // 40 mm
   desk: { pos: new THREE.Vector3(2.73, 1.56, -2.6), target: new THREE.Vector3(2.73, 1.56 - 0.78564, -2.6 - 0.61869), h: 50.6924 }, // 38 mm, leaning over it
+  // close on the open laptop, left of the panel (render_laptop_frames.py): the live screen lies on its display
+  desk_laptop: { pos: new THREE.Vector3(3.117, 1.268, -2.624), target: new THREE.Vector3(3.117, 0.83, -3.25), h: 50.6924 },
 };
 const half = (deg: number) => Math.tan(THREE.MathUtils.degToRad(deg / 2));
 /** The stage keeps the render's 16:10, so this is the render's own vertical view; at any other aspect the

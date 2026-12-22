@@ -14,7 +14,8 @@ Nodes (the names the room moves them by: src/room3d/desk.ts):
 - papers_education, papers_interests       folder, clip, tab and the sheets that stay
 - papers_education__sheets                 its top sheet (slides, its corner flutters)
 - papers_interests__sheet_1..5             5 is the top one, the list
-- desk_laptop, desk_laptop__lid, desk_laptop__sticker_<id>
+- desk_laptop (base, keyboard), desk_laptop__lid (turns about its hinge), desk_laptop__display,
+  desk_laptop__sticker_<id>
 - desk_pencil_cup
 """
 import math
@@ -239,19 +240,21 @@ for k, o in enumerate(sheets, 1):
 root = D["desk_laptop"]
 lid = D["desk_laptop__lid"]
 R = root.matrix_world.copy()
-body, mats = merged([D["desk_laptop__base"], D["desk_laptop__feet"]], R)
+body, mats = merged([D[f"desk_laptop__{k}"] for k in ("base", "feet", "keywell", "keys", "trackpad", "hinge")], R)
 lap = add("desk_laptop", body, mats, R)
 pts = [R.inverted() @ (lid.matrix_world @ Vector(c)) for c in lid.bound_box]
 x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
 y0, y1 = min(p.y for p in pts), max(p.y for p in pts)
 hinge = R @ Matrix.Translation(((x0 + x1) / 2, y1, min(p.z for p in pts)))  # along its back edge
-on_lid = [o for o in lid.children_recursive if shows(o)]
+on_lid = [o for o in lid.children_recursive if shows(o) and o.name not in ("desk_laptop__screen", "desk_laptop__display")]  # (its outside)
 above = R @ Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, max(p.z for p in pts)))
 W, H = x1 - x0, y1 - y0
 stick = from_above("lid", [lid, *on_lid], above, W, H, 2048)
 principled(stick).inputs["Roughness"].default_value = 0.35
-body, mats = merged([lid], hinge)
+body, mats = merged([lid, D["desk_laptop__screen"]], hinge)
 top = add("desk_laptop__lid", body, mats, hinge, lap)
+body, mats = merged([D["desk_laptop__display"]], hinge)
+add("desk_laptop__display", body, mats, hinge, top)
 
 
 def card(name, objs, thick):
@@ -269,7 +272,7 @@ def card(name, objs, thick):
             out.append(p)
     mid = sum(out, Vector((0, 0))) / len(out)
     z = max(p.z for p in v)
-    f = above @ Matrix.Translation((mid.x, mid.y, z))
+    at = above @ Matrix.Translation((mid.x, mid.y, z))
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new("UVMap")
     up = [bm.verts.new((p.x - mid.x, p.y - mid.y, 0)) for p in out]
@@ -286,7 +289,18 @@ def card(name, objs, thick):
     for q in bm.faces:
         for l in q.loops:
             l[uv].uv = ((l.vert.co.x * 0.997 + mid.x) / W + 0.5, (l.vert.co.y * 0.997 + mid.y) / H + 0.5)
-    add(name, bm, [stick], f, top)
+    # its back, seen when it peels: the white of its own edge
+    edge = up[0].co * 0.975
+    white = ((edge.x + mid.x) / W + 0.5, (edge.y + mid.y) / H + 0.5)
+    under = bm.verts.new((0, 0, -thick))
+    for i in range(n):
+        f = bm.faces.new((under, down[(i + 1) % n], down[i]))
+        f.normal_update()
+        if f.normal.z > 0:
+            f.normal_flip()
+        for l in f.loops:
+            l[uv].uv = white
+    add(name, bm, [stick], at, top)
 
 
 for o in sorted((o for o in lid.children if o.name.startswith("desk_laptop__sticker_")), key=lambda o: o.name):
