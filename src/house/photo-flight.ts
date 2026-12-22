@@ -17,7 +17,7 @@ const STAGGER = 25; // ms between one photo and the next
 const PAD = 10; // px: the pile's own white border (house.css)
 const WAIT_MS = 250; // for the pictures to arrive, at most
 /** The photos' files, named as their prints are in Blender. */
-const PRINT: Record<string, string> = { 'on-the-beach': 'beach', 'bramhacks-2025': 'bram-hacks-2025' };
+export const PRINT: Record<string, string> = { 'on-the-beach': 'beach', 'bramhacks-2025': 'bram-hacks-2025' };
 
 let landed: (() => void) | null = null;
 /** Ends a flight that is still in the air, as if it had landed. */

@@ -27,15 +27,6 @@
     "jpeg": "/photos/on-the-beach-1080.jpg 810w, /photos/on-the-beach-1600.jpg 1200w"
   },
   {
-    "id": "bramhacks-2025",
-    "file": "Ellison_Bramhacks_2025.JPG",
-    "width": 1067,
-    "height": 1600,
-    "src": "/photos/bramhacks-2025-1600.jpg",
-    "avif": "/photos/bramhacks-2025-1080.avif 720w, /photos/bramhacks-2025-1600.avif 1067w",
-    "jpeg": "/photos/bramhacks-2025-1080.jpg 720w, /photos/bramhacks-2025-1600.jpg 1067w"
-  },
-  {
     "id": "research-assistant-1",
     "file": "Ellison_ResearchAssistant_1.jpg",
     "width": 1600,
@@ -43,5 +34,14 @@
     "src": "/photos/research-assistant-1-1600.jpg",
     "avif": "/photos/research-assistant-1-1080.avif 1080w, /photos/research-assistant-1-1600.avif 1600w",
     "jpeg": "/photos/research-assistant-1-1080.jpg 1080w, /photos/research-assistant-1-1600.jpg 1600w"
+  },
+  {
+    "id": "bramhacks-2025",
+    "file": "Ellison_Bramhacks_2025.JPG",
+    "width": 1067,
+    "height": 1600,
+    "src": "/photos/bramhacks-2025-1600.jpg",
+    "avif": "/photos/bramhacks-2025-1080.avif 720w, /photos/bramhacks-2025-1600.avif 1067w",
+    "jpeg": "/photos/bramhacks-2025-1080.jpg 720w, /photos/bramhacks-2025-1600.jpg 1067w"
   }
 ]

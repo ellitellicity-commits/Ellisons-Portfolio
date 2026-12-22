@@ -1,11 +1,15 @@
 // The photo prints' hover, click and gallery motions (Step 5, object 5, #80), in the 3D room (prints.ts)
 // and in the flat house (prints-motion.ts).
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { cutFine, PrintMotions } from '../../src/room3d/prints';
 import { ToyMotions } from '../../src/room3d/landings';
 import { PrintFrames } from '../../src/house/prints-motion';
+import { PRINT } from '../../src/house/photo-flight';
 import { FLIGHT_MS } from '../../src/house/tidy';
+import { photoAllowlist } from '../../content/photos.config';
+import { photoId } from '../../scripts/photo-pipeline';
 import quads from '../../src/generated/print-quads.json';
 import desktop from '../../src/generated/house2d-layout-desktop.json';
 import phone from '../../src/generated/house2d-layout-phone.json';
@@ -256,6 +260,13 @@ describe('the photo prints in the flat house', () => {
     f.present(null);
     vi.advanceTimersByTime(2000);
     expect(seen).toEqual([]);
+  });
+
+  it('the gallery has the photos in the order the prints are stacked, the top one first', () => {
+    const glb = readFileSync('public/art/room3d/toy-prints.glb');
+    const { nodes } = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()) as { nodes: { name?: string; translation?: number[] }[] };
+    const stack = nodes.filter((n) => n.name?.startsWith(`${ID}__print_`)).sort((a, b) => b.translation![1]! - a.translation![1]!).map((n) => n.name!.split('__print_')[1]);
+    expect(photoAllowlist.map((f) => PRINT[photoId(f)] ?? photoId(f))).toEqual(stack);
   });
 
   it('its frames are rendered, for both moods and both artboards, and every print has its place in the picture', () => {
