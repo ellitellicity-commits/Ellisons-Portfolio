@@ -163,7 +163,8 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     if (!loaded) return;
     // the nameplate is framed with the whole lid it sits on
     const node = house.focus === 'nameplate' ? (loaded.room.root.getObjectByName('toybox__lid') ?? null) : house.focus ? (byId.get(house.focus) ?? null) : null;
-    const panelFrac = house.focus && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
+    // (the photos' gallery has no panel at the side: they are framed in the middle)
+    const panelFrac = house.focus && house.focus !== 'photo_prints' && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
     rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : undefined); // (flat on the floor: closer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [house.focus, loaded, byId]);
@@ -190,10 +191,14 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     if (house.rattle % 4 === 1) box?.lift(2); // one rattle = two quick lifts
   }, [box, house.rattle]);
   const awayWas = useRef(false);
+  // the photos' gallery (#94): once the camera has come to rest the room behind it is a blurred still, so it
+  // is not drawn again until something changes (blurring every frame of it would cost more than the room)
+  const restMs = useRef(0);
+  useEffect(() => void (restMs.current = 0), [house.focus, mood, size, loaded]);
   useFrame((_, dt) => {
     if (!loaded) return;
     const ms = Math.min(100, dt * 1000);
-    rig.update(camera, ms);
+    const moving = rig.update(camera, ms);
     box?.update(ms);
     if (rig.away !== awayWas.current) {
       awayWas.current = rig.away;
@@ -201,6 +206,8 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
       if (rig.away) document.documentElement.dataset.room3dAway = '';
       else delete document.documentElement.dataset.room3dAway;
     }
+    restMs.current = moving || house.focus !== 'photo_prints' ? 0 : restMs.current + ms;
+    if (restMs.current > 1200) return;
     loaded.agx.render(gl, scene, camera);
   }, 1);
   useEffect(() => () => void delete document.documentElement.dataset.room3dAway, []);
