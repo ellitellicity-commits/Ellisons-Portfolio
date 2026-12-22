@@ -24,6 +24,7 @@ import './house.css';
 // the folder box's close-up loads when it is first opened (#50)
 const CloseUp = lazy(() => import('./CloseUp'));
 const LaptopPopup = lazy(() => import('./LaptopPopup'));
+const FolderPopup = lazy(() => import('./FolderPopup'));
 const MailboxPopup = lazy(() => import('./MailboxPopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
@@ -428,7 +429,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         setOutside(true);
         return;
       }
-      const car = !carousel && !closeup && carouselOf(o.id);
+      // (in the 3D room the real folders come out of the box instead: owner, 2026-12-22, #100)
+      const car = !carousel && !closeup && room3d !== 'on' && carouselOf(o.id);
       if (car) {
         cuFrom.current = o.id;
         setCarousel(o.id);
@@ -460,7 +462,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       else if (a.kind === 'leave') ride(a.url, from);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boxOpen, data.objects, toysOut, ab, closeup, carousel],
+    [boxOpen, data.objects, toysOut, ab, closeup, carousel, room3d],
   );
   /** A part of the close-up is pointed at or focused: the same answer as in the room (its sound; in 3D, its motion). */
   const partHot = useCallback((id: string | null) => {
@@ -832,13 +834,15 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   // the laptop on the desk is open: its screen, where the view shows it (large enough to read), is its popup's place
   const laptopOpen = closeup === 'desk' && panel?.kind === 'section' && (panel.by === 'desk_laptop' || Boolean(panel.by?.startsWith('sticker_')));
+  // a repo's folder is out of the box, in the 3D room: its words lie on its own sheets
+  const folderOpen = room3d === 'on' && closeup === 'folder_box' && panel?.kind === 'section' && panel.section === 'github' && panel.focus;
   const mailOpen = panel?.kind === 'section' && panel.section === 'contact';
   const display = ab?.closeups?.desk?.screen;
   const glassW = display ? (display[1]![0]! - display[0]![0]!) * sw : 0;
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -929,7 +933,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
         onClick={(e) => {
           // a tap that missed every button: the nearest object within NEAR_TAP px takes it
-          if ((e.target as HTMLElement).closest('button, a, .house-panel, .lap-popup, .mb-popup, .house-note-pop')) return;
+          if ((e.target as HTMLElement).closest('button, a, .house-panel, .lap-popup, .mb-popup, .fold-popup, .house-note-pop')) return;
           const s = stageEl.current?.getBoundingClientRect();
           if (!s) return;
           const x = e.clientX - s.left, y = e.clientY - s.top;
@@ -1142,6 +1146,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       </div>
 
       {/* the mailbox speaks for its own section, and the laptop shows its own on its screen (#100); the others are in the panel, for now */}
+      {folderOpen && (
+        <Suspense fallback={null}>
+          <FolderPopup t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} />
+        </Suspense>
+      )}
       {mailOpen && ab?.mail && (
         <Suspense fallback={null}>
           <MailboxPopup
@@ -1164,7 +1173,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
-      {panel && !laptopOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
+      {panel && !laptopOpen && !folderOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
         // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });

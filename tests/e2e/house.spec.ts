@@ -1224,6 +1224,40 @@ test.describe('3D room (preview builds)', () => {
     await expect.poll(() => shown('mailbox__brow_l'), slow).toBe(false);
   });
 
+  test('in 3D a folder comes out of the box and opens: its directories, and its README on the coloured sheet (#80, #100)', async ({ page }) => {
+    test.setTimeout(240000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    const slow = { timeout: 60000 }, popup = page.locator('.fold-popup'), folder = page.locator('.house-closeup-part[data-id="folder_02"]');
+    await objectButton(page, /^Folder box/).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-carousel')).toHaveCount(0); // the real folders, not the flat house's carousel
+    await expect(page.locator('.house-closeup-part').first()).toBeFocused(slow);
+    const y = () => page.evaluate(() => (window as unknown as { __room3d: { scene: { getObjectByName(n: string): { children: { name: string; visible: boolean; position: { y: number } }[] } } } }).__room3d.scene.getObjectByName('folder_box').children.filter((c) => c.name === 'folder_11' && c.visible).map((c) => c.position.y)[0]!);
+    const low = await y();
+    await expect.poll(async () => (await y()) - low, slow).toBeGreaterThanOrEqual(0); // (already on its way up)
+    await folder.focus();
+    await page.keyboard.press('Enter');
+    await expect(popup).toHaveAttribute('data-lit', 'true', slow);
+    await expect(popup.locator('.folder > .title')).toHaveText('Golazo26');
+    await expect(page.locator('.house-panel')).toHaveCount(0);
+    const [files, readme] = [await popup.locator('.folder').boundingBox(), await popup.locator('.readme-sheet').boundingBox()];
+    expect(readme!.x).toBeGreaterThan(files!.x + files!.width); // side by side, on the folder's two sheets
+    await popup.locator('.dir > summary', { hasText: 'assets/' }).first().click();
+    await expect(popup.getByText('GOLAZO26_Banner.png')).toBeVisible();
+    const axe = await new AxeBuilder({ page }).include('.fold-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations).toEqual([]);
+    await popup.getByRole('button', { name: 'Put it back' }).click();
+    await expect(popup).toHaveCount(0);
+    await expect(folder).toBeFocused(slow);
+    await expect(page.locator('#github .folder', { has: page.locator('.title', { hasText: 'Golazo26' }) })).toHaveCount(1); // the real entry is home again
+    await page.keyboard.press('Escape');
+    await expect(objectButton(page, /^Folder box/)).toBeFocused(slow);
+  });
+
   test('in 3D the camera leans over the desk; a paper opens there, and the laptop with its live screen (#80)', async ({ page }) => {
     test.setTimeout(300000);
     await enter(page);
