@@ -23,7 +23,7 @@ type Props = {
 };
 
 export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero = false, onSeal, sounds }: Props) {
-  const root = useRef<HTMLDivElement>(null), slot = useRef<HTMLUListElement>(null);
+  const root = useRef<HTMLDivElement>(null), slot = useRef<HTMLElement>(null);
   const [sails, setSails] = useState(() => hero && sailsDue());
   const [lit, setLit] = useState(false);
   const there = liftMs(hero) + FLY_MS;
@@ -55,6 +55,7 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero =
     };
   }, [entryId]);
 
+  const Pages = hero ? 'div' : 'ul'; // a repo's entry is an item of a list; the Runonrise card is not
   const h = held(vw, vh), at = sheets(h), placed = at.files.width >= READABLE;
   const px = (n: number) => `${Math.round(n * 10) / 10}px`;
   const style = placed
@@ -65,7 +66,7 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero =
       <button type="button" className="btn btn-house btn-small house-closeup-back fold-back" onClick={onClose}>
         {t('putBack')}
       </button>
-      <ul ref={slot} className="fold-pages plain-list" />
+      <Pages ref={slot as never} className="fold-pages plain-list" />
       {sails && (
         <SailCutscene
           at={markOn(h)}
