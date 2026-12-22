@@ -927,11 +927,12 @@ The bridge keeps its own exit (the engine runs its lap, and the tab opens straig
 - **Rules:** any click, key or Escape skips to the end; it never blocks a click; later opens in the same visit use the normal 550ms lift (the once-per-visit flag is kept in `sessionStorage`); under reduced motion there is no cutscene and the mark simply fades in. The mark at rest is always the supplied file.
 
 #### Trophy shelf
-- On click, the trophy lifts 1 cm and turns 15° *(planned)*. On close, it sets back down. Both.
+- On click, the trophy lifts 1 cm and turns 15°. On close, it sets back down. Both.
 - A light sweeps across the brass on hover (a highlight clipped to the trophy). Both.
 - The medal swings on its stand. Both *(2D: the medal is its own layer)*.
 - The ThunderHacks II bolt rocks once on its walnut block (the list said "the star spins a quarter turn", but the bolt replaced the star in [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)). Both.
 - The shelf gives a slight dip and spring as a trophy lifts off and sets down. Both *(2D: the shelf is its own layer)*.
+- *As built (Step 5, object 11, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80), 2026-12-22):* pointed at from across the room, the light runs along all four trophies. A click takes the visitor to the shelf: the flat house cuts to the rendered close-up, the 3D camera goes to that render's own place and lens (0.7 s, a cut under reduced motion), so the same four buttons lie on the real trophies. There, hover, focus or tap sweeps the light once across that trophy (520 ms), swings the medal (up to 11° in 3D, 9° in the flat frames, dying away) or rocks the bolt once (up to 5°). A click lifts the trophy 1 cm and turns it 15° in about 300 ms while the shelf gives 2 to 3 mm and springs back; closing sets it down the same way. In 3D the camera also comes close enough to read the engraving; one step back is the shelf, the next is the room. Flat house: 18 rendered crops per mood and artboard, fetched only with the close-up (`art/scripts/render_trophy_frames.py`). Reduced motion: no light, no swing; the open trophy simply stands lifted.
 
 #### Paper stacks (Education, Interests)
 - On click, the top sheet slides toward the camera *(planned)*. On close, it slides back. Both.
@@ -1285,6 +1286,7 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
 | `toy-blocks.glb`, `toy-flasks.glb`, `toy-controller.glb`, `toy-prints.glb` | spilled toys (2048² sheets: seen up close after a click) | ≤ 810 KB / 1.43 MB / 460 KB / 200 KB |
 | `mailbox.glb`, `bridge.glb`, `folderbox.glb` | fixed clickable set pieces | ≤ 150 / 460 / 360 KB |
 | `extras.glb` | shelf, four trophies, paper stacks, desk laptop, wall sign, sticker decals | ≤ 850 KB |
+| `trophies.glb` | the four trophies close enough to read: the full models with their engraved words (no baked maps, lit by the room) | ≤ 520 KB |
 | `outside.glb` + backdrops | the door and window views, one image per mood | ≤ 400 KB |
 | Lightmaps + sheen maps (KTX2, UASTC: [#75](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/75)) | light: shell + rug 2048², furniture + props 2048²; sheen: 1024² each; per mood (denoised) | ≤ 10.4 MB both moods (≤ 5.3 MB per mood) |
 | Audio | sprite + mechanism files | ≤ 600 KB |

@@ -17,23 +17,43 @@ const HOP_MS = 300;
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** An additive overlay on a mesh: a band of light that sweeps along the mesh's local x.
- *  With `letters`, only the painted engraving lights up (its colour picked out of the sheet). */
-function sweepOverlay(mesh: THREE.Mesh, letters: boolean) {
+ *  With `letters`, only the painted engraving lights up (its colour picked out of the sheet); with
+ *  'brass', it is the metal that shines, and the band leans and crosses all of `whole` together. */
+export function sweepOverlay(mesh: THREE.Mesh, what: boolean | 'brass', whole: THREE.Object3D = mesh) {
+  const letters = what === true, brass = what === 'brass';
   const base = mesh.material as THREE.MeshStandardMaterial;
   mesh.geometry.computeBoundingBox();
   const box = mesh.geometry.boundingBox!;
   // the sweep runs along the mesh's longer horizontal side (the box front, the plate's length)
   const size = box.getSize(new THREE.Vector3());
   const alongZ = size.z > size.x;
+  let axis = alongZ ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+  let [from, to] = alongZ ? [box.min.z, box.max.z] : [box.min.x, box.max.x];
+  if (brass) {
+    // a leaning band in the whole trophy's own space, brought into this mesh's
+    whole.updateWorldMatrix(true, true);
+    const lean = new THREE.Vector3(1, 0.35, 0).normalize(), inWhole = whole.matrixWorld.clone().invert(), b = new THREE.Box3();
+    whole.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || o.userData.pfSweep) return;
+      m.geometry.computeBoundingBox();
+      b.union(m.geometry.boundingBox!.clone().applyMatrix4(inWhole.clone().multiply(m.matrixWorld)));
+    });
+    const rel = inWhole.multiply(mesh.matrixWorld), e = rel.elements, half = b.getSize(new THREE.Vector3()).multiplyScalar(0.5), mid = b.getCenter(new THREE.Vector3());
+    axis = new THREE.Vector3(lean.x * e[0]! + lean.y * e[1]!, lean.x * e[4]! + lean.y * e[5]!, lean.x * e[8]! + lean.y * e[9]!);
+    const off = lean.x * e[12]! + lean.y * e[13]!, reach = lean.x * half.x + lean.y * half.y;
+    [from, to] = [mid.dot(lean) - reach - off, mid.dot(lean) + reach - off];
+  }
   const uniforms = {
     uPos: { value: -1 }, // 0..1 along x; outside = off
     uWidth: { value: letters ? 0.12 : 0.1 },
-    uMinX: { value: alongZ ? box.min.z : box.min.x },
-    uMaxX: { value: alongZ ? box.max.z : box.max.x },
-    uAxis: { value: alongZ ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0) },
-    uColor: { value: letters ? new THREE.Color(1.5, 1.2, 0.9) : new THREE.Color(1.0, 0.8, 0.5).multiplyScalar(0.9) },
-    uMap: { value: base.map ?? null },
+    uMinX: { value: from },
+    uMaxX: { value: to },
+    uAxis: { value: axis },
+    uColor: { value: letters ? new THREE.Color(1.5, 1.2, 0.9) : new THREE.Color(1.0, 0.8, 0.5).multiplyScalar(brass && !base.metalnessMap && base.metalness < 0.2 ? 0.25 : 0.9) }, // (wood, enamel and ribbon only catch a little of it)
+    uMap: { value: (brass ? base.metalnessMap : base.map) ?? null },
     uLetters: { value: letters ? 1 : 0 },
+    uBrass: { value: brass && base.metalnessMap ? 1 : 0 },
     uTrail: { value: letters ? 1 : 0 }, // the letters stay lit behind the sweep, then fade together
     uFade: { value: 1 },
   };
@@ -48,7 +68,7 @@ function sweepOverlay(mesh: THREE.Mesh, letters: boolean) {
     polygonOffsetUnits: -1,
     vertexShader: `uniform vec3 uAxis; varying float vX; varying vec2 vUv; varying vec3 vN;
       void main() { vX = dot(position, uAxis); vUv = uv; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float uPos, uWidth, uMinX, uMaxX, uLetters, uTrail, uFade; uniform vec3 uColor; uniform sampler2D uMap;
+    fragmentShader: `uniform float uPos, uWidth, uMinX, uMaxX, uLetters, uBrass, uTrail, uFade; uniform vec3 uColor; uniform sampler2D uMap;
       varying float vX; varying vec2 vUv; varying vec3 vN;
       void main() {
         float x = (vX - uMinX) / max(1e-5, uMaxX - uMinX);
@@ -63,6 +83,7 @@ function sweepOverlay(mesh: THREE.Mesh, letters: boolean) {
           float m = smoothstep(0.3, 0.6, (hi - lo) / max(hi, 1e-4)) * smoothstep(-0.02, 0.02, c.r - c.b);
           glow *= c * m;
         }
+        if (uBrass > 0.5) glow *= smoothstep(0.4, 0.8, texture2D(uMap, vUv).b) * (0.35 + 0.65 * max(vN.z, 0.0));
         gl_FragColor = vec4(glow * band, 1.0);
       }`,
   });

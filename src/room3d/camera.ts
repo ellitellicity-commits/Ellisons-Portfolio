@@ -3,14 +3,25 @@
 // DESIGN.md: selecting an object dollies the camera to frame it (0.7 s, ease in and out); Escape
 // returns it; under reduced motion it cuts.
 import * as THREE from 'three';
-import { CAM_FWD, CAM_POS } from './look';
+import { CAM_ASPECT, CAM_FWD, CAM_HFOV, CAM_POS } from './look';
 
 const PARALLAX_DEG = 2;
 const PIVOT_DIST = 2.6;
 const MOVE_MS = 700;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-type Pose = { pos: THREE.Vector3; target: THREE.Vector3 };
+/** `h`: how wide the view is, in degrees, at the renders' own 16:10. */
+type Pose = { pos: THREE.Vector3; target: THREE.Vector3; h: number };
+
+/** The flat house's close-ups that the camera goes to itself (art/scripts/build_closeups.py, in glTF
+ *  axes): the same place and lens as the render, so the close-up's buttons lie on the real things. */
+export const SHOTS: Record<string, Pose> = {
+  trophy_shelf: { pos: new THREE.Vector3(2.73, 1.52, -2.28), target: new THREE.Vector3(2.73, 1.44, -3.4), h: 48.4555 }, // 40 mm
+};
+const half = (deg: number) => Math.tan(THREE.MathUtils.degToRad(deg / 2));
+/** The stage keeps the render's 16:10, so this is the render's own vertical view; at any other aspect the
+ *  render's width is kept when wider, its height when taller (the stage covers, never bars). */
+const heightOf = (h: number, aspect: number) => THREE.MathUtils.radToDeg(2 * Math.atan(half(h) / Math.max(aspect, CAM_ASPECT)));
 
 export class CameraRig {
   private readonly pivot = CAM_POS.clone().addScaledVector(CAM_FWD, PIVOT_DIST);
@@ -20,7 +31,7 @@ export class CameraRig {
   private from: Pose | null = null;
   private to: Pose | null = null; // null = home
   private t = 1;
-  private readonly cur: Pose = { pos: CAM_POS.clone(), target: this.pivot.clone() };
+  private readonly cur: Pose = { pos: CAM_POS.clone(), target: this.pivot.clone(), h: CAM_HFOV };
   private readonly q = new THREE.Quaternion();
   private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly v = new THREE.Vector3();
@@ -36,7 +47,7 @@ export class CameraRig {
     const yaw = THREE.MathUtils.degToRad(-this.swing.x * PARALLAX_DEG);
     const pitch = THREE.MathUtils.degToRad(-this.swing.y * PARALLAX_DEG * 0.5);
     this.q.setFromEuler(this.e.set(pitch, yaw, 0));
-    return { pos: this.pivot.clone().add(this.v.copy(this.off).applyQuaternion(this.q)), target: this.pivot.clone() };
+    return { pos: this.pivot.clone().add(this.v.copy(this.off).applyQuaternion(this.q)), target: this.pivot.clone(), h: CAM_HFOV };
   }
 
   /**
@@ -46,15 +57,15 @@ export class CameraRig {
    */
   focus(obj: THREE.Object3D | null, camera: THREE.PerspectiveCamera, panelFrac = 0, fill = 0.42) {
     if (!obj && !this.to && this.t >= 1) return; // home already: the house's buttons stay where they are
-    this.from = { pos: this.cur.pos.clone(), target: this.cur.target.clone() };
     if (!obj) {
-      this.to = null;
+      this.go(null);
     } else {
+      const h = this.to?.h ?? CAM_HFOV; // through the lens it has now
       const box = new THREE.Box3().setFromObject(obj);
       const centre = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
       const radius = Math.max(0.05, size.length() / 2);
-      const vfov = THREE.MathUtils.degToRad(camera.fov);
+      const vfov = THREE.MathUtils.degToRad(heightOf(h, camera.aspect));
       const dist = Math.max(0.35, radius / Math.tan((vfov * fill) / 2));
       // look at it along the 2D camera's own direction, a little more from above
       const dir = centre.clone().sub(CAM_POS).normalize();
@@ -66,8 +77,15 @@ export class CameraRig {
       const halfW = Math.tan(vfov / 2) * camera.aspect * dist;
       const target = centre.clone().addScaledVector(right, halfW * panelFrac);
       pos.addScaledVector(right, halfW * panelFrac);
-      this.to = { pos, target };
+      this.go({ pos, target, h });
     }
+  }
+
+  /** To one of the close-ups (SHOTS), or home (null). */
+  go(to: Pose | null) {
+    if (!to && !this.to && this.t >= 1) return;
+    this.from = { pos: this.cur.pos.clone(), target: this.cur.target.clone(), h: this.cur.h };
+    this.to = to;
     this.t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
     this.away = true;
   }
@@ -87,10 +105,17 @@ export class CameraRig {
       const e = ease(this.t);
       this.cur.pos.lerpVectors(this.from.pos, goal.pos, e);
       this.cur.target.lerpVectors(this.from.target, goal.target, e);
+      this.cur.h = this.from.h + (goal.h - this.from.h) * e;
       moving = true;
     } else {
       this.cur.pos.copy(goal.pos);
       this.cur.target.copy(goal.target);
+      this.cur.h = goal.h;
+    }
+    const cam = camera as THREE.PerspectiveCamera, fov = heightOf(this.cur.h, cam.aspect);
+    if (Math.abs(cam.fov - fov) > 1e-4) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
     }
     if (!this.to && this.t >= 1) this.away = false;
     camera.position.copy(this.cur.pos);

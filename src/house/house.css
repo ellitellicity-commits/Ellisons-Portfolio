@@ -573,9 +573,27 @@ html[data-view='house'] body {
   left: 16px;
   z-index: 650;
 }
+/* in the 3D room the camera goes there itself (0.7 s): the names come up as it arrives, and step aside
+   while it frames the one that is open */
+.house-closeup.is-live {
+  animation: none;
+}
+.house-closeup.is-live .house-closeup-parts {
+  animation: pf-fade-in 200ms ease 620ms both;
+}
+.house-closeup.is-live .house-closeup-ring {
+  animation: pf-fade-in 200ms ease 620ms both; /* (by then the medal and the bolt are nearly still, too) */
+}
+.house.has-panel .house-closeup.is-live :is(.house-closeup-parts, .house-closeup-ring) {
+  opacity: 0;
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .house-closeup {
     animation: none;
+  }
+  .house-closeup.is-live :is(.house-closeup-parts, .house-closeup-ring) {
+    animation: none; /* the camera cuts there: nothing to wait for */
   }
   .house-closeup-part:hover .house-closeup-name {
     transform: none;
@@ -724,6 +742,18 @@ html[data-view='house'] body {
 .house-closeup-part.has-shape:hover,
 .house-closeup-part.has-shape:focus-visible {
   outline: none;
+}
+/* the trophies' moves: every frame waits in place, unseen, and is swapped in whole */
+.house-closeup-frame {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+.house-closeup-frame[data-on] {
+  visibility: visible;
+}
+.house.has-panel .house-closeup-back {
+  visibility: hidden; /* the panel has its own way back, one step at a time */
 }
 .house-closeup-ring {
   position: absolute;
@@ -1102,6 +1132,14 @@ html[data-room3d='on'] .house-sign {
 .house-glint {
   background: linear-gradient(105deg, transparent 42%, rgb(255 236 196 / 0.95) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat;
   animation: pf-glint 400ms ease-out both;
+}
+.house-glint.is-shelf {
+  opacity: 0.7;
+  animation-duration: 850ms;
+}
+.house-closeup .house-glint {
+  opacity: 0.75;
+  animation-duration: 520ms;
 }
 @keyframes pf-glint {
   to {
