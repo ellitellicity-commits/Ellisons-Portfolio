@@ -57,7 +57,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 4.15357,
+   "scale": 4.15283,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },
@@ -84,7 +84,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 57.6005,
+   "scale": 57.5859,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   }
@@ -124,7 +124,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 1.76977,
+   "scale": 1.81289,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },
@@ -140,7 +140,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 5.99081,
+   "scale": 6.08672,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   }
