@@ -10,6 +10,7 @@ import type { HouseData } from './data';
 import type { HouseObject } from './objects';
 import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
+import type { Rug } from './photo-flight';
 import { sound } from './sound';
 import { flipbook, LID_FRAMES, LID_TIMES } from './motion';
 
@@ -208,7 +209,7 @@ const OPENS: Record<string, [string, number][]> = {
   photo_prints: [['gallery-fanout', 0]],
   folder_00_runonrise: [['hero-folder-lift', 0]],
 };
-const CLOSES: Record<string, string> = { mailbox: 'mailbox-creak-close', folder_00_runonrise: 'folder-drop' };
+const CLOSES: Record<string, string> = { mailbox: 'mailbox-creak-close', photo_prints: 'prints-shuffle', folder_00_runonrise: 'folder-drop' };
 const opensWith = (id: string) => OPENS[id] ?? (/^folder_\d\d$/.test(id) ? [['folder-lift', 0] as [string, number]] : []);
 const closesWith = (id: string) => CLOSES[id] ?? (/^folder_\d\d$/.test(id) ? 'folder-drop' : null);
 
@@ -332,8 +333,6 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           return by === 'desk_laptop' || by?.startsWith('sticker_') ? 'turned' : 'rest';
         case 'folder_box':
           return by?.startsWith('folder_0') || by?.startsWith('folder_1') ? `${by}_lifted` : 'rest';
-        case 'photo_prints':
-          return by === 'photo_prints' ? 'fanned' : 'rest';
         case 'engine':
           return engine;
         default:
@@ -563,6 +562,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         el.style.removeProperty('opacity');
         const [cx, cy] = toyCenter(g);
         const [snd, bounces] = LANDING[g] ?? ['block-clunk', 1];
+        frames.current?.lifted(g);
         // over the 3D room, a toy with a real body sounds its own touchdowns (landed, below)
         m.spill(el, mx - cx, my - cy, i * 70, bounces, (n) => !physical.current.has(g) && sound.play(snd, { tier: n === 1 ? 1 : 0 }))
           .finished.then(() => frames.current?.settled(g), () => {}); // (picked up or put away in the air: cancelled)
@@ -597,6 +597,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       const el = toyEl(g);
       const [cx, cy] = toyCenter(g);
       if (el) {
+        setTimeout(() => frames.current?.lifted(g), i * TIDY_STRIDE);
         for (const a of el.getAnimations()) a.cancel(); // still landing from the spill: picked up from here
         toyMotion?.putBack(el, mx - cx, rimY - cy, i * TIDY_STRIDE, TIDY_MOVE);
       }
@@ -632,7 +633,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     const d = drag.current;
     if (!d || !toyMotion) return;
     if (!e.buttons) return onToyUp(e); // let go where the page never heard it (outside the window): end the drag here
+    const held = d.moved;
     setDropHot(toyMotion.dragMove(d, e.nativeEvent, e.currentTarget, toyEl(d.id), layerOf('toybox')?.shape, stageEl.current?.getBoundingClientRect()));
+    if (d.moved && !held) frames.current?.lifted(d.id);
   };
   /** A toy is in the box: it is no longer out, and the last one shuts the lid. */
   const putIn = (id: string) => {
@@ -663,7 +666,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       if (el && !reducedMotion() && toyMotion) toyMotion.putAway(el, mx - cx, my - cy, 0, from).finished.then(finish, finish);
       else finish();
     } else if (el && !reducedMotion()) {
-      toyMotion?.springBack(el, `${from} scale(1.05)`);
+      toyMotion?.springBack(el, `${from} scale(1.05)`).finished.then(() => d.id === 'photo_prints' && frames.current?.settled(d.id), () => {});
     }
   };
 
@@ -776,8 +779,16 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     if (current >= objects.length) setCurrent(0);
   }, [objects.length, current]);
 
+  // the prints as they lie now, for the photos' flight to their gallery and back (photo-flight.ts)
+  const rug = useRef<() => Rug | null>(() => null);
+  rug.current = () => {
+    const stage = stageEl.current?.getBoundingClientRect();
+    return stage && toysOut.includes('photo_prints') && !tidying.length ? { stage, artboard, live: hands.current?.prints } : null;
+  };
+
   // preload the states an object can show next
   const warm = (o: HouseObject) => {
+    if (o.id === 'photo_prints') void import('./photo-pile').then((m) => m.warm());
     for (const [id, l] of Object.entries(layers)) if (l.group === o.group && !id.startsWith('mask__')) preload(l.file, width);
   };
 
@@ -1106,7 +1117,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
       </div>
 
-      {panel && <PanelView panel={panel} data={data} t={t} onClose={closePanel} onChoose={(id) => {
+      {panel && <PanelView panel={panel} data={data} t={t} rug={rug} onShuffle={(dir) => hands.current?.riffle(dir)} onClose={closePanel} onChoose={(id) => {
         // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
@@ -1131,10 +1142,12 @@ function ThemeSwitch({ t, theme }: { t: (k: string) => string; theme: Mood }) {
 }
 
 // ---------------------------------------------------------------- panels
-function PanelView({ panel, data, t, onClose, onChoose }: {
+function PanelView({ panel, data, t, rug, onShuffle, onClose, onChoose }: {
   panel: Panel;
   data: HouseData;
   t: (k: string) => string;
+  rug: { current: () => Rug | null };
+  onShuffle: (dir: 1 | -1) => void;
   onClose: () => void;
   onChoose: (section: string) => void;
 }) {
@@ -1170,7 +1183,10 @@ function PanelView({ panel, data, t, onClose, onChoose }: {
     let closed = false;
     if (sectionId === 'photos')
       void import('./photo-pile').then((m) => {
-        if (!closed) unpile = m.pile(node, { next: t('photos.next'), prev: t('photos.prev'), count: t('photos.count') }, () => sound.play('prints-shuffle'));
+        if (!closed) unpile = m.pile(node, { next: t('photos.next'), prev: t('photos.prev'), count: t('photos.count') }, (dir) => {
+          sound.play('prints-shuffle');
+          onShuffle(dir);
+        }, () => rug.current());
       });
     return () => {
       closed = true;

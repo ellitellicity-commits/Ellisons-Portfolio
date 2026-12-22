@@ -6,12 +6,20 @@
 // top print. Prints lean at most 2 degrees (DESIGN.md), and lie straight under reduced motion.
 // Loaded on demand, only when the photos open.
 
+import { fly, land, type Rug } from './photo-flight';
+
 export type PileStrings = { next: string; prev: string; count: string };
 
 const LEAN = [-1.2, 1.8, -2, 1.4, -1.6, 2];
 const NUDGE: [number, number][] = [[0, 0], [12, 8], [-14, 14], [16, 20], [-10, 26], [8, 30]];
 
-export function pile(section: HTMLElement, s: PileStrings, onShuffle?: () => void): () => void {
+/** The pictures, fetched as soon as the prints are pointed at, so they are here when they are to fly. */
+export function warm() {
+  for (const img of document.querySelectorAll<HTMLImageElement>('#photos .photo img')) img.loading = 'eager';
+}
+
+/** @param rug the prints lying on the rug now (null: in the box): the photos fly up from there, and back */
+export function pile(section: HTMLElement, s: PileStrings, onShuffle?: (dir: 1 | -1) => void, rug?: () => Rug | null): () => void {
   const grid = section.querySelector<HTMLElement>('.photos');
   const prints = grid ? [...grid.querySelectorAll<HTMLElement>(':scope > .photo')] : [];
   if (!grid || prints.length < 2) return () => {};
@@ -54,9 +62,15 @@ export function pile(section: HTMLElement, s: PileStrings, onShuffle?: () => voi
     status.textContent = s.count.replace('{n}', String(order[0]! + 1)).replace('{total}', String(prints.length));
   };
   lay();
+  const up = still ? null : rug?.();
+  if (up) {
+    grid.dataset.flying = ''; // the pile shows once its photos are there
+    fly('up', prints, prints.map((_, i) => i), up, () => delete grid.dataset.flying);
+  }
 
   function shift(dir: 1 | -1) {
-    onShuffle?.();
+    land();
+    onShuffle?.(dir);
     const moving = prints[dir === 1 ? order[0]! : order[order.length - 1]!]!;
     const from = moving.style.transform;
     const zFrom = moving.style.zIndex;
@@ -104,6 +118,9 @@ export function pile(section: HTMLElement, s: PileStrings, onShuffle?: () => voi
   grid.addEventListener('pointerup', release);
 
   return () => {
+    land();
+    const down = still ? null : rug?.();
+    if (down) fly('down', prints, prints.map((_, i) => order.indexOf(i)), down, () => {});
     section.removeEventListener('keydown', key);
     grid.removeEventListener('pointerdown', press);
     grid.removeEventListener('pointerup', release);
