@@ -131,6 +131,99 @@
 .fold-popup:not(.is-placed) .folder > :is(.readme-sheet, .readme, .coming-soon) {
   margin: 16px 0;
 }
+/* the Runonrise folder: its own theme (DESIGN.md, Scoped theme), indigo sheets, gold, four tabs */
+.fold-popup .card-runonrise {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 26px 30px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 3px;
+  background: var(--rr-indigo);
+  color: var(--rr-text);
+  box-shadow: none;
+  pointer-events: auto;
+}
+.fold-popup .card-runonrise .rr-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.fold-popup .card-runonrise .rr-head img {
+  width: auto;
+  height: clamp(72px, 24vh, 210px);
+}
+.fold-popup .card-runonrise .title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.3vw, 2.125rem);
+  line-height: 1.15;
+}
+.fold-popup .card-runonrise a:not(.sticker) {
+  color: var(--rr-gold-text);
+}
+.fold-popup .card-runonrise .rr-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 8px;
+  background: var(--rr-gold);
+  color: var(--rr-obsidian);
+  font-weight: 800;
+  text-decoration: none;
+}
+.fold-popup .card-runonrise a.rr-link:not(.sticker) {
+  color: var(--rr-obsidian);
+}
+.fold-popup .card-runonrise .rr-link:hover {
+  background: var(--rr-gold-text);
+}
+.fold-popup .rr-parts {
+  box-sizing: border-box;
+  background: var(--rr-indigo);
+  color: var(--rr-text);
+}
+.fold-popup .rr-parts p {
+  margin: 0;
+  max-width: none;
+  font-size: clamp(0.9375rem, 1.15vw, 1.125rem);
+  line-height: 1.5;
+}
+.fold-popup .rr-parts p + p {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rr-gold);
+}
+.fold-popup .rr-parts strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--rr-gold-text);
+  font-size: 1.1em;
+}
+.fold-popup.is-placed .card-runonrise {
+  position: absolute;
+  left: var(--l);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+}
+.fold-popup.is-placed .rr-parts {
+  position: fixed;
+  left: var(--r);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+  padding: 26px 30px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 3px;
+}
+.fold-popup:not(.is-placed) .card-runonrise {
+  max-height: 100%;
+}
 @media (prefers-reduced-motion: reduce) {
   .fold-popup[data-lit] .fold-pages {
     transition: none;

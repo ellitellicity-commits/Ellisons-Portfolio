@@ -3,19 +3,44 @@
 // files on the left sheet, its README on the coloured one. The folder itself is the room's (src/room3d/folders.ts).
 // Where the window is too small for two sheets side by side, they fill it, one under the other.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { READABLE, held, sheets } from './folder-place';
+import { COVER_MS, FLY_MS, READABLE, held, liftMs, markOn, sheets } from './folder-place';
+import SailCutscene from './SailCutscene';
+import { sailsDue } from './sails-due';
 import './folder.css';
 
-const TAKEN_MS = 1300; // it comes out and opens (room3d/folders.ts)
+type Props = {
+  t: (key: string) => string;
+  label: string;
+  entryId: string;
+  vw: number;
+  vh: number;
+  onClose: () => void;
+  /** the Runonrise folder: the special one */
+  hero?: boolean;
+  /** its mark is on it: it may open (room3d/folders.ts waits for this) */
+  onSeal: (on: boolean) => void;
+  sounds: { onSail: () => void; onLand: () => void };
+};
 
-export default function FolderPopup({ t, label, entryId, vw, vh, onClose }: { t: (key: string) => string; label: string; entryId: string; vw: number; vh: number; onClose: () => void }) {
+export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero = false, onSeal, sounds }: Props) {
   const root = useRef<HTMLDivElement>(null), slot = useRef<HTMLUListElement>(null);
+  const [sails, setSails] = useState(() => hero && sailsDue());
   const [lit, setLit] = useState(false);
-  useEffect(() => {
+  const there = liftMs(hero) + FLY_MS;
+  useLayoutEffect(() => {
     root.current?.focus({ preventScroll: true });
-    const timer = setTimeout(() => setLit(true), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : TAKEN_MS);
-    return () => clearTimeout(timer);
+    onSeal(!sails);
+    return () => onSeal(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // it comes out and opens; its words are there once it is open
+  const came = useRef(performance.now());
+  useEffect(() => {
+    if (sails) return;
+    const left = Math.max(0, there - (performance.now() - came.current)) + COVER_MS + 40;
+    const timer = setTimeout(() => setLit(true), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : left);
+    return () => clearTimeout(timer);
+  }, [sails, there]);
   useLayoutEffect(() => {
     const node = document.getElementById(entryId);
     if (!node || !slot.current) return;
@@ -30,17 +55,28 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose }: { t:
     };
   }, [entryId]);
 
-  const at = sheets(held(vw, vh)), placed = at.files.width >= READABLE;
+  const h = held(vw, vh), at = sheets(h), placed = at.files.width >= READABLE;
   const px = (n: number) => `${Math.round(n * 10) / 10}px`;
   const style = placed
     ? ({ '--l': px(at.files.left), '--r': px(at.readme.left), '--t': px(at.files.top), '--w': px(at.files.width), '--h': px(at.files.height) } as CSSProperties)
     : undefined;
   return (
-    <div ref={root} className={placed ? 'fold-popup is-placed' : 'fold-popup'} style={style} role="dialog" aria-label={label} tabIndex={-1} data-lit={lit || undefined}>
+    <div ref={root} className={`fold-popup${placed ? ' is-placed' : ''}${hero ? ' is-hero' : ''}`} data-scope={hero ? 'runonrise' : undefined} style={style} role="dialog" aria-label={label} tabIndex={-1} data-lit={lit || undefined}>
       <button type="button" className="btn btn-house btn-small house-closeup-back fold-back" onClick={onClose}>
         {t('putBack')}
       </button>
       <ul ref={slot} className="fold-pages plain-list" />
+      {sails && (
+        <SailCutscene
+          at={markOn(h)}
+          wait={there}
+          {...sounds}
+          onDone={() => {
+            setSails(false);
+            onSeal(true);
+          }}
+        />
+      )}
     </div>
   );
 }

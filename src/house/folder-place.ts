@@ -16,6 +16,12 @@ export function sheets(h: Held) {
   const at = (side: -1 | 1) => ({ left: h.x + (side * SIDE_W * h.px) / 2 - (SHEET_W * h.px) / 2, top: h.y - (SHEET_H * h.px) / 2, width: SHEET_W * h.px, height: SHEET_H * h.px });
   return { files: at(-1), readme: at(1) };
 }
+/** Coming out of the box, ms (room3d/folders.ts): up, over to the visitor, open. The Runonrise folder is heavier. */
+export const FLY_MS = 620, COVER_MS = 440;
+export const HERO = 'folder_00_runonrise';
+export const liftMs = (hero: boolean) => (hero ? 550 : 240);
+/** The supplied mark on the Runonrise folder's shut cover, px (build_hero_folder.py, MARK_H). */
+export const markOn = (h: Held) => ({ x: h.x, y: h.y, h: 0.17 * h.px });
 /** The 3D view of the box is a little wider than the flat one its buttons were measured in (room3d/camera.ts, SHOTS.folder_box). */
 export const WIDER = 0.88;
 export const wider = (rects: Record<string, number[]>) => Object.fromEntries(Object.entries(rects).map(([id, r]) => [id, r.map((v) => 500 + (v - 500) * WIDER)]));

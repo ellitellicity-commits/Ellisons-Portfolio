@@ -256,6 +256,15 @@ export const soundCredits: CreditRow[] = [
     "added": "2026-12-05"
   },
   {
+    "name": "sail-fwip",
+    "files": "sail-fwip-1.webm, sail-fwip-2.webm, sail-fwip-3.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney RPG Audio: cloth1, cloth3, cloth4; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family, pitched up",
+    "added": "2026-12-05"
+  },
+  {
     "name": "hero-folder-lift",
     "files": "hero-folder-lift.webm (and .m4a)",
     "sourceUrl": "https://kenney.nl/assets/rpg-audio",

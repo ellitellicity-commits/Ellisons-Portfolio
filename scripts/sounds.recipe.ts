@@ -90,6 +90,7 @@ export const SOUNDS: Sound[] = [
   },
   { name: 'train-toot', bus: 'mech', gain: -4, takes: [{ pack: 'oga-steam-whistle', file: 'steamwhistle_0.wav', dur: 0.4, pitch: 1.3 }], changes: `${TRIM}, pitched up to a toy whistle` },
   { name: 'folder-lift', bus: 'mech', takes: [cas('card-slide-5', 0.4)], changes: TRIM },
+  { name: 'sail-fwip', bus: 'mech', gain: -3, spread: 0.08, added: '2026-12-22', takes: [rpg('cloth1', 0.32, { pitch: 1.1 }), rpg('cloth3', 0.32, { pitch: 1.1 }), rpg('cloth4', 0.32, { pitch: 1.1 })], changes: `${TRIM}, pitched up` },
   { name: 'hero-folder-lift', bus: 'mech', takes: [rpg('bookOpen', 0.55)], changes: TRIM },
   { name: 'folder-drop', bus: 'mech', takes: [rpg('bookPlace3', 0.15)], changes: TRIM },
   { name: 'gallery-fanout', bus: 'mech', takes: [cas('card-fan-2', 0.3)], changes: TRIM },
