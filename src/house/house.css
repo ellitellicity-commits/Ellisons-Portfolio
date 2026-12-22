@@ -599,6 +599,11 @@ html[data-view='house'] body {
     margin: -6% 0 0 -2.2%;
   }
 }
+/* lamplight to daylight: the browser holds the old view and fades to the new one (light-fade.ts) */
+html[data-light]::view-transition-old(root),
+html[data-light]::view-transition-new(root) {
+  animation-duration: 600ms;
+}
 /* the question about LinkedIn steps aside while the toy engine runs its lap (#76, #80) */
 .leave-dialog[data-train]::backdrop {
   background: color-mix(in srgb, var(--room-paneling-deep) 22%, transparent);
