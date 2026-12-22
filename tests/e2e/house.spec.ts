@@ -225,10 +225,11 @@ test.describe('2D house', () => {
     await enter(page);
     await objectButton(page, /^Toy box/).click();
     await objectButton(page, /^Research assistant flask/).click();
-    const panel = page.locator('.house-panel');
-    await expect(panel.locator('#research-assistant')).toBeVisible();
-    await expect(panel.locator('#runonrise')).toBeHidden();
+    const panel = page.locator('.house-panel'), talk = page.locator('.fl-popup');
+    await expect(talk.locator('#research-assistant')).toBeVisible(); // (in its own popup: #100)
+    await expect(talk.locator('#runonrise')).toHaveCount(0);
     await page.keyboard.press('Escape');
+    await expect(talk).toHaveCount(0);
     await objectButton(page, /^Folder box/).click();
     await page.locator('.house-carousel-card[aria-current="true"]').click(); // Runonrise, the first folder
     await expect(panel.locator('#runonrise')).toBeVisible();
@@ -704,11 +705,60 @@ test.describe('2D house', () => {
     await expect(flask).toBeFocused();
     await expect(shown).toHaveAttribute('src', /flask_ra__lean-/);
     await page.keyboard.press('Enter');
-    await expect(page.locator('.house-panel')).toBeVisible();
+    await expect(page.locator('.fl-popup')).toBeVisible();
     await expect(shown).toHaveAttribute('src', /flask_ra__rest-/);
     await page.keyboard.press('Escape');
     await expect(flask).toBeFocused();
     await expect(shown).toHaveAttribute('src', /flask_ra__lean-/);
+  });
+
+  test('the paper flask bubbles over and tells its story beside the real words; the other one wakes, talks and dozes off (#80, #100)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /^Toy box/).click();
+    await objectButton(page, /^Paper flask/).click();
+    const talk = page.locator('.fl-popup'), more = talk.locator('.mb-write'), line = talk.locator('.mb-line');
+    // the entry's own words are there at once, whatever the flask is still saying
+    await expect(talk.locator('.fl-page')).toContainText('GraphTCR-Mamba: Heterogeneous Graph Learning');
+    await expect(talk.getByRole('link', { name: /Manuscript repo/ })).toBeVisible();
+    await expect(more).toBeFocused();
+    await expect(talk).toHaveAttribute('data-saying', 'true');
+    await expect(talk).toHaveAttribute('data-face', /^happy/);
+    await expect(talk.locator('.fl-bubble').first()).toBeAttached();
+    // a click while it talks: the whole line; then the next one
+    await more.click();
+    await expect(talk).not.toHaveAttribute('data-saying', 'true');
+    await expect(talk.locator('.mb-unsaid')).toHaveText('');
+    await more.click();
+    await expect(line).toContainText("What's inside?");
+    await page.keyboard.press('Escape');
+    await expect(talk).toHaveCount(0);
+    await expect(page.locator('#research .card')).toHaveCount(1); // home again
+    await expect(objectButton(page, /^Paper flask/)).toBeFocused();
+    // ---- the sleepy one
+    await objectButton(page, /^Research assistant flask/).click();
+    await expect(talk).toHaveAttribute('data-asleep', 'true');
+    await expect(talk.locator('.fl-page')).toContainText('Diagnosed and resolved a data leakage bug');
+    await expect(talk).toHaveAttribute('data-face', 'yawn');
+    await expect(line).toContainText('Hm? Oh. Hello.');
+    for (let i = 0; i < 12 && !(await more.textContent())?.includes('Wake'); i++) await more.click();
+    await expect(talk).toHaveAttribute('data-saying', 'true');
+    await more.click(); // the last line at once: then it dozes off
+    await expect(talk).toHaveAttribute('data-asleep', 'true');
+    await expect(talk.locator('.fl-z').first()).toBeAttached();
+  });
+
+  test('under reduced motion a flask says it all at once and stays still; its popup passes axe (#100)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await objectButton(page, /^Toy box/).click();
+    await objectButton(page, /^Research assistant flask/).click();
+    const talk = page.locator('.fl-popup');
+    await expect(talk.locator('.mb-unsaid')).toHaveText('');
+    await expect(talk).not.toHaveAttribute('data-asleep', 'true');
+    await expect(talk.locator('.fl-bubble, .fl-z')).toHaveCount(0);
+    const axe = await new AxeBuilder({ page }).include('.fl-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
   });
 
   test('the controller lights up and its sticks follow the pointer; focus turns them once round; a click presses a button (#80)', async ({ page }) => {
@@ -1312,6 +1362,43 @@ test.describe('3D room (preview builds)', () => {
     await expect(hero).toBeFocused(slow);
     await page.keyboard.press('Escape');
     await expect(objectButton(page, /^Folder box/)).toBeFocused(slow);
+  });
+
+  test('in 3D the real flask comes up off the rug and talks; closed, it lies where it lay (#80, #100)', async ({ page }) => {
+    test.setTimeout(240000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    const slow = { timeout: 60000 }, talk = page.locator('.fl-popup');
+    await objectButton(page, /^Toy box/).click();
+    await expect(objectButton(page, /^Paper flask/)).toBeVisible(slow);
+    type Node = { visible: boolean; position: { toArray(): number[] }; parent: Node | null };
+    const real = () => page.evaluate(() => {
+      const f = (window as unknown as { __room3d: { scene: { getObjectByName(n: string): Node } } }).__room3d.scene.getObjectByName('flask_paper');
+      return { seen: f.visible, at: f.position.toArray().map((v) => Math.round(v * 100) / 100) };
+    });
+    const shows = (n: string) => page.evaluate((name) => {
+      let o = (window as unknown as { __room3d: { scene: { getObjectByName(n: string): Node | undefined } } }).__room3d.scene.getObjectByName(name) ?? null;
+      if (!o) return false;
+      for (; o; o = o.parent) if (!o.visible) return false;
+      return true;
+    }, n);
+    // it has come to rest
+    let was = '';
+    await expect.poll(async () => { const now = JSON.stringify(await real()), same = now === was; was = now; return same && now.includes('true'); }, { ...slow, intervals: [900] }).toBe(true);
+    const lay = await real();
+    await objectButton(page, /^Paper flask/).focus();
+    await page.keyboard.press('Enter');
+    await expect(talk).toBeVisible(slow);
+    await expect(talk.locator('.fl-art')).toHaveCount(0); // the real one, not its picture
+    await expect.poll(() => shows('fine_flask_paper'), slow).toBe(true);
+    await expect.poll(async () => (await real()).seen, slow).toBe(false);
+    await expect.poll(() => shows('face_eyes_happy'), slow).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(real, slow).toEqual(lay);
+    expect(await shows('fine_flask_paper')).toBe(false);
   });
 
   test('in 3D the view goes down to the track: the engine runs its lap, the flag swings, the question sits aside (#76, #80)', async ({ page }) => {

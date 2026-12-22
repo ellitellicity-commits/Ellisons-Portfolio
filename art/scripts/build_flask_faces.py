@@ -145,15 +145,15 @@ mouth("mouth_yawn", ring(10.8, 8.2, ZM - 0.6), (ZM - 5.2, 5.6, 2.4))
 # a bubble: a ball of wound wool; and a knitted z. Each about its own middle, facing the front
 b = bmesh.new()
 R = 10 * MM
-bmesh.ops.create_uvsphere(b, u_segments=32, v_segments=20, radius=R * 0.93)
+bmesh.ops.create_uvsphere(b, u_segments=32, v_segments=20, radius=R * 0.88)
 for k in range(16):  # turns of wool, each its own great circle
     t1, t2 = k * 2.399, math.acos(1 - 2 * (k + 0.5) / 16)
     n = Vector((math.sin(t2) * math.cos(t1), math.sin(t2) * math.sin(t1), math.cos(t2)))
     s = n.orthogonal().normalized()
     u = n.cross(s)
-    for off in (-0.16, 0.0, 0.16):
+    for off in (-0.2, 0.0, 0.2):
         q = math.sqrt(1 - off * off)
-        tube(b, [(s * math.cos(g) * q + u * math.sin(g) * q + n * off) * R for g in (2 * math.pi * i / 48 for i in range(48))], 0.75 * MM, closed=True, n=6)
+        tube(b, [(s * math.cos(g) * q + u * math.sin(g) * q + n * off) * R for g in (2 * math.pi * i / 48 for i in range(48))], 1.05 * MM, closed=True, n=8)
 part("bubble", b, [WOOL])
 b = bmesh.new()
 corners = [(-7, 8), (7, 8), (-7, -8), (7, -8)]

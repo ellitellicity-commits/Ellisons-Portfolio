@@ -60,6 +60,9 @@ export class AgxPass {
   /** the picture as it was before the light changed: the new one comes up over it (hold, fade) */
   private readonly before = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   private fading = Infinity;
+  /** the room a quarter as large and out of focus, behind what is held up to the visitor (render, `front`) */
+  private readonly small = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  private readonly soft = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera();
   constructor(lut: THREE.Data3DTexture) {
@@ -72,24 +75,32 @@ export class AgxPass {
         dim: { value: 1 },
         tBefore: { value: this.before.texture },
         fade: { value: 1 }, // 0: the light as it was .. 1: as it is now
+        tFar: { value: this.soft.texture },
+        far: { value: 0 }, // 0: the room sharp .. 1: out of focus and dimmer, behind what is held up
+        cut: { value: 0 }, // 1: only what is held up, over the room
         texel: { value: new THREE.Vector2(1, 1) },
       },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D tScene; uniform highp sampler3D tLut; uniform float exposure; uniform float soft; uniform float dim; uniform sampler2D tBefore; uniform float fade; uniform vec2 texel; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tScene; uniform highp sampler3D tLut; uniform float exposure; uniform float soft; uniform float dim; uniform sampler2D tBefore; uniform float fade; uniform sampler2D tFar; uniform float far; uniform float cut; uniform vec2 texel; varying vec2 vUv;
         void main() {
-          vec3 c0 = texture2D(tScene, vUv).rgb;
+          vec4 s0 = texture2D(tScene, vUv);
+          if (cut > 0.5 && s0.a < 0.002) discard;
+          vec3 c0 = s0.rgb;
           vec2 o = texel * 0.6;
           vec3 nb = 0.25 * (texture2D(tScene, vUv + vec2(o.x, o.y)).rgb + texture2D(tScene, vUv + vec2(-o.x, o.y)).rgb
                           + texture2D(tScene, vUv + vec2(o.x, -o.y)).rgb + texture2D(tScene, vUv + vec2(-o.x, -o.y)).rgb);
           // (the left lamp's half of the room changes first, then the right one's)
           float k = smoothstep(0.0, 1.0, fade * 1.25 - 0.25 * vUv.x);
           vec3 now = mix(c0, nb, soft);
-          vec3 c = max((fade < 1.0 ? mix(texture2D(tBefore, vUv).rgb, now, k) : now) * exposure, vec3(1e-10));
+          if (cut > 0.5) now /= s0.a; // (its edges, without the empty dark around them)
+          else if (far > 0.0) now = mix(now, texture2D(tFar, vUv).rgb, smoothstep(0.0, 0.55, far)) * (1.0 - 0.6 * far);
+          vec3 c = max((fade < 1.0 && cut < 0.5 ? mix(texture2D(tBefore, vUv).rgb, now, k) : now) * exposure, vec3(1e-10));
           vec3 l = clamp((log2(c) - (${AGX_LO.toFixed(5)})) / ${AGX_RANGE.toFixed(4)}, 0.0, 1.0);
-          gl_FragColor = vec4(texture(tLut, l * ${((AGX_N - 1) / AGX_N).toFixed(6)} + ${(0.5 / AGX_N).toFixed(6)}).rgb * dim, 1.0);
+          gl_FragColor = vec4(texture(tLut, l * ${((AGX_N - 1) / AGX_N).toFixed(6)} + ${(0.5 / AGX_N).toFixed(6)}).rgb * dim, cut > 0.5 ? s0.a : 1.0);
         }`,
       depthTest: false,
       depthWrite: false,
+      transparent: true,
     });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
     quad.frustumCulled = false;
@@ -99,12 +110,69 @@ export class AgxPass {
     this.target.setSize(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
     (this.material.uniforms.texel!.value as THREE.Vector2).set(1 / this.target.width, 1 / this.target.height);
   }
-  render(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+  /** `held`: something held up to the visitor (its own object in the scene) and how far up it is, 0 .. 1: the room
+   *  behind it goes out of focus and dims, as the flat house's does. */
+  render(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, held?: { front: THREE.Object3D; k: number } | null) {
+    const u = this.material.uniforms;
+    u.far!.value = held?.k ?? 0;
+    if (held) held.front.visible = false;
     gl.setRenderTarget(this.target); // render targets skip tone mapping: linear
     gl.render(scene, camera);
+    if (held) this.blur(gl);
     gl.setRenderTarget(null);
     gl.render(this.scene, this.camera);
+    if (!held) return;
+    // ---- then what is held up, alone and sharp, over it
+    const others = scene.children.filter((o) => o !== held.front && o.visible), ground = scene.background, auto = gl.autoClear;
+    const colour = gl.getClearColor(new THREE.Color()), alpha = gl.getClearAlpha();
+    for (const o of others) o.visible = false;
+    held.front.visible = true;
+    scene.background = null;
+    gl.setClearColor(0x000000, 0);
+    gl.setRenderTarget(this.target);
+    gl.clear();
+    gl.render(scene, camera);
+    gl.setRenderTarget(null);
+    gl.autoClear = false;
+    u.cut!.value = 1;
+    gl.render(this.scene, this.camera);
+    u.cut!.value = 0;
+    gl.autoClear = auto;
+    gl.setClearColor(colour, alpha);
+    scene.background = ground;
+    for (const o of others) o.visible = true;
   }
+  private blur(gl: THREE.WebGLRenderer) {
+    const w = Math.max(1, this.target.width >> 2), h = Math.max(1, this.target.height >> 2), quad = this.scene.children[0] as THREE.Mesh, u = this.disc.uniforms;
+    if (this.small.width !== w || this.small.height !== h) {
+      this.small.setSize(w, h);
+      this.soft.setSize(w, h);
+    }
+    quad.material = this.disc;
+    // (first a quarter of the size, then the disc of a lens)
+    for (const [from, to, r, sx, sy] of [[this.target, this.small, 1.4, this.target.width, this.target.height], [this.small, this.soft, h * 0.013, w, h]] as const) {
+      u.t!.value = from.texture;
+      (u.px!.value as THREE.Vector2).set(r / sx, r / sy);
+      gl.setRenderTarget(to);
+      gl.render(this.scene, this.camera);
+    }
+    quad.material = this.material;
+  }
+  private readonly disc = new THREE.ShaderMaterial({
+    uniforms: { t: { value: null }, px: { value: new THREE.Vector2() } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
+      void main() {
+        vec3 c = vec3(0.0);
+        for (int i = 0; i < 28; i++) {
+          float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 28.0);
+          c += min(texture2D(t, vUv + vec2(cos(a), sin(a)) * r * px).rgb, vec3(12.0)); // (a lamp's core does not sparkle)
+        }
+        gl_FragColor = vec4(c / 28.0, 1.0);
+      }`,
+    depthTest: false,
+    depthWrite: false,
+  });
   /** Keeps the picture as it is now; the next light comes up over it in `fade`. */
   hold(gl: THREE.WebGLRenderer) {
     const u = this.material.uniforms;
@@ -135,7 +203,8 @@ export class AgxPass {
     if (this.fading >= LIGHT_MS) this.fading = Infinity;
   }
   dispose() {
-    this.before.dispose();
+    for (const t of [this.before, this.small, this.soft]) t.dispose();
+    this.disc.dispose();
     this.copy.dispose();
     this.target.dispose();
     this.material.dispose();
