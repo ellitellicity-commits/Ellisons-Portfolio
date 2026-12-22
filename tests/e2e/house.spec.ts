@@ -341,7 +341,8 @@ test.describe('2D house', () => {
 
   test('on the desk an opened paper slides out from under its clip, and back (#80)', async ({ page }) => {
     await enter(page);
-    await objectButton(page, /^Interests papers/).click();
+    await objectButton(page, /^Interests papers/).focus(); // (the welcome note lies over it at first)
+    await page.keyboard.press('Enter');
     const closeup = page.locator('.house-closeup'), shown = closeup.locator('.house-closeup-frame[data-on]');
     const papers = closeup.getByRole('button', { name: /^Interests papers/ });
     await expect(papers).toBeFocused();
@@ -976,6 +977,8 @@ test.describe('2D house on phones @phone', () => {
 
   test('on a phone the laptop\'s screen is in its panel, in view as it opens (#80) @phone', async ({ page }) => {
     await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note goes back on the wall
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
     await objectButton(page, /^Laptop/).click();
     const laptop = page.locator('.house-closeup [data-id="desk_laptop"]');
     await expect(laptop).toBeFocused();
