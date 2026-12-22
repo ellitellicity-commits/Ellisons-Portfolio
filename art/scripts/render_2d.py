@@ -32,7 +32,7 @@ import time
 
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 REPO = "/Users/eldigardonaz/Portfolio-Forge"
 H2D = bpy.data.scenes["House2D"]
@@ -253,24 +253,6 @@ def lift_world(name, dz):
     return apply
 
 
-def fan_prints(step_deg):
-    """Spread the prints about the stack's centre, bottom print still, each next one turned more."""
-    def apply():
-        kids = sorted(bpy.data.objects["photo_prints"].children,
-                      key=lambda o: o.matrix_world.translation.z)
-        olds = [k.matrix_world.copy() for k in kids]
-        piv = sum((k.matrix_world.translation for k in kids), Vector()) / len(kids)
-        for i, k in enumerate(kids):
-            r = Matrix.Rotation(math.radians(step_deg * (i - (len(kids) - 1) / 2)), 4, "Z")
-            k.matrix_world = Matrix.Translation(piv) @ r @ Matrix.Translation(-piv) @ k.matrix_world
-
-        def undo():
-            for k, m in zip(kids, olds):
-                k.matrix_world = m
-        return undo
-    return apply
-
-
 def all_of(*poses):
     """Several poses at once, undone in reverse."""
     def apply():
@@ -429,6 +411,53 @@ def sticks(k):
     return apply
 
 
+# Step 5, object 5 (#80): the photo prints. src/room3d/prints.ts does the same in the 3D room.
+PRINT_TOP = ["photo_prints__print_thunderhacks-ii-1", "photo_prints__print_thunderhacks-ii-2"]  # the top two
+FAN_MS, FAN_STAGGER, SHUFFLE = 420, 45, 0.008  # each of the top two slides 8 mm: a few pixels here
+
+
+def prints_at(ms):
+    """The prints fanning out of one squared-up stack into their places, this long after they began:
+    the bottom one first. 0: the neat stack."""
+    def apply():
+        p = bpy.data.objects["photo_prints"]
+        kids = sorted((k for k in p.children if "__print_" in k.name and k.name in ALL), key=lambda o: o.matrix_world.translation.z)
+        assert len(kids) == 5, [k.name for k in kids]
+        olds = [(k, k.matrix_world.copy()) for k in kids]
+        for rank, (k, old) in enumerate(olds):
+            t = max(0.0, min(1.0, (ms - rank * FAN_STAGGER) / (FAN_MS - (len(kids) - 1) * FAN_STAGGER)))
+            e = t * t * (3 - 2 * t)
+            loc, q, sc_ = (p.matrix_world.inverted() @ old).decompose()
+            loc.x, loc.y = loc.x * (0.1 + 0.9 * e), loc.y * (0.1 + 0.9 * e)
+            q = Quaternion().slerp(q, 0.2 + 0.8 * e)
+            k.matrix_world = p.matrix_world @ Matrix.LocRotScale(loc, q, sc_)
+
+        def undo():
+            for k, m in olds:
+                k.matrix_world = m
+        return undo
+    return apply
+
+
+def shuffled(k):
+    """The top two prints slid past each other across the picture, k of the way out."""
+    def apply():
+        right = cam.matrix_world.to_3x3() @ Vector((1, 0, 0))
+        right = Vector((right.x, right.y, 0)).normalized()
+        olds = []
+        for name, way in zip(PRINT_TOP, (1, -1)):
+            o = bpy.data.objects[name]
+            old = o.matrix_world.copy()
+            olds.append((o, old))
+            o.matrix_world = Matrix.Translation(right * SHUFFLE * k * way) @ old
+
+        def undo():
+            for o, old in olds:
+                o.matrix_world = old
+        return undo
+    return apply
+
+
 FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12)]]
 
 # #76: one lap of the oval in 24 even steps (k = 24 is the parked engine again), the house's choppy
@@ -525,7 +554,13 @@ LAYERS = [
     ("controller", "pressed", all_of(light_on, move_local("controller__button_south", dz=-0.004))),
     ("controller", "lit", light_on),
     *[("controller", f"stick_{k}", all_of(light_on, sticks(k))) for k in range(8)],
-    ("photo_prints", "fanned", fan_prints(6)),                  # placeholder: about ±12 degrees (#42)
+    # the photo prints (Step 5, object 5): one neat stack (out of the box, and while their gallery is
+    # open), fanning out of it, and on hover the top two sliding past each other
+    ("photo_prints", "stack", prints_at(0)),
+    ("photo_prints", "fan_1", prints_at(150)),
+    ("photo_prints", "fan_2", prints_at(270)),
+    ("photo_prints", "shuffle_1", shuffled(0.5)),
+    ("photo_prints", "shuffle_2", shuffled(1)),
 ]
 
 # Coverage-only masks for buttons inside a layer: (mask id, group, state, roots)
