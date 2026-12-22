@@ -17,6 +17,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CAM_FWD, CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { ToyBox } from './toybox';
 import { PAPERS, PaperMotions } from './desk';
+import { LAPTOP, LaptopMotion } from './laptop';
 import { TROPHIES, TrophyMotions } from './trophies';
 import { PHYSICS_GROUPS, ToyPhysics, type Hands } from './ToyPhysics';
 import type { Pile } from './pile';
@@ -240,6 +241,19 @@ OBJECTS.papers = {
   note: 'You can also point at a stack to hover it, and click it as in the room. The desk is not drawn in 3D.',
 };
 
+const LAPTOP_IDS = [LAPTOP];
+OBJECTS.laptop = {
+  title: 'Laptop and stickers',
+  groups: ['extras', 'desk'],
+  part: { nodes: LAPTOP_IDS, ids: LAPTOP_IDS, look: [0, -0.9, -1], closeup: 'desk', folder: 'desk' },
+  actions: [
+    { id: `hover:sticker_cuda`, label: 'CUDA sticker: hover', hint: 'It peels up at its near corner, and lies flat again (3D only)' },
+    { id: `hover:sticker_gat`, label: 'Graph Attention Networks sticker: hover', hint: 'The same, on a wide one' },
+    { id: `click:${LAPTOP}`, label: 'Laptop: click, click again to close', hint: 'It turns 10 degrees toward you and opens; closed, it shuts and turns back' },
+  ],
+  note: 'The live screen comes on in the room itself: open the desk there, then the laptop.',
+};
+
 const SPEEDS = [1, 0.5, 0.25];
 const BG = new THREE.Color().setRGB(0.32, 0.3, 0.28, THREE.SRGBColorSpace); // a plain warm grey stage
 
@@ -351,9 +365,9 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
   const [hot, setHot] = useState<string | null>(null);
   const [up, setUp] = useState<string | null>(null);
   // the trophies and the papers have their own: point at one, click it, or use the buttons
-  const [trophies, setTrophies] = useState<TrophyMotions | PaperMotions | null>(null);
+  const [trophies, setTrophies] = useState<TrophyMotions | PaperMotions | LaptopMotion | null>(null);
   useEffect(() => {
-    if (loaded && obj.part) setTrophies(new (obj.part.ids === PAPERS ? PaperMotions : TrophyMotions)(loaded.room.groups.get('extras')));
+    if (loaded && obj.part) setTrophies(new (obj.part.ids === PAPERS ? PaperMotions : obj.part.ids === LAPTOP_IDS ? LaptopMotion : TrophyMotions)(loaded.room.groups.get('extras')));
   }, [loaded, obj.part]);
   useEffect(() => trophies?.hot(hot), [trophies, hot]);
   useEffect(() => trophies?.present(up), [trophies, up]);
@@ -364,6 +378,8 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
       const r = el.getBoundingClientRect();
       cast.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
       let o: THREE.Object3D | null = cast.intersectObjects(obj.part!.nodes.map((n) => loaded.room.root.getObjectByName(n)!), true)[0]?.object ?? null;
+      const sticker = o && /^desk_laptop__(sticker_.+)$/.exec(o.name)?.[1];
+      if (sticker) return sticker;
       while (o && !obj.part!.ids.includes(o.name)) o = o.parent;
       return o?.name ?? null;
     };
@@ -372,7 +388,7 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     const down = (e: PointerEvent) => void (from = [e.clientX, e.clientY]);
     const click = (e: PointerEvent) => {
       const id = from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 5 ? at(e) : null;
-      if (id) setUp((was) => (was === id ? null : id));
+      if (id) setUp((was) => (was ? (was === id || obj.part!.ids === LAPTOP_IDS ? null : id) : id));
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerdown', down);
@@ -388,7 +404,7 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     if (!trophies || !which || !loaded) return;
     setHot(null);
     // close up on that trophy, a little from the side the room is on (Reset view, or the whole shelf, goes back)
-    if (!obj.part!.ids.includes(which) || obj.part!.ids === PAPERS) {
+    if (!obj.part!.ids.includes(which) || obj.part!.ids !== TROPHIES) {
       camera.position.copy(home.current!.pos);
       controls.target.copy(home.current!.target);
     } else {

@@ -323,6 +323,8 @@ export class Curl {
   private readonly out = new THREE.Vector3();
   private readonly len: number;
   private at = 0;
+  /** the height of its face */
+  private readonly top: number;
 
   constructor(readonly mesh: THREE.Mesh, peel = PEEL_M, private readonly turn = PEEL_TURN) {
     mesh.updateWorldMatrix(true, false);
@@ -330,10 +332,13 @@ export class Curl {
     this.flat = cutFine(mesh.geometry, this.len / 9);
     this.bent = this.flat.clone();
     this.flat.computeBoundingBox();
+    this.top = this.flat.boundingBox!.max.y;
     const corner = nearCorner(mesh, this.flat);
     this.out.set(Math.sign(corner.x), 0, Math.sign(corner.z)).normalize();
     const pos = this.flat.getAttribute('position');
-    const fold = corner.dot(this.out) - this.len;
+    let tip = -Infinity; // (its own furthest point: a round sticker does not reach its box's corner)
+    for (let i = 0; i < pos.count; i++) tip = Math.max(tip, pos.getX(i) * this.out.x + pos.getZ(i) * this.out.z);
+    const fold = tip - this.len;
     for (let i = 0; i < pos.count; i++) {
       const d = pos.getX(i) * this.out.x + pos.getZ(i) * this.out.z - fold;
       if (d > 0) this.past.push({ i, d });
@@ -351,7 +356,9 @@ export class Curl {
       // rolled round a cylinder that lies along the fold: tighter the further it curls
       const a = (d / this.len) * turn, R = this.len / (turn || 1);
       const along = turn ? R * Math.sin(a) - d : 0, up = turn ? R * (1 - Math.cos(a)) : 0;
-      p.setXYZ(i, p0.getX(i) + ox * along, p0.getY(i) + up, p0.getZ(i) + oz * along);
+      // its thickness turns with it, so its back stays behind its face past upright
+      const h = p0.getY(i) - this.top, side = along - h * Math.sin(a);
+      p.setXYZ(i, p0.getX(i) + ox * side, this.top + up + h * Math.cos(a), p0.getZ(i) + oz * side);
       const [nx, ny, nz] = [n0.getX(i), n0.getY(i), n0.getZ(i)];
       const flat = nx * ox + nz * oz, f = flat * Math.cos(a) - ny * Math.sin(a);
       n.setXYZ(i, nx + ox * (f - flat), ny * Math.cos(a) + flat * Math.sin(a), nz + oz * (f - flat));
