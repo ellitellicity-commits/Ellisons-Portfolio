@@ -13,6 +13,9 @@ export async function changeLight(from: string, to: string, apply: () => void) {
   const html = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (calm || html.dataset.room3d === 'on' || !art() || !document.startViewTransition) return apply();
+  let at: PointerEvent | null = null;
+  const moved = (e: PointerEvent) => void (at = e);
+  addEventListener('pointermove', moved, true);
   const next = imgs().map((i) => {
     const n = new Image();
     n.src = (i.currentSrc || i.src).replace(`/${from}/`, `/${to}/`);
@@ -29,4 +32,10 @@ export async function changeLight(from: string, to: string, apply: () => void) {
   });
   await t.finished.catch(() => undefined);
   delete html.dataset.light;
+  removeEventListener('pointermove', moved, true);
+  // while it fades the browser takes the pointer off everything, and gives it back only when it moves again: what lies
+  // under a resting pointer is told that it is there
+  if (!at) return;
+  const { clientX, clientY, pointerId, pointerType } = at as PointerEvent;
+  document.elementFromPoint(clientX, clientY)?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX, clientY, pointerId, pointerType, relatedTarget: html }));
 }
