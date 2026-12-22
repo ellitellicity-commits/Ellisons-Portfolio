@@ -31,10 +31,10 @@ export type Hands = {
   up: () => boolean;
   /** the workbench: a throw, without a hand (m/s) */
   toss: (id: string, v: THREE.Vector3) => void;
-  /** the photo prints' paper where it is on the screen now (px, eight numbers a print), and their stack
-   *  shuffled with the gallery's pile (1: Next, -1: Previous) */
+  /** the photo prints' paper where it is on the screen now (px, eight numbers a print), and the
+   *  one whose photo is up in the gallery */
   prints: () => Record<string, number[]>;
-  riffle: (dir: 1 | -1) => void;
+  lift: (print: string) => void;
 };
 /** Where a toy that no longer lies on its pad is in the picture: its outline and bounds, 0 to 1, and
  *  how near it is, as the house's layers count it (the box 61, the mailbox 84): the nearest gets the click. */
@@ -395,7 +395,7 @@ export function ToyPhysics({
           return [r.left + (v.x / 2 + 0.5) * r.width, r.top + (0.5 - v.y / 2) * r.height];
         })]));
       },
-      riffle: (dir) => motions.prints.riffle(dir),
+      lift: (print) => motions.prints.lift(print),
     };
     return () => {
       if (press) clearTimeout(press.timer);
