@@ -312,9 +312,9 @@ const spot = (size: number) =>
     depthWrite: false,
   });
 
-/** A print's paper rolling up at one corner. Its mesh is a few long strips, so a copy of it cut finer
+/** Paper rolling up at one corner (the prints', the desk's: `peel` metres of it, `turn` radians at the tip). Its mesh is a few long strips, so a copy of it cut finer
  *  takes its place (made on the first hover); only the corner's points move. */
-class Curl {
+export class Curl {
   readonly flat: THREE.BufferGeometry;
   private readonly bent: THREE.BufferGeometry;
   /** the points past the fold, and how far past it */
@@ -324,9 +324,9 @@ class Curl {
   private readonly len: number;
   private at = 0;
 
-  constructor(readonly mesh: THREE.Mesh) {
+  constructor(readonly mesh: THREE.Mesh, peel = PEEL_M, private readonly turn = PEEL_TURN) {
     mesh.updateWorldMatrix(true, false);
-    this.len = PEEL_M / new THREE.Vector3().setFromMatrixScale(mesh.matrixWorld).x;
+    this.len = peel / new THREE.Vector3().setFromMatrixScale(mesh.matrixWorld).x;
     this.flat = cutFine(mesh.geometry, this.len / 9);
     this.bent = this.flat.clone();
     this.flat.computeBoundingBox();
@@ -346,7 +346,7 @@ class Curl {
     this.at = k;
     const [p0, n0] = [this.flat.getAttribute('position'), this.flat.getAttribute('normal')];
     const [p, n] = [this.bent.getAttribute('position'), this.bent.getAttribute('normal')];
-    const turn = PEEL_TURN * k, { x: ox, z: oz } = this.out;
+    const turn = this.turn * k, { x: ox, z: oz } = this.out;
     for (const { i, d } of this.past) {
       // rolled round a cylinder that lies along the fold: tighter the further it curls
       const a = (d / this.len) * turn, R = this.len / (turn || 1);

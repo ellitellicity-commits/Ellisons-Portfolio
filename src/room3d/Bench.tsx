@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CAM_FWD, CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { ToyBox } from './toybox';
+import { PAPERS, PaperMotions } from './desk';
 import { TROPHIES, TrophyMotions } from './trophies';
 import { PHYSICS_GROUPS, ToyPhysics, type Hands } from './ToyPhysics';
 import type { Pile } from './pile';
@@ -45,7 +46,8 @@ async function frames2d(group: string, mood: Mood): Promise<Record<string, Layer
 }
 
 type Action = { id: string; label: string; hint: string };
-type BenchObject = { title: string; groups: string[]; group2d?: string; /** toys shown together in the flat view, moved by the house's own code */ flat?: string[]; actions: Action[]; note?: string; /** only this node of its groups, seen from the front (the trophy shelf, on its wall) */ part?: string; /** the box open and the toys on their pads from the start */ out?: boolean };
+type Part = { nodes: string[]; /** each one that moves by itself */ ids: string[]; look: [number, number, number]; /** the flat house's close-up, and its frames' folder */ closeup: string; folder: string };
+type BenchObject = { title: string; groups: string[]; group2d?: string; /** toys shown together in the flat view, moved by the house's own code */ flat?: string[]; actions: Action[]; note?: string; /** only these nodes of its groups, from the side their flat close-up is seen from */ part?: Part; /** the box open and the toys on their pads from the start */ out?: boolean };
 
 // the room's floor, at the height of the rug's top, with no room drawn round it (the room's walls are
 // there too, floor.ts)
@@ -216,7 +218,7 @@ const TROPHY_NAMES = ['ThunderHacks 2026', 'ThunderHacks II 2026', 'York Univers
 OBJECTS.trophies = {
   title: 'Trophy shelf',
   groups: ['extras', 'trophies'],
-  part: 'trophy_shelf',
+  part: { nodes: ['trophy_shelf'], ids: TROPHIES, look: [0, -0.07, -1], closeup: 'trophy_shelf', folder: 'trophies' },
   actions: [
     { id: 'hover:trophy_shelf', label: 'The whole shelf: hover', hint: 'As from across the room: the light runs along all four (3D only)' },
     ...TROPHIES.flatMap((id, i) => [
@@ -225,6 +227,17 @@ OBJECTS.trophies = {
     ]),
   ],
   note: 'You can also point at a trophy to hover it, and click it as in the room. The wall is not drawn.',
+};
+
+OBJECTS.papers = {
+  title: 'Paper stacks',
+  groups: ['extras', 'desk'],
+  part: { nodes: PAPERS, ids: PAPERS, look: [0, -1.27, -1], closeup: 'desk', folder: 'desk' },
+  actions: PAPERS.flatMap((id, i) => [
+    { id: `hover:${id}`, label: `${['Education', 'Interests'][i]}: hover`, hint: 'The near corner of the top sheet flutters (3D only)' },
+    { id: `click:${id}`, label: `${['Education', 'Interests'][i]}: click, click again to close`, hint: ['The top sheet slides 3 cm toward you from under the clip; closed, it slides back', 'The top sheet slides out and the four under it fan about the clip; closed, they all go back'][i]! },
+  ]),
+  note: 'You can also point at a stack to hover it, and click it as in the room. The desk is not drawn in 3D.',
 };
 
 const SPEEDS = [1, 0.5, 0.25];
@@ -252,17 +265,17 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
         r.room.root.updateMatrixWorld(true);
         // the toys start inside the closed box
         for (const g of PHYSICS_GROUPS) for (const c of r.room.groups.get(g)?.children ?? []) if (!/^(LBL|PAD)_/.test(c.name)) c.visible = false;
-        const part = obj.part ? r.room.root.getObjectByName(obj.part) : null;
-        if (part) for (const g of obj.groups) for (const c of r.room.groups.get(g)?.children ?? []) c.visible = c === part;
+        const part = obj.part?.nodes.map((n) => r.room.root.getObjectByName(n)).filter((o): o is THREE.Object3D => Boolean(o));
+        if (part) for (const g of obj.groups) for (const c of r.room.groups.get(g)?.children ?? []) c.visible = part.includes(c);
         // frame it from the house camera's direction, a little above
         const box = new THREE.Box3();
-        for (const g of part ? [part] : obj.groups.map((n) => r.room.groups.get(n)))
+        for (const g of part ?? obj.groups.map((n) => r.room.groups.get(n)))
           g?.traverse((o) => {
             if ((o as THREE.Mesh).isMesh && !o.name.startsWith('COL_')) box.expandByObject(o);
           });
         const c = box.getCenter(new THREE.Vector3());
         const radius = box.getSize(new THREE.Vector3()).length() / 2;
-        const dir = (part ? new THREE.Vector3(0, -0.07, -1) : new THREE.Vector3(...CAM_FWD).setY(-0.35)).normalize();
+        const dir = (obj.part ? new THREE.Vector3(...obj.part.look) : new THREE.Vector3(...CAM_FWD).setY(-0.35)).normalize();
         const cam = camera as THREE.PerspectiveCamera;
         cam.fov = 30;
         cam.near = 0.01;
@@ -337,10 +350,10 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
   // what the house would pass on: the hovered toy, and the toy whose panel is open
   const [hot, setHot] = useState<string | null>(null);
   const [up, setUp] = useState<string | null>(null);
-  // the trophies have their own: point at one, click it, or use the buttons
-  const [trophies, setTrophies] = useState<TrophyMotions | null>(null);
+  // the trophies and the papers have their own: point at one, click it, or use the buttons
+  const [trophies, setTrophies] = useState<TrophyMotions | PaperMotions | null>(null);
   useEffect(() => {
-    if (loaded && obj.part === 'trophy_shelf') setTrophies(new TrophyMotions(loaded.room.groups.get('extras')));
+    if (loaded && obj.part) setTrophies(new (obj.part.ids === PAPERS ? PaperMotions : TrophyMotions)(loaded.room.groups.get('extras')));
   }, [loaded, obj.part]);
   useEffect(() => trophies?.hot(hot), [trophies, hot]);
   useEffect(() => trophies?.present(up), [trophies, up]);
@@ -350,8 +363,8 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     const at = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       cast.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
-      let o: THREE.Object3D | null = cast.intersectObject(loaded.room.root.getObjectByName('trophy_shelf')!, true)[0]?.object ?? null;
-      while (o && !TROPHIES.includes(o.name)) o = o.parent;
+      let o: THREE.Object3D | null = cast.intersectObjects(obj.part!.nodes.map((n) => loaded.room.root.getObjectByName(n)!), true)[0]?.object ?? null;
+      while (o && !obj.part!.ids.includes(o.name)) o = o.parent;
       return o?.name ?? null;
     };
     let from: [number, number] | null = null;
@@ -375,7 +388,7 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     if (!trophies || !which || !loaded) return;
     setHot(null);
     // close up on that trophy, a little from the side the room is on (Reset view, or the whole shelf, goes back)
-    if (which === 'trophy_shelf') {
+    if (!obj.part!.ids.includes(which) || obj.part!.ids === PAPERS) {
       camera.position.copy(home.current!.pos);
       controls.target.copy(home.current!.target);
     } else {
@@ -731,19 +744,19 @@ function FlatToys({ ids, mood, cmd }: { ids: string[]; mood: Mood; cmd: Cmd | nu
   );
 }
 
-/** The flat house's close-up of the trophy shelf, moved by the house's own code (src/house/trophies-motion.ts). */
-function FlatShelf({ mood, cmd }: { mood: Mood; cmd: Cmd | null }) {
+/** The flat house's close-up of the shelf or the desk, moved by the house's own code (src/house/trophies-motion.ts). */
+function FlatShelf({ part, mood, cmd }: { part: Part; mood: Mood; cmd: Cmd | null }) {
   type Shelf = { parts: Record<string, number[]>; frames?: Record<string, number[]> };
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [frame, setFrame] = useState<string | null>(null);
   const open = useRef<string | null>(null);
   const motion = useMemo(() => new TrophyFrames(setFrame), []);
   useEffect(() => () => motion.dispose(), [motion]);
-  useEffect(() => void import('../generated/house2d-layout-desktop.json').then((m) => setShelf((m.default as unknown as { closeups: Record<string, Shelf> }).closeups.trophy_shelf!)), []);
+  useEffect(() => void import('../generated/house2d-layout-desktop.json').then((m) => setShelf((m.default as unknown as { closeups: Record<string, Shelf> }).closeups[part.closeup]!)), [part]);
   const click = (id: string) => motion.present((open.current = open.current === id ? null : id));
   useEffect(() => {
     const [what, which] = cmd?.id.split(':') ?? [];
-    if (!which || !TROPHIES.includes(which)) return;
+    if (!which || !part.ids.includes(which)) return;
     motion.hot(null);
     motion.hot(which);
     const timers = [window.setTimeout(() => motion.hot(null), 1400)];
@@ -756,11 +769,11 @@ function FlatShelf({ mood, cmd }: { mood: Mood; cmd: Cmd | null }) {
   const dir = `/art/house2d/${mood}/desktop`;
   return (
     <div className="bench-2d bench-toys" style={{ aspectRatio: '16 / 10' }}>
-      <img src={`${dir}/closeup_trophy_shelf-1920.webp?v=${__ART_V__}`} alt="" draggable={false} style={{ inset: 0, width: '100%' }} />
+      <img src={`${dir}/closeup_${part.closeup}-1920.webp?v=${__ART_V__}`} alt="" draggable={false} style={{ inset: 0, width: '100%' }} />
       {Object.entries(shelf.frames ?? {}).map(([id, r]) => (
-        <img key={id} src={`${dir}/trophies/${id}-1920.webp?v=${__ART_V__}`} alt="" draggable={false} style={{ ...box(r, 1), maxWidth: 'none', opacity: frame === id ? 1 : 0 }} />
+        <img key={id} src={`${dir}/${part.folder}/${id}-1920.webp?v=${__ART_V__}`} alt="" draggable={false} style={{ ...box(r, 1), maxWidth: 'none', opacity: frame === id ? 1 : 0 }} />
       ))}
-      {Object.entries(shelf.parts).map(([id, r]) => (
+      {Object.entries(shelf.parts).filter(([id]) => part.ids.includes(id)).map(([id, r]) => (
         <div key={id} style={{ position: 'absolute', ...box(r, 1000) }}>
           <button type="button" className="bench-hit" style={{ inset: 0 }} aria-label={id} onPointerEnter={() => motion.hot(id)} onPointerLeave={() => motion.hot(null)} onClick={() => click(id)} />
         </div>
@@ -803,7 +816,7 @@ function Bench({ id }: { id: string }) {
             <Stage3D obj={obj} mood={mood} speed={speed} turn={turn} cmd={cmd} resetN={resetN} onBusy={setBusy} />
           </Canvas>
         ) : obj.part ? (
-          <FlatShelf mood={mood} cmd={cmd} />
+          <FlatShelf part={obj.part} mood={mood} cmd={cmd} />
         ) : obj.flat ? (
           <FlatToys ids={obj.flat} mood={mood} cmd={cmd} />
         ) : (

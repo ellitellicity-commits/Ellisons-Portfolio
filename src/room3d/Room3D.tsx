@@ -9,6 +9,7 @@ import { Physics } from '@react-three/rapier';
 import { CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { CameraRig, SHOTS } from './camera';
 import { ToyBox } from './toybox';
+import { PAPERS, PaperMotions } from './desk';
 import { TROPHIES, TrophyMotions } from './trophies';
 import { TOY_GROUPS, ToyPhysics, type Hands, type MovedToy } from './ToyPhysics';
 
@@ -149,11 +150,11 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   }, [camera, size, viewport.dpr, loaded, rig]);
 
   // every clickable object by its id, for the focus shots. Only the toy box's file carries pf_id: the photo
-  // prints and the trophies are added by name, and the rest wait for the owner (#92)
+  // prints, the trophies and the papers are added by name, and the rest wait for the owner (#92)
   const byId = useMemo(() => {
     const m = new Map<string, THREE.Object3D>();
     loaded?.room.root.traverse((o) => {
-      const id = o.userData?.pf_id ?? (o.name === 'photo_prints' || TROPHIES.includes(o.name) ? o.name : undefined);
+      const id = o.userData?.pf_id ?? (o.name === 'photo_prints' || TROPHIES.includes(o.name) || PAPERS.includes(o.name) ? o.name : undefined);
       if (typeof id === 'string' && !m.has(id)) m.set(id, o);
     });
     return m;
@@ -166,7 +167,9 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     if (shot) return rig.go(shot);
     // (the photos' gallery has no panel at the side: they are framed in the middle)
     const panelFrac = house.focus && house.focus !== 'photo_prints' && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
-    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : TROPHIES.includes(house.focus ?? '') ? 0.62 : undefined); // (flat on the floor: closer; a trophy: close enough to read)
+    // (flat on the floor: closer; a trophy or a paper: close enough to read, the paper as one leans over the desk)
+    const paper = PAPERS.includes(house.focus ?? '');
+    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : paper ? 0.88 : TROPHIES.includes(house.focus ?? '') ? 0.62 : undefined, paper ? SHOTS.desk : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [house.focus, house.closeup, loaded, byId]);
 
@@ -176,11 +179,16 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   const [trophies, setTrophies] = useState<TrophyMotions | null>(null);
   useEffect(() => trophies?.hot(house.hot), [trophies, house.hot]);
   useEffect(() => trophies?.present(house.focus), [trophies, house.focus]);
+  // ---- object 12: the paper stacks on the desk
+  const [papers, setPapers] = useState<PaperMotions | null>(null);
+  useEffect(() => papers?.hot(house.hot), [papers, house.hot]);
+  useEffect(() => papers?.present(house.focus), [papers, house.focus]);
   useEffect(() => {
     const g = loaded?.room.groups.get('toybox');
     if (!g) return;
     const b = new ToyBox(g, loaded!.room.clips.get('toybox') ?? []);
     setTrophies(new TrophyMotions(loaded!.room.groups.get('extras')));
+    setPapers(new PaperMotions(loaded!.room.groups.get('extras')));
     warmUp(gl, scene, camera, loaded!.agx.target, loaded!.room, TOY_GROUPS);
     setBox(b);
     const w = window as unknown as { __room3d?: { box?: ToyBox } };
@@ -207,6 +215,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     const moving = rig.update(camera, ms);
     box?.update(ms);
     trophies?.update(ms);
+    papers?.update(ms);
     if (rig.away !== awayWas.current) {
       awayWas.current = rig.away;
       // the house's DOM over the room (the sign's text, the object buttons, labels) lines up only at home

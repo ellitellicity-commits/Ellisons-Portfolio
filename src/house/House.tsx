@@ -1088,9 +1088,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               maskBase={`/art/house2d/masks/${artboard}/closeup_${closeup}`}
               namesBelow={closeup === 'trophy_shelf'}
               frames={ab.closeups[closeup].frames}
-              frameBase={`/art/house2d/${mood}/${artboard}/trophies`}
+              frameBase={`/art/house2d/${mood}/${artboard}/${closeup === 'trophy_shelf' ? 'trophies' : closeup}`}
               open={panel?.kind === 'section' ? (panel.by ?? null) : null}
-              live={room3d === 'on' && closeup === 'trophy_shelf'}
+              live={room3d === 'on'}
               onHot={partHot}
             />
           </Suspense>
