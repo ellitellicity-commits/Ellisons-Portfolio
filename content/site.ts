@@ -504,6 +504,15 @@ const siteData = {
     'house.skipLink': 'Skip to all sections',
     'house.loadFailed': "The house didn't load. Here is everything as plain text.",
     tryAgain: 'Try again',
+    // What the mailbox says (owner, 2026-12-22, #100: "it talks saying hi, I'm so and so, do you want to send some
+    // mail to the owner of this house?"). Its name and the wording are drafts, for the owner's OK.
+    'mail.hello': "Hi! I'm Letty, and I look after the mail. Do you want to send some to the owner of this house?",
+    'mail.write': 'Write a letter',
+    'mail.writing': "Lovely! Take your time. I'm all ears. Well, all envelope.",
+    'mail.again': 'You came back! Here is a fresh sheet of paper.',
+    'mail.fields': 'Hmm, something is missing. Could you check the letter once more?',
+    'mail.full': "Oof, I'm stuffed! Give me a few minutes.",
+    'mail.failed': 'Oh no, it slipped right out of me. Your words are safe. Try once more?',
     // The laptop's plant game (#97; the methods are the owner's choice, 2026-12-22). The wording is new, for the owner's OK.
     'plant.name': 'Planty Foods', // the owner's name for it
     'plant.how': 'Grow me a sunflower',

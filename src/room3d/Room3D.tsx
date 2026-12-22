@@ -11,6 +11,7 @@ import { CameraRig, SHOTS } from './camera';
 import { ToyBox } from './toybox';
 import { PAPERS, PaperMotions } from './desk';
 import { isLaptop, LaptopMotion } from './laptop';
+import { MailboxMotion } from './mailbox';
 import { TROPHIES, TrophyMotions } from './trophies';
 import { TOY_GROUPS, ToyPhysics, type Hands, type MovedToy } from './ToyPhysics';
 
@@ -165,7 +166,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     // the nameplate is framed with the whole lid it sits on
     const node = house.focus === 'nameplate' ? (loaded.room.root.getObjectByName('toybox__lid') ?? null) : house.focus ? (byId.get(house.focus) ?? null) : null;
     const laptop = isLaptop(house.focus) && house.closeup === 'desk' && innerWidth >= 1024;
-    const shot = laptop ? SHOTS.desk_laptop : !node && house.closeup ? SHOTS[house.closeup] : null;
+    const shot = laptop ? SHOTS.desk_laptop : house.focus === 'mailbox' ? SHOTS.mailbox : !node && house.closeup ? SHOTS[house.closeup] : null;
     if (shot) return rig.go(shot);
     // (the photos' gallery has no panel at the side: they are framed in the middle)
     const panelFrac = house.focus && house.focus !== 'photo_prints' && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
@@ -189,6 +190,9 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   const [laptop, setLaptop] = useState<LaptopMotion | null>(null);
   useEffect(() => laptop?.hot(house.hot), [laptop, house.hot]);
   useEffect(() => laptop?.present(house.focus), [laptop, house.focus]);
+  // ---- object 14: the mailbox and its face
+  const [mailbox, setMailbox] = useState<MailboxMotion | null>(null);
+  useEffect(() => mailbox?.hot(house.hot), [mailbox, house.hot]);
   useEffect(() => {
     const g = loaded?.room.groups.get('toybox');
     if (!g) return;
@@ -196,6 +200,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     setTrophies(new TrophyMotions(loaded!.room.groups.get('extras')));
     setPapers(new PaperMotions(loaded!.room.groups.get('extras')));
     setLaptop(new LaptopMotion(loaded!.room.groups.get('extras')));
+    setMailbox(new MailboxMotion(loaded!.room.groups.get('mailbox'), loaded!.room.groups.get('mailbox-fine')));
     warmUp(gl, scene, camera, loaded!.agx.target, loaded!.room, TOY_GROUPS);
     setBox(b);
     const w = window as unknown as { __room3d?: { box?: ToyBox } };
@@ -224,6 +229,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     trophies?.update(ms);
     papers?.update(ms);
     laptop?.update(ms);
+    mailbox?.update(ms, house.focus === 'mailbox');
     if (rig.away !== awayWas.current) {
       awayWas.current = rig.away;
       // the house's DOM over the room (the sign's text, the object buttons, labels) lines up only at home
