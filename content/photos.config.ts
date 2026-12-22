@@ -3,6 +3,7 @@
 // The two held-back photos are never listed here; the validator blocks their names.
 import type { PhotoEntry } from '../src/content/types';
 
+// In the order the prints are stacked on the rug, the top one first (owner, 2026-12-22): keep them the same.
 export const photos: PhotoEntry[] = [
   {
     file: 'Ellison_ThunderhacksII_1.JPG',
@@ -26,15 +27,15 @@ export const photos: PhotoEntry[] = [
     redact: { required: false, regions: [] },
   },
   {
-    file: 'Ellison_Bramhacks_2025.JPG',
-    caption: 'Frank Zombre (Left), Ellison Naz (Center) and Thanesh (Right), attending Bram-Hacks 2025, Day 1', // owner, 2026-12-12
-    alt: "A photo-booth print from Bram-Hacks 2025: three people holding takeout food containers, one giving a thumbs-up, inside a frame with the Bram-Hacks 2025 logo and the event sponsors' logos.",
-    redact: { required: false, regions: [] },
-  },
-  {
     file: 'Ellison_ResearchAssistant_1.jpg',
     caption: 'With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison Naz (Right)', // "Naz" added (owner, 2026-12-12)
     alt: 'Three people standing together in a seminar room in front of a screen showing a research slide: Dr. Ping Luo on the left, Dr. Sheng Huang in the middle and Ellison on the right.',
+    redact: { required: false, regions: [] },
+  },
+  {
+    file: 'Ellison_Bramhacks_2025.JPG',
+    caption: 'Frank Zombre (Left), Ellison Naz (Center) and Thanesh (Right), attending Bram-Hacks 2025, Day 1', // owner, 2026-12-12
+    alt: "A photo-booth print from Bram-Hacks 2025: three people holding takeout food containers, one giving a thumbs-up, inside a frame with the Bram-Hacks 2025 logo and the event sponsors' logos.",
     redact: { required: false, regions: [] },
   },
 ];
@@ -44,6 +45,6 @@ export const photoAllowlist = [
   'Ellison_ThunderhacksII_1.JPG',
   'Ellison_ThunderhacksII_2.jpg',
   'Ellison_OnThe_Beach.jpeg',
-  'Ellison_Bramhacks_2025.JPG',
   'Ellison_ResearchAssistant_1.jpg',
+  'Ellison_Bramhacks_2025.JPG',
 ] as const;
