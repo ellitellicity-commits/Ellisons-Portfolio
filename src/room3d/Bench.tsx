@@ -152,6 +152,19 @@ const OBJECTS: Record<string, BenchObject> = {
     ],
     note: 'The rug is not drawn: the prints land at its height, as in the room.',
   },
+  'prints-touch': {
+    title: 'Photo prints: hover, click and focus',
+    groups: ['toybox', 'toy-prints'],
+    flat: ['photo_prints'],
+    out: true,
+    actions: [
+      { id: 'hover:photo_prints', label: 'Hover or keyboard focus', hint: 'The top two prints shuffle past each other, and the top one curls up at its near corner while you point at it (flat house: the shuffle only)' },
+      { id: 'click:photo_prints', label: 'Click, click again to close', hint: 'They square up into a neat stack while the gallery is open, and fan out again after it closes. The photos themselves fly up and back in the house: try that there' },
+      { id: 'next:photo_prints', label: 'Gallery: Next photo', hint: 'While it is open: the top print slides out and goes under the stack, as in the gallery (3D only)' },
+      { id: 'prev:photo_prints', label: 'Gallery: Previous photo', hint: 'While it is open: the bottom print comes out and goes on top (3D only)' },
+    ],
+    note: 'You can also point at the prints to hover them, and click them as in the room. The rug is not drawn.',
+  },
   spill: {
     title: 'The whole spill',
     groups: ['toybox', 'toy-blocks', 'toy-flasks', 'toy-controller', 'toy-prints'],
@@ -416,7 +429,8 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
       setHot(which); // as the pointer is on it when it is clicked
       later(up === which ? 0 : 600, () => setUp((was) => (was === which ? null : which)));
       later(700, () => setHot(null));
-    } else if (what === 'knock') {
+    } else if (what === 'next' || what === 'prev') hands.current?.riffle(what === 'next' ? 1 : -1);
+    else if (what === 'knock') {
       // close up on that piece, then knocked away from its neighbours, toward open rug
       const pile = (window as unknown as { __pile?: Pile | null }).__pile;
       const pc = pile?.report().filter((x) => x.type === `pile_${which}`).sort((a, b) => b.p[2]! - a.p[2]!)[0]; // the nearest: the box hides none of it
@@ -607,6 +621,7 @@ function FlatToys({ ids, mood, cmd }: { ids: string[]; mood: Mood; cmd: Cmd | nu
   useEffect(() => {
     const [what, which] = cmd?.id.split(':') ?? [];
     if (!which) return;
+    if (what === 'next' || what === 'prev') return;
     const timers: number[] = [];
     frames.hot(null);
     frames.hot(which);

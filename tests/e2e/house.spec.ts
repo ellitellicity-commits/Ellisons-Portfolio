@@ -98,6 +98,59 @@ async function checkToyMiddles(page: Page) {
   for (const [group, name] of Object.entries(names)) expect.soft(took[group], group).toMatch(name);
 }
 
+/** The photos' flight between the rug and the gallery, watched frame by frame: where every flying card
+ *  was, from its first frame to its last. */
+async function watchFlight(page: Page) {
+  await page.evaluate(() => {
+    const seen: { n: number; at: [number, number][] }[] = [];
+    (window as unknown as { __flight: typeof seen }).__flight = seen;
+    const look = () => {
+      const cards = [...document.querySelectorAll('.photo-flight > div')].map((c) => c.getBoundingClientRect());
+      if (cards.length) seen.push({ n: cards.length, at: cards.map((r) => [r.left + r.width / 2, r.top + r.height / 2]) });
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const take = () => page.evaluate(() => (window as unknown as { __flight: { n: number; at: [number, number][] }[] }).__flight.splice(0));
+  return take;
+}
+
+/** Click the prints: the photos fly up from them into the gallery's pile; close it: they fly back down. */
+async function checkPhotoFlight(page: Page) {
+  await enter(page);
+  await page.keyboard.press('Escape'); // the welcome note
+  await objectButton(page, /^Toy box/).click();
+  const shown = page.locator('.house-layer.is-toy[data-group="photo_prints"] img:not(.is-pending)');
+  const settled = () => page.waitForFunction(() => !document.getAnimations().some((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('.house-layer.is-toy')));
+  await expect(shown).toHaveAttribute('src', /__stack-/); // out of the box as one stack
+  await settled();
+  await expect(shown).toHaveAttribute('src', /__rest-/); // fanned out on the rug
+  const prints = objectButton(page, 'Photo prints · Photos');
+  const r = (await prints.boundingBox())!;
+  const near = ([x, y]: [number, number]) => x > r.x - 20 && x < r.x + r.width + 20 && y > r.y - 20 && y < r.y + r.height + 20;
+  const flight = await watchFlight(page);
+  await prints.click();
+  const pile = page.locator('#photos .photos[data-pile]:not([data-flying])');
+  await expect(pile).toBeVisible();
+  await expect(page.locator('.photo-flight')).toHaveCount(0);
+  await expect(shown).toHaveAttribute('src', /__stack-/);
+  const up = await flight();
+  expect(up.length).toBeGreaterThan(3);
+  expect(up.every((f) => f.n === 5)).toBe(true);
+  expect(up[0]!.at.every(near)).toBe(true);
+  const top = (await pile.locator('.photo[data-top] img').boundingBox())!;
+  expect(Math.hypot(up.at(-1)!.at[0]![0] - top.x - top.width / 2, up.at(-1)!.at[0]![1] - top.y - top.height / 2)).toBeLessThan(60);
+  await page.getByRole('button', { name: 'Next photo' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.house-panel')).toHaveCount(0);
+  await expect(prints).toBeFocused();
+  await expect(shown).toHaveAttribute('src', /__rest-/);
+  await expect(page.locator('.photo-flight')).toHaveCount(0);
+  const down = await flight();
+  expect(down.length).toBeGreaterThan(3);
+  expect(down.at(-1)!.at.every(near)).toBe(true);
+}
+
 test.describe('2D house', () => {
   test('the loading screen shows the sign, then blurs into the house and focuses the wall sign', async ({ page }) => {
     // Hold the room's renders back a moment, so the loading screen is on screen long enough to check.
@@ -523,6 +576,46 @@ test.describe('2D house', () => {
     await expect.poll(seen).toContain('pressed');
   });
 
+  test('the photo prints shuffle on hover; their photos fly up into the gallery and back down onto the stack (#80)', async ({ page }) => {
+    await checkPhotoFlight(page);
+    // hovered, the top two slide past each other once
+    const states: string[] = [];
+    await page.exposeFunction('sawPrints', (s: string) => void states.push(s));
+    await page.evaluate(() => {
+      const el = document.querySelector('.house-layer.is-toy[data-group="photo_prints"]')!;
+      new MutationObserver(() => {
+        const src = el.querySelector<HTMLImageElement>('img:not(.is-pending)')?.src ?? '';
+        void (window as unknown as { sawPrints: (s: string) => void }).sawPrints(/__(\w+)-\d+\.webp/.exec(src)?.[1] ?? '');
+      }).observe(el, { subtree: true, childList: true, attributes: true });
+    });
+    await page.mouse.move(5, 300);
+    await objectButton(page, /^Toy box/).focus();
+    await objectButton(page, 'Photo prints · Photos').hover();
+    await expect.poll(() => states.includes('shuffle_2') && states.at(-1) === 'rest').toBe(true);
+  });
+
+  test('photos opened from All sections with the toys in the box simply appear, and so under reduced motion (#80)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    const flight = await watchFlight(page);
+    const open = async () => {
+      await page.getByRole('button', { name: 'All sections' }).first().click();
+      await page.locator('.house-index').getByRole('link', { name: 'Photos' }).click();
+      await expect(page.locator('#photos .photos[data-pile]:not([data-flying])')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.house-panel')).toHaveCount(0);
+    };
+    await open();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await objectButton(page, /^Toy box/).click();
+    await objectButton(page, 'Photo prints · Photos').click();
+    await expect(page.locator('#photos .photos[data-pile]:not([data-flying])')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    expect(await flight()).toEqual([]);
+    await expect(page.locator('.house-layer.is-toy[data-group="photo_prints"] img')).toHaveAttribute('src', /__rest-/);
+  });
+
   test('a toy keeps its place and its shape in every frame, in both lights (#80)', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note
@@ -743,6 +836,10 @@ test.describe('2D house on phones @phone', () => {
     });
   });
 
+  test('the photos fly up from the prints into the gallery, and back (#80) @phone', async ({ page }) => {
+    await checkPhotoFlight(page);
+  });
+
   test('lands in the phone artboard and never requests 3D files @phone', async ({ page }) => {
     const requests: string[] = [];
     page.on('request', (r) => requests.push(r.url()));
@@ -909,6 +1006,42 @@ test.describe('3D room (preview builds)', () => {
     const after = await pose();
     expect(after.turn).toBeCloseTo(rest.turn, 6);
     expect(after.door).toBeCloseTo(rest.door, 6);
+  });
+
+  test('in the room, the photos fly from the prints themselves; the stack shuffles with the gallery, and fans out on close (#80)', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?view=3d');
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
+    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    await page.keyboard.press('Escape'); // the welcome note
+    type Node = { name: string; position: { x: number; y: number; z: number }; children: Node[]; getObjectByName: (n: string) => Node };
+    type Probes = { __spill: { active: boolean }; __play: object; __room3d: { room: { groups: Map<string, Node & { visible: boolean }> } } };
+    await page.waitForFunction(() => Boolean((window as unknown as Partial<Probes>).__play));
+    await page.evaluate(() => {
+      for (const [name, g] of (window as unknown as Probes).__room3d.room.groups) if (!/^toy/.test(name)) g.visible = false; // (drawn in software: only what this is about)
+    });
+    await objectButton(page, /^Toy box/).first().click();
+    await page.waitForFunction(() => (window as unknown as Probes).__spill.active, null, { timeout: 30000 });
+    await page.waitForFunction(() => !(window as unknown as Probes).__spill.active, null, { timeout: 120000 });
+    const lie = () =>
+      page.evaluate(() => {
+        const prints = (window as unknown as Probes).__room3d.room.groups.get('toy-prints')!.getObjectByName('photo_prints').children.filter((c) => c.name.includes('__print_'));
+        const up = [...prints].sort((a, b) => b.position.y - a.position.y);
+        return { spread: Math.max(...prints.map((p) => Math.hypot(p.position.x, p.position.z))), top: up[0]!.name.split('__print_')[1] };
+      });
+    await expect.poll(async () => (await lie()).spread, { timeout: 60000 }).toBeGreaterThan(0.03);
+    const flight = await watchFlight(page);
+    await objectButton(page, 'Photo prints · Photos').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#photos .photos[data-pile]:not([data-flying])')).toBeVisible({ timeout: 30000 });
+    expect((await flight()).length).toBeGreaterThan(0);
+    await expect.poll(async () => (await lie()).spread, { timeout: 30000 }).toBeLessThan(0.004);
+    expect((await lie()).top).toBe('thunderhacks-ii-1');
+    await page.getByRole('button', { name: 'Next photo' }).click();
+    await expect.poll(async () => (await lie()).top, { timeout: 30000 }).toBe('thunderhacks-ii-2');
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await lie()).spread, { timeout: 30000 }).toBeGreaterThan(0.03);
+    expect((await lie()).top).toBe('thunderhacks-ii-1');
   });
 
   test.describe('the hand, by mouse and by touch', () => {

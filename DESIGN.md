@@ -878,12 +878,13 @@ The owner approved every planned motion and every new idea on the December 10 li
 - *As built, hover, click and focus (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80), 2026-12-18):* the status light is a small amber pill (Lamplight Amber) in the ridge at the top of the shell, `controller__light`, all but dark at rest; it blinks twice and stays lit while the controller is pointed at or focused. The button nearest the camera goes 4 mm in and comes back out (about 0.3 s). On keyboard focus the sticks go once round in 0.65 s, then stand up. In the flat house these are rendered frames: the light lit, the button in, and both sticks leaning one of eight ways, the one nearest the pointer; the shake moves the whole picture. Reduced motion: none of them.
 
 #### Photo prints
-- Spills as one stack and fans out *(planned)*. Both.
-- Click: the prints fly up from where they lie into their places in the gallery (400ms), with the fan-out sound *(planned sound; motion now set)*. Both.
+- Spills as one stack and fans out. Both.
+- Click: the prints fly up from where they lie into their places in the gallery (400ms), with the fan-out sound. Both.
 - On hover, the top two prints shuffle a few pixels past each other. Both *(2D: the top two prints are their own layers)*.
 - The top print lifts and curls at a corner. 3D.
 - When the gallery closes, the prints slide back into a neat stack, then fan again. Both.
 - *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* the five prints are squared up into one stack, a single body of their five paper colliders (50 g). It flies out flat, turning about the vertical (about a third of a turn), slaps down without bouncing, and the prints slide out into their fanned places, the bottom one first (420 ms).
+- *As built, hover and click (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80), 2026-12-22):* on hover, focus or tap the top two slide 8 mm past each other and back (0.34 s), and in 3D the top print's near right corner curls up, with a soft shadow under it, for as long as it is pointed at. On a click a copy of each photo, white border and all, flies from its own print into the gallery's pile (400 ms in all, the top one first); the prints square up into a neat stack, which stays on the rug while the gallery is open. On close the photos fly back down onto the stack, wherever it is and while the camera glides home, and it fans out again. In 3D the camera leans in over the stack, and Next and Previous shuffle it as real cards: the card slides out toward the viewer, over the open floor, and goes under or on top. In the flat house the stack, the fan and the shuffle are rendered frames. Opened from All sections with the toys in the box, the gallery simply appears. Reduced motion: none of them.
 
 #### Mailbox
 - The flap opens with a synced creak; the letter slides up; after sending, the letter folds and slides in, the flap closes and the flag raises *(planned)*. Both.
