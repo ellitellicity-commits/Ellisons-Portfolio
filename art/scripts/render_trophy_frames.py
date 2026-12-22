@@ -1,7 +1,7 @@
 """The trophies' own moves in the flat house's close-up of the shelf (Step 5, #80, object 11), as frames.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b scene.blend --scene House2D \
-        --python art/scripts/render_trophy_frames.py -- --artboard desktop --mood lamplit [--samples 128]
+        --python art/scripts/render_trophy_frames.py -- --artboard desktop --mood lamplit [--samples 128] [--only trophy_1_cup,shelf]
 
 Through the close-up's own camera and light (render_closeup.py's setup), so each frame lies exactly on the
 close-up: a crop round one trophy with it part of the way through its move, or of the whole shelf for its dip.
@@ -104,7 +104,10 @@ for what, b in boxes.items():
 r.use_border, r.use_crop_to_border = True, True  # noqa: F821
 r.use_persistent_data = True  # noqa: F821  (the scene stays loaded from one frame to the next)
 t0 = time.time()
+only = arg("only")  # noqa: F821  (just these trophies' frames; the others stay as they are)
 for name, what, pose in jobs:
+    if only and name.split("__")[0] not in only.split(","):
+        continue
     x0, y0, x1, y1 = rects[what]
     r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, 1 - y1, 1 - y0  # noqa: F821
     pose()

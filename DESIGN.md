@@ -1286,7 +1286,7 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
 | `toy-blocks.glb`, `toy-flasks.glb`, `toy-controller.glb`, `toy-prints.glb` | spilled toys (2048² sheets: seen up close after a click) | ≤ 810 KB / 1.43 MB / 460 KB / 200 KB |
 | `mailbox.glb`, `bridge.glb`, `folderbox.glb` | fixed clickable set pieces | ≤ 150 / 460 / 360 KB |
 | `extras.glb` | shelf, four trophies, paper stacks, desk laptop, wall sign, sticker decals | ≤ 850 KB |
-| `trophies.glb` | the four trophies close enough to read: the full models with their engraved words (no baked maps, lit by the room) | ≤ 480 KB |
+| `trophies.glb` | the four trophies close enough to read: the full models with their engraved words (no baked maps, lit by the room) | ≤ 520 KB |
 | `outside.glb` + backdrops | the door and window views, one image per mood | ≤ 400 KB |
 | Lightmaps + sheen maps (KTX2, UASTC: [#75](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/75)) | light: shell + rug 2048², furniture + props 2048²; sheen: 1024² each; per mood (denoised) | ≤ 10.4 MB both moods (≤ 5.3 MB per mood) |
 | Audio | sprite + mechanism files | ≤ 600 KB |
