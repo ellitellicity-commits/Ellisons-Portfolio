@@ -22,7 +22,7 @@ function room() {
   };
   const g = add('block_golazo26', [1.36, 0.012, -0.44], 0.524);
   add('block_golazo26__ball', [0, 0.087, 0], 0, g);
-  const v = add('block_vault', [1.86, 0.012, -0.33], 0.908);
+  const v = add('block_vault', [1.87, 0.012, -0.49], 0.35);
   add('block_vault__dial', [-0.045, 0.022, 0.046], 0, v);
   add('block_vault__door', [-0.046, 0.022, 0.043], 0, v);
   const f = add('block_floodnet-jamaica', [2.4, 0.012, -0.47], -0.628);
