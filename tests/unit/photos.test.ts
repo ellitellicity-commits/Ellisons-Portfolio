@@ -20,7 +20,7 @@ function spread(img: Raw, x0: number, y0: number, w: number, h: number): number 
 
 describe('photo ids', () => {
   it('turns the allowlisted names into stable output ids', () => {
-    expect(photoAllowlist.map(photoId)).toEqual(['thunderhacks-ii-1', 'thunderhacks-ii-2', 'on-the-beach', 'bramhacks-2025', 'research-assistant-1']);
+    expect(photoAllowlist.map(photoId)).toEqual(['thunderhacks-ii-1', 'thunderhacks-ii-2', 'on-the-beach', 'research-assistant-1', 'bramhacks-2025']);
   });
   it('recognises the held-back names in any case or separator', () => {
     expect(isHeldBack(['Ellison', 'ThunderhacksII', 'Win.JPEG'].join('_'))).toBe(true);

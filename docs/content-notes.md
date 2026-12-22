@@ -71,8 +71,8 @@ Rendered as: *Demoing V.A.U.L.T at ThunderHacks II, 2026* · *At White Beach, Bo
 | 1 | `Ellison_ThunderhacksII_1.JPG` | landscape 4:3 (2000 × 1500) | Three people smiling with their arms around each other in a bright hall with brick walls. One holds a paper plate of food; another wears a purple ThunderHacks II T-shirt and points at the person in the middle. |
 | 2 | `Ellison_ThunderhacksII_2.jpg` | landscape (1284 × 945) | A presenter holding a microphone points at a projected dashboard that lists flagged players, with alerts such as deposits kept just under the $10,000 reporting threshold. Two people stand to the right beside a colorful banner. |
 | 3 | `Ellison_OnThe_Beach.jpeg` | portrait 3:4 (3024 × 4032) | Ellison smiling on a sandy beach, both hands resting on a bamboo stick, with shallow waves and a cloudy sky behind. |
-| 4 | `Ellison_Bramhacks_2025.JPG` | portrait 2:3 (1200 × 1800) | A photo-booth print from Bram-Hacks 2025: three people holding takeout food containers, one giving a thumbs-up, inside a frame with the Bram-Hacks 2025 logo and the event sponsors' logos. |
-| 5 | `Ellison_ResearchAssistant_1.jpg` | landscape 4:3 (4096 × 3072) | Three people standing together in a seminar room in front of a screen showing a research slide: Dr. Ping Luo on the left, Dr. Sheng Huang in the middle and Ellison on the right. |
+| 4 | `Ellison_ResearchAssistant_1.jpg` | landscape 4:3 (4096 × 3072) | Three people standing together in a seminar room in front of a screen showing a research slide: Dr. Ping Luo on the left, Dr. Sheng Huang in the middle and Ellison on the right. |
+| 5 | `Ellison_Bramhacks_2025.JPG` | portrait 2:3 (1200 × 1800) | A photo-booth print from Bram-Hacks 2025: three people holding takeout food containers, one giving a thumbs-up, inside a frame with the Bram-Hacks 2025 logo and the event sponsors' logos. |
 
 People are never identified from their faces; Ellison and the others are named only where the owner said so (photos 1, 4 and 5) or where Ellison is the only person and the filename says so (photo 3).
 

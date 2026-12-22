@@ -31,6 +31,10 @@ export type Hands = {
   up: () => boolean;
   /** the workbench: a throw, without a hand (m/s) */
   toss: (id: string, v: THREE.Vector3) => void;
+  /** the photo prints' paper where it is on the screen now (px, eight numbers a print), and their stack
+   *  shuffled with the gallery's pile (1: Next, -1: Previous) */
+  prints: () => Record<string, number[]>;
+  riffle: (dir: 1 | -1) => void;
 };
 /** Where a toy that no longer lies on its pad is in the picture: its outline and bounds, 0 to 1, and
  *  how near it is, as the house's layers count it (the box 61, the mailbox 84): the nearest gets the click. */
@@ -383,13 +387,22 @@ export function ToyPhysics({
         motions.gathered(id);
         play.toss(id, v);
       },
+      prints: () => {
+        const r = gl.domElement.getBoundingClientRect(), v = new THREE.Vector3();
+        camera.updateMatrixWorld();
+        return Object.fromEntries([...motions.prints.corners()].map(([name, at]) => [name, at.flatMap((c) => {
+          v.copy(c).project(camera);
+          return [r.left + (v.x / 2 + 0.5) * r.width, r.top + (0.5 - v.y / 2) * r.height];
+        })]));
+      },
+      riffle: (dir) => motions.prints.riffle(dir),
     };
     return () => {
       if (press) clearTimeout(press.timer);
       hands.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hands, gl, play, spill, motions, carry]);
+  }, [hands, gl, camera, play, spill, motions, carry]);
 
   const onPad = (id: string) => {
     const t = toys.get(id);
