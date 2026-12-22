@@ -256,7 +256,7 @@ Blender glTF 2.0 exporter, per `GLB_*` collection (`art/scripts/export_glb.py` d
 
 Copied into [CLAUDE.md](CLAUDE.md). Every Claude Code session that touches Blender follows these:
 
-1. **Verify the connection first.** At the start of any Blender task, verify the Blender MCP connection on **localhost:9876** with `get_scene_info`. If it fails, stop and tell the owner; open an issue if it blocks the stage.
+1. **Verify the connection first.** Before working through the Blender MCP, verify the connection on **localhost:9876** with `get_scene_info`. If it fails, stop and tell the owner; open an issue if it blocks the stage. Headless runs (`art/scripts/`) don't use the MCP and don't need this check.
 2. **Auto-save after every change.** After every change that creates or modifies objects, save immediately with
    `bpy.ops.wm.save_as_mainfile(filepath="/Users/eldigardonaz/Portfolio-Forge/scene.blend")`
    (or the current `.blend` path if one is already saved).

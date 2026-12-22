@@ -2,7 +2,7 @@
 
 Ellison Naz's portfolio: a house the visitor is welcomed into. Visitors see two views, both reading one content file: the **2D house** (first) and the **3D room** (second; never on phones). The **plain view** is the real HTML underneath, hidden whenever the house shows: there is no toggle to it (#40).
 
-## Read first
+## Read the ones your task touches
 
 - [DESIGN.md](DESIGN.md): look, behavior, toy-by-toy spec, budgets (wins on look and behavior)
 - [PRODUCT.md](PRODUCT.md): who it is for and why
@@ -22,8 +22,8 @@ Ellison Naz's portfolio: a house the visitor is welcomed into. Visitors see two 
 
 ## Workflow
 
-- **One issue per stage**, in GitHub Project "Ellison Portfolio Organization" (project 1, owner `ellitellicity-commits`). **Its own branch** (`stage-N/<name>`) and **one PR** that closes the issue.
-- **Never merge.** The owner merges after approving. Don't delete branches, files or issues.
+- **One issue per stage**, in GitHub Project "Ellison Portfolio Organization" (project 1, owner `ellitellicity-commits`). A stage may use several PRs, each on **its own branch** (`stage-N/<name>`) and marked "Part of #N"; the last one closes the issue.
+- **Merge only when the owner asks in chat for that specific PR.** Otherwise the owner merges. Don't delete branches, files or issues.
 - Anything that goes wrong, blocks you or needs an owner decision becomes a GitHub issue in Project 1. Keep going on everything else, and link every issue in your report.
 - Don't start the next stage until the owner approves the current one.
 - **Attribution:** every commit message ends with exactly
@@ -65,12 +65,12 @@ Every feature needs a plain HTML equivalent. No content exists in the 2D house o
 
 ## Blender
 
-**Blender is the source of truth for all art.** Every 3D object, the 2D house art (as still renders), the loading scene and its layers, toy glyphs and sticker art come from one file: `~/Portfolio-Forge/scene.blend` (gitignored). three.js is only the viewer for the 3D room. Never hand-draw art, and never use stock, imported or AI-generated models (no `import_asset` for models, no `generate_3d`). CC0 textures and HDRIs (e.g. Poly Haven) only as material inputs, credited.
+**Blender is the source of truth for all art.** Every 3D object, the 2D house art (as still renders), the loading scene and its layers, toy glyphs and sticker art come from one file: `~/Portfolio-Forge/scene.blend` (gitignored). three.js is only the viewer for the 3D room. Never hand-draw art, and never use stock, imported or AI-generated models (no `import_asset` for models, no `generate_3d`). CC0 textures and HDRIs (e.g. Poly Haven) only as material inputs, credited. Don't use the `impeccable-asset-producer` agent in this project: it makes images outside Blender.
 
 The **Blender MCP is available in Claude Code on localhost:9876**.
 
 Blender session rules (from ASSETS.md):
-1. **Verify the connection first.** At the start of any Blender task, verify the connection on localhost:9876 with `get_scene_info`.
+1. **Verify the connection first.** Before working through the Blender MCP, verify the connection on localhost:9876 with `get_scene_info`. Headless runs (`art/scripts/`) don't use the MCP and don't need this check.
 2. **Auto-save after every change.** After every change that creates or modifies objects, save immediately with
    `bpy.ops.wm.save_as_mainfile(filepath="/Users/eldigardonaz/Portfolio-Forge/scene.blend")`
    (or the current `.blend` path if one is already saved).
