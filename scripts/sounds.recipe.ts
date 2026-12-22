@@ -3,7 +3,7 @@
 // Sources live in art/sounds/src/<pack>/ (gitignored, like the texture sources); all are CC0 but the
 // day's wind chime, which the owner chose (Pixabay Content License; terms in docs/licenses/).
 
-export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle' | 'original-ambience' | 'pixabay-wind-chime';
+export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle' | 'original-ambience' | 'pixabay-wind-chime' | 'freesound-pencil';
 
 export const PACKS: Record<Pack, { name: string; url: string; author: string; license: string }> = {
   'kenney-impact-sounds': { name: 'Kenney Impact Sounds', url: 'https://kenney.nl/assets/impact-sounds', author: 'Kenney', license: 'CC0 1.0' },
@@ -18,10 +18,11 @@ export const PACKS: Record<Pack, { name: string; url: string; author: string; li
   // 2026-12-14 (docs/licenses/pixabay-wind-chime.txt): free use, changes allowed, no attribution
   // needed (credited anyway), never shipped on its own
   'pixabay-wind-chime': { name: 'Wind chime small', url: 'https://pixabay.com/sound-effects/film-special-effects-wind-chime-small-64660/', author: 'smand (Freesound), via Pixabay', license: 'Pixabay Content License' },
+  'freesound-pencil': { name: 'PENCIL ON PAPER - 1 (Freesound)', url: 'https://freesound.org/people/SamuelGremaud/sounds/455253/', author: 'SamuelGremaud', license: 'CC0 1.0' },
 };
 
 /** One variant: a source file, trimmed to `dur` seconds from `start`, optionally re-pitched and filtered. */
-export type Take = { pack: Pack; file: string; start?: number; dur: number; pitch?: number; lowpass?: number };
+export type Take = { pack: Pack; file: string; start?: number; dur: number; pitch?: number; lowpass?: number; highpass?: number };
 export type Bus = 'ui' | 'mech' | 'collision' | 'ambience';
 export type Sound = {
   name: string;
@@ -31,6 +32,10 @@ export type Sound = {
   /** Random playback-rate spread at play time, e.g. 0.05 for plus or minus 5%. */
   spread?: number;
   loop?: boolean;
+  /** A loop cut from one recording: its end is blended into its start over this many seconds. */
+  blend?: number;
+  /** When it was added, if not with the first set. */
+  added?: string;
   takes: Take[];
   /** Recordings mixed into a made loop (scripts/synth-ambience.py): each gets its own credits row. */
   mixedIn?: { pack: Pack; changes: string }[];
@@ -86,6 +91,8 @@ export const SOUNDS: Sound[] = [
   { name: 'hero-folder-lift', bus: 'mech', takes: [rpg('bookOpen', 0.55)], changes: TRIM },
   { name: 'folder-drop', bus: 'mech', takes: [rpg('bookPlace3', 0.15)], changes: TRIM },
   { name: 'gallery-fanout', bus: 'mech', takes: [cas('card-fan-2', 0.3)], changes: TRIM },
+  // the pencil that writes the photo stories (owner, 2026-12-22, #94): heard only while it moves (audio.ts, pen)
+  { name: 'pencil-writing', bus: 'mech', gain: -5, loop: true, blend: 0.25, added: '2026-12-22', takes: [{ pack: 'freesound-pencil', file: 'pencil-on-paper-1.mp3', start: 2.4, dur: 6, highpass: 450, lowpass: 9500 }], changes: 'six seconds of it, mono, rumble under 450 Hz and hiss over 9.5 kHz cut, end blended into start for a seamless loop, level matched' },
   // the island's ambience (owner, 2026-12-12): loops, outside in full and faintly in the room
   { name: 'ambience-night', bus: 'ambience', loop: true, takes: [{ pack: 'original-ambience', file: 'ambience-night.wav', dur: 30 }], changes: 'synthesized: crickets, two owls, a low night wind; a seamless 30 s loop' },
   { name: 'ambience-day', bus: 'ambience', loop: true, takes: [{ pack: 'original-ambience', file: 'ambience-day.wav', dur: 30 }], changes: 'synthesized: birdsong and a soft breeze, with a recorded wind chime mixed in; a seamless 30 s loop', mixedIn: [{ pack: 'pixabay-wind-chime', changes: 'mixed into ambience-day: mono, rumble under 500 Hz cut, peaks limited, faded in and out' }] },

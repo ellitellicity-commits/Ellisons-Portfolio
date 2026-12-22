@@ -5,7 +5,7 @@ import { store } from '../state/store';
 import type { PlayOptions } from './audio';
 
 let unlocked = false;
-type Engine = { play(name: string, opts?: PlayOptions): void; stop(name: string): void; hover(objectId: string): void; ambience(name: string | null, level: number): void };
+type Engine = { play(name: string, opts?: PlayOptions): void; stop(name: string): void; pen(ms: number): void; hover(objectId: string): void; ambience(name: string | null, level: number): void };
 let amb: [string | null, number] = [null, 0];
 let engine: Engine | null = null;
 let loading = false;
@@ -31,6 +31,10 @@ export const sound = {
   },
   stop(name: string) {
     engine?.stop(name);
+  },
+  /** The pencil on the paper for the next `ms`; 0: it is lifted. */
+  pen(ms: number) {
+    if (unlocked && !store.getState().muted) engine?.pen(ms);
   },
   /** The island's ambience loop and its level (0 to 1); waits for the first click, like every sound. */
   ambience(name: string | null, level: number) {

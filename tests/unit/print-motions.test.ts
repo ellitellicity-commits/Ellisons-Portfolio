@@ -7,8 +7,9 @@ import { cutFine, PrintMotions } from '../../src/room3d/prints';
 import { ToyMotions } from '../../src/room3d/landings';
 import { PrintFrames } from '../../src/house/prints-motion';
 import { facing, PRINT } from '../../src/house/photo-flight';
+import { pace } from '../../src/house/photo-stories';
 import { FLIGHT_MS } from '../../src/house/tidy';
-import { photoAllowlist } from '../../content/photos.config';
+import { photoAllowlist, photos } from '../../content/photos.config';
 import { photoId } from '../../scripts/photo-pipeline';
 import quads from '../../src/generated/print-quads.json';
 import desktop from '../../src/generated/house2d-layout-desktop.json';
@@ -293,5 +294,25 @@ describe('a photo in the air', () => {
     expect(right).toBeGreaterThan(20);
     expect(left).toBeLessThan(20);
     expect(q[2]! - q[0]!).toBeLessThan(40);
+  });
+});
+
+describe('the pen that writes the stories', () => {
+  const texts = ['A title', 'One, two. Three four five six!'];
+  it('writes every word once, in order, and lifts between sentences', () => {
+    const { words, ms } = pace(texts, () => 0.5);
+    expect(words.map((w) => texts[w.text]!.slice(w.from, w.to))).toEqual(['A', 'title', 'One,', 'two.', 'Three', 'four', 'five', 'six!']);
+    words.slice(1).forEach((w, i) => expect(w.at).toBeGreaterThan(words[i]!.at + words[i]!.ms));
+    const gap = (i: number) => words[i + 1]!.at - words[i]!.at - words[i]!.ms;
+    expect(gap(3)).toBeGreaterThan(gap(2)); // a full stop, longer than a comma
+    expect(gap(2)).toBeGreaterThan(gap(5));
+    expect(ms).toBe(words.at(-1)!.at + words.at(-1)!.ms);
+  });
+  it('gives each sentence its own pace, and never keeps anyone waiting', () => {
+    const story = photos.map((p) => [p.title, p.story]).sort((a, b) => b[1]!.length - a[1]!.length)[0]!;
+    const times = Array.from({ length: 50 }, () => pace(story).ms);
+    expect(new Set(times.map(Math.round)).size).toBeGreaterThan(20);
+    expect(Math.max(...times)).toBeLessThan(10000);
+    expect(pace(story, () => 0.999).ms).toBeLessThan(12000);
   });
 });

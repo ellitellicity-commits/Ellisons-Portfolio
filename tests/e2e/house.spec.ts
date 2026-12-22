@@ -697,6 +697,8 @@ test.describe('2D house', () => {
   });
 
   test('the photos: one at a time over the blurred room, each story writes itself in; the plain page is as it was on close (#94)', async ({ page }) => {
+    const pencil: string[] = [];
+    page.on('request', (q) => void (q.url().includes('pencil-writing') && pencil.push(q.url())));
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note
     const html = () => page.locator('#photos').evaluate((el) => el.outerHTML.replace(/ loading="\w+"/g, ''));
@@ -705,6 +707,7 @@ test.describe('2D house', () => {
     await objectButton(page, 'Photo prints · Photos').click();
     const photo = page.locator(PHOTO_UP), count = page.locator('.photo-story-count');
     await expect(photo).toBeVisible();
+    await expect.poll(() => pencil.length).toBe(1); // the pencil on the paper
     const total = await page.locator('#photos .photo').count();
     await expect(page.locator('#photos .photo:visible')).toHaveCount(1);
     await expect(count).toHaveText(`Photo 1 of ${total}`);
@@ -714,7 +717,7 @@ test.describe('2D house', () => {
     const first = await unwritten(page);
     expect(first).toBeGreaterThan(20);
     await expect.poll(() => unwritten(page)).toBeLessThan(first);
-    await expect.poll(() => unwritten(page), { timeout: 10000 }).toBe(0);
+    await expect.poll(() => unwritten(page), { timeout: 15000 }).toBe(0);
     // a click while it is writing only finishes the story; the next one on the photo turns to the next
     await page.getByRole('button', { name: 'Next photo' }).click();
     await expect(count).toHaveText(`Photo 2 of ${total}`);
@@ -736,12 +739,15 @@ test.describe('2D house', () => {
 
   test('the photos under reduced motion: no blur, no flight, no writing; and the gallery passes axe (#94)', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    const pencil: string[] = [];
+    page.on('request', (q) => void (q.url().includes('pencil-writing') && pencil.push(q.url())));
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note
     await objectButton(page, /Toy box/).click();
     await objectButton(page, 'Photo prints · Photos').click();
     await expect(page.locator(PHOTO_UP)).toBeVisible();
     expect(await unwritten(page)).toBe(0);
+    expect(pencil).toEqual([]); // nothing is written, so there is nothing to hear
     expect(await page.locator('.house-art').evaluate((el) => getComputedStyle(el).filter)).not.toContain('blur');
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
