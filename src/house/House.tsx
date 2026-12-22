@@ -1091,6 +1091,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               namesBelow={closeup === 'trophy_shelf'}
               frames={ab.closeups[closeup].frames}
               frameBase={`/art/house2d/${mood}/${artboard}/${closeup === 'trophy_shelf' ? 'trophies' : closeup}`}
+              t={t}
               screen={vw >= 1024 ? ab.closeups[closeup].screen : undefined}
               open={panel?.kind === 'section' ? (panel.by ?? null) : null}
               live={room3d === 'on'}
@@ -1278,7 +1279,7 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
         </div>
       ) : (
         <>
-          {host && createPortal(<Suspense fallback={null}><LaptopScreen /></Suspense>, host)}
+          {host && createPortal(<Suspense fallback={null}><LaptopScreen t={t} /></Suspense>, host)}
           <div className="house-panel-body" ref={slot} data-one={one || undefined} data-stickers={laptop || undefined} />
         </>
       )}

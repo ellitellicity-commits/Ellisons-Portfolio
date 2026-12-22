@@ -65,3 +65,22 @@ public class PomodoroTimer {
     }
 }
 `;
+
+export const STEP_MS = 26; // a letter
+/** How many characters are there `ms` into the typing: a steady hand that rests at the end of each line. */
+export function typedAt(ms: number, code = CODE): number {
+  let left = ms / STEP_MS, i = 0;
+  while (i < code.length) {
+    // the editor sets a new line's indent by itself; a line's end takes as long as five letters
+    if (code[i] === '\n') {
+      left -= 5;
+      if (left < 0) return i;
+      i++;
+      while (code[i] === ' ') i++;
+      continue;
+    }
+    if (--left < 0) return i;
+    i++;
+  }
+  return code.length;
+}

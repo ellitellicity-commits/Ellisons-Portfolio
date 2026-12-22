@@ -36,6 +36,8 @@ export type CloseUpProps = {
   frameBase?: string;
   /** the open laptop's display in the view close on it: its corners in fractions (none on phones: it is in the panel) */
   screen?: number[][];
+  /** the content file's words (the laptop's plant game) */
+  t: (key: string) => string;
   /** the part whose panel is open (null: none) */
   open?: string | null;
   /** the 3D room is on and its camera goes there itself: no picture, only the buttons, once it has arrived */
@@ -44,7 +46,7 @@ export type CloseUpProps = {
   onHot?: (id: string | null) => void;
 };
 
-export default function CloseUp({ file, width, parts, objects, sw, sh, back, onPick, onBack, focusId, masks, maskBase, namesBelow, frames, frameBase, screen, open = null, live, onHot }: CloseUpProps) {
+export default function CloseUp({ file, width, parts, objects, sw, sh, back, onPick, onBack, focusId, masks, maskBase, namesBelow, frames, frameBase, screen, t, open = null, live, onHot }: CloseUpProps) {
   const list = useRef<HTMLUListElement>(null);
   const [hot, setHot] = useState<string | null>(null);
   useEffect(() => onHot?.(hot), [hot, onHot]);
@@ -125,7 +127,7 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
       ))}
       {laptop && lit && (
         <Suspense fallback={null}>
-          <LaptopScreen quad={screen!.map(([x, y]) => [x! * sw, y! * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt]} />
+          <LaptopScreen t={t} quad={screen!.map(([x, y]) => [x! * sw, y! * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt]} />
         </Suspense>
       )}
       {ring && moves && open !== hot && !frame && (

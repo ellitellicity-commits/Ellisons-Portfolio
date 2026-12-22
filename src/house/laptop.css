@@ -1,7 +1,6 @@
 /* The open laptop's screen (LaptopScreen.tsx): a small dark editor. Decorative text, still ≥ 7:1 on #14181f. */
 .lap-screen {
   display: flex;
-  flex-direction: column;
   overflow: hidden;
   background: #14181f;
   color: #e6e1d6;
@@ -14,10 +13,24 @@
   top: 0;
   transform-origin: 0 0;
   border-radius: 6px;
+  outline: 1px solid transparent; /* smooths its slanted edges */
   pointer-events: none;
 }
+.lap-editor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lap-screen[data-playing] .lap-editor {
+  display: none;
+}
+.house-panel .lap-editor {
+  flex: none;
+  height: 200px;
+}
 .house-panel .lap-screen {
-  height: 100%;
+  flex-direction: column;
   border-radius: 12px;
   font-size: 13px;
 }
