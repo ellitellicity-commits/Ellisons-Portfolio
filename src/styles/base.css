@@ -607,6 +607,12 @@ a {
   display: block;
   border-radius: 6px;
 }
+.photo-story .title {
+  margin: 14px 0 4px;
+}
+.photo-story p {
+  margin: 0;
+}
 .caption {
   font-style: italic;
   color: var(--text-muted);

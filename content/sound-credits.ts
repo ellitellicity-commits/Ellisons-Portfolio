@@ -283,6 +283,15 @@ export const soundCredits: CreditRow[] = [
     "added": "2026-12-05"
   },
   {
+    "name": "pencil-writing",
+    "files": "pencil-writing.webm (and .m4a)",
+    "sourceUrl": "https://freesound.org/people/SamuelGremaud/sounds/455253/",
+    "license": "CC0 1.0",
+    "author": "SamuelGremaud",
+    "changes": "six seconds of it, mono, rumble under 450 Hz and hiss over 9.5 kHz cut, end blended into start for a seamless loop, level matched",
+    "added": "2026-12-22"
+  },
+  {
     "name": "ambience-night",
     "files": "ambience-night.webm (and .m4a)",
     "sourceUrl": "https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-ambience.py",

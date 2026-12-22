@@ -788,7 +788,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   // preload the states an object can show next
   const warm = (o: HouseObject) => {
-    if (o.id === 'photo_prints') void import('./photo-pile').then((m) => m.warm());
+    if (o.id === 'photo_prints') void import('./photo-stories').then((m) => m.warm());
     for (const [id, l] of Object.entries(layers)) if (l.group === o.group && !id.startsWith('mask__')) preload(l.file, width);
   };
 
@@ -823,7 +823,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   }, [names]);
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -1117,7 +1117,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
       </div>
 
-      {panel && <PanelView panel={panel} data={data} t={t} rug={rug} onShuffle={(dir) => hands.current?.riffle(dir)} onClose={closePanel} onChoose={(id) => {
+      {panel && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
         // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
@@ -1142,12 +1142,12 @@ function ThemeSwitch({ t, theme }: { t: (k: string) => string; theme: Mood }) {
 }
 
 // ---------------------------------------------------------------- panels
-function PanelView({ panel, data, t, rug, onShuffle, onClose, onChoose }: {
+function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
   panel: Panel;
   data: HouseData;
   t: (k: string) => string;
   rug: { current: () => Rug | null };
-  onShuffle: (dir: 1 | -1) => void;
+  onLift: (print: string) => void;
   onClose: () => void;
   onChoose: (section: string) => void;
 }) {
@@ -1178,19 +1178,16 @@ function PanelView({ panel, data, t, rug, onShuffle, onClose, onChoose }: {
         setTimeout(() => delete target.dataset.highlight, 2400);
       }
     }
-    // the photos become a pile of prints to shuffle through (owner, 2026-12-12), loaded on demand
-    let unpile: (() => void) | null = null;
+    // the photos lift off the rug, one at a time, each with its story (owner, 2026-12-22, #94), loaded on demand
+    let putBack: (() => void) | null = null;
     let closed = false;
     if (sectionId === 'photos')
-      void import('./photo-pile').then((m) => {
-        if (!closed) unpile = m.pile(node, { next: t('photos.next'), prev: t('photos.prev'), count: t('photos.count') }, (dir) => {
-          sound.play('prints-shuffle');
-          onShuffle(dir);
-        }, () => rug.current());
+      void import('./photo-stories').then((m) => {
+        if (!closed) putBack = m.stories(node, { next: t('photos.next'), prev: t('photos.prev'), count: t('photos.count') }, () => rug.current(), { lift: onLift, turn: () => sound.play('prints-shuffle'), pen: (ms) => sound.pen(ms) });
       });
     return () => {
       closed = true;
-      unpile?.();
+      putBack?.();
       if (focusId) delete document.getElementById(focusId)?.dataset.only;
       home.replaceWith(node);
     };
@@ -1208,7 +1205,7 @@ function PanelView({ panel, data, t, rug, onShuffle, onClose, onChoose }: {
 
   const labelledBy = panel.kind === 'index' ? 'house-index-title' : `${sectionId}-title`;
   return (
-    <div className="house-panel" role="dialog" aria-labelledby={labelledBy}>
+    <div className={sectionId === 'photos' ? 'house-panel is-gallery' : 'house-panel'} role="dialog" aria-labelledby={labelledBy}>
       <div className="house-panel-bar">
         {one && (
           <button type="button" className="btn btn-secondary btn-small" onClick={() => setAll(true)}>

@@ -54,6 +54,7 @@ function cut(t: Take, out: string) {
     'asetpts=PTS-STARTPTS',
     ...(pitch !== 1 ? [`asetrate=${Math.round(RATE * pitch)}`] : []),
     `aresample=${RATE}`,
+    ...(t.highpass ? [`highpass=f=${t.highpass}`, `highpass=f=${t.highpass}`] : []),
     ...(t.lowpass ? [`lowpass=f=${t.lowpass}`] : []),
     `afade=t=in:d=0.003`,
     `afade=t=out:st=${Math.max(0, t.dur - fade).toFixed(4)}:d=${fade.toFixed(4)}`,
@@ -100,6 +101,19 @@ for (const s of SOUNDS) {
       const mp = PACKS[m.pack];
       credits.push({ name: `${s.name}: ${mp.name.toLowerCase()}`, files: `${s.name}.webm (and .m4a)`, sourceUrl: mp.url, license: mp.license, author: mp.author, changes: m.changes, added: MIXED_ADDED });
     }
+    console.log('sound', s.name, 'loop');
+    continue;
+  }
+  if (s.blend) {
+    // a seamless loop out of one recording: a little more than it needs, the extra blended into its start
+    const t = s.takes[0]!, b = s.blend;
+    const raw = join(tmp, `${s.name}-raw.wav`), loop = join(tmp, `${s.name}-loop.wav`), lev = join(tmp, `${s.name}.wav`);
+    cut({ ...t, start: (t.start ?? 0) - 0.1, dur: t.dur + b + 0.2 }, raw); // (its own fades fall outside the loop)
+    ff(['-i', raw, '-filter_complex', `[0]asplit[x][y];[x]atrim=${0.1 + b}:${0.1 + t.dur + b},asetpts=PTS-STARTPTS[body];[y]atrim=0.1:${0.1 + b},asetpts=PTS-STARTPTS[head];[body][head]acrossfade=d=${b}:c1=qsin:c2=qsin[out]`, '-map', '[out]', '-c:a', 'pcm_s16le', loop]);
+    level(loop, lev, TARGET[s.bus] + (s.gain ?? 0));
+    encode(lev, s.name);
+    files[s.name] = { bus: s.bus, loop: true, files: [s.name] };
+    credits.push({ name: s.name, files: `${s.name}.webm (and .m4a)`, sourceUrl: pack.url, license: pack.license, author: pack.author, changes: s.changes, added: s.added ?? ADDED });
     console.log('sound', s.name, 'loop');
     continue;
   }

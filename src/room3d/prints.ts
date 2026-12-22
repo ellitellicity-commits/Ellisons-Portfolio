@@ -3,9 +3,9 @@
 //   knocked they are squared up again
 // - Hover, focus or tap: the top two shuffle past each other, and the top one lifts and curls at the
 //   corner nearest the camera for as long as it is pointed at
-// - Click: the photos fly up into their gallery (src/house/photo-flight.ts) and the prints are squared
-//   up into a stack, which shuffles as real cards with the gallery's Next and Previous
-// - Closed: the photos fly back down onto the stack, and it fans out again
+// - Click: the top one's photo lifts off the rug into the gallery (src/house/photo-flight.ts) and the
+//   others are squared up into a stack; with Next and Previous it goes back and another one leaves (#94)
+// - Closed: the photo flies back down onto the stack, and it fans out again
 // Each print is its own Blender object (photo_prints__print_*). The flat house does the same with held
 // frames (src/house/prints-motion.ts).
 import * as THREE from 'three';
@@ -26,9 +26,6 @@ const PEEL_TURN = 1.15; // radians, at its very tip
 const BOW_M = 0.00136; // the ends of a print lie this much higher than its middle
 const SHADE = 0.95; // (black over linear light far above 1: less than this hardly shows)
 const PEEL_LIFT = 0.0015; // m: the whole print comes up a little with it
-const CARD_MS = 440; // as the gallery's own (photo-pile.ts)
-const CARD_OUT = 0.18, CARD_SIDE = 0.06; // m: out clear of the stack before it goes under
-const CARD_TURN = THREE.MathUtils.degToRad(8);
 
 type Print = {
   node: THREE.Object3D;
@@ -63,10 +60,10 @@ export class PrintMotions {
   private landing: number | null = null;
   /** whether the fan fits where they lie */
   private room = true;
-  private card: { pr: Print; dir: 1 | -1; t: number; from: Map<Print, number> } | null = null;
+  /** the print whose photo is up in the gallery, and the one before it, until its photo has landed */
+  private up: Print | null = null;
+  private back: { pr: Print; t: number } | null = null;
   private readonly right = new THREE.Vector3();
-  /** and toward the camera, over the open floor in front of them: the other toys lie to their sides */
-  private readonly near = new THREE.Vector3();
   private readonly m = new THREE.Matrix4();
   private readonly r = new THREE.Quaternion();
 
@@ -115,7 +112,7 @@ export class PrintMotions {
   }
 
   get busy() {
-    return this.fan !== null || this.shuffle !== null || this.landing !== null || this.card !== null || this.peel !== (this.hovered && this.lying ? 1 : 0);
+    return this.fan !== null || this.shuffle !== null || this.landing !== null || this.back !== null || this.peel !== (this.hovered && this.lying ? 1 : 0);
   }
 
   /** Squared up into one stack (`on`), or fanned as made, now. */
@@ -155,7 +152,7 @@ export class PrintMotions {
 
   /** The hover's own moves over, now: the hand or their body moves them from here on. */
   still() {
-    this.shuffle = this.card = null;
+    this.shuffle = null;
     this.peel = 0;
     this.curl?.bend(0);
     if (this.shade) this.shade.material.uniforms.dark!.value = 0;
@@ -175,24 +172,36 @@ export class PrintMotions {
     const on = this.has(id ?? '');
     if (on === this.open) return;
     this.open = on;
+    if (!on) this.back = null;
     if (still) return;
     if (on) {
       this.landing = null;
       this.gather();
     } else if (this.squared || this.fan) this.landing = 0;
+    else {
+      this.up = null; // (put as made while its photo was up: nothing to wait for)
+      this.order = [...this.prints];
+      this.show();
+      this.pose();
+    }
   }
 
-  /** The gallery shuffles: the top print slides out and goes under the stack (1: Next), or the bottom
-   *  one comes out and goes on top (-1: Previous). */
-  riffle(dir: 1 | -1) {
-    if (!this.open || !this.body) return;
-    if (this.fan) this.stack(true);
-    const from = new Map(this.order.map((pr, i) => [pr, this.slots[i]!]));
-    const pr = (dir === 1 ? this.order.pop() : this.order.shift())!;
-    if (dir === 1) this.order.unshift(pr);
-    else this.order.push(pr);
-    this.across();
-    this.card = { pr, dir, t: 0, from };
+  /** This print's photo is up in the gallery now (by its name): it has left the stack, which goes on
+   *  from there in its own order, round and round. The one before it is back once its photo has landed. */
+  lift(name: string) {
+    const at = this.prints.findIndex((pr) => pr.name === name);
+    if (!this.open || at < 0) return;
+    if (this.fan && !this.fan.back) this.stack(true);
+    if (this.up && this.up !== this.prints[at]) this.back = { pr: this.up, t: 0 };
+    this.up = this.prints[at]!;
+    if (this.back?.pr === this.up) this.back = null;
+    this.order = [...this.prints.slice(at + 1), ...this.prints.slice(0, at + 1)];
+    this.show();
+  }
+
+  /** Every print is there but the one in the gallery and the one still on its way back. */
+  private show() {
+    for (const pr of this.prints) pr.node.visible = pr !== this.up && pr !== this.back?.pr;
   }
 
   /** Each print's paper where it is now, in the room: its photo's top-left corner, then clockwise. */
@@ -214,15 +223,17 @@ export class PrintMotions {
   reset() {
     this.hovered = this.open = false;
     this.room = true;
-    this.landing = null;
+    this.landing = this.up = this.back = null;
+    this.show();
     this.order = [...this.prints];
     this.stack(false);
   }
 
   update(dt: number) {
     if (this.landing !== null && (this.landing += dt) >= FLIGHT_MS) {
-      // the photos cover the stack as they land: under them it is put back in its own order
-      this.landing = null;
+      // the photo has landed: it is a print again, and the stack is back in its own order
+      this.landing = this.up = null;
+      this.show();
       this.order = [...this.prints];
       this.stack(true);
       if (this.room) this.fan = { t: 0, back: false };
@@ -232,7 +243,10 @@ export class PrintMotions {
       this.fan = null;
     }
     if (this.shuffle !== null && ((this.shuffle += dt) >= SHUFFLE_MS || !this.lying)) this.shuffle = null;
-    if (this.card && (this.card.t += dt) >= CARD_MS) this.card = null;
+    if (this.back && (this.back.t += dt) >= FLIGHT_MS) {
+      this.back = null;
+      this.show();
+    }
     const want = this.hovered && this.lying ? 1 : 0;
     this.peel += (want - this.peel) * (1 - Math.exp(-dt / (want ? PEEL_IN_MS : PEEL_OUT_MS)));
     if (Math.abs(want - this.peel) < 0.004) this.peel = want;
@@ -243,12 +257,10 @@ export class PrintMotions {
     this.pose();
   }
 
-  /** One metre to the right across the picture, and one toward the camera, in the stack's own frame (which is turned and scaled). */
+  /** One metre to the right across the picture, in the stack's own frame (which is turned and scaled). */
   private across() {
     this.body!.updateWorldMatrix(true, false);
-    const own = this.m.copy(this.body!.matrixWorld).setPosition(0, 0, 0).invert();
-    this.right.crossVectors(CAM_FWD, UP).normalize().applyMatrix4(own);
-    this.near.copy(CAM_FWD).negate().setY(0).normalize().applyMatrix4(own);
+    this.right.crossVectors(CAM_FWD, UP).normalize().applyMatrix4(this.m.copy(this.body!.matrixWorld).setPosition(0, 0, 0).invert());
   }
 
   /** Puts every print where all of this has it now. */
@@ -264,19 +276,7 @@ export class PrintMotions {
       const { node } = pr;
       node.position.lerpVectors(pr.sp, pr.p, k);
       node.quaternion.slerpQuaternions(pr.sq, pr.q, k);
-      let y = this.slots[i]!;
-      const c = this.card;
-      if (c) {
-        const t = c.t / CARD_MS, was = c.from.get(pr)!;
-        if (c.pr !== pr) y = was + (y - was) * smooth(t);
-        else {
-          // out to the side at its own height, over or under while it is clear of the stack, and in
-          const out = t < 0.45 ? smooth(t / 0.45) : 1 - smooth((t - 0.55) / 0.45);
-          y = was + (y - was) * smooth((t - 0.42) / 0.16) + 0.012 * out;
-          node.position.addScaledVector(this.near, CARD_OUT * out).addScaledVector(this.right, CARD_SIDE * out * c.dir);
-          node.quaternion.premultiply(this.r.setFromAxisAngle(UP, -CARD_TURN * out * c.dir));
-        }
-      }
+      const y = this.slots[i]!;
       const way = this.shuffle === null ? 0 : pr.rank === this.prints.length - 1 ? 1 : pr.rank === this.prints.length - 2 ? -1 : 0;
       if (way) {
         const out = Math.sin(Math.PI * smooth(this.shuffle! / SHUFFLE_MS)) * way;

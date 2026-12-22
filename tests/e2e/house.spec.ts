@@ -115,7 +115,12 @@ async function watchFlight(page: Page) {
   return take;
 }
 
-/** Click the prints: the photos fly up from them into the gallery's pile; close it: they fly back down. */
+/** The photo that is up in the gallery, once it has landed there. */
+const PHOTO_UP = '#photos .photos[data-stories] > .photo[data-now]:not([data-flying])';
+/** How much of the story the pen has not reached yet (photo-stories.ts). */
+const unwritten = (page: Page) => page.evaluate(() => [...(CSS.highlights.get('pf-unwritten') ?? [])].map(String).join('').length);
+
+/** Click the prints: the top photo lifts off them into the gallery; Next: it goes back as the next one comes; close: it flies back down. */
 async function checkPhotoFlight(page: Page) {
   await enter(page);
   await page.keyboard.press('Escape'); // the welcome note
@@ -130,17 +135,20 @@ async function checkPhotoFlight(page: Page) {
   const near = ([x, y]: [number, number]) => x > r.x - 20 && x < r.x + r.width + 20 && y > r.y - 20 && y < r.y + r.height + 20;
   const flight = await watchFlight(page);
   await prints.click();
-  const pile = page.locator('#photos .photos[data-pile]:not([data-flying])');
-  await expect(pile).toBeVisible();
+  const photo = page.locator(PHOTO_UP);
+  await expect(photo).toBeVisible();
   await expect(page.locator('.photo-flight')).toHaveCount(0);
   await expect(shown).toHaveAttribute('src', /__stack-/);
   const up = await flight();
   expect(up.length).toBeGreaterThan(3);
-  expect(up.every((f) => f.n === 5)).toBe(true);
+  expect(up.every((f) => f.n === 1)).toBe(true);
   expect(up[0]!.at.every(near)).toBe(true);
-  const top = (await pile.locator('.photo[data-top] img').boundingBox())!;
+  const top = (await photo.locator('img').boundingBox())!;
   expect(Math.hypot(up.at(-1)!.at[0]![0] - top.x - top.width / 2, up.at(-1)!.at[0]![1] - top.y - top.height / 2)).toBeLessThan(60);
   await page.getByRole('button', { name: 'Next photo' }).click();
+  await expect(photo.locator('img')).toHaveAttribute('src', /thunderhacks-ii-2/);
+  await expect(page.locator('.photo-flight')).toHaveCount(0);
+  expect((await flight()).some((f) => f.n === 2)).toBe(true); // one on its way down while the next comes up
   await page.keyboard.press('Escape');
   await expect(page.locator('.house-panel')).toHaveCount(0);
   await expect(prints).toBeFocused();
@@ -576,7 +584,7 @@ test.describe('2D house', () => {
     await expect.poll(seen).toContain('pressed');
   });
 
-  test('the photo prints shuffle on hover; their photos fly up into the gallery and back down onto the stack (#80)', async ({ page }) => {
+  test('the photo prints shuffle on hover; their photos lift off into the gallery and fly back down onto the stack (#80, #94)', async ({ page }) => {
     await checkPhotoFlight(page);
     // hovered, the top two slide past each other once
     const states: string[] = [];
@@ -601,7 +609,7 @@ test.describe('2D house', () => {
     const open = async () => {
       await page.getByRole('button', { name: 'All sections' }).first().click();
       await page.locator('.house-index').getByRole('link', { name: 'Photos' }).click();
-      await expect(page.locator('#photos .photos[data-pile]:not([data-flying])')).toBeVisible();
+      await expect(page.locator(PHOTO_UP)).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.locator('.house-panel')).toHaveCount(0);
     };
@@ -609,7 +617,7 @@ test.describe('2D house', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await objectButton(page, /^Toy box/).click();
     await objectButton(page, 'Photo prints · Photos').click();
-    await expect(page.locator('#photos .photos[data-pile]:not([data-flying])')).toBeVisible();
+    await expect(page.locator(PHOTO_UP)).toBeVisible();
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
     expect(await flight()).toEqual([]);
@@ -688,27 +696,61 @@ test.describe('2D house', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-outside', /.*/);
   });
 
-  test('the photos open as a pile to shuffle through, and the plain grid comes back on close', async ({ page }) => {
+  test('the photos: one at a time over the blurred room, each story writes itself in; the plain page is as it was on close (#94)', async ({ page }) => {
+    const pencil: string[] = [];
+    page.on('request', (q) => void (q.url().includes('pencil-writing') && pencil.push(q.url())));
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    const html = () => page.locator('#photos').evaluate((el) => el.outerHTML.replace(/ loading="\w+"/g, ''));
+    const plain = await html();
+    await objectButton(page, /Toy box/).click();
+    await objectButton(page, 'Photo prints · Photos').click();
+    const photo = page.locator(PHOTO_UP), count = page.locator('.photo-story-count');
+    await expect(photo).toBeVisible();
+    await expect.poll(() => pencil.length).toBe(1); // the pencil on the paper
+    const total = await page.locator('#photos .photo').count();
+    await expect(page.locator('#photos .photo:visible')).toHaveCount(1);
+    await expect(count).toHaveText(`Photo 1 of ${total}`);
+    expect(await page.locator('.house-art').evaluate((el) => getComputedStyle(el).filter)).toContain('blur');
+    await expect(page.getByRole('button', { name: 'All sections' }).first()).toBeVisible();
+    // the story writes itself in, and is there in full by itself
+    const first = await unwritten(page);
+    expect(first).toBeGreaterThan(20);
+    await expect.poll(() => unwritten(page)).toBeLessThan(first);
+    await expect.poll(() => unwritten(page), { timeout: 15000 }).toBe(0);
+    // a click while it is writing only finishes the story; the next one on the photo turns to the next
+    await page.getByRole('button', { name: 'Next photo' }).click();
+    await expect(count).toHaveText(`Photo 2 of ${total}`);
+    await expect.poll(() => unwritten(page)).toBeGreaterThan(20);
+    await photo.locator('picture').click();
+    expect(await unwritten(page)).toBe(0);
+    await expect(count).toHaveText(`Photo 2 of ${total}`);
+    await photo.locator('picture').click();
+    await expect(count).toHaveText(`Photo 3 of ${total}`);
+    for (const n of [2, 1, total]) {
+      await page.keyboard.press('ArrowLeft'); // quick presses are never lost, and it goes round
+      await expect(count).toHaveText(`Photo ${n} of ${total}`);
+    }
+    await expect(photo).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.photo-story-controls, .photo-flight')).toHaveCount(0);
+    expect(await html()).toBe(plain);
+  });
+
+  test('the photos under reduced motion: no blur, no flight, no writing; and the gallery passes axe (#94)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const pencil: string[] = [];
+    page.on('request', (q) => void (q.url().includes('pencil-writing') && pencil.push(q.url())));
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note
     await objectButton(page, /Toy box/).click();
     await objectButton(page, 'Photo prints · Photos').click();
-    const pile = page.locator('#photos .photos[data-pile]');
-    await expect(pile).toBeVisible();
-    const total = await pile.locator('.photo').count();
-    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo 1 of ${total}`);
-    await expect(pile.locator('.photo[data-top]')).toHaveCount(1);
-    await expect(pile.locator('.photo[aria-hidden="true"]')).toHaveCount(total - 1);
-    await page.getByRole('button', { name: 'Next photo' }).click();
-    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo 2 of ${total}`);
-    await page.keyboard.press('ArrowLeft');
-    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo 1 of ${total}`);
-    await page.keyboard.press('ArrowLeft'); // round to the bottom of the pile
-    await expect(page.locator('.photo-pile-count')).toHaveText(`Photo ${total} of ${total}`);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#photos .photos')).not.toHaveAttribute('data-pile', /.*/);
-    await expect(page.locator('#photos .photo[style], #photos .photo[aria-hidden], #photos .photo[inert]')).toHaveCount(0);
-    await expect(page.locator('.photo-pile-controls')).toHaveCount(0);
+    await expect(page.locator(PHOTO_UP)).toBeVisible();
+    expect(await unwritten(page)).toBe(0);
+    expect(pencil).toEqual([]); // nothing is written, so there is nothing to hear
+    expect(await page.locator('.house-art').evaluate((el) => getComputedStyle(el).filter)).not.toContain('blur');
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   });
 
   test('every object is a button at least 44 x 44 px, named by its hover label', async ({ page }) => {
@@ -836,7 +878,27 @@ test.describe('2D house on phones @phone', () => {
     });
   });
 
-  test('the photos fly up from the prints into the gallery, and back (#80) @phone', async ({ page }) => {
+  test('the photos fit the smallest phone: the controls on one row, the whole story in reach (#94) @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /Toy box/).click();
+    await objectButton(page, 'Photo prints · Photos').click();
+    await page.getByRole('button', { name: 'Previous photo' }).click(); // the tallest one
+    const photo = page.locator(PHOTO_UP);
+    await expect(photo).toBeVisible();
+    for (const name of ['Previous photo', 'Next photo']) {
+      const b = (await page.getByRole('button', { name }).boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(360);
+      expect(b.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.locator('.house-panel').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    const [cap, bar] = [(await photo.locator('.caption').boundingBox())!, (await page.locator('.photo-story-controls').boundingBox())!];
+    expect(cap.y + cap.height).toBeLessThanOrEqual(bar.y);
+  });
+
+  test('the photos lift off the prints into the gallery, and fly back (#80, #94) @phone', async ({ page }) => {
     await checkPhotoFlight(page);
   });
 
@@ -1008,13 +1070,13 @@ test.describe('3D room (preview builds)', () => {
     expect(after.door).toBeCloseTo(rest.door, 6);
   });
 
-  test('in the room, the photos fly from the prints themselves; the stack shuffles with the gallery, and fans out on close (#80)', async ({ page }) => {
+  test('in the room, a photo leaves the stack itself and is back in it on close; the prints fan out again (#80, #94)', async ({ page }) => {
     test.setTimeout(240000);
     await page.goto('/?view=3d');
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
     await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
     await page.keyboard.press('Escape'); // the welcome note
-    type Node = { name: string; position: { x: number; y: number; z: number }; children: Node[]; getObjectByName: (n: string) => Node };
+    type Node = { name: string; visible: boolean; position: { x: number; y: number; z: number }; children: Node[]; getObjectByName: (n: string) => Node };
     type Probes = { __spill: { active: boolean }; __play: object; __room3d: { room: { groups: Map<string, Node & { visible: boolean }> } } };
     await page.waitForFunction(() => Boolean((window as unknown as Partial<Probes>).__play));
     await page.evaluate(() => {
@@ -1027,21 +1089,21 @@ test.describe('3D room (preview builds)', () => {
       page.evaluate(() => {
         const prints = (window as unknown as Probes).__room3d.room.groups.get('toy-prints')!.getObjectByName('photo_prints').children.filter((c) => c.name.includes('__print_'));
         const up = [...prints].sort((a, b) => b.position.y - a.position.y);
-        return { spread: Math.max(...prints.map((p) => Math.hypot(p.position.x, p.position.z))), top: up[0]!.name.split('__print_')[1] };
+        return { spread: Math.max(...prints.map((p) => Math.hypot(p.position.x, p.position.z))), top: up[0]!.name.split('__print_')[1], gone: prints.filter((c) => !c.visible).map((c) => c.name.split('__print_')[1]) };
       });
     await expect.poll(async () => (await lie()).spread, { timeout: 60000 }).toBeGreaterThan(0.03);
     const flight = await watchFlight(page);
     await objectButton(page, 'Photo prints · Photos').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#photos .photos[data-pile]:not([data-flying])')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(PHOTO_UP)).toBeVisible({ timeout: 30000 });
     expect((await flight()).length).toBeGreaterThan(0);
     await expect.poll(async () => (await lie()).spread, { timeout: 30000 }).toBeLessThan(0.004);
-    expect((await lie()).top).toBe('thunderhacks-ii-1');
+    expect((await lie()).gone).toEqual(['thunderhacks-ii-1']);
     await page.getByRole('button', { name: 'Next photo' }).click();
-    await expect.poll(async () => (await lie()).top, { timeout: 30000 }).toBe('thunderhacks-ii-2');
+    await expect.poll(async () => (await lie()).gone, { timeout: 30000 }).toEqual(['thunderhacks-ii-2']);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await lie()).spread, { timeout: 30000 }).toBeGreaterThan(0.03);
-    expect((await lie()).top).toBe('thunderhacks-ii-1');
+    expect(await lie()).toMatchObject({ top: 'thunderhacks-ii-1', gone: [] });
   });
 
   test.describe('the hand, by mouse and by touch', () => {

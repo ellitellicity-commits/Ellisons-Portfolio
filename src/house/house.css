@@ -766,42 +766,157 @@ html[data-outside] #loading .loading-status {
   }
 }
 
-/* The photos as a pile of prints (owner, 2026-12-12; photo-pile.ts). Prints on the panel's own
-   surface with a pressed shadow (as the README sheets); captions --ink-muted on --surface (verified). */
-.house-panel-body .photos[data-pile] {
-  display: grid;
-  grid-template: 1fr / 1fr;
-  justify-items: center;
-  align-items: start;
-  padding: 8px 28px 36px;
-  touch-action: pan-y;
+/* The photos' gallery (owner, 2026-12-22, #94; photo-stories.ts): no panel, the photo itself over the
+   room, which goes out of focus as it does behind the folder carousel; its story on a sheet of paper
+   beside it, in handwriting. Ink and --ink-muted on --surface (verified). */
+.house.has-panel.has-gallery .house-art,
+.house.has-panel.has-gallery .house-sign,
+.house.has-panel.has-gallery .room3d-layer {
+  filter: blur(7px) brightness(0.62);
+  transition: filter 420ms ease;
 }
-.house-panel-body .photos[data-pile] > .photo {
-  grid-area: 1 / 1;
-  width: min(100%, 520px);
-  padding: 10px 10px 12px;
-  background: var(--surface);
-  border: 1px solid var(--ink-muted);
-  border-radius: 4px;
-  box-shadow: 3px 3px 0 var(--surface-pressed);
-  user-select: none;
-}
-.house-panel-body .photos[data-pile] > .photo[data-top] {
-  cursor: pointer;
-}
-.house-panel-body .photos[data-pile] > .photo:not([data-top]) .caption {
+.house.has-gallery .house-objects,
+.house.has-gallery .house-tidy,
+.house.has-gallery .house-label,
+.house.has-gallery .house-outline {
   visibility: hidden;
 }
-.house-panel-body .photos[data-pile] .caption {
-  color: var(--ink-muted);
+.house-panel.is-gallery {
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-height: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  z-index: 640; /* under the top bar, which stays in reach */
+  animation: none;
 }
-.house-panel-body .photos[data-flying] > .photo {
-  visibility: hidden; /* its photos are still on their way up from the rug (photo-flight.ts) */
+.is-gallery .house-panel-bar {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  z-index: 4;
+  padding: 0;
+  background: none;
+}
+.is-gallery .house-panel-bar .btn {
+  background: var(--surface);
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
+}
+/* over the blurred room the ring is seen in both lights: the lamp's glow, with a dark edge round it */
+.is-gallery .btn:focus-visible {
+  outline: 3px solid var(--room-lamp-glow);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px var(--room-paneling-deep);
+}
+.is-gallery .house-panel-body {
+  min-height: 100%;
+  display: grid;
+  padding: 128px 24px 96px;
+  box-sizing: border-box;
+}
+.is-gallery .section {
+  display: grid;
+  outline: none;
+}
+.is-gallery .section .container {
+  display: grid;
+}
+.is-gallery .headline {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.photos[data-stories] {
+  display: grid;
+  grid-template: 1fr / 1fr;
+  place-items: center;
+  touch-action: pan-y;
+}
+.photos[data-stories] > .photo {
+  display: none;
+}
+.photos[data-stories] > .photo[data-now] {
+  display: grid;
+  grid-template: 1fr auto auto 1fr / auto minmax(280px, 372px);
+  column-gap: 36px;
+}
+.photos[data-stories] picture {
+  grid-row: 1 / 5;
+  align-self: center;
+  box-sizing: border-box;
+  padding: 12px;
+  background: var(--surface);
+  border-radius: 4px;
+  box-shadow: 0 18px 44px rgb(8 12 18 / 0.5);
+  transform: rotate(var(--lean, 0deg));
+  cursor: pointer;
+  user-select: none;
+}
+.photos[data-stories] picture img {
+  /* as large as the room left for it, in its own shape (--shape: width over height) */
+  width: min(100vw - 520px, 860px, (100vh - 276px) * var(--shape, 1.33));
+  height: auto;
+  border-radius: 2px;
+}
+/* one sheet: the story above, the caption below it */
+.photos[data-stories] .photo-story,
+.photos[data-stories] .caption {
+  position: relative;
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.photos[data-stories] .photo-story {
+  grid-row: 2;
+  padding: 26px 28px 10px;
+  border-radius: 4px 4px 0 0;
+}
+.photos[data-stories] .caption {
+  grid-row: 3;
+  padding: 10px 28px 24px;
+  border-radius: 0 0 4px 4px;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+  box-shadow: 0 18px 30px -12px rgb(8 12 18 / 0.45);
+}
+.photos[data-stories] .photo-story .title {
+  margin: 0 0 10px;
+  font: 400 1.75rem/1.2 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
+  text-wrap: balance;
+}
+.photos[data-stories] .photo-story p {
+  font: 400 1.375rem/1.4 'Forge Pencil', 'Segoe Print', 'Bradley Hand', cursive;
+  letter-spacing: -0.045em; /* Gaegu is set wide */
+  text-wrap: pretty;
+}
+.photos[data-stories] > .photo[data-flying] > * {
+  visibility: hidden; /* its copy is still on its way up from the rug (photo-flight.ts) */
+}
+.photos[data-stories] > .photo:not([data-flying]) > :not(picture) {
+  animation: pf-note-in 260ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes pf-note-in {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+/* what the pen has not reached yet (photo-stories.ts) */
+::highlight(pf-unwritten) {
+  color: transparent;
 }
 .photo-flight {
   position: fixed;
   inset: 0;
-  z-index: 710; /* over the panel they fly into */
   overflow: hidden;
   pointer-events: none;
 }
@@ -810,12 +925,12 @@ html[data-outside] #loading .loading-status {
   top: 0;
   left: 0;
   box-sizing: border-box;
-  padding: 9px;
+  padding: 12px;
   background: var(--surface);
-  border: 1px solid var(--ink-muted);
   border-radius: 4px;
+  box-shadow: 0 18px 44px rgb(8 12 18 / 0.5);
   transform-origin: 0 0;
-  will-change: transform;
+  will-change: transform, filter;
 }
 .photo-flight img {
   display: block;
@@ -823,20 +938,97 @@ html[data-outside] #loading .loading-status {
   height: 100%;
   object-fit: contain;
 }
-.photo-pile-controls {
+.photo-story-controls {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 4;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 4px;
+  gap: 12px;
+  transform: translateX(-50%);
 }
-.photo-pile-controls .btn {
+.photo-story-controls .btn {
   min-height: 44px;
+  white-space: nowrap;
 }
-.photo-pile-count {
+.photo-story-count {
   margin: 0;
-  color: var(--ink-muted);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .is-gallery .house-panel-body {
+    padding: 132px 16px 104px;
+  }
+  .photos[data-stories] > .photo[data-now] {
+    grid-template: auto auto auto / minmax(0, 480px);
+    justify-items: center;
+  }
+  .photos[data-stories] picture {
+    grid-row: auto;
+    padding: 9px;
+  }
+  .photo-flight > div {
+    padding: 9px;
+  }
+  .photos[data-stories] picture img {
+    width: min(100vw - 58px, 440px, 38vh * var(--shape, 1.33));
+  }
+  .photos[data-stories] .photo-story,
+  .photos[data-stories] .caption {
+    grid-row: auto;
+    justify-self: stretch;
+  }
+  .photos[data-stories] .photo-story {
+    margin-top: 16px;
+    padding: 16px 20px 8px;
+  }
+  .photos[data-stories] .caption {
+    padding: 6px 20px 16px;
+  }
+  .photos[data-stories] .photo-story .title {
+    font-size: 1.375rem;
+    margin-bottom: 6px;
+  }
+  .photos[data-stories] .photo-story p {
+    font-size: 1.125rem;
+    line-height: 1.45;
+  }
+  .photo-story-controls {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 10px 12px;
+    transform: none;
+    background: var(--room-paneling-deep); /* a long story scrolls away under them */
+  }
+  .photo-story-controls .btn {
+    padding-inline: clamp(8px, 3vw, 16px);
+    font-size: clamp(0.8125rem, 3.6vw, 0.9375rem);
+  }
+  .photo-story-count {
+    padding-inline: clamp(8px, 3vw, 14px);
+    font-size: 0.8125rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .house.has-panel.has-gallery .house-art,
+  .house.has-panel.has-gallery .house-sign,
+  .house.has-panel.has-gallery .room3d-layer {
+    filter: brightness(0.4);
+    transition: none;
+  }
+  .photos[data-stories] > .photo > * {
+    animation: none !important;
+  }
 }
 
 /* ---------- the 3D room (Step 5, #80) ----------

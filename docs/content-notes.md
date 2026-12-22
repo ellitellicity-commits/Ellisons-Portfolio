@@ -64,6 +64,18 @@ Source folder: `~/Desktop/Portfolio Pictures/` (never committed). None of these 
 
 Rendered as: *Demoing V.A.U.L.T at ThunderHacks II, 2026* · *At White Beach, Boracay Island, Philippines (Summer 2026)* · *With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison Naz (Right)* · *Sineru Mahamillage (Left), Ellison Naz (Center) and Jacob McGuire (Right) after successfully winning the sponsor awards at ThunderHacks II* · *Frank Zombre (Left), Ellison Naz (Center) and Thanesh (Right), attending Bram-Hacks 2025, Day 1*
 
+### Stories (#94)
+
+The owner's own account of each photo (2026-12-22), nothing added; reworded the same day at the owner's request to be "warm but also professional", for recruiters. Shown beside the photo in the gallery, and under it on the plain page. The captions above stay as they are.
+
+| Photo | Title | Story |
+|---|---|---|
+| ThunderHacks II 1 | Two awards before midterms | This one was the most unexpected. It was right before midterms, and I was coming back to my old university with a couple of acquaintances. Through all the stress and the fun, we came away with two sponsor track awards! |
+| ThunderHacks II 2 | Showing what we built | Here I am presenting a feature of our project, V.A.U.L.T. It was nerve-racking, but it felt great to share something we had built. |
+| Beach | A great find in Boracay | Summer 2026, on the beach in Boracay with my family. My little brother and I came across a huge stick lying in the sand. We agreed it made us look cool, so we took a couple of pictures with it. |
+| Research Assistant 1 | Meeting a visiting professor | Here I am with my professor, on the left, and a visiting professor, in the middle. We talked briefly about our bioinformatics work, and I had the chance to meet someone who had studied in similar fields. |
+| Bram-Hacks 2025 | My first hackathon | This was my first hackathon, with my high school friends. We were new to all of it and had plenty of fun along the way. It taught me a lot about working as a team and building a project in a short amount of time. |
+
 ### Alt text (all five keep it)
 
 | # | Source file | Orientation (as displayed) | Alt text |

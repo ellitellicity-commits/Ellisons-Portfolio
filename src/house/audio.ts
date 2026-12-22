@@ -131,6 +131,38 @@ export function createEngine() {
     }
   }
 
+  // The pencil that writes the photo stories (owner, 2026-12-22, #94): one long recording, let through
+  // only while the pen moves, a stroke of `ms` at a time, each a little louder or softer, faster or slower.
+  let nib: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  let penUntil = 0;
+  function pen(ms: number) {
+    penUntil = ms > 0 ? performance.now() + ms : 0;
+    if (ms <= 0 && nib) {
+      nib.gain.gain.cancelScheduledValues(ctx.currentTime);
+      nib.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+      nib.src.stop(ctx.currentTime + 0.3);
+      nib = null;
+    }
+    if (ms > 0 && ctx.state === 'suspended') void ctx.resume();
+    void load('pencil-writing').then((buf) => {
+      const left = (penUntil - performance.now()) / 1000;
+      if (!buf || left <= 0 || store.getState().muted) return;
+      if (!nib) {
+        nib = { src: ctx.createBufferSource(), gain: ctx.createGain() };
+        nib.src.buffer = buf;
+        nib.src.loop = true;
+        nib.gain.gain.value = 0;
+        nib.src.connect(nib.gain).connect(buses.mech);
+        nib.src.start(0, Math.random() * buf.duration);
+      }
+      const t = ctx.currentTime, g = nib.gain.gain;
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(0.65 + Math.random() * 0.35, t, 0.012);
+      g.setTargetAtTime(0, t + left, 0.03);
+      nib.src.playbackRate.setTargetAtTime(0.92 + Math.random() * 0.16, t, 0.03);
+    });
+  }
+
   // The island's ambience (owner, 2026-12-12): one loop at a time with its own level, faded in and
   // out, crossfaded between day and night; mute fades it out, unmute brings it back.
   let amb: { name: string; src: AudioBufferSourceNode; gain: GainNode } | null = null;
@@ -170,13 +202,17 @@ export function createEngine() {
   }
 
   store.subscribe((s, prev) => {
-    if (s.muted && !prev.muted) for (const n of [...loops.keys()]) stop(n);
+    if (s.muted && !prev.muted) {
+      for (const n of [...loops.keys()]) stop(n);
+      pen(0);
+    }
     if (s.muted !== prev.muted) applyAmbience();
   });
 
   return {
     play,
     stop,
+    pen,
     ambience(name: string | null, level: number) {
       want = { name, level };
       applyAmbience();

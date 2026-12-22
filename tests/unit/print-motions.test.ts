@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import { cutFine, PrintMotions } from '../../src/room3d/prints';
 import { ToyMotions } from '../../src/room3d/landings';
 import { PrintFrames } from '../../src/house/prints-motion';
-import { PRINT } from '../../src/house/photo-flight';
+import { facing, PRINT } from '../../src/house/photo-flight';
+import { pace } from '../../src/house/photo-stories';
 import { FLIGHT_MS } from '../../src/house/tidy';
-import { photoAllowlist } from '../../content/photos.config';
+import { photoAllowlist, photos } from '../../content/photos.config';
 import { photoId } from '../../scripts/photo-pipeline';
 import quads from '../../src/generated/print-quads.json';
 import desktop from '../../src/generated/house2d-layout-desktop.json';
@@ -125,47 +126,52 @@ describe('the photo prints in the 3D room', () => {
     expect(m.busy).toBe(false);
   });
 
-  it('the stack shuffles as real cards: Next goes under, Previous comes back on top, clear of the rest on the way', () => {
-    const { m, at, pile, pose } = room(), was = pose();
+  it('the photo that is up has left the stack; the one before it is back, under it, once it has landed', () => {
+    const { m, print, pile, pose } = room(), was = pose();
+    const gone = () => MADE.filter((n) => !print(n).visible);
     m.present(ID);
+    m.lift('thunderhacks-ii-1');
     run(m, 300);
     expect(pile()).toEqual(MADE);
-    const top = at('thunderhacks-ii-1');
-    let out = 0;
-    m.riffle(1);
-    run(m, 460, () => (out = Math.max(out, at('thunderhacks-ii-1').sub(top).setY(0).length())));
-    expect(out).toBeGreaterThan(0.17);
+    expect(gone()).toEqual(['thunderhacks-ii-1']);
+    m.lift('thunderhacks-ii-2'); // Next
+    expect(gone().sort()).toEqual(['thunderhacks-ii-1', 'thunderhacks-ii-2']); // one on its way down, one on its way up
+    run(m, FLIGHT_MS + 20);
+    expect(gone()).toEqual(['thunderhacks-ii-2']);
     expect(pile()).toEqual(['thunderhacks-ii-1', ...MADE.slice(0, 4)]);
-    m.riffle(1);
-    run(m, 60);
-    m.riffle(-1); // a quick second press is never lost
-    m.riffle(-1);
-    run(m, 460);
-    expect(pile()).toEqual(MADE);
-    m.riffle(-1);
-    run(m, 460);
-    expect(pile().at(-1)).toBe('bram-hacks-2025');
-    m.present(null); // closed on another photo: under the landing photos the stack takes its own order again
+    m.lift('thunderhacks-ii-1'); // Previous, twice, quickly
+    m.lift('bram-hacks-2025');
+    run(m, FLIGHT_MS + 20);
+    expect(gone()).toEqual(['bram-hacks-2025']);
+    expect(m.busy).toBe(false);
+    m.present(null); // closed on it: once it has landed the stack takes its own order again
+    run(m, FLIGHT_MS - 32);
+    expect(gone()).toEqual(['bram-hacks-2025']);
     run(m, 1000);
+    expect(gone()).toEqual([]);
     near(was, pose());
   });
 
-  it('nothing shuffles while the gallery is shut, and reduced motion moves nothing', () => {
-    const { m, pose } = room(), was = pose();
-    m.riffle(1);
+  it('nothing leaves the stack while the gallery is shut, and reduced motion moves nothing', () => {
+    const { m, print, pose } = room(), was = pose();
+    m.lift('thunderhacks-ii-1');
     m.present(ID, true);
     m.present(null, true);
     expect(m.busy).toBe(false);
+    expect(MADE.every((n) => print(n).visible)).toBe(true);
     near(was, pose());
   });
 
   it('left, picked up or put away in the middle of any of it, they end up where they belong', () => {
     for (const from of ['hover', 'gallery', 'landing'] as const)
       for (const end of ['stop', 'gathered', 'reset'] as const) {
-        const { group, pose, spread } = room(), was = pose(), wide = spread(), m = new ToyMotions(new Map([['toy-prints', group]]));
+        const { group, print, pose, spread } = room(), was = pose(), wide = spread(), m = new ToyMotions(new Map([['toy-prints', group]]));
         m.hot(ID);
         run(m, 100);
-        if (from !== 'hover') m.present(ID);
+        if (from !== 'hover') {
+          m.present(ID);
+          m.prints.lift('beach');
+        }
         run(m, 100);
         if (from === 'landing') m.present(null);
         run(m, 100);
@@ -180,6 +186,7 @@ describe('the photo prints in the 3D room', () => {
           m.rested(ID);
           run(m, 600);
         }
+        expect(MADE.every((n) => print(n).visible), `${from} ${end}`).toBe(true);
         expect(spread(), `${from} ${end}`).toBeCloseTo(wide, 6);
         near(was, pose());
       }
@@ -277,5 +284,35 @@ describe('the photo prints in the flat house', () => {
         expect(Object.keys(pose).sort()).toEqual([...MADE].sort());
         for (const q of Object.values(pose)) expect(q.every((v) => v > 0 && v < 1) && q.length === 8).toBe(true);
       }
+  });
+});
+
+describe('a photo in the air', () => {
+  it('faces the visitor flat where it rests, and is nearer on one side while it turns', () => {
+    expect(facing(100, 50, 40, 20, 0, 0)).toEqual([80, 40, 120, 40, 120, 60, 80, 60]);
+    const q = facing(100, 50, 40, 20, 0, 0.7), left = q[7]! - q[1]!, right = q[5]! - q[3]!;
+    expect(right).toBeGreaterThan(20);
+    expect(left).toBeLessThan(20);
+    expect(q[2]! - q[0]!).toBeLessThan(40);
+  });
+});
+
+describe('the pen that writes the stories', () => {
+  const texts = ['A title', 'One, two. Three four five six!'];
+  it('writes every word once, in order, and lifts between sentences', () => {
+    const { words, ms } = pace(texts, () => 0.5);
+    expect(words.map((w) => texts[w.text]!.slice(w.from, w.to))).toEqual(['A', 'title', 'One,', 'two.', 'Three', 'four', 'five', 'six!']);
+    words.slice(1).forEach((w, i) => expect(w.at).toBeGreaterThan(words[i]!.at + words[i]!.ms));
+    const gap = (i: number) => words[i + 1]!.at - words[i]!.at - words[i]!.ms;
+    expect(gap(3)).toBeGreaterThan(gap(2)); // a full stop, longer than a comma
+    expect(gap(2)).toBeGreaterThan(gap(5));
+    expect(ms).toBe(words.at(-1)!.at + words.at(-1)!.ms);
+  });
+  it('gives each sentence its own pace, and never keeps anyone waiting', () => {
+    const story = photos.map((p) => [p.title, p.story]).sort((a, b) => b[1]!.length - a[1]!.length)[0]!;
+    const times = Array.from({ length: 50 }, () => pace(story).ms);
+    expect(new Set(times.map(Math.round)).size).toBeGreaterThan(20);
+    expect(Math.max(...times)).toBeLessThan(10000);
+    expect(pace(story, () => 0.999).ms).toBeLessThan(12000);
   });
 });
