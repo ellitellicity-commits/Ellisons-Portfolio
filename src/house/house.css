@@ -573,6 +573,50 @@ html[data-view='house'] body {
   left: 16px;
   z-index: 650;
 }
+/* the toy engine's steam (Steam.tsx): it comes out at the chimney, rises, widens and thins, in held steps */
+.house-puff {
+  position: absolute;
+  z-index: 498;
+  width: 2.2%;
+  height: auto;
+  margin: -3.4% 0 0 -1.1%;
+  pointer-events: none;
+  animation: pf-puff 1360ms steps(8, end) both;
+}
+@keyframes pf-puff {
+  from {
+    opacity: 0.95;
+    transform: scale(calc(0.45 * var(--big)));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-130%) scale(calc(1.25 * var(--big)));
+  }
+}
+@media (max-width: 767px) {
+  .house-puff {
+    width: 4.4%;
+    margin: -6% 0 0 -2.2%;
+  }
+}
+/* the question about LinkedIn steps aside while the toy engine runs its lap (#76, #80) */
+.leave-dialog[data-train]::backdrop {
+  background: color-mix(in srgb, var(--room-paneling-deep) 22%, transparent);
+}
+html .leave-dialog[data-train] {
+  margin: 84px auto auto; /* phones: the track is in the lower half */
+}
+html[data-room3d='on'] .leave-dialog[data-train] {
+  margin: auto auto 20px;
+}
+@media (min-width: 900px) {
+  html .leave-dialog[data-train],
+  html[data-room3d='on'] .leave-dialog[data-train] {
+    margin: auto 4vw auto auto;
+    max-width: 420px;
+  }
+}
+
 /* in the 3D room the camera goes there itself (0.7 s): the names come up as it arrives, and step aside
    while it frames the one that is open */
 .house-closeup.is-live {

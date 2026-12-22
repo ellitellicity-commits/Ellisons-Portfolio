@@ -911,6 +911,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 - **The flag** (the [in] mark itself, see the bridge spec) swings once as one rigid piece about its pole as the engine passes, up to ±8°. It never bends or flutters, so the mark is never distorted. Both.
 - The track's level span dips slightly as the engine crosses. Both *(2D: the level span is its own layer)*.
 - When the visitor comes back to the tab, the engine is parked again. Both.
+- **Built in the 3D room** (2026-12-22, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80), `src/room3d/train.ts`; `art/scripts/build_engine_motion.py`, `export_engine.py`): on a click the view goes down to the track (`SHOTS.bridge`) and "Ride over to LinkedIn?" sits at the side, the room behind it only lightly dimmed, so the whole lap is seen. The engine follows the track's own centre line, gaining speed and losing it again, tilting on the ramps; each axle turns exactly as far as it goes, the brass side rods with them, a quarter turn apart. Cotton-wool puffs leave the chimney every 11.5 cm, stay where they came out, rise and thin out; the toot is two big ones. The flag swings about its pole, at most 8 degrees, as the engine passes it. On hover the engine rocks on its springs. Its shadow is its own and goes with it: the track's light is baked without the engine (`bake_lightmaps.py --hide`). **Flat house:** the same puffs, rendered from the same piece, at every other frame of the lap, and the question sits at the side there too, over a lighter backdrop. The flag's swing is 3D only: 8 degrees moves less than a pixel of it in the flat view. The dip of the level span is not built: 1 mm, too small to see.
 
 #### Folder box and folders (GitHub)
 - The view frames the box; folders lift out; the hero folder glints on hover; tabs flick on hover *(planned)*. Both.
@@ -1299,6 +1300,7 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
 | `toybox.glb` | toy box, lid, nameplate | ≤ 460 KB |
 | `toy-blocks.glb`, `toy-flasks.glb`, `toy-controller.glb`, `toy-prints.glb` | spilled toys (2048² sheets: seen up close after a click) | ≤ 810 KB / 1.43 MB / 460 KB / 200 KB |
 | `mailbox.glb`, `bridge.glb`, `folderbox.glb` | fixed clickable set pieces | ≤ 150 / 460 / 360 KB |
+| `engine-fine.glb` | the toy engine in plain colours, to run its lap: body, three axles, a side rod, a puff of steam | ≤ 120 KB |
 | `runonrise-fine.glb` | the Runonrise folder, hanging and opening, with the supplied mark (UASTC, never quantised) | ≤ 220 KB |
 | `folders-fine.glb` | the hanging folders in plain colours, to lift out, and the one that opens, with its sheets and clip | ≤ 220 KB |
 | `mailbox-fine.glb` | the mailbox close enough to look in the eye, with the parts of its faces | ≤ 190 KB |

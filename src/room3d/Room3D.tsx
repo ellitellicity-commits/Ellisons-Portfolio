@@ -6,13 +6,14 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
-import { CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
+import { BASE, CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { CameraRig, SHOTS } from './camera';
 import { ToyBox } from './toybox';
 import { PAPERS, PaperMotions } from './desk';
 import { isLaptop, LaptopMotion } from './laptop';
 import { FolderMotion, isFolder } from './folders';
 import { MailboxMotion } from './mailbox';
+import { TrainMotion } from './train';
 import { TROPHIES, TrophyMotions } from './trophies';
 import { TOY_GROUPS, ToyPhysics, type Hands, type MovedToy } from './ToyPhysics';
 
@@ -35,6 +36,12 @@ export type HouseState = {
   closeup: string | null;
   /** the sails have brought the Runonrise folder's mark (true whenever they are not playing) */
   sealed: boolean;
+  /** the toy engine is on its lap: how long the whole of it takes, ms (0: parked) */
+  lap: number;
+  /** the visitor is at the track: from the click until the lap and the question are both over */
+  atTrack: boolean;
+  /** how many times it has tooted */
+  toots: number;
   /** the inviting rattle: odd while the lid is lifted */
   rattle: number;
 };
@@ -169,7 +176,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     // the nameplate is framed with the whole lid it sits on
     const node = house.focus === 'nameplate' ? (loaded.room.root.getObjectByName('toybox__lid') ?? null) : house.focus ? (byId.get(house.focus) ?? null) : null;
     const laptop = isLaptop(house.focus) && house.closeup === 'desk' && innerWidth >= 1024;
-    const shot = laptop ? SHOTS.desk_laptop : house.focus === 'mailbox' ? SHOTS.mailbox : (!node || isFolder(house.focus)) && house.closeup ? SHOTS[house.closeup] : null;
+    const shot = house.atTrack ? SHOTS.bridge : laptop ? SHOTS.desk_laptop : house.focus === 'mailbox' ? SHOTS.mailbox : (!node || isFolder(house.focus)) && house.closeup ? SHOTS[house.closeup] : null;
     if (shot) return rig.go(shot);
     // (the photos' gallery has no panel at the side: they are framed in the middle)
     const panelFrac = house.focus && house.focus !== 'photo_prints' && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
@@ -177,7 +184,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     const paper = PAPERS.includes(house.focus ?? '');
     rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : paper ? 0.88 : TROPHIES.includes(house.focus ?? '') ? 0.62 : undefined, paper ? SHOTS.desk : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [house.focus, house.closeup, loaded, byId]);
+  }, [house.focus, house.closeup, house.atTrack, loaded, byId]);
 
   // ---- object 1: the toy box and its nameplate
   const [box, setBox] = useState<ToyBox | null>(null);
@@ -196,6 +203,11 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   // ---- object 14: the mailbox and its face
   const [mailbox, setMailbox] = useState<MailboxMotion | null>(null);
   useEffect(() => mailbox?.hot(house.hot), [mailbox, house.hot]);
+  // ---- object 17: the toy engine
+  const [train, setTrain] = useState<TrainMotion | null>(null);
+  useEffect(() => train?.hot(house.hot), [train, house.hot]);
+  useEffect(() => void (house.lap && train?.lap(house.lap)), [train, house.lap]);
+  useEffect(() => train?.toot(house.toots), [train, house.toots]);
   // ---- object 15: the hanging folders
   const [folders, setFolders] = useState<FolderMotion | null>(null);
   useEffect(() => folders?.hot(house.hot), [folders, house.hot]);
@@ -208,6 +220,11 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     setPapers(new PaperMotions(loaded!.room.groups.get('extras')));
     setLaptop(new LaptopMotion(loaded!.room.groups.get('extras')));
     setMailbox(new MailboxMotion(loaded!.room.groups.get('mailbox'), loaded!.room.groups.get('mailbox-fine')));
+    const { groups } = loaded!.room;
+    void fetch(`${BASE}engine-path.json`)
+      .then((r) => r.json())
+      .then((path: { points: { p: number[] }[] }) => setTrain(new TrainMotion(groups.get('bridge'), groups.get('engine-fine'), path.points)))
+      .catch(() => undefined); // (it stays parked)
     setFolders(new FolderMotion(loaded!.room.groups.get('folderbox'), loaded!.room.groups.get('folders-fine'), loaded!.room.groups.get('runonrise-fine')));
     warmUp(gl, scene, camera, loaded!.agx.target, loaded!.room, TOY_GROUPS);
     setBox(b);
@@ -238,6 +255,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     papers?.update(ms);
     laptop?.update(ms);
     mailbox?.update(ms, house.focus === 'mailbox');
+    train?.update(ms);
     folders?.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);
     if (rig.away !== awayWas.current) {
       awayWas.current = rig.away;
