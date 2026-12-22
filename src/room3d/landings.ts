@@ -5,38 +5,30 @@
 //   jiggle, squash and lean: flasks.ts)
 // - Controller: a short vibration shake once it is down (about ±1 mm, 150 ms), as a rumble, and at
 //   the start of a hover (its light, sticks and button: controller.ts)
-// - Photo prints: they leave the box as one neat stack and fan out into their places on their pad
+// - Photo prints: they leave the box as one neat stack and fan out into their places (prints.ts)
 // The moving parts are their own Blender objects (flask_*__eyes, photo_prints__print_*).
 import * as THREE from 'three';
 import { BlockMotions } from './blocks';
 import { ControllerMotions } from './controller';
 import { FlaskMotions } from './flasks';
+import { PrintMotions } from './prints';
 
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 type Blink = { node: THREE.Object3D; y: THREE.Vector3; s: number; centre: number; t: number; delay: number };
 type Buzz = { node: THREE.Object3D; p: THREE.Vector3; t: number };
-type Print = { node: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; sp: THREE.Vector3; sq: THREE.Quaternion; rank: number };
-type Fan = { prints: Print[]; t: number; /** squaring up into a stack (picked up), not fanning out */ back?: boolean };
 
 const BLINK_MS = 260; // shut in 70, held 50, open in 140
 const BLINK_DELAY = 150;
 const BUZZ_MS = 150;
-const FAN_MS = 420; // DESIGN.md: the prints fan out on their pad
-const FAN_STAGGER = 45;
-const GATHER_MS = 160; // picked up: squared up into a stack
 
 export class ToyMotions {
   private readonly blocks: BlockMotions;
   private readonly flasks: FlaskMotions;
   readonly controller: ControllerMotions;
+  readonly prints: PrintMotions;
   private readonly blinks = new Map<string, Blink>();
   private readonly buzzes = new Map<string, Buzz>();
-  private readonly fans = new Map<string, Fan>();
-  /** each print stack: its prints, fanned (as made) and stacked */
-  private readonly stacks = new Map<string, Print[]>();
-  /** the stacks squared up now: only those fan out when they come to rest */
-  private readonly stacked = new Set<string>();
   /** the controller moved in the last frame: one more puts its light out */
   private lit = false;
 
@@ -44,46 +36,22 @@ export class ToyMotions {
     this.blocks = new BlockMotions(groups.get('toy-blocks'));
     this.flasks = new FlaskMotions(groups.get('toy-flasks'));
     this.controller = new ControllerMotions(groups.get('toy-controller'));
-    for (const stack of groups.get('toy-prints')?.children ?? []) {
-      const prints = stack.children.filter((c) => c.name.startsWith(`${stack.name}__print_`));
-      if (!prints.length) continue;
-      // the stack: from the bottom print to the top one, each squared up over the middle, a little
-      // of its own turn left so it reads as a real stack of prints
-      const byHeight = [...prints].sort((a, b) => a.position.y - b.position.y);
-      this.stacks.set(
-        stack.name,
-        prints.map((node) => ({
-          node,
-          p: node.position.clone(),
-          q: node.quaternion.clone(),
-          sp: new THREE.Vector3(node.position.x * 0.1, node.position.y, node.position.z * 0.1),
-          sq: new THREE.Quaternion().slerp(node.quaternion, 0.2),
-          rank: byHeight.indexOf(node),
-        })),
-      );
-    }
+    this.prints = new PrintMotions(groups.get('toy-prints'));
   }
 
   get busy() {
-    return this.lit || this.blocks.busy || this.flasks.busy || this.controller.busy || this.blinks.size > 0 || this.buzzes.size > 0 || this.fans.size > 0;
+    return this.lit || this.blocks.busy || this.flasks.busy || this.controller.busy || this.blinks.size > 0 || this.buzzes.size > 0 || this.prints.busy;
   }
 
-  /** A print stack's prints squared up into one stack (`on`), or fanned as made. */
+  /** The prints squared up into one stack (`on`), or fanned as made. */
   stack(id: string, on: boolean) {
-    this.fans.delete(id);
-    if (on) this.stacked.add(id);
-    else this.stacked.delete(id);
-    for (const pr of this.stacks.get(id) ?? []) {
-      pr.node.position.copy(on ? pr.sp : pr.p);
-      pr.node.quaternion.copy(on ? pr.sq : pr.q);
-      pr.node.updateMatrixWorld(true);
-    }
+    if (this.prints.has(id)) this.prints.stack(on);
   }
 
   /** A toy is picked up: the prints are squared up in the hand, as anyone gathers photos. */
   gathered(id: string) {
     this.stop(id);
-    if (this.stacks.has(id)) this.fans.set(id, { prints: this.stacks.get(id)!, t: 0, back: true });
+    if (this.prints.has(id)) this.prints.gather();
   }
 
   /** The pointer or the focus is on this toy (null: none), and the toy whose panel is open (null: none). */
@@ -91,6 +59,7 @@ export class ToyMotions {
     this.blocks.hot(id);
     this.flasks.hot(id);
     this.controller.hot(id);
+    this.prints.hot(id);
     if (id) this.blink(id, 60);
     if (id) this.buzz(id);
   }
@@ -98,6 +67,7 @@ export class ToyMotions {
     this.blocks.present(id, still);
     this.flasks.present(id, still);
     this.controller.present(id, still);
+    this.prints.present(id, still);
   }
   /** The keyboard's focus is on this toy (null: none): a flask leans toward the camera, the
    *  controller's sticks make a circle. */
@@ -109,6 +79,7 @@ export class ToyMotions {
   drop(id: string) {
     this.blocks.drop(id);
     this.flasks.drop(id);
+    if (this.prints.has(id)) this.prints.still();
     const z = this.buzzes.get(id);
     if (z) z.node.position.copy(z.p);
     this.buzzes.delete(id);
@@ -117,15 +88,13 @@ export class ToyMotions {
   /** Something moved a toy that lay still: the fanned prints close up, so they stay as small as their body. */
   knocked(id: string) {
     this.drop(id);
-    const fan = this.fans.get(id);
-    if (fan && !fan.back) this.stack(id, true); // still fanning out
-    else if (this.stacks.has(id) && !this.stacked.has(id)) this.gathered(id);
+    if (this.prints.has(id)) this.prints.knocked();
   }
 
   /** A toy leaves the box. */
   launched(id: string) {
     this.stop(id);
-    if (this.stacks.has(id)) this.stack(id, true);
+    this.stack(id, true);
   }
 
   /** A toy touched down (bounce 1, 2 ...). */
@@ -138,15 +107,12 @@ export class ToyMotions {
     this.blocks.rested(id);
     this.blink(id, BLINK_DELAY);
     this.buzz(id);
-    if (this.fans.get(id)?.back) this.stack(id, true); // put down before it was squared up
-    if (this.stacked.has(id) && room) this.fans.set(id, { prints: this.stacks.get(id)!, t: 0 });
-    // knocked while they lay fanned out, up against something: gathered into a stack again
-    else if (!room && !this.stacked.has(id) && this.stacks.has(id)) this.fans.set(id, { prints: this.stacks.get(id)!, t: 0, back: true });
+    if (this.prints.has(id)) this.prints.rested(room);
   }
 
   /** Put down just where it was: only the prints have something left to do, fan out again. */
   settled(id: string, room = true) {
-    if (this.stacked.has(id) || !room || this.fans.get(id)?.back) this.rested(id, room);
+    if (this.prints.has(id)) this.prints.settled(room);
   }
 
   /** Finish whatever this toy is doing now (it is picked up, or put on its pad). */
@@ -155,7 +121,7 @@ export class ToyMotions {
     const b = this.blinks.get(id);
     if (b) this.eyes(b, 1);
     this.blinks.delete(id);
-    if (this.fans.has(id) || this.stacks.has(id)) this.stack(id, false);
+    this.stack(id, false);
   }
 
   /** Back to how they were made (the toys put away). */
@@ -163,7 +129,8 @@ export class ToyMotions {
     this.blocks.reset();
     this.flasks.reset();
     this.controller.reset();
-    for (const id of [...this.blinks.keys(), ...this.buzzes.keys(), ...this.stacks.keys()]) this.stop(id);
+    this.prints.reset();
+    for (const id of [...this.blinks.keys(), ...this.buzzes.keys()]) this.stop(id);
   }
 
   update(dt: number) {
@@ -193,28 +160,7 @@ export class ToyMotions {
         this.buzzes.delete(id);
       }
     }
-    for (const [id, f] of this.fans) {
-      f.t += dt;
-      if (f.back) {
-        const k = smooth(f.t / GATHER_MS);
-        for (const pr of f.prints) {
-          pr.node.position.lerpVectors(pr.p, pr.sp, k);
-          pr.node.quaternion.slerpQuaternions(pr.q, pr.sq, k);
-        }
-        if (f.t >= GATHER_MS) this.stack(id, true);
-        continue;
-      }
-      // from the bottom print to the top, each slides out to its place a little after the one under it
-      for (const pr of f.prints) {
-        const k = smooth((f.t - pr.rank * FAN_STAGGER) / (FAN_MS - (f.prints.length - 1) * FAN_STAGGER));
-        pr.node.position.lerpVectors(pr.sp, pr.p, k);
-        pr.node.quaternion.slerpQuaternions(pr.sq, pr.q, k);
-      }
-      if (f.t >= FAN_MS) {
-        this.stack(id, false);
-        this.fans.delete(id);
-      }
-    }
+    if (this.prints.busy) this.prints.update(dt);
   }
 
   private buzz(id: string) {

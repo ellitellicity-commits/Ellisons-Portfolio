@@ -3,12 +3,13 @@
 import { BlockFrames } from './blocks-motion';
 import { ControllerFrames } from './controller-motion';
 import { FlaskFrames } from './flasks-motion';
+import { PrintFrames } from './prints-motion';
 
 /** What the toys out on the rug do in the flat house: each kind its own, told of the same things. */
 export class ToyFrames {
-  private readonly kinds: [BlockFrames, FlaskFrames, ControllerFrames];
+  private readonly kinds: [BlockFrames, FlaskFrames, ControllerFrames, PrintFrames];
   constructor(show: (id: string, state: string) => void, el: (id: string) => HTMLElement | null, middle: (id: string) => [number, number] | null) {
-    this.kinds = [new BlockFrames(show, el), new FlaskFrames(show, el), new ControllerFrames(show, el, middle)];
+    this.kinds = [new BlockFrames(show, el), new FlaskFrames(show, el), new ControllerFrames(show, el, middle), new PrintFrames(show)];
   }
   /** On this toy now (null: none): the pointer or the focus; the keyboard's focus; the open panel. */
   hot(id: string | null) {
@@ -21,7 +22,11 @@ export class ToyFrames {
   present(id: string | null) {
     for (const k of this.kinds) k.present(id);
   }
-  /** It has come out of the box and lies still. */
+  /** In the air or in the hand: the prints are squared up into a stack. */
+  lifted(id: string) {
+    this.kinds[3].gather(id);
+  }
+  /** It lies still: out of the box, or put down again. */
   settled(id: string) {
     for (const k of this.kinds) k.settled(id);
   }

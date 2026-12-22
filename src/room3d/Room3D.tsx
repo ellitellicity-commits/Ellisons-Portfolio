@@ -149,11 +149,12 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     loaded?.agx.setSize(size.width * viewport.dpr, size.height * viewport.dpr);
   }, [camera, size, viewport.dpr, loaded]);
 
-  // every clickable object by its id (the GLBs carry pf_id), for the focus shots
+  // every clickable object by its id, for the focus shots. Only the toy box's file carries pf_id: the photo
+  // prints are added by name, and the rest wait for the owner (#92)
   const byId = useMemo(() => {
     const m = new Map<string, THREE.Object3D>();
     loaded?.room.root.traverse((o) => {
-      const id = o.userData?.pf_id;
+      const id = o.userData?.pf_id ?? (o.name === 'photo_prints' ? o.name : undefined);
       if (typeof id === 'string' && !m.has(id)) m.set(id, o);
     });
     return m;
@@ -163,7 +164,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     // the nameplate is framed with the whole lid it sits on
     const node = house.focus === 'nameplate' ? (loaded.room.root.getObjectByName('toybox__lid') ?? null) : house.focus ? (byId.get(house.focus) ?? null) : null;
     const panelFrac = house.focus && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
-    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac);
+    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : undefined); // (flat on the floor: closer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [house.focus, loaded, byId]);
 
