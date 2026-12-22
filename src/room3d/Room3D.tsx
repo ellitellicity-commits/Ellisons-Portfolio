@@ -14,6 +14,7 @@ import { isLaptop, LaptopMotion } from './laptop';
 import { FolderMotion, isFolder } from './folders';
 import { MailboxMotion } from './mailbox';
 import { TrainMotion } from './train';
+import { RoomLife } from './room-life';
 import { TROPHIES, TrophyMotions } from './trophies';
 import { TOY_GROUPS, ToyPhysics, type Hands, type MovedToy } from './ToyPhysics';
 
@@ -137,6 +138,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   // ---- mood: lightmaps, sheen, backdrops and the toys' cube map
   useEffect(() => {
     if (!loaded) return;
+    if ((loaded as { ready?: boolean }).ready && !matchMedia('(prefers-reduced-motion: reduce)').matches) loaded.agx.hold(gl);
     loaded.room.setMood(mood);
     if (!(loaded as { ready?: boolean }).ready) {
       (loaded as { ready?: boolean }).ready = true;
@@ -203,6 +205,8 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   // ---- object 14: the mailbox and its face
   const [mailbox, setMailbox] = useState<MailboxMotion | null>(null);
   useEffect(() => mailbox?.hot(house.hot), [mailbox, house.hot]);
+  // ---- object 18: the room itself
+  const life = useRef<RoomLife | null>(null);
   // ---- object 17: the toy engine
   const [train, setTrain] = useState<TrainMotion | null>(null);
   useEffect(() => train?.hot(house.hot), [train, house.hot]);
@@ -220,7 +224,8 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     setPapers(new PaperMotions(loaded!.room.groups.get('extras')));
     setLaptop(new LaptopMotion(loaded!.room.groups.get('extras')));
     setMailbox(new MailboxMotion(loaded!.room.groups.get('mailbox'), loaded!.room.groups.get('mailbox-fine')));
-    const { groups } = loaded!.room;
+    const { groups, root } = loaded!.room;
+    life.current = new RoomLife(root);
     void fetch(`${BASE}engine-path.json`)
       .then((r) => r.json())
       .then((path: { points: { p: number[] }[] }) => setTrain(new TrainMotion(groups.get('bridge'), groups.get('engine-fine'), path.points)))
@@ -256,6 +261,8 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     laptop?.update(ms);
     mailbox?.update(ms, house.focus === 'mailbox');
     train?.update(ms);
+    life.current?.update(ms, !moving && !rig.away && !house.focus && !house.closeup && !house.atTrack && document.documentElement.dataset.room3d === 'on', camera, gl.domElement);
+    loaded.agx.update(ms);
     folders?.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);
     if (rig.away !== awayWas.current) {
       awayWas.current = rig.away;
@@ -272,7 +279,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   if (!loaded) return null;
   return (
     <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused={!debug} debug={Boolean(debug)}>
-      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} hot={house.hot} lean={house.lean} open={house.focus} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={onLand} onPhysical={onPhysical} box={box} onError={(e) => onError?.(e, true)} {...play} />
+      <ToyPhysics room={loaded.room} toysOut={house.toysOut} tidying={house.tidying} hot={house.hot} lean={house.lean} open={house.focus} lid={house.lid} showAll={Boolean(debug)} drive={!debug} onLand={(toy, bounce) => { if (bounce === 1) life.current?.landed(toy); onLand?.(toy, bounce); }} onPhysical={onPhysical} box={box} onError={(e) => onError?.(e, true)} {...play} />
     </Physics>
   );
 }

@@ -333,6 +333,17 @@ test.describe('2D house', () => {
     await expect(page.locator('.sails')).toHaveCount(0);
   });
 
+  test('the light changes from lamplit to daylight with every picture of the room, and nothing is left behind (#80)', async ({ page }) => {
+    await enter(page);
+    await page.locator('.house-topbar').getByRole('button', { name: 'Daylight' }).click();
+    await expect(page.locator('.house-topbar').getByRole('button', { name: 'Daylight' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('html')).not.toHaveAttribute('data-light', /./);
+    await expect(page.locator('.house-art .is-pending')).toHaveCount(0);
+    const srcs = await page.locator('.house-art img').evaluateAll((all) => all.map((i) => (i as HTMLImageElement).currentSrc).filter((s) => /lamplit|daylight/.test(s)));
+    expect(srcs.length).toBeGreaterThan(5);
+    expect(srcs.filter((s) => s.includes('/lamplit/'))).toEqual([]);
+  });
+
   test('the folder box opens the folder carousel over the blurred room; arrows move; Escape goes back step by step (#50)', async ({ page }) => {
     await enter(page);
     await expect(objectButton(page, /^Golazo26 folder/)).toHaveCount(0); // reached in the carousel, not the crowded room

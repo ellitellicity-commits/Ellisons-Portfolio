@@ -3,6 +3,7 @@
 // the wall sign and welcome note are real text; panels show the real prerendered sections.
 import { TIDY_MOVE, TIDY_STRIDE, tidyLength } from './tidy';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { changeLight } from './light-fade';
 import { HERO } from './folder-place';
 import { sailsDue } from './sails-due';
 import type { Mark } from './SailCutscene';
@@ -1225,8 +1226,12 @@ function ThemeSwitch({ t, theme }: { t: (k: string) => string; theme: Mood }) {
     <div className="theme-switch house-theme" role="group" aria-label="Theme">
       {(['lamplit', 'daylight'] as const).map((m) => (
         <button key={m} type="button" className="seg" aria-pressed={theme === m} onClick={() => {
-            if (theme !== m) sound.play('theme-chain-tick');
-            store.getState().setTheme(m);
+            if (theme !== m) {
+              // the two lamps, one after the other; the old light fades from the new (DESIGN.md, Room)
+              sound.play('theme-chain-tick');
+              sound.play('theme-chain-tick', { delay: 140 });
+              void changeLight(theme, m, () => store.getState().setTheme(m));
+            }
           }}>
           {t(`theme.${m}`)}
         </button>
