@@ -12,7 +12,8 @@
  * Shapes come from the lamplit renders and apply to both moods (same geometry).
  * Run after the renders and compose:  npx tsx scripts/hit-shapes.ts
  * --toys: only trim the toys' shapes in the committed layout (the last step below), from the raw
- * renders; everything else in the layout stays as it is.
+ * renders; everything else in the layout stays as it is. With --again they are traced afresh first (a toy
+ * has moved, so its neighbours' margins have too).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -160,22 +161,37 @@ for (const artboard of ['desktop', 'phone'] as const) {
   const manifest = JSON.parse(readFileSync(join(raw, 'manifest.json'), 'utf8')) as { size: [number, number]; layers: Record<string, { rect: Rect }> };
   const layout = JSON.parse(readFileSync(layoutPath, 'utf8')) as { layers: Record<string, Record<string, { shape?: number[]; hit?: number[]; kind?: string; group?: string; state?: string }>>; shapes?: Record<string, number[]>; hits?: Record<string, number[]> };
   const [W, H] = manifest.size;
+  const traced = async (id: string) => {
+    const file = join(raw, `${id}__C.png`);
+    if (!existsSync(file)) return null;
+    const { a, w, h } = await alpha(file);
+    const [x0, y0] = manifest.layers[id]!.rect;
+    const poly = outline(a, w, h, [x0, y0]);
+    // flat list x0, y0, x1, y1 ... in thousandths of the artboard (a few px: plenty for a padded
+    // tap shape; whole numbers keep the layout small). The loader turns them into fractions.
+    return poly && grow(simplify(poly), PAD * W).flatMap(([x, y]) => [Math.round((x / W) * 1e3), Math.round((y / H) * 1e3)]);
+  };
   if (process.argv.includes('--toys')) {
+    delete layout.shapes!.photo_prints__fanned; // (the old placeholder fan, #42)
+    if (process.argv.includes('--again'))
+      for (const id of ON_RUG) {
+        const shape = await traced(id);
+        if (!shape || !layout.shapes![id]) continue;
+        for (const name of [id, SAME_PLACE[id]]) {
+          if (!name || !layout.shapes![name]) continue;
+          layout.shapes![name] = shape;
+          for (const mood of Object.values(layout.layers)) delete mood[name]?.hit;
+        }
+      }
     await trimToys(raw, manifest.size, manifest.layers, layout.layers as never, layout.shapes!);
     writeFileSync(layoutPath, JSON.stringify(layout));
     continue;
   }
   const shapes: Record<string, number[]> = {};
-  for (const [id, e] of Object.entries(manifest.layers)) {
+  for (const id of Object.keys(manifest.layers)) {
     if (NOT_BUTTONS.has(id.split('__')[0]!)) continue;
-    const file = join(raw, `${id}__C.png`);
-    if (!existsSync(file)) continue;
-    const { a, w, h } = await alpha(file);
-    const poly = outline(a, w, h, [e.rect[0], e.rect[1]]);
-    if (!poly) continue;
-    // flat list x0, y0, x1, y1 ... in thousandths of the artboard (a few px: plenty for a padded
-    // tap shape; whole numbers keep the layout small). The loader turns them into fractions.
-    shapes[id] = grow(simplify(poly), PAD * W).flatMap(([x, y]) => [Math.round((x / W) * 1e3), Math.round((y / H) * 1e3)]);
+    const shape = await traced(id);
+    if (shape) shapes[id] = shape;
   }
   // a layer with a shape needs no separate button box: the loader takes it from the shape
   for (const layers of Object.values(layout.layers))
