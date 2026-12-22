@@ -1192,9 +1192,9 @@ html[data-room3d-away] .house-objects {
   45% { opacity: 1; transform: scale(1.05); box-shadow: 0 0 0 5px rgb(240 180 106 / 0.55); }
   100% { opacity: 1; transform: none; }
 }
-/* on narrow screens the laptop's screen is in its panel (LaptopScreen.tsx) */
+/* on narrow screens the laptop's screen is in its panel (LaptopScreen.tsx: the typing, the plant game's row under it) */
 .lap-host {
-  height: 220px;
+  min-height: 338px;
   margin: 12px 0 20px;
 }
 /* the view that moves in on the open laptop fades over the close-up; the desk's own buttons and names wait */

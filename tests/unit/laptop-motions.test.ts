@@ -1,13 +1,12 @@
 // The laptop's motions (Step 5, object 13, #80): in the 3D room (laptop.ts), in the flat house's close-up of
-// the desk (trophies-motion.ts), and the code its screen types (LaptopScreen.tsx).
+// the desk (trophies-motion.ts), and the code its screen types (laptop-code.ts).
 import { existsSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { LaptopMotion, OPEN_DEG, OPEN_MS, TURN_DEG, isLaptop } from '../../src/room3d/laptop';
 import { SHOTS } from '../../src/room3d/camera';
 import { TrophyFrames } from '../../src/house/trophies-motion';
-import { typedAt } from '../../src/house/LaptopScreen';
-import { CODE } from '../../src/house/laptop-code';
+import { CODE, typedAt } from '../../src/house/laptop-code';
 import desktop from '../../src/generated/house2d-layout-desktop.json';
 import phone from '../../src/generated/house2d-layout-phone.json';
 

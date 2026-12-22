@@ -366,7 +366,7 @@ test.describe('2D house', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('.house-panel #coursework .sticker')).toHaveCount(8);
     await expect(closeup.locator('[data-frame="desk_laptop__open"]')).toHaveAttribute('data-on', 'true');
-    await expect(screen).toHaveAttribute('aria-hidden', 'true');
+    await expect(screen.locator('.lap-editor')).toHaveAttribute('aria-hidden', 'true');
     await expect(screen).toContainText('package pomodorocritter;');
     // clear of the panel, large enough to read
     const [a, b] = [(await screen.boundingBox())!, (await page.locator('.house-panel').boundingBox())!];
@@ -376,6 +376,47 @@ test.describe('2D house', () => {
     await expect(screen).toHaveCount(0);
     await expect(closeup.locator('.house-closeup-frame[data-on]')).toHaveCount(0);
     await expect(closeup.locator('[data-id="desk_laptop"]')).toBeFocused();
+  });
+
+  test('the plant game on the laptop: a round by keyboard, a wrong guess, the best time, and Escape (#97)', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Laptop/).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-closeup [data-id="desk_laptop"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    const game = page.getByRole('group', { name: 'Plant game' }), said = game.getByRole('status');
+    const play = game.getByRole('button', { name: 'Play' });
+    await play.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.lap-editor')).toBeHidden();
+    await expect(game.getByRole('button', { name: 'Pour milk on it' })).toBeFocused();
+    for (const b of await game.locator('.pg-grid button').all()) expect(Math.min((await b.boundingBox())!.width, (await b.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('ArrowRight');
+    await expect(game.getByRole('button', { name: 'Play it a song' })).toBeFocused();
+    // Escape ends the round, and only the round
+    await page.keyboard.press('Escape');
+    await expect(play).toBeFocused();
+    await expect(page.locator('.house-panel')).toBeVisible();
+    await page.keyboard.press('Enter');
+    const gives: Record<string, string> = { 'some milk': 'Pour milk on it', 'a song': 'Play it a song', 'a cup of coffee': 'Give it a cup of coffee', 'a bedtime story': 'Read it a bedtime story', sunglasses: 'Put sunglasses on it', 'a joke': 'Tell it a joke', 'a tiny scarf': 'Knit it a tiny scarf' };
+    for (let i = 0; i < 5; i++) {
+      await expect(said).toHaveText(/^It's in the mood for /);
+      const thing = (await said.textContent())!.replace("It's in the mood for ", '');
+      if (i === 1) {
+        await game.getByRole('button', { name: Object.entries(gives).find(([k]) => k !== thing)![1] }).press('Enter');
+        await expect(said).toHaveText(`Not now! It wants ${thing}`);
+        await expect(game.locator('.pg-plant')).toHaveAttribute('data-stage', '1');
+        await expect(said).toHaveText(`It's in the mood for ${thing}`);
+      }
+      await game.getByRole('button', { name: gives[thing]! }).press('Enter');
+      await expect(game.locator('.pg-plant')).toHaveAttribute('data-stage', String(i + 1));
+    }
+    await expect(said).toHaveText(/^Full bloom in \d+\.\d seconds!$/);
+    await expect(game.getByRole('button', { name: 'Play again' })).toBeFocused();
+    await expect(page.locator('.lap-editor')).toBeVisible();
+    expect(Number(await page.evaluate(() => localStorage.getItem('pf:plant-best')))).toBeGreaterThan(1000);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.lap-screen')).toHaveCount(0);
   });
 
   test('under reduced motion the laptop is simply open, its code already there (#80)', async ({ page }) => {
@@ -987,7 +1028,14 @@ test.describe('2D house on phones @phone', () => {
     await expect(screen).toContainText('package');
     await expect(page.locator('.lap-screen')).toHaveCount(1);
     await expect(screen).toBeInViewport({ ratio: 0.9 });
+    // the plant game (#97) under the typing: a whole round fits the screen, its buttons large enough to tap
+    await screen.getByRole('button', { name: 'Play' }).click();
+    await expect(screen.locator('.pg-grid button')).toHaveCount(8);
+    for (const b of await screen.locator('.pg-grid button').all()) expect(Math.min((await b.boundingBox())!.width, (await b.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+    await expect(screen).toBeInViewport({ ratio: 0.9 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await screen.getByRole('button', { name: 'Stop' }).click();
+    await expect(screen.getByRole('button', { name: 'Play' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(screen).toHaveCount(0);
   });

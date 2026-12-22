@@ -64,6 +64,7 @@ export default defineConfig({
     // their file names, so without it a browser or the service worker hands back last build's
     // pictures in this build's layout (the old bridge squeezed into the loop's place, #76)
     __ART_V__: JSON.stringify(artVersion(...folders('public/art/house2d'))),
+    __GAME_V__: JSON.stringify(artVersion('public/art/game')), // the laptop's plant game (#97)
   },
   build: {
     target: 'es2020',

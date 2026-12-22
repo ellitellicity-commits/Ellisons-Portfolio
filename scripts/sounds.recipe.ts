@@ -100,6 +100,13 @@ export const SOUNDS: Sound[] = [
   { name: 'door-open', bus: 'mech', gain: -3, takes: [rpg('doorOpen_1', 0.9)], changes: TRIM },
   { name: 'door-close', bus: 'mech', gain: -3, takes: [rpg('doorClose_1', 0.7)], changes: TRIM },
 
+  // the laptop's plant game (#97): what it is given borrows the toys' own sounds, but for these
+  { name: 'plant-song', bus: 'mech', gain: -3, added: '2026-12-22', takes: [ifc('pluck_001', 0.3, { pitch: 1.12 }), ifc('pluck_002', 0.3, { pitch: 1.12 })], changes: `${TRIM}, pitched up` },
+  { name: 'plant-joke', bus: 'mech', gain: -4, added: '2026-12-22', takes: [ifc('question_003', 0.35), ifc('question_004', 0.35)], changes: TRIM },
+  { name: 'plant-grow', bus: 'mech', gain: -5, added: '2026-12-22', takes: [ifc('confirmation_001', 0.4)], changes: TRIM },
+  { name: 'plant-droop', bus: 'mech', gain: -5, added: '2026-12-22', takes: [ifc('error_006', 0.35, { pitch: 0.85, lowpass: 3000 })], changes: `${TRIM}, pitched down, softened` },
+  { name: 'plant-bloom', bus: 'mech', gain: -3, added: '2026-12-22', takes: [ifc('confirmation_002', 0.7)], changes: TRIM },
+
   // ---------------------------------------------------------- collisions (soft, medium, hard; 2 each)
   { name: 'wood-knock', bus: 'collision', takes: tiers([imp('impactWood_light_000', 0.2, { lowpass: 3000 }), imp('impactWood_light_001', 0.2, { lowpass: 3000 })], [imp('impactWood_medium_000', 0.25), imp('impactWood_medium_001', 0.25)], [imp('impactWood_heavy_000', 0.3), imp('impactWood_heavy_001', 0.3)]), changes: TRIM },
   { name: 'wood-thud', bus: 'collision', gain: -4, takes: tiers([imp('footstep_carpet_000', 0.2), imp('footstep_carpet_001', 0.2)], [imp('impactSoft_medium_003', 0.25), imp('impactSoft_medium_004', 0.25)], [imp('impactSoft_heavy_001', 0.3), imp('impactSoft_heavy_002', 0.3)]), changes: TRIM },

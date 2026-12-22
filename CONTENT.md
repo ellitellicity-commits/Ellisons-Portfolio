@@ -497,6 +497,7 @@ No email address or phone number is shown anywhere.
 | `label.door` | Front door · Go outside (the door's hover label; new 2026-12-12, **for the owner's OK**) |
 | `goInside` | Go inside (outside, at the top left; Escape does the same; new 2026-12-12, **for the owner's OK**) |
 | `photos.prev` / `photos.next` | Previous photo / Next photo (the photo pile's buttons; new 2026-12-12, **for the owner's OK**) |
+| `plant.*` | The laptop's plant game ([#97](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/97); the methods are the owner's choice, the wording is new 2026-12-22, **for the owner's OK**): "Grow me a sunflower", "Give it whatever it's in the mood for.", Play, Play again, Stop; "It's in the mood for {thing}", "It loved that!", "Not now! It wants {thing}", "Full bloom in {s} seconds!", "Your best: {s} seconds", "Your best yet!"; and each method's word, button name and thing (`content/site.ts`) |
 | `photos.count` | Photo {n} of {total} (under the pile, read out as it changes; new 2026-12-12, **for the owner's OK**) |
 | `sign` (loading) | Ellison's House, 1.3KM Away |
 | `loading` / `loaded` | Loading / Loaded |
