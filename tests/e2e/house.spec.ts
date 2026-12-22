@@ -1078,7 +1078,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(education).toBeFocused(slow);
     await closeup.locator('[data-id="desk_laptop"]').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.lap-screen')).toContainText('package', slow);
+    await expect(page.locator('.lap-screen')).toContainText('package', { timeout: 120000 }); // (at under one frame a second, the typing itself comes late)
     await page.keyboard.press('Escape');
     await expect(page.locator('.lap-screen')).toHaveCount(0, slow);
   });
