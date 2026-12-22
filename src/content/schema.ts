@@ -118,6 +118,8 @@ export const siteSchema = z.object({
     z.object({
       file: z.string(),
       caption: z.string().nullable(),
+      title: z.string().min(1),
+      story: z.string().min(1),
       alt: z.string(),
       redact: z.object({ required: z.boolean(), regions: z.array(region) }),
     }),

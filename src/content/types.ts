@@ -125,6 +125,9 @@ export type Redaction =
 export type PhotoEntry = {
   file: string;
   caption: string | null;
+  /** What was happening, and why it mattered (#94): told beside the photo in the gallery. */
+  title: string;
+  story: string;
   alt: string;
   redact: { required: boolean; regions: Redaction[] };
 };

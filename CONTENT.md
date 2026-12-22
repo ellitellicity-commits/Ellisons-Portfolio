@@ -436,7 +436,7 @@ Exactly five, in this order, one per sheet. Nothing added.
 
 ## Photos (prints, owner, [#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15))
 
-Exactly five, from docs/content-notes.md. Captions in italics, never ending with a period; only three have one.
+Exactly five, from docs/content-notes.md. Captions in italics, never ending with a period. Since 2026-12-22 ([#94](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/94)) each photo also has a title and a story, the owner's own account: `title` and `story` in `content/photos.config.ts`, word for word in docs/content-notes.md.
 
 | # | File | Visible caption | Alt text | Redaction |
 |---|---|---|---|---|
