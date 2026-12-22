@@ -6,7 +6,8 @@
 A flask held up in front of the visitor in the room's own light, alone on a clear ground: what the 3D room does with the
 real one (src/room3d/flask-talk.ts). Writes art/exports/house2d/raw/flasks/<mood>/<flask>_<face>.png, every frame the
 same picture size: VIEW_M metres high, the flask's base at BASE of it (src/house/flask-place.ts has the same numbers),
-and bubble.png and z.png. --sheet: small and quick, for a look. Reads scene.blend and never saves it.
+but only its
+FACE part after the first, and bubble.png and z.png. --sheet: small and quick, for a look. Reads scene.blend and never saves it.
 """
 import math
 import os
@@ -22,6 +23,7 @@ MOOD, SAMPLES, SHEET = arg("--mood", "lamplit"), int(arg("--samples", "96")), ar
 OUT = SHEET or f"/Users/eldigardonaz/Portfolio-Forge/art/exports/house2d/raw/flasks/{MOOD}"
 os.makedirs(OUT, exist_ok=True)
 VIEW_M, BASE = 0.2, 0.9
+FACE = (0.3, 0.64, 0.74, 0.85)  # every face but the first is only this part of the picture (left, top, right, bottom)
 D, C = bpy.data.objects, bpy.data.collections
 sc = bpy.data.scenes["House2D"]
 bpy.context.window.scene = sc
@@ -53,6 +55,13 @@ r.engine = "CYCLES"
 sc.cycles.samples, sc.cycles.use_denoising = SAMPLES, True
 if "--cpu" in argv:
     sc.cycles.device, r.threads_mode, r.threads = "CPU", "FIXED", 3
+else:
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    prefs.compute_device_type = "METAL"
+    prefs.get_devices()
+    for d in prefs.devices:
+        d.use = d.type == "METAL"
+    sc.cycles.device = "GPU"
 r.resolution_x, r.resolution_y, r.resolution_percentage = 800, 960, 40 if SHEET else 100
 r.use_border = r.use_crop_to_border = False
 r.film_transparent, r.use_persistent_data = True, True
@@ -60,7 +69,10 @@ r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.colo
 t0 = time.time()
 
 
-def shoot(name):
+def shoot(name, rect=None):
+    r.use_border = r.use_crop_to_border = rect is not None
+    if rect:
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = rect[0], rect[2], 1 - rect[3], 1 - rect[1]
     r.filepath = f"{OUT}/{name}.png"
     bpy.ops.render.render(write_still=True, scene=sc.name)
     print("DONE", MOOD, name, f"{time.time() - t0:.0f}s", flush=True)
@@ -77,7 +89,7 @@ for f, faces in OWN.items():
         for n, o in parts.items():
             o.hide_render = n not in (eyes, mouth)
             o.matrix_world = AT
-        shoot(f"{f}_{face}")
+        shoot(f"{f}_{face}", None if SHEET or face == "rest" else FACE)
     for o in [root, *root.children_recursive]:
         o.hide_render = True
 for o in parts.values():

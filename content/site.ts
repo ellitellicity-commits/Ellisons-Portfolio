@@ -514,6 +514,17 @@ const siteData = {
     'mail.full': "Oof, I'm stuffed! Give me a few minutes.",
     'mail.failed': 'Oh no, it slipped right out of me. Your words are safe. Try once more?',
     // The laptop's plant game (#97; the methods are the owner's choice, 2026-12-22). The wording is new, for the owner's OK.
+    // the talking flasks (#100): drafts for the owner's OK, facts from the resume and the paper
+    'flask.more': 'Go on',
+    'flask.again': 'Tell me again',
+    'flask.wake': 'Wake it up',
+    'flask.paper.1': "You picked me! I'm the paper flask, and I got accepted! A poster at PSB 2027!",
+    'flask.paper.2': "What's inside? GraphTCR-Mamba. It predicts which immune cells recognise which targets, like matching keys to locks.",
+    'flask.paper.3': "Four authors stirred me together. The manuscript is right there on the page. I just can't stop bubbling!",
+    'flask.ra.1': "Hm? Oh. Hello. I'm the research assistant flask. May to August, GenTensor Lab.",
+    'flask.ra.2': 'There was a leak in me once. It made the scores look better than they were. Ellison found it and fixed it.',
+    'flask.ra.3': 'Then three public benchmarks had to go through one pipeline. Three! All that sorting.',
+    'flask.ra.4': "And a whole new model on top. It's on the page. I'll just close my eyes for a second.",
     'plant.name': 'Planty Foods', // the owner's name for it
     'plant.how': 'Grow me a sunflower',
     'plant.health': 'Health',
