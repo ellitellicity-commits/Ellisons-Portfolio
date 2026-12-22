@@ -301,6 +301,38 @@ test.describe('2D house', () => {
     await expect(panel.getByRole('button', { name: 'See all' })).toHaveCount(0);
   });
 
+  test('the sails bring the Runonrise folder its mark once per visit; any key skips them; then its card opens (#80, #100)', async ({ page }) => {
+    await enter(page);
+    const card = page.locator('.house-carousel-card[aria-current="true"]'), sails = page.locator('.sails'), panel = page.locator('.house-panel');
+    await objectButton(page, /^Folder box/).click();
+    while (!(await card.textContent())!.includes('Runonrise')) await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(500); // the carousel comes to rest
+    await card.click();
+    await expect(sails).toHaveAttribute('data-on', 'true');
+    // the supplied file sits exactly on the folder's own emblem
+    const [mark, box] = [await sails.locator('.sails-file').boundingBox(), await card.locator('img').boundingBox()];
+    expect(mark!.x + mark!.width / 2).toBeCloseTo(box!.x + box!.width * 0.5005, -1);
+    await page.keyboard.press('Escape'); // skips the sails, and only them
+    await expect(sails).toHaveCount(0);
+    await expect(panel.locator('.card-runonrise .title')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await card.click(); // the second time it simply opens
+    await expect(panel.locator('.card-runonrise .title')).toBeVisible();
+    await expect(sails).toHaveCount(0);
+  });
+
+  test('under reduced motion the Runonrise folder opens with no sails (#80)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await objectButton(page, /^Folder box/).click();
+    const card = page.locator('.house-carousel-card[aria-current="true"]');
+    while (!(await card.textContent())!.includes('Runonrise')) await page.keyboard.press('ArrowLeft');
+    await card.click();
+    await expect(page.locator('.house-panel .card-runonrise .title')).toBeVisible();
+    await expect(page.locator('.sails')).toHaveCount(0);
+  });
+
   test('the folder box opens the folder carousel over the blurred room; arrows move; Escape goes back step by step (#50)', async ({ page }) => {
     await enter(page);
     await expect(objectButton(page, /^Golazo26 folder/)).toHaveCount(0); // reached in the carousel, not the crowded room
@@ -1254,6 +1286,19 @@ test.describe('3D room (preview builds)', () => {
     await expect(popup).toHaveCount(0);
     await expect(folder).toBeFocused(slow);
     await expect(page.locator('#github .folder', { has: page.locator('.title', { hasText: 'Golazo26' }) })).toHaveCount(1); // the real entry is home again
+    // the Runonrise folder: the sails bring its mark, then it opens on its own two sheets
+    const hero = page.locator('.house-closeup-part[data-id="folder_00_runonrise"]');
+    await hero.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.sails')).toHaveAttribute('data-landed', 'true', slow);
+    await expect(popup).toHaveAttribute('data-lit', 'true', slow);
+    await expect(popup.locator('.title')).toHaveText('Runonrise (R.I.S.E CRM)');
+    await expect(popup.locator('.rr-parts > p')).toHaveCount(4);
+    await expect(popup.getByRole('link', { name: /Visit Runonrise/ })).toBeVisible();
+    const heroAxe = await new AxeBuilder({ page }).include('.fold-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(heroAxe.violations).toEqual([]);
+    await popup.getByRole('button', { name: 'Put it back' }).click();
+    await expect(hero).toBeFocused(slow);
     await page.keyboard.press('Escape');
     await expect(objectButton(page, /^Folder box/)).toBeFocused(slow);
   });

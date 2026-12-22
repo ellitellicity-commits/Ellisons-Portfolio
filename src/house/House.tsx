@@ -3,6 +3,9 @@
 // the wall sign and welcome note are real text; panels show the real prerendered sections.
 import { TIDY_MOVE, TIDY_STRIDE, tidyLength } from './tidy';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { HERO } from './folder-place';
+import { sailsDue } from './sails-due';
+import type { Mark } from './SailCutscene';
 import { useStore } from 'zustand';
 import { store } from '../state/store';
 import { openLeave } from '../ui/leave';
@@ -25,6 +28,7 @@ import './house.css';
 const CloseUp = lazy(() => import('./CloseUp'));
 const LaptopPopup = lazy(() => import('./LaptopPopup'));
 const FolderPopup = lazy(() => import('./FolderPopup'));
+const SailCutscene = lazy(() => import('./SailCutscene'));
 const MailboxPopup = lazy(() => import('./MailboxPopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
@@ -271,6 +275,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [ready, setReady] = useState(false);
   // the drill-in close-up showing (folder_box, desk), or none (#50); cuFrom: the room object it came from
   const [closeup, setCloseup] = useState<string | null>(null);
+  const [sails, setSails] = useState<{ at: Mark; then: () => void } | null>(null);
+  const [sealed, setSealed] = useState(true); // in the 3D room: the Runonrise folder has its mark
   // the folder carousel over the blurred room (#50; owner, 2026-12-12), and the folder it opened on
   const [carousel, setCarousel] = useState<string | null>(null);
   const [outside, setOutside] = useState(false); // out the front door, on the island (owner, 2026-12-12)
@@ -443,6 +449,13 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         cuFrom.current = o.id;
         setCloseup(cu);
         sound.play('folder-lift');
+        return;
+      }
+      // the Runonrise folder, the first time in a visit: the sails bring its mark, then it opens (in the 3D room the
+      // folder does this itself, once it is in the visitor's hands: FolderPopup.tsx)
+      const card = o.id === HERO && carousel && from?.querySelector('img')?.getBoundingClientRect();
+      if (card && sailsDue()) {
+        setSails({ at: { x: card.left + card.width * 0.5005, y: card.top + card.height * 0.6055, h: card.height * 0.3128 }, then: () => open(o, from) });
         return;
       }
       const a = o.action;
@@ -835,7 +848,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // the laptop on the desk is open: its screen, where the view shows it (large enough to read), is its popup's place
   const laptopOpen = closeup === 'desk' && panel?.kind === 'section' && (panel.by === 'desk_laptop' || Boolean(panel.by?.startsWith('sticker_')));
   // a repo's folder is out of the box, in the 3D room: its words lie on its own sheets
-  const folderOpen = room3d === 'on' && closeup === 'folder_box' && panel?.kind === 'section' && panel.section === 'github' && panel.focus;
+  const folderOpen = room3d === 'on' && closeup === 'folder_box' && panel?.kind === 'section' && (panel.section === 'github' || panel.by === HERO) && panel.focus;
+  const sailSounds = { onSail: () => sound.play('sail-fwip'), onLand: () => sound.play('hero-folder-thump') };
   const mailOpen = panel?.kind === 'section' && panel.section === 'contact';
   const display = ab?.closeups?.desk?.screen;
   const glassW = display ? (display[1]![0]! - display[0]![0]!) * sw : 0;
@@ -963,7 +977,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, lean, toysOut, tidying, rattle, panel, closeup }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, lean, toysOut, tidying, rattle, panel, closeup, sealed }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
               onMoved={(id, at) => setMoved(({ [id]: _, ...m }) => (at ? { ...m, [id]: at } : m))}
               onBoxed={(id) => {
                 sound.play('tidy-thunk');
@@ -1148,7 +1162,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       {/* the mailbox speaks for its own section, and the laptop shows its own on its screen (#100); the others are in the panel, for now */}
       {folderOpen && (
         <Suspense fallback={null}>
-          <FolderPopup t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} />
+          <FolderPopup t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} hero={panel?.kind === 'section' && panel.by === HERO} onSeal={setSealed} sounds={sailSounds} />
+        </Suspense>
+      )}
+      {sails && (
+        <Suspense fallback={null}>
+          <SailCutscene at={sails.at} {...sailSounds} onDone={() => { setSails(null); sails.then(); }} />
         </Suspense>
       )}
       {mailOpen && ab?.mail && (

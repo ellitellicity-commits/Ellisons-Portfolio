@@ -269,11 +269,14 @@ function Experience({ runonriseMark }: { runonriseMark: string | null }) {
           {h.role} · {h.dates} · {h.location}
         </p>
         <Stickers ids={h.stickers} />
-        {h.tabs.map((t) => (
-          <p key={t.name}>
-            <strong>{t.name}:</strong> {t.papers.join(' ')}
-          </p>
-        ))}
+        {/* (one page of its own in the folder that opens in the 3D room: src/house/folder.css) */}
+        <div className="rr-parts">
+          {h.tabs.map((t) => (
+            <p key={t.name}>
+              <strong>{t.name}:</strong> {t.papers.join(' ')}
+            </p>
+          ))}
+        </div>
         <p>
           <ExternalLink href={h.url} className="rr-link">
             {ui.visitRunonrise}
