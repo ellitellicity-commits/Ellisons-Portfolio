@@ -1303,6 +1303,48 @@ test.describe('3D room (preview builds)', () => {
     await expect(objectButton(page, /^Folder box/)).toBeFocused(slow);
   });
 
+  test('in 3D the view goes down to the track: the engine runs its lap, the flag swings, the question sits aside (#76, #80)', async ({ page }) => {
+    test.setTimeout(240000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    const slow = { timeout: 60000 }, dialog = page.locator('#leave-dialog');
+    // everything the lap does, seen from the page while it runs
+    await page.evaluate(() => {
+      type Node = { visible: boolean; position: { x: number; y: number; z: number }; quaternion: { y: number }; parent: Node };
+      const w = window as unknown as { __room3d: { scene: { getObjectByName(n: string): Node } }; __lap: { far: number; high: number; flag: number[]; away: boolean } };
+      const s = w.__room3d.scene, moving = s.getObjectByName('engine__body').parent, parked = s.getObjectByName('bridge__engine'), flag = s.getObjectByName('bridge__flag');
+      w.__lap = { far: 0, high: 0, flag: [], away: false };
+      const look = () => {
+        if (moving.visible) {
+          w.__lap.far = Math.max(w.__lap.far, Math.hypot(moving.position.x - 0.96, moving.position.z + 0.74));
+          w.__lap.high = Math.max(w.__lap.high, moving.position.y);
+          w.__lap.away ||= !parked.visible;
+        }
+        w.__lap.flag.push(flag.quaternion.y);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await objectButton(page, /^Toy bridge/).focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    expect(box!.x).toBeGreaterThan(page.viewportSize()!.width * 0.5); // aside, not over the track
+    const lap = () => page.evaluate(() => (window as unknown as { __lap: { far: number; high: number; flag: number[]; away: boolean } }).__lap);
+    await expect.poll(async () => (await lap()).far, slow).toBeGreaterThan(0.6);
+    await expect.poll(async () => (await lap()).high, slow).toBeGreaterThan(0.1); // over the bridge
+    await expect.poll(async () => { const { flag } = await lap(); return Math.max(...flag) - Math.min(...flag); }, slow).toBeGreaterThan(0.05); // the flag swung
+    expect((await lap()).away).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(objectButton(page, /^Toy bridge/)).toBeFocused();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __room3d: { scene: { getObjectByName(n: string): { visible: boolean } } } }).__room3d.scene.getObjectByName('bridge__engine').visible), slow).toBe(true); // parked again
+    await expect(page.locator('html')).not.toHaveAttribute('data-room3d-away', '', slow); // and the view is home
+  });
+
   test('in 3D the camera leans over the desk; a paper opens there, and the laptop with its live screen (#80)', async ({ page }) => {
     test.setTimeout(300000);
     await enter(page);

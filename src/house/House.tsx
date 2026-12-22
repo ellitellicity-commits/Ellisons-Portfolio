@@ -28,6 +28,7 @@ import './house.css';
 const CloseUp = lazy(() => import('./CloseUp'));
 const LaptopPopup = lazy(() => import('./LaptopPopup'));
 const FolderPopup = lazy(() => import('./FolderPopup'));
+const Steam = lazy(() => import('./Steam'));
 const SailCutscene = lazy(() => import('./SailCutscene'));
 const MailboxPopup = lazy(() => import('./MailboxPopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
@@ -250,6 +251,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
+  const [toots, setToots] = useState(0);
+  const [asking, setAsking] = useState(false); // the question about LinkedIn is open
   // the toys' hover, click, focus and landing motions: the rendered frame each one shows
   const [toyAt, setToyAt] = useState<Record<string, string>>({});
   const frames = useRef<InstanceType<ToyMotion['ToyFrames']> | null>(null);
@@ -718,14 +721,25 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       sound.play('train-chug-loop');
       cancelEngine.current = flipbook(ENGINE_LAP, ENGINE_LAP.map((_, i) => (i + 1) * LAP_STEP), setEngine, () => {
         sound.stop('train-chug-loop');
-        if (lap.current.toot) sound.play('train-toot');
+        if (lap.current.toot) toot();
         lap.current = { running: false, toot: false };
       });
     }
+    // (the question steps aside, so the lap can be seen)
+    const ask = document.getElementById('leave-dialog');
+    if (ask) ask.dataset.train = '';
+    setAsking(true);
     openLeave(url, 'linkedin', from, () => {
       if (lap.current.running) lap.current.toot = true;
-      else sound.play('train-toot');
+      else toot();
+    }, () => {
+      setAsking(false);
+      delete ask?.dataset.train;
     });
+  }
+  function toot() {
+    sound.play('train-toot');
+    setToots((n) => n + 1);
   }
 
   // the inviting rattle, until the box is first opened: two quick lifts of the lid (2D: its hover frame)
@@ -977,7 +991,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, lean, toysOut, tidying, rattle, panel, closeup, sealed }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, lean, toysOut, tidying, rattle, panel, closeup, sealed, lap: engine === 'parked' ? 0 : ENGINE_LAP.length * LAP_STEP, atTrack: engine !== 'parked' || asking, toots }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
               onMoved={(id, at) => setMoved(({ [id]: _, ...m }) => (at ? { ...m, [id]: at } : m))}
               onBoxed={(id) => {
                 sound.play('tidy-thunk');
@@ -1007,6 +1021,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           {/* and along the trophies on their shelf, as in the 3D room */}
           {hotObject?.id === 'trophy_shelf' && ringLayer?.cov && !reducedMotion() && (
             <div className="house-glint is-shelf" style={{ ...pct(ringLayer.rect), zIndex: 501, ['--m' as string]: `url(${ringLayer.cov}-${width}.webp?v=${__ART_V__})` }} />
+          )}
+          {(engine !== 'parked' || toots > 0) && ab && room3d !== 'on' && (
+            <Suspense fallback={null}>
+              <Steam state={engine} path={ab.engine_path} laps={ENGINE_LAP.length} toots={toots} />
+            </Suspense>
           )}
           {letters && layers.toybox__closed && (
             <div className="house-letters" style={{ ...pct(layers.toybox__closed.rect), zIndex: 499, ['--m' as string]: `url(/art/house2d/masks/${artboard}/engraving.webp?v=${__ART_V__})` }} onAnimationEnd={() => setLetters(false)} />
