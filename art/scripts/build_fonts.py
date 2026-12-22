@@ -2,7 +2,8 @@
 
 Reads the OFL source fonts in art/fonts/ and writes small WOFF2 files to public/fonts/:
 only the weights the CSS uses, only Latin and Latin Extended-A, plus the punctuation the
-copy needs. Kalam keeps only the letters of "COMING SOON!".
+copy needs. Kalam keeps only the letters of "COMING SOON!"; a second subset, for the photo
+stories, is fetched only when the photos are pointed at or opened.
 
 Needs fontTools and brotli. Run it with the repo-local venv:
     python3 -m venv .cache/fontvenv && .cache/fontvenv/bin/pip install fonttools brotli
@@ -38,6 +39,7 @@ FACES = [
     ("fredoka-600", "Fredoka[wdth,wght].ttf", {"wght": 600, "wdth": 100}, LATIN, None),
     ("jetbrains-mono-500", "JetBrainsMono[wght].ttf", {"wght": 500}, LATIN, None),
     ("kalam-coming-soon", "Kalam-Regular.ttf", None, None, "COMING SOON!"),
+    ("kalam-note", "Kalam-Regular.ttf", None, "U+0020-007E,U+00A0-00FF,U+2013,U+2018-201D,U+2026", None),  # the photo stories (#94)
 ]
 
 

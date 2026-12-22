@@ -446,6 +446,10 @@ function Photos({ photos }: { photos: PageProps['photos'] }) {
                 <source type="image/jpeg" srcSet={img.jpeg} sizes={PHOTO_SIZES} />
                 <img src={img.src} alt={p.alt} width={img.width} height={img.height} loading="lazy" decoding="async" />
               </picture>
+              <div className="photo-story">
+                <h3 className="title">{p.title}</h3>
+                <p>{p.story}</p>
+              </div>
               {p.caption && <Caption text={p.caption} />}
             </figure>
           );

@@ -64,6 +64,18 @@ Source folder: `~/Desktop/Portfolio Pictures/` (never committed). None of these 
 
 Rendered as: *Demoing V.A.U.L.T at ThunderHacks II, 2026* · *At White Beach, Boracay Island, Philippines (Summer 2026)* · *With Dr. Ping Luo (Left), Dr. Sheng Huang (Middle, visiting Algoma) and Ellison Naz (Right)* · *Sineru Mahamillage (Left), Ellison Naz (Center) and Jacob McGuire (Right) after successfully winning the sponsor awards at ThunderHacks II* · *Frank Zombre (Left), Ellison Naz (Center) and Thanesh (Right), attending Bram-Hacks 2025, Day 1*
 
+### Stories (#94): drafts, waiting for the owner's OK
+
+The owner's own account of each photo (2026-12-22), tidied up; nothing added. Shown beside the photo in the gallery, and under it on the plain page. The captions above stay as they are.
+
+| Photo | Title | Story |
+|---|---|---|
+| ThunderHacks II 1 | Two awards before midterms | This was the most unexpected one. It was right before midterms, and I was coming back to my school with a couple of acquaintances. Through all the stress and the fun, we managed to win two sponsor track awards! |
+| ThunderHacks II 2 | Showing what we built | Here I am explaining a feature from our project, V.A.U.L.T. It was definitely nerve-racking, but it felt great to show something we had built! |
+| Beach | The huge stick | Summer 2026, at the beach in Boracay with my family. My little brother and I found a HUGE stick just lying on the sand. We thought it made us look cool, so we took a couple of pictures with it! |
+| Research Assistant 1 | Meeting a visiting professor | I am standing here with my professor, on the left, and the visiting professor, in the middle. We talked briefly about our bioinformatics work, and I got to meet someone who had studied in similar fields! |
+| Bram-Hacks 2025 | My first hackathon | My first hackathon, with my high school friends! We had no idea what we were doing, and we mostly goofed off. But it taught me a lot about working with a team and building a project in a short amount of time. |
+
 ### Alt text (all five keep it)
 
 | # | Source file | Orientation (as displayed) | Alt text |
