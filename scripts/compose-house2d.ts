@@ -131,7 +131,7 @@ function hitBox(C: Img, off: Rect): Rect | null {
 }
 
 // the toys' moving frames (Step 5, #80); the art approved before them stays as it is
-const CLEAN = /^(block_.*__(lift|lifted|tide_\d)|flask_.*__(blink|lean)|controller__\w+)$/;
+const CLEAN = /^(block_.*__(lift|lifted|tide_\d)|flask_.*__(blink|lean)|controller__\w+|photo_prints__(stack|fan_\d|shuffle_\d))$/;
 const bases = new Map<string, Img>([['plate', plate]]);
 for (const [id, e] of Object.entries(manifest.layers)) {
   if (ONLY && !ONLY.has(id)) continue;
@@ -178,7 +178,7 @@ const firstView = new Set(['plate', ...Object.entries(out).filter(([id, l]) => !
 const firstViewBytes: Record<number, number> = {};
 const files: (readonly [string, string])[] = ONLY ? [] : [['plate', 'plate.png']];
 // the toys' hover frames (Step 5, #80) keep the outline they have at rest: no outline file of their own
-const NO_OUTLINE = /^(block_.*__tide_\d|flask_.*__blink|controller__(lit|stick_\d))$/;
+const NO_OUTLINE = /^(block_.*__tide_\d|flask_.*__blink|controller__(lit|stick_\d)|photo_prints__(stack|fan_\d|shuffle_\d))$/;
 for (const [id, l] of Object.entries(out)) {
   files.push([id, l.file]);
   if (l.cov && !NO_OUTLINE.test(id)) files.push([`${id}__cov`, l.cov]);

@@ -1,6 +1,6 @@
 /**
- * Adds the building blocks', the flasks' and the controller's frames (art/scripts/render_2d.py, Step 5, #80) to the
- * committed layouts, and nothing else: a fresh export_layout.py brings back entries the committed
+ * Adds the building blocks', the flasks', the controller's and the photo prints' frames
+ * (art/scripts/render_2d.py, Step 5, #80) to the committed layouts, and nothing else: a fresh export_layout.py brings back entries the committed
  * layout leaves out, and the house's JS budget counts the layout (#82). Run after
  * compose-house2d.ts:  npx tsx scripts/layout-frames.ts
  *
@@ -10,10 +10,13 @@
  *
  * The controller's two older pictures (at rest, pressed) were rendered again with its status light, and
  * a new render is cropped anew: they take their new place, and keep everything else.
+ *
+ * The photo prints' old placeholder fan (#42) is taken out: the neat stack takes its place.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const FRAME = /^(block_[a-z0-9-]+|flask_[a-z]+|controller)__(?!rest$|pressed$)\w+$/;
+const FRAME = /^(block_[a-z0-9-]+|flask_[a-z]+|controller|photo_prints)__(?!rest$|pressed$)\w+$/;
+const GONE = 'photo_prints__fanned';
 const AGAIN = /^controller__(rest|pressed)$/;
 type Layers = Record<string, { rect: number[]; z: number; cov?: 1 }>;
 
@@ -25,9 +28,11 @@ for (const artboard of ['desktop', 'phone']) {
   for (const [mood, layers] of Object.entries(layout.layers)) {
     const from = `art/exports/house2d/${artboard}/${mood}/layers.json`;
     if (!existsSync(from)) continue;
+    delete layers[GONE];
     const made = (JSON.parse(readFileSync(from, 'utf8')) as { layers: Record<string, { rect: number[] }> }).layers;
     for (const [id, l] of Object.entries(made)) {
       const rect = l.rect.map((v, i) => +(v / (i % 2 ? h : w)).toFixed(4));
+      if (id === GONE) continue; // (still in the old exports)
       if (AGAIN.test(id) && layers[id]) layers[id].rect = rect;
       const group = FRAME.exec(id)?.[1];
       if (!group) continue;
