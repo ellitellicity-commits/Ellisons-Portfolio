@@ -6,9 +6,10 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
-import { CAM_ASPECT, CAM_HFOV, CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
-import { CameraRig } from './camera';
+import { CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
+import { CameraRig, SHOTS } from './camera';
 import { ToyBox } from './toybox';
+import { TROPHIES, TrophyMotions } from './trophies';
 import { TOY_GROUPS, ToyPhysics, type Hands, type MovedToy } from './ToyPhysics';
 
 
@@ -26,6 +27,8 @@ export type HouseState = {
   tidying: string[];
   /** the object whose panel is open (the camera frames it), or null */
   focus: string | null;
+  /** the close-up the visitor is in (trophy_shelf): the camera goes there itself */
+  closeup: string | null;
   /** the inviting rattle: odd while the lid is lifted */
   rattle: number;
 };
@@ -138,23 +141,19 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   }, [rig]);
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
-    const aspect = size.width / Math.max(1, size.height);
-    const vfov = (h: number, a: number) => THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(h / 2)) / a));
-    // the stage keeps the render's 16:10, so this is the render's own vertical view; at any other
-    // aspect the render's width is kept when wider, its height when taller (the stage covers, never bars)
-    cam.fov = aspect >= CAM_ASPECT ? vfov(CAM_HFOV, aspect) : vfov(CAM_HFOV, CAM_ASPECT);
-    cam.aspect = aspect;
+    cam.aspect = size.width / Math.max(1, size.height);
     cam.near = 0.02;
+    rig.update(cam, 0); // (the view's height follows from it)
     cam.updateProjectionMatrix();
     loaded?.agx.setSize(size.width * viewport.dpr, size.height * viewport.dpr);
-  }, [camera, size, viewport.dpr, loaded]);
+  }, [camera, size, viewport.dpr, loaded, rig]);
 
   // every clickable object by its id, for the focus shots. Only the toy box's file carries pf_id: the photo
-  // prints are added by name, and the rest wait for the owner (#92)
+  // prints and the trophies are added by name, and the rest wait for the owner (#92)
   const byId = useMemo(() => {
     const m = new Map<string, THREE.Object3D>();
     loaded?.room.root.traverse((o) => {
-      const id = o.userData?.pf_id ?? (o.name === 'photo_prints' ? o.name : undefined);
+      const id = o.userData?.pf_id ?? (o.name === 'photo_prints' || TROPHIES.includes(o.name) ? o.name : undefined);
       if (typeof id === 'string' && !m.has(id)) m.set(id, o);
     });
     return m;
@@ -163,18 +162,25 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     if (!loaded) return;
     // the nameplate is framed with the whole lid it sits on
     const node = house.focus === 'nameplate' ? (loaded.room.root.getObjectByName('toybox__lid') ?? null) : house.focus ? (byId.get(house.focus) ?? null) : null;
+    const shot = !node && house.closeup ? SHOTS[house.closeup] : null;
+    if (shot) return rig.go(shot);
     // (the photos' gallery has no panel at the side: they are framed in the middle)
     const panelFrac = house.focus && house.focus !== 'photo_prints' && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
-    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : undefined); // (flat on the floor: closer)
+    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : TROPHIES.includes(house.focus ?? '') ? 0.62 : undefined); // (flat on the floor: closer; a trophy: close enough to read)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [house.focus, loaded, byId]);
+  }, [house.focus, house.closeup, loaded, byId]);
 
   // ---- object 1: the toy box and its nameplate
   const [box, setBox] = useState<ToyBox | null>(null);
+  // ---- object 11: the trophies on their shelf
+  const [trophies, setTrophies] = useState<TrophyMotions | null>(null);
+  useEffect(() => trophies?.hot(house.hot), [trophies, house.hot]);
+  useEffect(() => trophies?.present(house.focus), [trophies, house.focus]);
   useEffect(() => {
     const g = loaded?.room.groups.get('toybox');
     if (!g) return;
     const b = new ToyBox(g, loaded!.room.clips.get('toybox') ?? []);
+    setTrophies(new TrophyMotions(loaded!.room.groups.get('extras')));
     warmUp(gl, scene, camera, loaded!.agx.target, loaded!.room, TOY_GROUPS);
     setBox(b);
     const w = window as unknown as { __room3d?: { box?: ToyBox } };
@@ -200,6 +206,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     const ms = Math.min(100, dt * 1000);
     const moving = rig.update(camera, ms);
     box?.update(ms);
+    trophies?.update(ms);
     if (rig.away !== awayWas.current) {
       awayWas.current = rig.away;
       // the house's DOM over the room (the sign's text, the object buttons, labels) lines up only at home

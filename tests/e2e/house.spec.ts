@@ -348,8 +348,36 @@ test.describe('2D house', () => {
     const closeup = page.locator('.house-closeup');
     await expect(closeup).toBeVisible();
     await expect(closeup.locator('.house-closeup-part')).toHaveCount(4);
+    // its moves (#80): the medal swings when it is pointed at, the trophy whose panel is open stands lifted,
+    // and closing sets it back down
+    const shown = closeup.locator('.house-closeup-frame[data-on]');
+    await expect(closeup.locator('.house-closeup-frame')).toHaveCount(18);
+    await expect(shown).toHaveCount(0);
+    await closeup.getByRole('button', { name: /^Algoma University trophy/ }).hover();
+    await expect(closeup.locator('.house-glint')).toHaveCount(1);
     await closeup.getByRole('button', { name: /^York University trophy/ }).click();
     await expect(page.locator('.house-panel')).toBeVisible();
+    await expect(shown).toHaveAttribute('data-frame', 'trophy_3_plaque__up_3');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-panel')).toHaveCount(0);
+    await expect(shown).toHaveCount(0);
+    await expect(closeup.getByRole('button', { name: /^York University trophy/ })).toBeFocused();
+  });
+
+  test('under reduced motion a trophy only stands lifted while it is open (#80)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await objectButton(page, /^Trophy shelf/).click();
+    const closeup = page.locator('.house-closeup');
+    const medal = closeup.getByRole('button', { name: /^Algoma University trophy/ });
+    await medal.hover();
+    await expect(closeup.locator('.house-glint:visible')).toHaveCount(0);
+    await medal.click();
+    await expect(closeup.locator('.house-closeup-frame[data-on]')).toHaveAttribute('data-frame', 'trophy_4_medal__up_3');
+    await page.keyboard.press('Escape');
+    await expect(closeup.locator('.house-closeup-frame[data-on]')).toHaveCount(0);
   });
 
   test('the desk cuts to its close-up from the papers or the laptop; every sticker is a big target (#50)', async ({ page }) => {
@@ -933,6 +961,42 @@ test.describe('3D room (preview builds)', () => {
     await page.locator('.house-topbar').getByRole('button', { name: 'Flat house' }).click();
     await expect(page.locator('.room3d-layer')).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-room3d', /.*/);
+  });
+
+  test('in 3D the camera goes to the trophy shelf itself; each trophy opens there, and Escape steps back (#80)', async ({ page }) => {
+    test.setTimeout(240000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    const shelf = objectButton(page, /^Trophy shelf/);
+    await shelf.focus();
+    await page.keyboard.press('Enter');
+    // (drawn in software on CI, under one frame a second: every step of the room takes its time)
+    const slow = { timeout: 30000 };
+    const closeup = page.locator('.house-closeup.is-live');
+    await expect(closeup.locator('.house-closeup-part')).toHaveCount(4, slow);
+    await expect(closeup.locator('.house-closeup-art, .house-closeup-frame')).toHaveCount(0); // the real ones, no picture over them
+    const york = closeup.getByRole('button', { name: /^York University trophy/ });
+    await york.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-panel')).toContainText('Engraved on the trophy', slow);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-panel')).toHaveCount(0, slow);
+    await expect(york).toBeFocused(slow);
+    await page.keyboard.press('Escape');
+    await expect(closeup).toHaveCount(0, slow);
+    await expect(shelf).toBeFocused(slow);
+  });
+
+  test('the workbench shows the trophies on their own, in 3D and as the flat house frames (#80)', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.goto('/?bench=trophies');
+    await expect(page.getByRole('heading', { level: 1, name: 'Trophy shelf' })).toBeVisible();
+    await expect(page.locator('.bench-busy')).toHaveCount(0, { timeout: 90000 });
+    await page.getByRole('button', { name: 'Flat house frames' }).click();
+    await expect(page.locator('.bench-2d img')).toHaveCount(19); // the close-up and its 18 frames
   });
 
   test('the workbench shows one object on its own, with a button for each motion', async ({ page }) => {
