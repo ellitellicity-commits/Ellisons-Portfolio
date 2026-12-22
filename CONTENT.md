@@ -468,6 +468,12 @@ Held back (never in the repo, the build or this file's data): two photos named i
 - **Button:** Seal & send
 - **Success:** Your letter is in the mailbox. Ellison will reply by email.
 - **Rate limited:** The mailbox is full for now. Try again in a few minutes.
+- **What the mailbox says** (`ui['mail.*']`, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100); drafts for the owner's OK, its name included):
+  - hello, once a visit: "Hi! I'm Letty, and I look after the mail. Do you want to send some to the owner of this house?" with the button "Write a letter"
+  - as the letter opens: "Lovely! Take your time. I'm all ears. Well, all envelope."; on a later visit to it: "You came back! Here is a fresh sheet of paper."
+  - something missing: "Hmm, something is missing. Could you check the letter once more?"
+  - not sent: "Oh no, it slipped right out of me. Your words are safe. Try once more?"; full: "Oof, I'm stuffed! Give me a few minutes." (the approved messages stand on the letter itself)
+  - sent: the approved success line above
 - **Errors:** "Error:" followed by the problem, under the field
 
 No email address or phone number is shown anywhere.

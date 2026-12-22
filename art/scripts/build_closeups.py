@@ -8,6 +8,7 @@ one is a big, separate target. One camera per artboard; the pose is applied only
   one in front, so every folder shows its own coloured band (about 40 px or more on a phone).
 - desk: a flat lay of the desk from above: the Education and Interests papers, the laptop and each
   of its eight stickers (no pose: they all show as they lie).
+- mailbox (#100): face to face with it; its faces and moves are render_mailbox_frames.py's.
 - trophy_shelf (owner, 2026-12-12: "a zoom in feature for the trophies"): the shelf face on, close
   enough to read the engraved plates on a desktop; each trophy a button.
 
@@ -72,6 +73,22 @@ camera("CAM_closeup_trophy_shelf_desktop", 40, _ts + Vector((0, -1.12, 0.10)), _
 # phone: back far enough that all four fit inside a narrow phone's crop of the 9:16 frame
 camera("CAM_closeup_trophy_shelf_phone", 26, _ts + Vector((0, -1.90, 0.04)), _ts + Vector((0, 0, -0.04)), (1080, 1920))
 
+# ------------------------------------------------------------------ mailbox (#100, owner 2026-12-22)
+# face to face with it, square to its front (it stands turned 20 degrees), its words and the letter beside it.
+# Desktop: it takes the left third. Phone: the top half, the letter comes up under it.
+_mb = Vector((0.76, 0.30, 0.0))
+_mn = Vector((math.sin(math.radians(20)), -math.cos(math.radians(20)), 0))  # out of its front
+_mr = Vector((-_mn.y, _mn.x, 0))  # to the right, seen from there
+
+
+def _mail(name, lens, away, right, up, size):
+    aim = _mb + _mr * right + Vector((0, 0, up))
+    camera(name, lens, aim + _mn * away + Vector((0, 0, away * 0.12)), aim, size)
+
+
+_mail("CAM_closeup_mailbox_desktop", 35, 0.54, 0.115, 0.145, (2560, 1600))
+_mail("CAM_closeup_mailbox_phone", 35, 0.56, 0.008, 0.055, (1080, 1920))
+
 
 def folders():
     """The hanging folders, front (Runonrise) to back."""
@@ -116,6 +133,7 @@ def desk_parts():
 POSES = {
     "folder_box": {"pose": pose_folder_box, "parts": lambda: [(o.name, o.name) for o in folders()], "stack": True},
     "desk": {"pose": no_pose, "parts": desk_parts, "stack": False},
+    "mailbox": {"pose": no_pose, "parts": lambda: [("mailbox", "mailbox")], "stack": False},
     "trophy_shelf": {"pose": no_pose, "parts": lambda: [(t, t) for t in ("trophy_1_cup", "trophy_2_bolt", "trophy_3_plaque", "trophy_4_medal")], "stack": False},
 }
 print("close-up cameras built:", ", ".join(o.name for o in cams.objects if o.name.startswith("CAM_closeup_")))

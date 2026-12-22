@@ -10,7 +10,7 @@ type FileEntry = { bus: Bus; spread?: number; loop?: boolean; files: string[] };
 type Bus = 'ui' | 'mech' | 'collision' | 'ambience';
 const map = soundMap as unknown as { sprite: Record<string, SpriteEntry>; files: Record<string, FileEntry> };
 
-export type PlayOptions = { tier?: 0 | 1 | 2; delay?: number; /** with the sound before it (laptop + sticker) */ paired?: boolean };
+export type PlayOptions = { tier?: 0 | 1 | 2; delay?: number; /** with the sound before it (laptop + sticker) */ paired?: boolean; /** played this much higher or lower (the talking objects) */ rate?: number };
 
 /** Which sound each object makes on hover, focus and tap. */
 export function hoverSound(id: string): string[] {
@@ -88,7 +88,7 @@ export function createEngine() {
     }
     lastByName.set(name, now);
     const spread = s?.spread ?? f?.spread ?? 0;
-    const rate = 1 + (Math.random() * 2 - 1) * spread;
+    const rate = (opts.rate ?? 1) * (1 + (Math.random() * 2 - 1) * spread);
     const when = ctx.currentTime + (opts.delay ?? 0) / 1000;
 
     if (s) {

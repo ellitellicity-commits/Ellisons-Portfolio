@@ -911,6 +911,72 @@ test.describe('2D house', () => {
     await expect.poll(() => audio.some((u) => /sprite\.(webm|m4a)/.test(u))).toBe(true);
   });
 
+  test('the mailbox talks, hands out the letter, and says so when something is missing or lost; sent, its flag goes up (#80, #100)', async ({ page }) => {
+    let answer = 500;
+    await page.route('**/api/mailbox', (r) => r.fulfill({ status: answer, contentType: 'application/json', body: '{}' }));
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    const mailbox = objectButton(page, /^Mailbox/), popup = page.locator('.mb-popup');
+    await mailbox.focus();
+    await page.keyboard.press('Enter');
+    await expect(popup).toHaveAttribute('role', 'dialog');
+    await expect(page.locator('.house-panel')).toHaveCount(0); // no panel at the side (#100)
+    // it says hello, all of it readable at once by assistive technology, and offers the letter straight away
+    const write = popup.getByRole('button', { name: 'Write a letter' });
+    await expect(write).toBeFocused();
+    await expect(write).toHaveAccessibleDescription(/^Hi! I'm Letty.*owner of this house\?$/);
+    await expect(popup).toHaveAttribute('data-face', /talk_/); // its mouth moves
+    await page.keyboard.press('Enter');
+    await expect(popup).toHaveAttribute('data-body', 'taken');
+    await expect(popup.locator('.mb-frame[data-frame="taken"]')).toHaveAttribute('data-on', 'true');
+    await expect(popup.locator('#mb-name')).toBeFocused();
+    // the real form, whole in the window
+    const send = popup.getByRole('button', { name: 'Seal & send' });
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await send.click(); // empty: the browser points at the name, the mailbox worries
+    await expect(popup).toHaveAttribute('data-face', /worried/);
+    await popup.locator('#mb-name').fill('Ada');
+    await popup.locator('#mb-email').fill('ada@example.com');
+    await popup.locator('#mb-message').fill('Hello from the porch.');
+    await expect(popup).toHaveAttribute('data-mood', 'look');
+    await send.click();
+    await expect(popup.locator('#mailbox-error')).toBeVisible();
+    await expect(popup).toHaveAttribute('data-mood', 'worried');
+    await expect(popup.locator('#mb-message')).toHaveValue('Hello from the porch.'); // nothing is lost
+    // ...not even by leaving and coming back, which goes straight to the letter
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+    await expect(mailbox).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(popup.locator('#mb-message')).toHaveValue('Hello from the porch.');
+    await expect(popup).toHaveAttribute('data-body', 'taken');
+    answer = 200;
+    await send.click();
+    await expect(popup).toHaveAttribute('data-body', 'sent');
+    await expect(popup).toHaveAttribute('data-face', /happy/);
+    await expect(popup.locator('#mb-said')).toHaveText('Your letter is in the mailbox. Ellison will reply by email.');
+    await expect(popup.getByRole('button', { name: 'Back to the room' })).toBeFocused();
+    await expect(popup.locator('#mb-name')).toBeHidden();
+    await page.keyboard.press('Enter');
+    await expect(popup).toHaveCount(0);
+    await expect(page.locator('.house-stage img[data-group="mailbox"]').first()).toHaveAttribute('src', /mailbox__flag_up-/);
+  });
+
+  test('under reduced motion the mailbox says it all at once; the open letter passes axe (#80, #100)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await objectButton(page, /^Mailbox/).click();
+    const popup = page.locator('.mb-popup');
+    await expect(popup.locator('.mb-unsaid')).toHaveText('');
+    await expect(popup).toHaveAttribute('data-face', 'rest');
+    await popup.getByRole('button', { name: 'Write a letter' }).click();
+    await expect(popup).toHaveAttribute('data-body', 'taken');
+    await expect(popup.locator('#mb-name')).toBeFocused();
+    const axe = await new AxeBuilder({ page }).include('.mb-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+  });
+
   test('the bridge runs the engine one lap while "Ride over to LinkedIn?" asks; Cancel lets it finish and park (#76)', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note
@@ -1026,6 +1092,23 @@ test.describe('2D house on phones @phone', () => {
     expect(cap.y + cap.height).toBeLessThanOrEqual(bar.y);
   });
 
+  test('on a phone the mailbox stays in sight over its letter (#80, #100) @phone', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await objectButton(page, /^Mailbox/).click();
+    const popup = page.locator('.mb-popup'), write = popup.getByRole('button', { name: 'Write a letter' });
+    await expect(write).toBeInViewport({ ratio: 1 });
+    await write.click();
+    await expect(popup).toHaveAttribute('data-body', 'taken');
+    await expect(popup.locator('#mb-name')).toBeInViewport({ ratio: 1 });
+    // its face is above the bubble and the letter, never under them
+    const face = (await popup.locator('.mb-frame[data-frame="talk_1"]').boundingBox())!, side = (await popup.locator('.mb-side').boundingBox())!;
+    expect(face.y + face.height).toBeLessThan(side.y);
+    await popup.getByRole('button', { name: 'Seal & send' }).scrollIntoViewIfNeeded();
+    await expect(popup.getByRole('button', { name: 'Seal & send' })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
   test('on a phone the laptop\'s popup fills the screen: the typing, the coursework, the game (#80, #100) @phone', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note goes back on the wall
@@ -1114,6 +1197,31 @@ test.describe('3D room (preview builds)', () => {
     await page.keyboard.press('Escape');
     await expect(closeup).toHaveCount(0, slow);
     await expect(shelf).toBeFocused(slow);
+  });
+
+  test('in 3D the camera goes face to face with the mailbox, and the real one hands out the letter (#80, #100)', async ({ page }) => {
+    test.setTimeout(240000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    const slow = { timeout: 60000 }, popup = page.locator('.mb-popup.is-live');
+    await objectButton(page, /^Mailbox/).focus();
+    await page.keyboard.press('Enter');
+    await expect(popup.locator('.mb-frame')).toHaveCount(0); // the real one, no picture over it
+    const shown = (name: string) => page.evaluate((n) => {
+      const w = window as unknown as { __room3d: { scene: { getObjectByName(n: string): { children: { name: string; visible: boolean; position: { z: number } }[] } } } };
+      return w.__room3d.scene.getObjectByName('mailbox').children.filter((c) => c.name === n).some((c) => c.visible);
+    }, name);
+    await expect.poll(() => shown('mailbox__brow_l'), slow).toBe(true);
+    await popup.getByRole('button', { name: 'Write a letter' }).click(slow);
+    await expect(popup.locator('#mb-name')).toBeFocused(slow);
+    await expect.poll(() => shown('mailbox__letter'), slow).toBe(false); // it is in the visitor's hands
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0, slow);
+    await expect.poll(() => shown('mailbox__letter'), slow).toBe(true);
+    await expect.poll(() => shown('mailbox__brow_l'), slow).toBe(false);
   });
 
   test('in 3D the camera leans over the desk; a paper opens there, and the laptop with its live screen (#80)', async ({ page }) => {

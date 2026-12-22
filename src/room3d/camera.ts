@@ -21,6 +21,8 @@ export const SHOTS: Record<string, Pose> = {
   // straight at the open laptop's display (render_laptop_frames.py prints it): an upright rectangle in the view,
   // so the live screen that lies on it stays sharp
   desk_laptop: { pos: new THREE.Vector3(2.99, 1.0888, -2.9596), target: new THREE.Vector3(2.99, 0.839, -3.3923), h: 50.6924 },
+  // face to face with the mailbox (build_closeups.py; render_mailbox_frames.py prints it)
+  mailbox: { pos: new THREE.Vector3(1.0528, 0.2098, 0.1681), target: new THREE.Vector3(0.713, 0.091, -0.765), h: 54.4322 }, // 35 mm
 };
 const half = (deg: number) => Math.tan(THREE.MathUtils.degToRad(deg / 2));
 /** The stage keeps the render's 16:10, so this is the render's own vertical view; at any other aspect the

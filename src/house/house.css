@@ -755,6 +755,13 @@ html[data-view='house'] body {
 .house.has-panel .house-closeup-back {
   visibility: hidden; /* the panel has its own way back, one step at a time */
 }
+.house.has-popup .mb-leave {
+  visibility: visible;
+}
+/* face to face with an object, the room is not dimmed: the object is what is looked at */
+.house.has-popup.has-panel .room3d-layer {
+  filter: none;
+}
 .house-closeup-ring {
   position: absolute;
   pointer-events: none;
@@ -1196,8 +1203,8 @@ html[data-room3d-away] .house-objects {
   }
 }
 
-/* the open laptop fills the view: only All sections and the sound stay beside it */
-.house.has-laptop .house-left > :nth-child(n + 2),
-.house.has-laptop .house-right > :not(:last-child) {
+/* an object's own popup fills the view: only All sections and the sound stay beside it */
+.house.has-popup .house-left > :nth-child(n + 2),
+.house.has-popup .house-right > :not(:last-child) {
   visibility: hidden;
 }

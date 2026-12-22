@@ -24,6 +24,7 @@ import './house.css';
 // the folder box's close-up loads when it is first opened (#50)
 const CloseUp = lazy(() => import('./CloseUp'));
 const LaptopPopup = lazy(() => import('./LaptopPopup'));
+const MailboxPopup = lazy(() => import('./MailboxPopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
@@ -206,11 +207,10 @@ const LANDING: Record<string, [string, number]> = {
 };
 /** The mechanism sounds an object's panel opens and closes with. */
 const OPENS: Record<string, [string, number][]> = {
-  mailbox: [['mailbox-creak-open', 0], ['letter-slide', 380]],
   photo_prints: [['gallery-fanout', 0]],
   folder_00_runonrise: [['hero-folder-lift', 0]],
 };
-const CLOSES: Record<string, string> = { mailbox: 'mailbox-creak-close', photo_prints: 'prints-shuffle', folder_00_runonrise: 'folder-drop' };
+const CLOSES: Record<string, string> = { photo_prints: 'prints-shuffle', folder_00_runonrise: 'folder-drop' };
 const opensWith = (id: string) => OPENS[id] ?? (/^folder_\d\d$/.test(id) ? [['folder-lift', 0] as [string, number]] : []);
 const closesWith = (id: string) => CLOSES[id] ?? (/^folder_\d\d$/.test(id) ? 'folder-drop' : null);
 
@@ -284,6 +284,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   }, [outside]);
   useEffect(() => sound.ambience(mood === 'lamplit' ? 'ambience-night' : 'ambience-day', outside ? 1 : 0.2), [mood, outside]);
   const cuFrom = useRef('');
+  const [mailSent, setMailSent] = useState(false); // a letter is in the mailbox: its flag stays up
+  const onMailSent = useCallback(() => setMailSent(true), []);
   // "Show names": every object's label at once, for a quick skim (#50)
   const [names, setNames] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
@@ -324,7 +326,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         case 'toybox':
           return lid !== 'closed' ? lid : hot === 'toybox' || rattle % 2 ? 'hover' : 'closed';
         case 'mailbox':
-          return by === 'mailbox' ? 'letter_out' : 'closed';
+          return mailSent ? 'flag_up' : 'closed'; // (its letter and its flap move in its own view, MailboxPopup.tsx)
         case 'trophy_shelf':
           return by?.startsWith('trophy_') ? `${by}_lifted` : 'rest';
         case 'papers_education':
@@ -340,7 +342,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           return toyAt[group] ?? DEFAULT_STATE[group] ?? 'rest';
       }
     },
-    [lid, hot, panel, engine, rattle, toyAt],
+    [lid, hot, panel, engine, rattle, toyAt, mailSent],
   );
   const layerOf = (group: string) => {
     const state = stateOf(group);
@@ -830,12 +832,13 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   // the laptop on the desk is open: its screen, where the view shows it (large enough to read), is its popup's place
   const laptopOpen = closeup === 'desk' && panel?.kind === 'section' && (panel.by === 'desk_laptop' || Boolean(panel.by?.startsWith('sticker_')));
+  const mailOpen = panel?.kind === 'section' && panel.section === 'contact';
   const display = ab?.closeups?.desk?.screen;
   const glassW = display ? (display[1]![0]! - display[0]![0]!) * sw : 0;
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen ? ' has-laptop' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -926,7 +929,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
         onClick={(e) => {
           // a tap that missed every button: the nearest object within NEAR_TAP px takes it
-          if ((e.target as HTMLElement).closest('button, a, .house-panel, .lap-popup, .house-note-pop')) return;
+          if ((e.target as HTMLElement).closest('button, a, .house-panel, .lap-popup, .mb-popup, .house-note-pop')) return;
           const s = stageEl.current?.getBoundingClientRect();
           if (!s) return;
           const x = e.clientX - s.left, y = e.clientY - s.top;
@@ -1138,7 +1141,18 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
       </div>
 
-      {/* the laptop shows its section on its own screen (#100); every other section is in the panel, for now */}
+      {/* the mailbox speaks for its own section, and the laptop shows its own on its screen (#100); the others are in the panel, for now */}
+      {mailOpen && ab?.mail && (
+        <Suspense fallback={null}>
+          <MailboxPopup
+            t={t}
+            label={labelOf(data.objects.find((o) => o.id === 'mailbox') ?? data.objects[0]!)}
+            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/${artboard}/mailbox`, width, places: ab.mail, left: stage.left, top: stage.top, sw, sh }}
+            onSent={onMailSent}
+            onClose={closePanel}
+          />
+        </Suspense>
+      )}
       {laptopOpen && (
         <Suspense fallback={null}>
           <LaptopPopup
@@ -1150,7 +1164,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
-      {panel && !laptopOpen && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
+      {panel && !laptopOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
         // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });

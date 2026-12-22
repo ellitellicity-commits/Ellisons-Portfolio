@@ -10,6 +10,7 @@ export const HOUSE_UI_KEYS = [
   'sound.on',
   'sound.off',
   'backToRoom',
+  'mail.hello', 'mail.write', 'mail.writing', 'mail.again', 'mail.fields', 'mail.full', 'mail.failed',
   'seeAll',
   'label.toyboxClose',
   'showNames',
