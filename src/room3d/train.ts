@@ -111,6 +111,7 @@ export class TrainMotion {
       this.puffs.push({ mesh, age: Infinity, big: 1, at: new THREE.Vector3(), drift: 0 });
       bridge!.add(mesh);
     }
+    puff.removeFromParent(); // (the one they are all made from)
     this.engine.visible = false;
     bridge!.add(this.engine, this.shadow);
     this.home.fromArray(path[0]!.p);
