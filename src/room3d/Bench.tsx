@@ -54,6 +54,8 @@ const GROUND: ColliderSpec[] = [
   cuboid('bench_floor', [1.55, -0.038, -0.9], [2.5, 0.05, 2.5]),
 ];
 
+/** The photo prints in the gallery's order, the top one first. */
+const PRINTS = ['thunderhacks-ii-1', 'thunderhacks-ii-2', 'beach', 'research-assistant-1', 'bram-hacks-2025'];
 const OBJECTS: Record<string, BenchObject> = {
   toybox: {
     title: 'Toy box and nameplate',
@@ -159,9 +161,9 @@ const OBJECTS: Record<string, BenchObject> = {
     out: true,
     actions: [
       { id: 'hover:photo_prints', label: 'Hover or keyboard focus', hint: 'The top two prints shuffle past each other, and the top one curls up at its near corner while you point at it (flat house: the shuffle only)' },
-      { id: 'click:photo_prints', label: 'Click, click again to close', hint: 'They square up into a neat stack while the gallery is open, and fan out again after it closes. The photos themselves fly up and back in the house: try that there' },
-      { id: 'next:photo_prints', label: 'Gallery: Next photo', hint: 'While it is open: the top print slides out and goes under the stack, as in the gallery (3D only)' },
-      { id: 'prev:photo_prints', label: 'Gallery: Previous photo', hint: 'While it is open: the bottom print comes out and goes on top (3D only)' },
+      { id: 'click:photo_prints', label: 'Click, click again to close', hint: 'The top one is lifted off (in the house, up into the gallery: try that there) and the others square up into a neat stack; closed, it is back and they fan out again' },
+      { id: 'next:photo_prints', label: 'Gallery: Next photo', hint: 'While it is open: the one that was up goes back under the stack, and the next one leaves it (3D only)' },
+      { id: 'prev:photo_prints', label: 'Gallery: Previous photo', hint: 'While it is open: the same, the other way round (3D only)' },
     ],
     note: 'You can also point at the prints to hover them, and click them as in the room. The rug is not drawn.',
   },
@@ -314,6 +316,7 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
   }, [box, speed]);
   const open = useRef(false);
   const hands = useRef<Hands | null>(null);
+  const shown = useRef(0); // which photo is up in the gallery
   const [toysOut, setToysOut] = useState<string[]>([]);
   const physical = useRef<string[]>([]);
   const [tidying, setTidying] = useState<string[]>([]);
@@ -428,8 +431,9 @@ function Stage3D({ obj, mood, speed, turn, cmd, resetN, onBusy }: { obj: BenchOb
     } else if (what === 'click' && which) {
       setHot(which); // as the pointer is on it when it is clicked
       later(up === which ? 0 : 600, () => setUp((was) => (was === which ? null : which)));
+      if (which === 'photo_prints' && up !== which) later(700, () => hands.current?.lift(PRINTS[(shown.current = 0)]!));
       later(700, () => setHot(null));
-    } else if (what === 'next' || what === 'prev') hands.current?.riffle(what === 'next' ? 1 : -1);
+    } else if (what === 'next' || what === 'prev') hands.current?.lift(PRINTS[(shown.current = (shown.current + (what === 'next' ? 1 : PRINTS.length - 1)) % PRINTS.length)]!);
     else if (what === 'knock') {
       // close up on that piece, then knocked away from its neighbours, toward open rug
       const pile = (window as unknown as { __pile?: Pile | null }).__pile;

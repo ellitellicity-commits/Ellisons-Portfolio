@@ -43,3 +43,11 @@
   font-style: normal;
   font-display: swap;
 }
+/* the photo stories (#94): fetched only when the photos are pointed at or opened */
+@font-face {
+  font-family: 'Forge Pencil';
+  src: url(/fonts/forge-pencil.woff2) format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
