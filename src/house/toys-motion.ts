@@ -138,7 +138,7 @@ export function invite(step: (f: (n: number) => number) => void, opened: { curre
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
   const timers = [8000, 28000, 48000].map((ms) =>
     setTimeout(() => {
-      if (opened.current || document.querySelector('.house-panel, .lap-popup, .mb-popup, dialog[open]')) return;
+      if (opened.current || document.querySelector('.house-panel, .lap-popup, .mb-popup, .fold-popup, dialog[open]')) return;
       sound();
       for (const at of [0, 120, 240, 360]) timers.push(setTimeout(() => step((n) => n + 1), at));
     }, ms),

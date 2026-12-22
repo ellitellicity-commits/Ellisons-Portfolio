@@ -915,6 +915,7 @@ The owner approved every planned motion and every new idea on the December 10 li
 #### Folder box and folders (GitHub)
 - The view frames the box; folders lift out; the hero folder glints on hover; tabs flick on hover *(planned)*. Both.
 - When the box opens, the folders ripple one after another (30ms apart). Both.
+- **In the 3D room (owner, 2026-12-22, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100); the flat house keeps its carousel):** the view goes to the box itself and the real folders ripple up into a staircase, their names on them. Hover or focus lifts one a little. A click takes it out: it lifts (240 ms), flies to the visitor turning once (620 ms) and opens like a book (440 ms). Its words are the section's own entry, lying on its two sheets: the name, stickers and languages on the left with every directory as a small folder tab that opens on the files inside; the README on the right, on sunny yellow paper under a brass clip. **Put it back** (or Escape) shuts it and it goes back the way it came. No panel at the side. In a very small window the sheets fill it, one under the other. Reduced motion: it is simply open, then back. **Built** ([#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80), `src/room3d/folders.ts`, `src/house/FolderPopup.tsx`, `art/scripts/build_open_folder.py`, `export_folders.py`). The Runonrise folder gets its own, larger opening.
 - While "Leave the site?" is open, the chosen folder tilts toward the camera. Both.
 - On close, the folders drop back into place. Both.
 
@@ -1297,6 +1298,7 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
 | `toybox.glb` | toy box, lid, nameplate | ≤ 460 KB |
 | `toy-blocks.glb`, `toy-flasks.glb`, `toy-controller.glb`, `toy-prints.glb` | spilled toys (2048² sheets: seen up close after a click) | ≤ 810 KB / 1.43 MB / 460 KB / 200 KB |
 | `mailbox.glb`, `bridge.glb`, `folderbox.glb` | fixed clickable set pieces | ≤ 150 / 460 / 360 KB |
+| `folders-fine.glb` | the hanging folders in plain colours, to lift out, and the one that opens, with its sheets and clip | ≤ 220 KB |
 | `mailbox-fine.glb` | the mailbox close enough to look in the eye, with the parts of its faces | ≤ 190 KB |
 | `extras.glb` | shelf, four trophies, paper stacks, desk laptop, wall sign, sticker decals | ≤ 850 KB |
 | `trophies.glb` | the four trophies close enough to read: the full models with their engraved words (no baked maps, lit by the room) | ≤ 520 KB |

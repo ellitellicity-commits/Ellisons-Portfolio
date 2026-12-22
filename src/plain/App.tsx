@@ -465,7 +465,15 @@ function Tree({ node, depth }: { node: GithubNode; depth: number }) {
     <ul className="tree mono">
       {node.tabs.map((t) => (
         <li key={t.name}>
-          {t.name}/{depth < 3 && <Tree node={t} depth={depth + 1} />}
+          {/* a folder opens on its own, with no JavaScript either */}
+          {depth < 3 && (t.tabs.length > 0 || t.papers.length > 0) ? (
+            <details className="dir">
+              <summary>{t.name}/</summary>
+              <Tree node={t} depth={depth + 1} />
+            </details>
+          ) : (
+            `${t.name}/`
+          )}
         </li>
       ))}
       {node.papers.map((p) => (
@@ -586,7 +594,7 @@ function GitHub({ github, badges }: { github: GithubData; badges: PageProps['bad
             ) : (
               <>
                 {f.readme ? <Readme folder={f} /> : f.readmeExcerpt && <p className="readme">{f.readmeExcerpt}</p>}
-                <details>
+                <details className="files">
                   <summary>Folders and files</summary>
                   <Tree node={f.tree} depth={1} />
                 </details>

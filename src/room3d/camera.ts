@@ -21,6 +21,8 @@ export const SHOTS: Record<string, Pose> = {
   // straight at the open laptop's display (render_laptop_frames.py prints it): an upright rectangle in the view,
   // so the live screen that lies on it stays sharp
   desk_laptop: { pos: new THREE.Vector3(2.99, 1.0888, -2.9596), target: new THREE.Vector3(2.99, 0.839, -3.3923), h: 50.6924 },
+  // at the folder box, its folders risen into a staircase (folders.ts)
+  folder_box: { pos: new THREE.Vector3(2.592, 0.95, -0.453), target: new THREE.Vector3(2.86, 0.66, -2.06), h: 60.606 }, // the flat view's 35 mm, wider by 1 / WIDER (folder-place.ts), so the last folder is whole
   // face to face with the mailbox (build_closeups.py; render_mailbox_frames.py prints it)
   mailbox: { pos: new THREE.Vector3(1.0528, 0.2098, 0.1681), target: new THREE.Vector3(0.713, 0.091, -0.765), h: 54.4322 }, // 35 mm
 };

@@ -4,9 +4,10 @@
 // The desk (#50) works the same way: both papers, the laptop and each of its stickers.
 // Loaded on demand (the house's first view never needs it). Back to the room (or Escape, handled with
 // the house's other keys) goes back.
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { HouseObject } from './objects';
 import type { TrophyFrames } from './trophies-motion';
+import { wider } from './folder-place';
 
 export type CloseUpProps = {
   /** /art/house2d/<mood>/<artboard>/closeup_<name>, without the width and extension */
@@ -39,8 +40,10 @@ export type CloseUpProps = {
   onHot?: (id: string | null) => void;
 };
 
-export default function CloseUp({ file, width, parts, objects, sw, sh, back, onPick, onBack, focusId, masks, maskBase, namesBelow, frames, frameBase, open = null, live, onHot }: CloseUpProps) {
+export default function CloseUp({ file, width, parts: flat, objects, sw, sh, back, onPick, onBack, focusId, masks: flatMasks, maskBase, namesBelow, frames, frameBase, open = null, live, onHot }: CloseUpProps) {
   const list = useRef<HTMLUListElement>(null);
+  const box = live && Boolean(flat.folder_01); // the folder box in the 3D room
+  const parts = useMemo(() => (box ? wider(flat) : flat), [box, flat]), masks = useMemo(() => (box && flatMasks ? wider(flatMasks) : flatMasks), [box, flatMasks]);
   const [hot, setHot] = useState<string | null>(null);
   useEffect(() => onHot?.(hot), [hot, onHot]);
   useEffect(() => () => onHot?.(null), [onHot]);
@@ -79,7 +82,8 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
   const inside = (r: number[], q: number[]) => r !== q && r[0]! >= q[0]! && r[1]! >= q[1]! && r[2]! <= q[2]! && r[3]! <= q[3]!;
 
   useEffect(() => {
-    const el = list.current?.querySelector<HTMLButtonElement>(focusId ? `[data-id="${focusId}"]` : 'button');
+    // (opened from the box itself, not from one of its parts: the first one)
+    const el = (focusId && list.current?.querySelector<HTMLButtonElement>(`[data-id="${focusId}"]`)) || list.current?.querySelector('button');
     el?.focus({ preventScroll: true });
   }, [focusId]);
 
