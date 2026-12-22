@@ -62,7 +62,7 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero =
     ? ({ '--l': px(at.files.left), '--r': px(at.readme.left), '--t': px(at.files.top), '--w': px(at.files.width), '--h': px(at.files.height) } as CSSProperties)
     : undefined;
   return (
-    <div ref={root} className={`fold-popup${placed ? ' is-placed' : ''}${hero ? ' is-hero' : ''}`} data-scope={hero ? 'runonrise' : undefined} style={style} role="dialog" aria-label={label} tabIndex={-1} data-lit={lit || undefined}>
+    <div ref={root} className={`fold-popup${placed ? ' is-placed' : ''}${hero ? ' is-hero' : ''}`} style={style} role="dialog" aria-label={label} tabIndex={-1} data-lit={lit || undefined}>
       <button type="button" className="btn btn-house btn-small house-closeup-back fold-back" onClick={onClose}>
         {t('putBack')}
       </button>
