@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { site } from '../../content/site';
-import { ASKS, BEST_KEY, DROOP_MS, METHODS, TREAT_MS, give, keepBest, newRound, readBest, seconds } from '../../src/house/plant-game';
+import { ASKS, BEST_KEY, DROOP_MS, HAPPY, HEALTH, METHODS, TREAT_MS, give, happiness, keepBest, newRound, readBest, seconds } from '../../src/house/plant-game';
 import { HOUSE_UI_KEYS } from '../../src/house/data';
 import sounds from '../../src/generated/sound-map.json';
 
@@ -50,6 +50,26 @@ describe('a round of the plant game', () => {
   });
 });
 
+describe('its health and happiness', () => {
+  it('go up with the right thing and down with the wrong one, never out of 0 to 100', () => {
+    let r = newRound(0);
+    const wrong = METHODS.find((m) => m !== r.asks[0])!;
+    const [fed] = give(r, r.asks[0]!, 0);
+    expect([fed.health, fed.happy]).toEqual([HEALTH.start + HEALTH.right, HAPPY.start + HAPPY.right]);
+    for (let i = 0; i < 12; i++) [r] = give(r, wrong, i * DROOP_MS);
+    expect([r.health, r.happy]).toEqual([HEALTH.least, 0]);
+    expect(r.ms).toBeNull(); // (sulking, not over)
+  });
+
+  it('its happiness runs down while it waits, and full bloom fills both for good', () => {
+    let r = newRound(0);
+    expect(happiness(r, 2000)).toBe(HAPPY.start + 2 * HAPPY.perSecond);
+    expect(happiness(r, 1e6)).toBe(0);
+    r.asks.forEach((m, i) => ([r] = give(r, m, (i + 1) * 900)));
+    expect([r.health, happiness(r, 1e6)]).toEqual([100, 100]);
+  });
+});
+
 describe('the best time', () => {
   it('is kept only when it is better, and survives a closed or spoiled storage', () => {
     const kept = new Map<string, string>();
@@ -78,8 +98,9 @@ describe('what the game shows and plays', () => {
   });
 
   it('has every picture and sound', () => {
-    for (const n of [...METHODS, 'pot', 'wear_scarf', 'wear_sunglasses', ...Array.from({ length: ASKS + 1 }, (_, i) => `plant_${i}`)])
+    for (const n of [...METHODS, 'meadow', 'pot', 'wear_scarf', 'wear_sunglasses', ...Array.from({ length: ASKS + 1 }, (_, i) => `plant_${i}`)])
       for (const ext of ['avif', 'webp']) expect(existsSync(`public/art/game/${n}.${ext}`), `${n}.${ext}`).toBe(true);
+    expect(existsSync('public/art/game/cover.webp')).toBe(true);
     const known = { ...sounds.sprite, ...sounds.files };
     for (const s of ['flask-blup', 'paper-rustle', 'plastic-clack', 'yarn-thump', 'plant-song', 'plant-joke', 'plant-grow', 'plant-droop', 'plant-bloom']) expect(known).toHaveProperty(s);
   });

@@ -6,8 +6,9 @@ phones the panel covers the desk, and the laptop's screen is in the panel.
 
 As render_desk_frames.py, with the same moves as the 3D room's (src/room3d/laptop.ts):
 - desk_laptop__open_1..4   crops through the desk close-up's own camera: it turns 10 degrees and opens
-- desk_laptop__open.png    a full frame from SHOT, close on the open laptop, left of the panel. The 3D camera
-                           goes to the same place (camera.ts, SHOTS.desk_laptop)
+- desk_laptop__open.png    a full frame looking straight at the open laptop's display, the keyboard under it: the
+                           display is an upright rectangle, so the live screen on it stays sharp. The 3D camera
+                           goes to the same place (camera.ts, SHOTS.desk_laptop: the SHOT line printed here)
 Writes art/exports/house2d/raw/closeup/desk/desktop/<mood>/laptop/ and laptop.json (the crops' rect and the
 display's corners in SHOT, as fractions). --quad: only laptop.json. Reads scene.blend and never saves it.
 """
@@ -30,8 +31,8 @@ FRAMES = f"{OUT}/laptop"  # noqa: F821
 os.makedirs(FRAMES, exist_ok=True)
 D = bpy.data.objects
 ROOT, LID, SHOWN = D["desk_laptop"], D["desk_laptop__lid"], D["desk_laptop__display"]
-TURN, OPEN = -10, -105  # degrees (laptop.ts)
-SHOT = {"pos": (3.117, 2.624, 1.268), "target": (3.117, 3.25, 0.83), "lens": 38}
+TURN, OPEN = -9, -120  # degrees (laptop.ts): square to the room, and far enough back to look at the screen from above
+LENS, WIDE, MIDDLE = 38, 0.6, 0.47  # the shot, straight at the display: it takes 60% of the width, its middle 47% down
 STEPS = [(0.55, 0.06), (1, 0.32), (1, 0.7), (1, 1)]  # how far it has turned, how far it is open
 home = {o.name: o.matrix_basis.copy() for o in (ROOT, LID)}
 R = ROOT.matrix_world.copy()
@@ -66,14 +67,21 @@ rect = [px(min(p[0] for p in seen) - mx, W_PX), px(min(p[1] for p in seen) - my,
 cd = bpy.data.cameras.new("CAM_laptop_open")
 near = bpy.data.objects.new("CAM_laptop_open", cd)
 sc.collection.objects.link(near)  # noqa: F821
-cd.lens, cd.sensor_width, cd.clip_start = SHOT["lens"], 36.0, 0.02
-near.location = SHOT["pos"]
-near.rotation_euler = (Vector(SHOT["target"]) - Vector(SHOT["pos"])).to_track_quat("-Z", "Y").to_euler()
+cd.lens, cd.sensor_width, cd.clip_start = LENS, 36.0, 0.02
 pose(1, 1)
 # the display's own corners: its face looks out of the lid's inside (down, when shut)
 v = [w.co for w in SHOWN.data.vertices]
 x0, x1, y0, y1, z = min(p.x for p in v), max(p.x for p in v), min(p.y for p in v), max(p.y for p in v), min(p.z for p in v)
 M = SHOWN.matrix_world
+a, b, c, d = (M @ Vector(p) for p in ((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)))
+up, side = (a - d).normalized(), (b - a).normalized()
+out = side.cross(up)
+away = (b - a).length / WIDE / (36.0 / LENS)
+look = (a + c) / 2 - up * (0.5 - MIDDLE) * away * (36.0 / LENS) * H_PX / W_PX  # noqa: F821
+near.matrix_world = Matrix((side, up, out)).transposed().to_4x4()
+near.location = look + out * away
+bpy.context.view_layer.update()
+print("SHOT pos", [round(v, 4) for v in near.location], "target", [round(v, 4) for v in look], flush=True)
 # shut, its near edge (y0) is by the front; open, that edge is at the top
 quad = uv(near, [M @ Vector(p) for p in ((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))])
 box = uv(near, corners())

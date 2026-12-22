@@ -392,6 +392,81 @@ R[at + 1:at + 1] = [(-0.2, -0.24), (-0.34, -0.47), (-0.02, -0.24)]
 obj("bubble", g, slab(R, 0.16), [RED], smooth=False, bevel=0.035)
 words("word", g, "HA HA", 0.31, (0, -0.095, 0.1), CREAM, 0.02)
 
+# ------------------------------------------------------------------ the meadow behind it: sky, hills, trees, a lit round of grass
+# (seen 14 degrees from above, what is far away stands higher in the picture: a hill 7 m back rises 1.7 by that alone)
+def lump(bm, at, size, sub=3):
+    v = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1, matrix=Matrix.Translation(at) @ Matrix.Diagonal((*size, 1)))["verts"]
+    return v
+
+
+g = group("meadow")
+SKY = bpy.data.materials.get("MAT_game_sky") or bpy.data.materials.new("MAT_game_sky")
+SKY.use_nodes = True
+nt = SKY.node_tree
+nt.nodes.clear()
+geo, sep, ramp, em, out = (nt.nodes.new(f"ShaderNode{n}") for n in ("NewGeometry", "SeparateXYZ", "ValToRGB", "Emission", "OutputMaterial"))
+div = nt.nodes.new("ShaderNodeMapRange")
+div.inputs["From Min"].default_value, div.inputs["From Max"].default_value = -0.7, 0.8
+r = ramp.color_ramp
+r.elements[0].position, r.elements[0].color = 0.0, (0.52, 0.83, 0.86, 1)
+r.elements[1].position, r.elements[1].color = 1.0, (0.035, 0.2, 0.5, 1)
+r.elements.new(0.45).color = (0.14, 0.5, 0.75, 1)
+nt.links.new(geo.outputs["Position"], sep.inputs[0])
+nt.links.new(sep.outputs["Z"], div.inputs["Value"])
+nt.links.new(div.outputs[0], ramp.inputs[0])
+nt.links.new(ramp.outputs[0], em.inputs["Color"])
+nt.links.new(em.outputs[0], out.inputs["Surface"])
+obj("sky", g, box(24, 0.1, 14, (0, 9, 2)), [SKY], smooth=False)
+GRASS, GRASS_2, GRASS_3 = mat("grass", (0.1, 0.33, 0.06), 0.9), mat("grass_far", (0.1, 0.36, 0.17), 0.9), mat("grass_farther", (0.12, 0.38, 0.33), 0.9)
+LIT, CLOUD, BARK = mat("grass_lit", (0.33, 0.62, 0.12), 0.8), mat("cloud", (0.93, 0.96, 1.0), 0.9), mat("bark", (0.2, 0.1, 0.05), 0.9)
+for name, m, hills in (("far", GRASS_3, ((-4.2, 7, -2.2, 4, 1.6, 2.3), (0.8, 7.6, -2.3, 4.4, 1.5, 2.1), (5.2, 7, -2.2, 3.6, 1.5, 2.6))),
+                       ("mid", GRASS_2, ((-2.6, 4.6, -1.9, 3.8, 1.5, 1.8), (3.4, 4.4, -1.85, 4, 1.6, 1.8)))):
+    bm = bmesh.new()
+    for x, y, z, sx, sy, sz in hills:
+        lump(bm, (x, y, z), (sx, sy, sz), 5)
+    obj(name, g, bm, [m])
+bm = bmesh.new()
+lump(bm, (0, 0.6, -1.5), (7, 4.4, 1.5), 6)
+obj("near", g, bm, [GRASS])
+obj("round", g, lathe([(1.05, -0.1), (1.05, 0.0), (1.0, 0.035), (0, 0.04)], 96), [LIT])
+bm = bmesh.new()
+trunk = bmesh.new()
+for x, y, z, k in ((-3.1, 3.4, -0.35, 0.95), (-2.2, 3.9, -0.3, 0.65), (3.0, 3.3, -0.35, 1.0), (3.75, 3.8, -0.3, 0.75), (2.2, 4.1, -0.3, 0.5)):
+    for dx, dz, q in ((0, 0.75, 0.5), (-0.3, 0.52, 0.36), (0.32, 0.5, 0.38), (0.05, 1.12, 0.34)):
+        lump(bm, (x + dx * k, y, z + dz * k), (q * k, q * k * 0.9, q * k * 0.92))
+    t = lathe([(0.09 * k, 0), (0.07 * k, 0.5 * k)], 12)
+    t.transform(Matrix.Translation((x, y, z - 0.1)))
+    me = bpy.data.meshes.new("t")
+    t.to_mesh(me)
+    t.free()
+    trunk.from_mesh(me)
+    bpy.data.meshes.remove(me)
+obj("trees", g, bm, [LEAF])
+obj("trunks", g, trunk, [BARK])
+bm = bmesh.new()
+for x, z, k in ((-1.7, 0.42, 0.75), (1.75, 0.58, 0.9), (-3.4, 0.62, 0.5)):
+    for dx, dz, q in ((0, 0, 0.42), (-0.42, -0.08, 0.28), (0.44, -0.07, 0.31), (0.16, 0.17, 0.3)):
+        lump(bm, (x + dx * k, 8, z + dz * k), (q * k * 1.25, 0.25, q * k * 0.8))
+p = next(n for n in CLOUD.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+p.inputs["Emission Color"].default_value, p.inputs["Emission Strength"].default_value = (0.8, 0.9, 1.0, 1), 0.45  # (too far back for the lamps)
+obj("clouds", g, bm, [CLOUD])
+import random  # noqa: E402
+rnd = random.Random(7)
+blades, dots = bmesh.new(), bmesh.new()
+for _ in range(620):
+    a, q = rnd.uniform(0, 2 * pi), rnd.uniform(1.12, 3.4)
+    x, y = q * cos(a), q * sin(a) * 0.75 + 0.3
+    k = max(0.0, 1 - (x / 7) ** 2 - ((y - 0.6) / 4.4) ** 2)
+    z = -1.5 + 1.5 * math.sqrt(k)
+    h, w, lean = rnd.uniform(0.08, 0.2), 0.02, rnd.uniform(-0.05, 0.05)
+    blades.faces.new([blades.verts.new(p) for p in ((x - w, y, z - 0.02), (x + w, y, z - 0.02), (x + lean, y, z + h))])
+    if rnd.random() < 0.1:
+        colour = rnd.choice((0, 1, 2))
+        for f in {f for v in lump(dots, (x + 0.05, y - 0.03, z + h * 0.9), (0.045, 0.03, 0.045), 2) for f in v.link_faces}:
+            f.material_index = colour
+obj("blades", g, blades, [LIT], smooth=False)
+obj("dots", g, dots, [CREAM, PETAL, mat("pink", (0.85, 0.3, 0.42), 0.6)])
+
 # ------------------------------------------------------------------ light, world, camera
 w = bpy.data.worlds.get("WORLD_plant_game") or bpy.data.worlds.new("WORLD_plant_game")
 w.use_nodes = True

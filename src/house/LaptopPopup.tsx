@@ -1,0 +1,71 @@
+// The laptop's own popup (#100, owner 2026-12-22: no more panels at the side; each object shows its own words).
+// On a wide window it is the laptop's screen itself: the view looks straight at the open laptop, and this lies
+// exactly on its display, in the flat house and in the 3D room. On a smaller one it fills the window. On it: the
+// owner's Java being typed, Planty Foods (#97), and the coursework: the real section's own part, moved here while it is open.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import LaptopScreen from './LaptopScreen';
+import PlantGame from './PlantGame';
+import './laptop.css';
+
+export const SCREEN_W = 960, SCREEN_H = 600; // the display's own 16:10
+export type Glass = { left: number; top: number; width: number };
+const OPENS_MS = 820; // the laptop opens and the view moves in on it, in both views
+
+export default function LaptopPopup({ t, label, glass, focusId, onClose }: { t: (key: string) => string; label: string; /** where the display is in the window, px (none: too small to read there) */ glass?: Glass; focusId?: string; onClose: () => void }) {
+  const root = useRef<HTMLDivElement>(null), slot = useRef<HTMLDivElement>(null);
+  const [lit, setLit] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [played, setPlayed] = useState(false); // (its stickers light up once, not after every round)
+  const onPlaying = useCallback((p: boolean) => {
+    setPlaying(p);
+    if (p) setPlayed(true);
+  }, []);
+  // on a small window a round starts at the top, and its result comes back into view under the coursework
+  const before = useRef(false);
+  useLayoutEffect(() => {
+    if (playing) root.current?.scrollTo({ top: 0 });
+    else if (before.current) root.current?.querySelector('.pg')?.scrollIntoView({ block: 'center' });
+    before.current = playing;
+  }, [playing]);
+  const placed = Boolean(glass);
+  useEffect(() => {
+    root.current?.focus({ preventScroll: true });
+    const timer = setTimeout(() => setLit(true), placed && !matchMedia('(prefers-reduced-motion: reduce)').matches ? OPENS_MS : 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // the real prerendered words move in while it is open, then go home
+  useLayoutEffect(() => {
+    const node = document.getElementById('coursework');
+    if (!node || !slot.current) return;
+    const home = document.createComment('pf:coursework');
+    node.before(home);
+    slot.current.append(node);
+    node.querySelectorAll<HTMLElement>('.sticker').forEach((s, i) => s.style.setProperty('--i', String(i)));
+    const picked = focusId && focusId !== 'coursework' ? document.getElementById(focusId) : null; // a sticker's own line
+    if (picked) picked.dataset.picked = '';
+    return () => {
+      if (picked) delete picked.dataset.picked;
+      home.replaceWith(node);
+    };
+  }, [focusId]);
+
+  const style: CSSProperties | undefined = glass && { left: glass.left, top: glass.top, width: SCREEN_W, height: SCREEN_H, transform: `scale(${glass.width / SCREEN_W})` };
+  return (
+    <div ref={root} className={placed ? 'lap-popup is-placed' : 'lap-popup'} style={style} role="dialog" aria-label={label} tabIndex={-1} data-lit={lit || undefined} data-playing={playing || undefined} data-played={played || undefined}>
+      <div className="lap-top">
+        <span className="lap-dots" aria-hidden="true"><i /><i /><i /></span>
+        <button type="button" className="lap-close" onClick={onClose}>
+          {t('backToRoom')}
+        </button>
+      </div>
+      <div className="lap-desk">
+        {lit ? <LaptopScreen /> : <div className="lap-editor" />}
+        <div ref={slot} className="lap-words" />
+        <PlantGame t={t} onPlaying={onPlaying} />
+      </div>
+      <div className="lap-sheen" aria-hidden="true" />
+    </div>
+  );
+}
