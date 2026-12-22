@@ -2,8 +2,8 @@
 
 Reads the OFL source fonts in art/fonts/ and writes small WOFF2 files to public/fonts/:
 only the weights the CSS uses, only Latin and Latin Extended-A, plus the punctuation the
-copy needs. Kalam keeps only the letters of "COMING SOON!"; a second subset, for the photo
-stories, is fetched only when the photos are pointed at or opened.
+copy needs. Kalam keeps only the letters of "COMING SOON!". "Forge Pencil", for the photo stories, is
+Gaegu Bold worn into pencil on paper (pencil_font.py), fetched only when the photos are pointed at or opened.
 
 Needs fontTools and brotli. Run it with the repo-local venv:
     python3 -m venv .cache/fontvenv && .cache/fontvenv/bin/pip install fonttools brotli
@@ -23,6 +23,8 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
+from pencil_font import rename, roughen
+
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art/fonts"
 OUT = ROOT / "public/fonts"
@@ -30,6 +32,9 @@ OUT = ROOT / "public/fonts"
 # Basic Latin, Latin-1, Latin Extended-A, general punctuation (dashes, quotes, ellipsis,
 # bullets), euro, trademark, arrows, minus.
 LATIN = "U+0020-007E,U+00A0-017F,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212"
+
+# What the stories may use; main() checks they stay inside it.
+PENCIL_CHARS = "U+0020-007E,U+00A0,U+00E9,U+2013,U+2018-201D,U+2026"
 
 # (output name, source file, axis limits or None for a static font, unicodes or text)
 FACES = [
@@ -39,7 +44,7 @@ FACES = [
     ("fredoka-600", "Fredoka[wdth,wght].ttf", {"wght": 600, "wdth": 100}, LATIN, None),
     ("jetbrains-mono-500", "JetBrainsMono[wght].ttf", {"wght": 500}, LATIN, None),
     ("kalam-coming-soon", "Kalam-Regular.ttf", None, None, "COMING SOON!"),
-    ("kalam-note", "Kalam-Regular.ttf", None, "U+0020-007E,U+00A0-00FF,U+2013,U+2018-201D,U+2026", None),  # the photo stories (#94)
+    ("forge-pencil", "Gaegu-Bold.ttf", None, PENCIL_CHARS, None),  # the photo stories (#94)
 ]
 
 
@@ -60,6 +65,9 @@ def build(name, src, limits, unicodes, text):
     sub.subset(font)
     if limits:  # after subsetting: fewer glyphs to instance
         font = instancer.instantiateVariableFont(font, limits)
+    if name == "forge-pencil":
+        roughen(font, step=0.02, wear=0.009, flecks=0.55)
+        rename(font, "Forge Pencil")
     buf = io.BytesIO()
     font.flavor = "woff2"
     font.save(buf)
@@ -100,6 +108,13 @@ def main():
         print("note: fetched text uses characters Nunito lacks (system font for these):", fmt(fetched))
     if own:
         print("not in the Nunito subset (content/site.ts):", fmt(own))
+        sys.exit(1)
+    # (unhandled characters in a story would show in a system font, in the middle of the handwriting)
+    pencil = covered(OUT / "forge-pencil.woff2")
+    told = "".join(m.group(2) for m in re.finditer(r"story: (['\"])(.*)\1,\n", (ROOT / "content/photos.config.ts").read_text(encoding="utf-8")))
+    odd = sorted({ord(c) for c in told if ord(c) not in pencil})
+    if odd or not told:
+        print("not in the pencil font (content/photos.config.ts):", fmt(odd))
         sys.exit(1)
     print("coverage OK: every character in content/site.ts is in the Nunito subset")
 

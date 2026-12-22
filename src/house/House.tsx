@@ -1183,7 +1183,7 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
     let closed = false;
     if (sectionId === 'photos')
       void import('./photo-stories').then((m) => {
-        if (!closed) putBack = m.stories(node, { next: t('photos.next'), prev: t('photos.prev'), count: t('photos.count') }, () => rug.current(), { lift: onLift, turn: () => sound.play('prints-shuffle') });
+        if (!closed) putBack = m.stories(node, { next: t('photos.next'), prev: t('photos.prev'), count: t('photos.count') }, () => rug.current(), { lift: onLift, turn: () => sound.play('prints-shuffle'), pen: (ms) => sound.pen(ms) });
       });
     return () => {
       closed = true;

@@ -5,25 +5,50 @@
 // It is the page's real Photos section, laid out for this while the house shows it, and put back as it was
 // when it closes. The whole story is there from the start for assistive technology: the writing only
 // hides what the pen has not reached, with the CSS highlight API, so not a letter of the page is touched
-// (a browser without it shows the whole story at once). Any click, or Enter or Space, writes the rest at
+// (a browser without it shows the whole story at once). It is written by hand: each sentence at its own
+// pace, a breath at every comma and full stop, never twice the same, with a pencil on paper to be heard
+// while the pen moves. Any click, or Enter or Space, writes the rest at
 // once. Reduced motion: each photo and its story simply appear. Loaded on demand.
 import { fly, land, printOf, type Rug } from './photo-flight';
 
 export type StoryStrings = { next: string; prev: string; count: string };
 
 const LEAN = [-1.2, 1.4, -1.6, 1.1, -1.4]; // degrees (DESIGN.md: at most 2)
-const PEN_MS = 13; // a letter
-const BREATH_MS = 220; // between the title and the story
+const PEN_MS = 18; // a letter, at the pen's usual pace
 const UNWRITTEN = 'pf-unwritten';
 
 /** The pictures and the handwriting, fetched as soon as the prints are pointed at, so they are here when they are to fly. */
 export function warm() {
   for (const img of document.querySelectorAll<HTMLImageElement>('#photos .photo img')) img.loading = 'eager';
-  void document.fonts?.load("20px 'Kalam Note'");
+  void document.fonts?.load("20px 'Forge Pencil'");
 }
 
-/** Writes an element's text in, letter by letter. Returns what finishes it at once; `done` is called either way. */
-export function write(el: Element, done: () => void): () => void {
+export type Word = { /** which text, and where in it */ text: number; from: number; to: number; /** when the pen starts it, and how long it takes */ at: number; ms: number };
+
+/** When each word is written: every sentence at its own pace (some take a little longer), every word a little off it, a breath between them. */
+export function pace(texts: string[], random: () => number = Math.random): { words: Word[]; ms: number } {
+  const words: Word[] = [];
+  let at = 0;
+  texts.forEach((str, text) => {
+    const sentence = () => PEN_MS * (0.8 + 0.8 * random() ** 1.5);
+    let letter = sentence();
+    for (const m of str.matchAll(/\S+\s*/g)) {
+      const word = m[0].trimEnd(), ms = word.length * letter * (0.85 + 0.3 * random());
+      words.push({ text, from: m.index, to: m.index + word.length, at, ms });
+      at += ms + letter;
+      if (/[.!?]$/.test(word)) {
+        at += 180 + 240 * random();
+        letter = sentence();
+      } else if (/[,;:]$/.test(word)) at += 70 + 110 * random();
+    }
+    at += 200;
+  });
+  const last = words.at(-1);
+  return { words, ms: last ? last.at + last.ms : 0 };
+}
+
+/** Writes an element's text in, letter by letter; `pen` is told of each word as it starts (0: the pen is lifted). Returns what finishes it at once; `done` is called either way. */
+export function write(el: Element, done: () => void, pen?: (ms: number) => void): () => void {
   const api = (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS?.highlights;
   const texts: Text[] = [];
   for (const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); w.nextNode(); ) texts.push(w.currentNode as Text);
@@ -33,25 +58,28 @@ export function write(el: Element, done: () => void): () => void {
     over = true;
     cancelAnimationFrame(raf);
     api?.delete(UNWRITTEN);
+    pen?.(0);
     done();
   };
-  if (!api || typeof Highlight === 'undefined' || !texts.length) {
+  const { words, ms } = pace(texts.map((t) => t.data));
+  if (!api || typeof Highlight === 'undefined' || !words.length) {
     end();
     return end;
   }
   const last = texts.at(-1)!;
-  // when each text starts: the pen lifts for a moment between one and the next
-  let at = 0;
-  const from = texts.map((t) => ((at += t.length * PEN_MS + BREATH_MS), at - t.length * PEN_MS - BREATH_MS));
-  let t0 = 0;
+  let t0 = 0, heard = -1;
   const step = (now: number) => {
     if (over) return;
     t0 ||= now;
-    const i = from.findLastIndex((f) => now - t0 >= f), text = texts[Math.max(0, i)]!;
-    const n = Math.min(text.length, Math.floor((now - t0 - from[Math.max(0, i)]!) / PEN_MS));
-    if (text === last && n >= text.length) return end();
+    const t = now - t0;
+    if (t >= ms) return end();
+    const i = words.findLastIndex((w) => t >= w.at), w = words[i]!;
+    if (i > heard) {
+      heard = i;
+      pen?.(w.at + w.ms - t);
+    }
     const rest = document.createRange();
-    rest.setStart(text, n);
+    rest.setStart(texts[w.text]!, w.from + Math.min(w.to - w.from, Math.floor(((t - w.at) / w.ms) * (w.to - w.from))));
     rest.setEnd(last, last.length);
     api.set(UNWRITTEN, new Highlight(rest));
     raf = requestAnimationFrame(step);
@@ -64,8 +92,9 @@ export function write(el: Element, done: () => void): () => void {
  * @param rug the prints lying on the rug now (null: in the box): the photos come up from there, and go back
  * @param on.lift the photo that is up now, by its print's name in Blender (as it leaves the rug)
  * @param on.turn one photo makes way for the next
+ * @param on.pen the pencil is on the paper for the next `ms` (0: lifted)
  */
-export function stories(section: HTMLElement, s: StoryStrings, rug?: () => Rug | null, on: { lift?: (print: string) => void; turn?: () => void } = {}): () => void {
+export function stories(section: HTMLElement, s: StoryStrings, rug?: () => Rug | null, on: { lift?: (print: string) => void; turn?: () => void; pen?: (ms: number) => void } = {}): () => void {
   const grid = section.querySelector<HTMLElement>('.photos');
   const photos = grid ? [...grid.querySelectorAll<HTMLElement>(':scope > .photo')] : [];
   if (!grid || !photos.length) return () => {};
@@ -110,7 +139,7 @@ export function stories(section: HTMLElement, s: StoryStrings, rug?: () => Rug |
       const end = write(photo.querySelector('.photo-story')!, () => {
         done = true;
         finish = null;
-      });
+      }, on.pen);
       if (!done) finish = end;
     };
     const from = rug?.();
@@ -118,6 +147,7 @@ export function stories(section: HTMLElement, s: StoryStrings, rug?: () => Rug |
     photo.dataset.flying = ''; // it shows once its copy is there
     fly('up', photo, from, dir, tell, () => on.lift?.(printOf(photo)));
   };
+  if (!still) on.pen?.(0); // fetches its sound
   show(0);
 
   function turn(dir: 1 | -1) {

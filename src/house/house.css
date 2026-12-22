@@ -894,7 +894,8 @@ html[data-outside] #loading .loading-status {
   text-wrap: balance;
 }
 .photos[data-stories] .photo-story p {
-  font: 400 1.3125rem/1.5 'Kalam Note', 'Segoe Print', 'Bradley Hand', cursive;
+  font: 400 1.375rem/1.4 'Forge Pencil', 'Segoe Print', 'Bradley Hand', cursive;
+  letter-spacing: -0.045em; /* Gaegu is set wide */
   text-wrap: pretty;
 }
 .photos[data-stories] > .photo[data-flying] > * {
