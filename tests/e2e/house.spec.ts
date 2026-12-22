@@ -1299,9 +1299,14 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('#github .folder', { has: page.locator('.title', { hasText: 'Golazo26' }) })).toHaveCount(1); // the real entry is home again
     // the Runonrise folder: the sails bring its mark, then it opens on its own two sheets
     const hero = page.locator('.house-closeup-part[data-id="folder_00_runonrise"]');
+    // (the landing lasts a moment, so it is noted as it happens: a slow machine looks too seldom to see it)
+    await page.evaluate(() => {
+      const w = window as unknown as { __landed?: boolean };
+      new MutationObserver(() => { if (document.querySelector('.sails[data-landed="true"]')) w.__landed = true; }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-landed'] });
+    });
     await hero.focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.sails')).toHaveAttribute('data-landed', 'true', slow);
+    await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __landed?: boolean }).__landed)), slow).toBe(true);
     await expect(popup).toHaveAttribute('data-lit', 'true', slow);
     await expect(popup.locator('.title')).toHaveText('Runonrise (R.I.S.E CRM)');
     await expect(popup.locator('.rr-parts > p')).toHaveCount(4);
