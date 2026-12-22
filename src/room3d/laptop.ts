@@ -1,6 +1,6 @@
 // Step 5 (#80), object 13: the sticker-covered laptop on the desk (DESIGN.md, Sticker-covered laptop).
 // - Hover, focus or tap on a sticker: it peels up at its near corner, and lies flat again after
-// - Click: the laptop turns 10 degrees toward the visitor (250 ms) and opens; closed, it shuts and turns back
+// - Click: the laptop turns 9 degrees toward the visitor (250 ms) and opens; closed, it shuts and turns back
 // The live screen is the house's own DOM (src/house/LaptopScreen.tsx), laid over the display once the
 // camera has arrived. The flat house does the same with rendered frames (src/house/trophies-motion.ts).
 import * as THREE from 'three';
@@ -9,8 +9,8 @@ import { Curl } from './prints';
 export const LAPTOP = 'desk_laptop';
 /** The laptop, or one of the stickers on it (they open the same panel). */
 export const isLaptop = (id: string | null | undefined) => id === LAPTOP || Boolean(id?.startsWith('sticker_'));
-export const TURN_DEG = -10; // toward the middle of the room, where the visitor stands
-export const OPEN_DEG = -105;
+export const TURN_DEG = -9; // square to the room, so its screen is seen straight on
+export const OPEN_DEG = -120; // far enough back to look down at the screen, the keyboard under it
 const TURN_MS = 250;
 const LID_FROM = 120, LID_MS = 560; // the lid starts up while it still turns
 export const OPEN_MS = LID_FROM + LID_MS;

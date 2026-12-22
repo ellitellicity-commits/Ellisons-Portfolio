@@ -505,9 +505,10 @@ const siteData = {
     'house.loadFailed': "The house didn't load. Here is everything as plain text.",
     tryAgain: 'Try again',
     // The laptop's plant game (#97; the methods are the owner's choice, 2026-12-22). The wording is new, for the owner's OK.
-    'plant.name': 'Plant game',
-    'plant.title': 'Grow me a sunflower',
-    'plant.how': "Give it whatever it's in the mood for.",
+    'plant.name': 'Planty Foods', // the owner's name for it
+    'plant.how': 'Grow me a sunflower',
+    'plant.health': 'Health',
+    'plant.happy': 'Happiness',
     'plant.play': 'Play',
     'plant.again': 'Play again',
     'plant.stop': 'Stop',
@@ -561,6 +562,7 @@ const siteData = {
       { name: 'Fredoka', files: 'card titles in the Daylight theme (a Latin WOFF2 subset)', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/fredoka', license: 'SIL Open Font License 1.1', author: 'The Fredoka Project Authors', changes: 'subset to Latin and weight 600 for the web', added: '2026-12-11' },
       { name: 'Kalam', files: 'the "COMING SOON!" note on unfinished repo folders, and the handwriting on the desk paper tabs and the Interests sheets in Blender renders', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/kalam', license: 'SIL Open Font License 1.1', author: 'Indian Type Foundry', changes: 'subset to the letters of "COMING SOON!" for the web', added: '2026-12-04' },
       { name: 'Gaegu', files: 'the handwritten photo stories (a Latin WOFF2 subset, changed and renamed "Forge Pencil")', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/gaegu', license: 'SIL Open Font License 1.1', author: 'The Gaegu Project Authors', changes: 'Bold, Latin only; every outline roughened and flecked to look like pencil on paper (art/scripts/pencil_font.py)', added: '2026-12-22' },
+      { name: 'Press Start 2P', files: 'the title of the laptop\'s game (a WOFF2 subset, renamed "Forge Arcade")', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/pressstart2p', license: 'SIL Open Font License 1.1', author: 'The Press Start 2P Project Authors', changes: 'subset to the letters of the title and renamed', added: '2026-12-22' },
       { name: 'JetBrains Mono', files: 'repo and file names on the site (a Latin WOFF2 subset), and the repo names printed on the folder tabs in Blender renders', sourceUrl: 'https://github.com/google/fonts/tree/main/ofl/jetbrainsmono', license: 'SIL Open Font License 1.1', author: 'The JetBrains Mono Project Authors', changes: 'subset to Latin and weight 500 for the web', added: '2026-12-04' },
     ],
     libraries: [

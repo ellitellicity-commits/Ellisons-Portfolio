@@ -1,15 +1,11 @@
 // The open laptop's screen (Step 5, #80, object 13): the owner's own Java, typed out live in a small editor.
 // The typing is decorative: hidden from assistive technology, silent. Under reduced motion the code is already there.
-// Loaded on demand. On wide screens it lies exactly over the laptop's display, in the flat house and in the
-// 3D room; on narrow ones it sits in the panel, under the stickers' heading.
-// Beside the typing (under it, in the panel) waits the plant game (#97); a round takes the whole screen.
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+// Loaded on demand. It is one of three things on the laptop's screen, its section's own popup (House.tsx, PanelView):
+// this editor, the plant game (#97) and the coursework itself.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CODE, CODE_FILE, STEP_MS, typedAt } from './laptop-code';
-import PlantGame from './PlantGame';
-import { quadMatrix, type Pt } from './quad';
 import './laptop.css';
 
-export const SCREEN_W = 960, SCREEN_H = 600; // the display's own 16:10
 const WORD = /\b(package|public|private|class|enum|int|boolean|void|return|if|this|true|false)\b|\/\/[^\n]*|\b\d+\b/g;
 
 function coloured(text: string) {
@@ -23,10 +19,9 @@ function coloured(text: string) {
   return out.map((p, i) => (typeof p === 'string' ? p : <span key={i} className={`lap-${p.c}`}>{p.t}</span>));
 }
 
-export default function LaptopScreen({ quad, t }: { t: (key: string) => string; /** the display's corners in the stage, px (none: in the panel) */ quad?: readonly [Pt, Pt, Pt, Pt] }) {
+export default function LaptopScreen() {
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const [n, setN] = useState(still ? CODE.length : 0);
-  const [playing, setPlaying] = useState(false);
   const view = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (still) return;
@@ -40,13 +35,11 @@ export default function LaptopScreen({ quad, t }: { t: (key: string) => string; 
   }, [still]);
   useEffect(() => {
     if (!still && view.current) view.current.scrollTop = view.current.scrollHeight; // the line being typed stays in view
-  }, [n, still, playing]);
+  }, [n, still]);
   const text = CODE.slice(0, n);
   const lines = text.split('\n').length;
-  const style: CSSProperties | undefined = quad && { width: SCREEN_W, height: SCREEN_H, transform: quadMatrix(SCREEN_W, SCREEN_H, quad) };
   return (
-    <div className={quad ? 'lap-screen is-placed' : 'lap-screen'} style={style} data-typed={n >= CODE.length || undefined} data-playing={playing || undefined}>
-      <div className="lap-editor" aria-hidden="true">
+    <div className="lap-editor" aria-hidden="true" data-typed={n >= CODE.length || undefined}>
         <div className="lap-bar">{CODE_FILE}</div>
         <div className="lap-code" ref={view}>
           <pre className="lap-lines">{Array.from({ length: lines }, (_, i) => i + 1).join('\n')}</pre>
@@ -56,7 +49,5 @@ export default function LaptopScreen({ quad, t }: { t: (key: string) => string; 
           </pre>
         </div>
       </div>
-      <PlantGame t={t} onPlaying={setPlaying} />
-    </div>
   );
 }

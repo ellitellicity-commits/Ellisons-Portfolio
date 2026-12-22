@@ -355,23 +355,28 @@ test.describe('2D house', () => {
     await expect(papers).toBeFocused();
   });
 
-  test('the laptop opens, its screen types real Java, its stickers are in the panel, and it shuts again (#80)', async ({ page }) => {
+  test('the laptop opens, its screen types real Java, its coursework is on it too, and it shuts again (#80, #100)', async ({ page }) => {
     await enter(page);
     const laptop = objectButton(page, /^Laptop/);
     await laptop.focus();
     await page.keyboard.press('Enter');
-    const closeup = page.locator('.house-closeup'), screen = page.locator('.lap-screen');
+    const closeup = page.locator('.house-closeup'), screen = page.locator('.lap-popup');
     await expect(closeup.locator('[data-id="desk_laptop"]')).toBeFocused();
     await expect(screen).toHaveCount(0);
     await page.keyboard.press('Enter');
-    await expect(page.locator('.house-panel #coursework .sticker')).toHaveCount(8);
+    await expect(page.locator('.house-panel')).toHaveCount(0); // no panel at the side (#100): the words are on the laptop itself
+    await expect(screen.locator('#coursework .sticker')).toHaveCount(8);
     await expect(closeup.locator('[data-frame="desk_laptop__open"]')).toHaveAttribute('data-on', 'true');
-    await expect(screen.locator('.lap-editor')).toHaveAttribute('aria-hidden', 'true');
+    await expect(screen.locator('.lap-editor[aria-hidden="true"]')).toBeVisible();
     await expect(screen).toContainText('package pomodorocritter;');
-    // clear of the panel, large enough to read
-    const [a, b] = [(await screen.boundingBox())!, (await page.locator('.house-panel').boundingBox())!];
-    expect(a.x + a.width).toBeLessThan(b.x);
-    expect(a.width).toBeGreaterThan(400);
+    // it lies on the laptop's own display, all of it in the window, and is large enough to read
+    const a = (await screen.boundingBox())!, [w, h] = [page.viewportSize()!.width, page.viewportSize()!.height];
+    expect(a.width / a.height).toBeCloseTo(1.6, 1);
+    expect(a.width).toBeGreaterThan(w * 0.5);
+    expect(a.y).toBeGreaterThan(0);
+    expect(a.y + a.height).toBeLessThan(h);
+    const sizes = await screen.evaluate((el) => { const k = el.getBoundingClientRect().width / 960; return ['.lap-code pre', '.used-in', '.sticker', '.pg-line', '.pg-play'].map((q) => parseFloat(getComputedStyle(el.querySelector(q)!).fontSize) * k); });
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
     await page.keyboard.press('Escape');
     await expect(screen).toHaveCount(0);
     await expect(closeup.locator('.house-closeup-frame[data-on]')).toHaveCount(0);
@@ -384,7 +389,7 @@ test.describe('2D house', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('.house-closeup [data-id="desk_laptop"]')).toBeFocused();
     await page.keyboard.press('Enter');
-    const game = page.getByRole('group', { name: 'Plant game' }), said = game.getByRole('status');
+    const game = page.getByRole('group', { name: 'Planty Foods' }), said = game.getByRole('status');
     const play = game.getByRole('button', { name: 'Play' });
     await play.focus();
     await page.keyboard.press('Enter');
@@ -396,8 +401,12 @@ test.describe('2D house', () => {
     // Escape ends the round, and only the round
     await page.keyboard.press('Escape');
     await expect(play).toBeFocused();
-    await expect(page.locator('.house-panel')).toBeVisible();
+    await expect(page.locator('.lap-popup')).toBeVisible();
     await page.keyboard.press('Enter');
+    // both bars are there; a wrong thing lowers them, full bloom fills them
+    const health = game.getByRole('meter', { name: 'Health' }), happy = game.getByRole('meter', { name: 'Happiness' });
+    await expect(health).toHaveAttribute('aria-valuenow', '40');
+    await expect(happy).toBeVisible();
     const gives: Record<string, string> = { 'some milk': 'Pour milk on it', 'a song': 'Play it a song', 'a cup of coffee': 'Give it a cup of coffee', 'a bedtime story': 'Read it a bedtime story', sunglasses: 'Put sunglasses on it', 'a joke': 'Tell it a joke', 'a tiny scarf': 'Knit it a tiny scarf' };
     for (let i = 0; i < 5; i++) {
       await expect(said).toHaveText(/^It's in the mood for /);
@@ -405,6 +414,7 @@ test.describe('2D house', () => {
       if (i === 1) {
         await game.getByRole('button', { name: Object.entries(gives).find(([k]) => k !== thing)![1] }).press('Enter');
         await expect(said).toHaveText(`Not now! It wants ${thing}`);
+        await expect(health).toHaveAttribute('aria-valuenow', '42'); // 40, 12 more for the first, 10 less for this
         await expect(game.locator('.pg-plant')).toHaveAttribute('data-stage', '1');
         await expect(said).toHaveText(`It's in the mood for ${thing}`);
       }
@@ -416,7 +426,7 @@ test.describe('2D house', () => {
     await expect(page.locator('.lap-editor')).toBeVisible();
     expect(Number(await page.evaluate(() => localStorage.getItem('pf:plant-best')))).toBeGreaterThan(1000);
     await page.keyboard.press('Escape');
-    await expect(page.locator('.lap-screen')).toHaveCount(0);
+    await expect(page.locator('.lap-popup')).toHaveCount(0);
   });
 
   test('under reduced motion the laptop is simply open, its code already there (#80)', async ({ page }) => {
@@ -425,8 +435,8 @@ test.describe('2D house', () => {
     await objectButton(page, /^Laptop/).click();
     await expect(page.locator('.house-closeup [data-id="desk_laptop"]')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.lap-screen')).toHaveAttribute('data-typed', 'true');
-    await expect(page.locator('.lap-screen')).toContainText('public void resetTo(int seconds)');
+    await expect(page.locator('.lap-editor')).toHaveAttribute('data-typed', 'true');
+    await expect(page.locator('.lap-popup')).toContainText('public void resetTo(int seconds)');
   });
 
   test('the trophy shelf cuts to its close-up; each trophy opens its own achievement (#50)', async ({ page }) => {
@@ -491,7 +501,7 @@ test.describe('2D house', () => {
       expect(hit, `sticker_${id} takes the tap at its centre`).toBe(true);
     }
     await closeup.getByRole('button', { name: 'PyTorch · Coursework and extras' }).click();
-    const panel = page.locator('.house-panel');
+    const panel = page.locator('.lap-popup');
     await expect(panel.locator('#skill-pytorch')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
@@ -502,7 +512,7 @@ test.describe('2D house', () => {
     await objectButton(page, /^Education papers/).click();
     await expect(closeup.locator('[data-id="papers_education"]')).toBeFocused();
     await closeup.getByRole('button', { name: 'Education papers · Education' }).click();
-    await expect(panel.locator('#education')).toBeVisible();
+    await expect(page.locator('.house-panel').locator('#education')).toBeVisible();
   });
 
   test('choosing a toy section in All sections leaves the toy box shut (#50)', async ({ page }) => {
@@ -1016,7 +1026,7 @@ test.describe('2D house on phones @phone', () => {
     expect(cap.y + cap.height).toBeLessThanOrEqual(bar.y);
   });
 
-  test('on a phone the laptop\'s screen is in its panel, in view as it opens (#80) @phone', async ({ page }) => {
+  test('on a phone the laptop\'s popup fills the screen: the typing, the coursework, the game (#80, #100) @phone', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note goes back on the wall
     await expect(page.locator('.house-note-pop')).toHaveCount(0);
@@ -1024,18 +1034,20 @@ test.describe('2D house on phones @phone', () => {
     const laptop = page.locator('.house-closeup [data-id="desk_laptop"]');
     await expect(laptop).toBeFocused();
     await page.keyboard.press('Enter');
-    const screen = page.locator('.house-panel .lap-screen');
+    const screen = page.locator('.lap-popup');
     await expect(screen).toContainText('package');
-    await expect(page.locator('.lap-screen')).toHaveCount(1);
-    await expect(screen).toBeInViewport({ ratio: 0.9 });
-    // the plant game (#97) under the typing: a whole round fits the screen, its buttons large enough to tap
+    await expect(page.locator('.house-panel')).toHaveCount(0);
+    await expect(screen.locator('.lap-editor')).toBeInViewport({ ratio: 0.9 });
+    await expect(screen.locator('#coursework .sticker').first()).toBeInViewport();
+    // the plant game (#97): a whole round fits the screen, its buttons large enough to tap
     await screen.getByRole('button', { name: 'Play' }).click();
     await expect(screen.locator('.pg-grid button')).toHaveCount(8);
     for (const b of await screen.locator('.pg-grid button').all()) expect(Math.min((await b.boundingBox())!.width, (await b.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
-    await expect(screen).toBeInViewport({ ratio: 0.9 });
+    await expect(screen.locator('.pg')).toBeInViewport({ ratio: 0.99 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await screen.getByRole('button', { name: 'Stop' }).click();
     await expect(screen.getByRole('button', { name: 'Play' })).toBeFocused();
+    await expect(screen.getByRole('button', { name: 'Play' })).toBeInViewport();
     await page.keyboard.press('Escape');
     await expect(screen).toHaveCount(0);
   });
@@ -1126,9 +1138,9 @@ test.describe('3D room (preview builds)', () => {
     await expect(education).toBeFocused(slow);
     await closeup.locator('[data-id="desk_laptop"]').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.lap-screen')).toContainText('package', { timeout: 120000 }); // (at under one frame a second, the typing itself comes late)
+    await expect(page.locator('.lap-popup')).toContainText('package', { timeout: 120000 }); // (at under one frame a second, the typing itself comes late)
     await page.keyboard.press('Escape');
-    await expect(page.locator('.lap-screen')).toHaveCount(0, slow);
+    await expect(page.locator('.lap-popup')).toHaveCount(0, slow);
   });
 
   test('the workbench shows the trophies on their own, in 3D and as the flat house frames (#80)', async ({ page }) => {

@@ -240,7 +240,7 @@ for k, o in enumerate(sheets, 1):
 root = D["desk_laptop"]
 lid = D["desk_laptop__lid"]
 R = root.matrix_world.copy()
-body, mats = merged([D[f"desk_laptop__{k}"] for k in ("base", "feet", "keywell", "keys", "trackpad", "hinge")], R)
+body, mats = merged([D[f"desk_laptop__{k}"] for k in ("base", "feet", "deck", "keywell", "keys", "legends", "trackpad", "hinge")], R)
 lap = add("desk_laptop", body, mats, R)
 pts = [R.inverted() @ (lid.matrix_world @ Vector(c)) for c in lid.bound_box]
 x0, x1 = min(p.x for p in pts), max(p.x for p in pts)

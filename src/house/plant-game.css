@@ -1,78 +1,103 @@
-/* The plant game (PlantGame.tsx). On the laptop everything is in the screen's own 960 x 600 pixels, which
-   show at 0.43 to 0.75 of that, so a button here is at least 110 of them each way (44 px on the glass). */
-.pg {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-  min-width: 0;
-  background: #1f2833;
-  color: #f3ecdf;
-  font: 700 24px/1.25 var(--font-body, Nunito, system-ui, sans-serif);
-  pointer-events: auto;
+/* Planty Foods (PlantGame.tsx): its pixel cover, and a round of it in the meadow. */
+@font-face {
+  font-family: 'Forge Arcade';
+  src: url(/fonts/forge-arcade.woff2) format('woff2');
+  font-display: swap;
 }
+.pg { position: relative; min-width: 0; color: #f3ecdf; font: 700 16px/1.25 var(--font-body, Nunito, system-ui, sans-serif); }
 .pg p { margin: 0; }
 .pg img { display: block; width: 100%; height: 100%; }
-.pg-plant { position: relative; flex: none; aspect-ratio: 4 / 5; }
+.pg button { border: 0; font: inherit; cursor: pointer; touch-action: manipulation; }
+
+/* ---- the cover: an old arcade game's title screen */
+.pg-cover { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; height: 300px; overflow: hidden; padding: 16px 12px; border-radius: 10px; background: #12395c; box-shadow: 0 0 0 1px #2d3743; text-align: center; }
+.pg-cover > picture { position: absolute; inset: 0; }
+.pg-cover > picture img { object-fit: cover; object-position: 50% 100%; }
+.pg-pixels { image-rendering: pixelated; }
+.pg-cover:not(:has(.pg-plant))::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgb(0 0 0 / 0.16) 0 2px, transparent 2px 4px); } /* the old screen's lines */
+.pg-cover > :is(p, button) { position: relative; z-index: 1; }
+.pg-title { font-size: 21px; font-weight: 800; text-wrap: balance; }
+.pg-title[data-pixels] { color: #ffe14d; font: 400 25px/1.35 'Forge Arcade', ui-monospace, monospace; text-transform: uppercase; white-space: nowrap; text-shadow: 3px 0 #14181f, -3px 0 #14181f, 0 3px #14181f, 0 -3px #14181f, 3px 3px #14181f, -3px -3px #14181f, 3px -3px #14181f, -3px 3px #14181f, 0 7px #a3281b; }
+.pg-cover .pg-line, .pg-cover .pg-title:not([data-pixels]) { padding: 3px 14px; border-radius: 8px; background: #14181f; }
+.pg-cover .pg-line { margin-top: auto; }
+.pg-play { min-width: 8em; min-height: 60px; padding: 0 1.2em; border-radius: 6px; background: #ffe14d; color: #14181f; font-size: 24px !important; font-weight: 800 !important; box-shadow: 0 0 0 3px #14181f, inset 0 -6px #d99a17, inset 0 4px #fff6b8; }
+.pg-play:hover { background: #fff07f; box-shadow: 0 0 0 3px #14181f, inset 0 -6px #d99a17, inset 0 4px #fff6b8, 0 0 22px 6px rgb(255 225 77 / 0.75); }
+.pg-play:active { transform: translateY(2px); }
+.pg-play[aria-busy] { opacity: 0.75; }
+.pg-cover .pg-plant { height: 54%; bottom: 27%; left: 50%; }
+
+/* ---- the plant. The meadow's picture is 3.18 high in the plant's units, the plant's own frame 3.1 (render_plant_game.py) */
+.pg-plant { position: absolute; z-index: 1; bottom: 3.3%; left: 50%; height: 97.5%; aspect-ratio: 4 / 5; transform: translateX(-50%); }
 .pg-plant > picture, .pg-grows, .pg-stage, .pg-stage > picture { position: absolute; inset: 0; }
 .pg-grows { transform-origin: 50% 71%; transition: transform 260ms cubic-bezier(0.3, 1.4, 0.5, 1), filter 200ms; }
 .pg-stage { opacity: 0; transform: scale(0.86); transform-origin: 50% 71%; transition: opacity 160ms, transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1); }
 .pg-stage[data-on] { opacity: 1; transform: none; }
-.pg-plant[data-mood='wrong'] .pg-grows { transform: rotate(11deg) scaleY(0.93); filter: saturate(0.45) brightness(0.8); }
+.pg-plant[data-sulks] .pg-grows { filter: saturate(0.6) brightness(0.9); }
+.pg-plant[data-mood='wrong'] .pg-grows { transform: rotate(11deg) scaleY(0.93); filter: saturate(0.4) brightness(0.8); }
+.pg-plant { transition: filter 180ms; }
+.pg-plant:hover { filter: drop-shadow(0 0 10px #fff3a0) drop-shadow(0 0 26px #8ee35a); }
 .pg-treat { position: absolute; left: 33%; top: 4%; width: 34%; aspect-ratio: 1; animation: pg-treat 620ms ease-in-out both; }
 .pg-treat:is([data-what='milk'], [data-what='coffee']) { --tip: -14deg; }
 @keyframes pg-treat {
-  0% { opacity: 0; transform: translateY(-30%) scale(0.7); }
+  0% { opacity: 0; transform: translateY(-20%) scale(0.7); }
   30% { opacity: 1; transform: none; }
   65% { opacity: 1; transform: translateY(24%) rotate(var(--tip, 8deg)); }
   100% { opacity: 0; transform: translateY(70%) scale(0.5); }
 }
-.pg-side { flex: 1; min-width: 0; }
-.pg-title { font-size: 1.25em; font-weight: 800; text-wrap: balance; }
-.pg .pg-line { margin: 0.35em 0 0.9em; font-weight: 600; text-wrap: balance; }
-.pg button { border: 0; font: inherit; cursor: pointer; touch-action: manipulation; }
-.pg button:focus-visible { outline: 0.22em solid #f0b46a; outline-offset: 0.12em; }
-.pg-play { min-width: 5.5em; padding: 0 1.1em; border-radius: 999px; background: #f0b46a; color: #14181f; }
-.pg-play:hover { background: #ffcb86; }
-.pg-play[aria-busy] { opacity: 0.75; }
-.pg-mood { display: flex; align-items: center; gap: 0.7em; margin-bottom: 0.7em; padding: 0.4em 0.9em; border-radius: 1em; background: #f3ecdf; color: #14181f; }
-.pg-mood picture { flex: none; width: 4em; height: 4em; padding: 0.2em; border-radius: 0.7em; background: #3b4756; }
-.pg-mood[data-mood='wrong'] { background: #f2c9bd; }
-.pg-mood[data-mood='right'] { background: #cfe3b4; }
-.pg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5em; }
-.pg-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.3em 0; border-radius: 0.7em; background: #3b4756; color: #f3ecdf; }
-.pg-pick:hover { background: #4b596b; }
+
+/* ---- a round: the meadow, the light on the plant, its bars, what it wants */
+.pg[data-playing] { flex: 1; display: flex; flex-direction: column; background: #16321f; }
+.pg-stage-area { position: relative; flex: none; height: clamp(300px, 100dvh - 290px, 460px); overflow: hidden; }
+.pg-stage-area > picture { position: absolute; inset: 0; }
+.pg-meadow { object-fit: cover; object-position: 50% 100%; }
+.pg-light { position: absolute; inset: 0; background:
+  radial-gradient(ellipse 17em 5em at 50% 91%, rgb(255 255 214 / 0.75), transparent 70%),
+  conic-gradient(from 162deg at 50% -18%, transparent 0deg, rgb(255 255 224 / 0.42) 8deg, rgb(255 255 224 / 0.58) 18deg, rgb(255 255 224 / 0.42) 28deg, transparent 36deg),
+  radial-gradient(ellipse at 50% 60%, transparent 34%, rgb(6 26 40 / 0.42)); }
+.pg-bars { position: absolute; z-index: 2; left: 10px; top: 10px; display: grid; gap: 6px; width: 172px; }
+.pg-bar { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; padding: 6px 10px 8px; border-radius: 10px; background: #14181f; font-size: 15px; line-height: 1.1; }
+.pg-bar b { font-variant-numeric: tabular-nums; }
+.pg-bar > i { grid-column: 1 / 3; height: 11px; overflow: hidden; border-radius: 6px; background: #46525f; }
+.pg-bar > i > i { display: block; height: 100%; border-radius: 6px; background: #62d26f; transition: width 220ms ease-out; }
+.pg-bar[data-kind='happy'] > i > i { background: #ffd24a; }
+.pg-bar[data-low] > i > i { background: #ff7d6b; }
+.pg-mood { position: absolute; z-index: 2; right: 10px; top: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 128px; padding: 8px; border-radius: 14px; background: #fffaf0; color: #14181f; text-align: center; }
+.pg-mood picture { width: 64px; height: 64px; padding: 4px; border-radius: 10px; background: #3b4756; }
+.pg-mood[data-mood='wrong'] { background: #ffcfc4; }
+.pg-mood[data-mood='right'] { background: #d4f0b2; }
+.pg-grid { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+.pg-pick { --glow: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 88px; padding: 4px 0; border-radius: 12px; background: #22303d; color: #fff; transition: transform 140ms, box-shadow 140ms, background 140ms; }
+.pg-pick picture { width: 56px; height: 56px; transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1), filter 140ms; }
+/* pointed at (or focused), each glows in its own colour */
+.pg-pick[data-what='milk'] { --glow: #9fd0ff; }
+.pg-pick[data-what='song'] { --glow: #ffd34d; }
+.pg-pick[data-what='coffee'] { --glow: #6fb4f2; }
+.pg-pick[data-what='story'] { --glow: #8f9bff; }
+.pg-pick[data-what='sunglasses'] { --glow: #ff6a5e; }
+.pg-pick[data-what='joke'] { --glow: #ff8a5c; }
+.pg-pick[data-what='scarf'] { --glow: #ff9aa8; }
+.pg-pick:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--glow) 26%, #1b2631); box-shadow: 0 0 0 3px var(--glow), 0 0 26px 4px color-mix(in srgb, var(--glow) 75%, transparent); transform: translateY(-3px); }
+.pg-pick:is(:hover, :focus-visible) picture { transform: scale(1.12) rotate(-4deg); filter: drop-shadow(0 0 9px var(--glow)); }
 .pg-pick:active { transform: scale(0.96); }
-.pg-pick picture { width: 3.6em; height: 3.6em; }
-.pg-stop { background: transparent; box-shadow: inset 0 0 0 2px #8794a5; }
+.pg-stop { background: #14181f; box-shadow: inset 0 0 0 2px #8794a5; }
 .pg-clock { font-size: 1.3em; font-variant-numeric: tabular-nums; }
 
-/* on the laptop */
-.lap-screen.is-placed .pg { flex: 0 0 44%; flex-direction: column; justify-content: center; gap: 0.4em; padding: 16px 24px; text-align: center; }
-.lap-screen.is-placed .pg-plant { height: 300px; }
-.lap-screen.is-placed .pg:not([data-playing]) .pg-plant[data-stage='0'] { margin-top: -110px; } /* (a sprout: the room over it is for the flower) */
-.lap-screen.is-placed .pg-side { flex: none; }
-.lap-screen.is-placed .pg-play { min-height: 112px; font-size: 1.25em; }
-.lap-screen.is-placed .pg[data-playing] { flex: 1; flex-direction: row; gap: 12px; padding: 20px 26px 20px 8px; text-align: left; }
-.lap-screen.is-placed .pg[data-playing] .pg-plant { height: 460px; margin-left: -8px; }
-.lap-screen.is-placed .pg[data-playing] .pg-side { flex: 1; }
-.lap-screen.is-placed .pg-mood { min-height: 124px; font-size: 27px; }
-.lap-screen.is-placed .pg-pick { min-height: 158px; font-size: 22px; }
-.lap-screen.is-placed .pg-pick picture { width: 100px; height: 100px; }
-
-/* in the panel, under the typing: one short row, so the stickers stay near; taller only while it is played */
-.house-panel .pg { gap: 14px; padding: 10px 14px; font-size: 15px; }
-.house-panel .pg-plant { height: 118px; }
-.house-panel .pg .pg-line { margin: 2px 0 8px; }
-.house-panel .pg-play { min-height: 44px; }
-.house-panel .pg[data-playing] { flex-direction: column; align-items: stretch; gap: 8px; }
-.house-panel .pg[data-playing] .pg-plant { height: 230px; align-self: center; }
-.house-panel .pg[data-playing] .pg-side { flex: none; }
-.house-panel .pg-mood { min-height: 68px; }
-.house-panel .pg-pick { min-height: 84px; font-size: 13px; }
+/* on the laptop itself (laptop.css: its own pixels, shown at 0.75 of that or more) */
+.is-placed .pg-cover { height: 100%; }
+.is-placed .pg-line { font-size: 20px; }
+.is-placed .pg-play { font-size: 28px !important; }
+.is-placed .pg-title:not([data-pixels]) { font-size: 24px; }
+.is-placed .pg-stage-area { flex: 1; height: auto; min-height: 0; }
+.is-placed .pg-bars { left: 18px; top: 16px; gap: 9px; width: 262px; }
+.is-placed .pg-bar { padding: 9px 14px 12px; font-size: 21px; }
+.is-placed .pg-bar > i { height: 17px; border-radius: 9px; }
+.is-placed .pg-mood { right: 18px; top: 16px; gap: 8px; width: 236px; padding: 14px; font-size: 23px; }
+.is-placed .pg-mood picture { width: 108px; height: 108px; }
+.is-placed .pg-grid { flex: none; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; padding: 12px 10px 14px; }
+.is-placed .pg-pick { min-height: 124px; font-size: 19px; }
+.is-placed .pg-pick picture { width: 78px; height: 78px; }
 @media (prefers-reduced-motion: reduce) {
-  .pg-grows, .pg-stage { transition: none; }
-  .pg-stage { transform: none; }
-  .pg-plant[data-mood='wrong'] .pg-grows { transform: none; }
+  .pg-grows, .pg-stage, .pg-pick, .pg-pick picture, .pg-bar > i > i { transition: none; }
+  .pg-stage, .pg-plant[data-mood='wrong'] .pg-grows, .pg-pick:is(:hover, :focus-visible, :active), .pg-pick:is(:hover, :focus-visible) picture { transform: none; }
   .pg-treat { animation: none; }
-  .pg-pick:active { transform: none; }
 }

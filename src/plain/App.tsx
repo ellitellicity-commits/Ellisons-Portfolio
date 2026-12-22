@@ -247,7 +247,7 @@ function Skills({ github }: { github: GithubData }) {
             .map((s) => (
               <li key={s.id} id={`skill-${s.id}`}>
                 <span className={`sticker sticker-${s.category}`}>{s.label}</span>
-                {s.note && <span className="used-in">: {s.note}</span>}
+                {s.note && <span className="used-in"><span className="used-in-colon">: </span>{s.note}</span>}
               </li>
             ))}
         </ul>

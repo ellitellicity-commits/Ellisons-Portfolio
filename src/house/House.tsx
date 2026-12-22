@@ -1,7 +1,6 @@
 // The 2D house (Step 3, #41): the room rendered in Blender, as layers, under real DOM.
 // Every clickable object is a real <button> over its drawing, in one roving-tabindex list;
 // the wall sign and welcome note are real text; panels show the real prerendered sections.
-import { createPortal } from 'react-dom';
 import { TIDY_MOVE, TIDY_STRIDE, tidyLength } from './tidy';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useStore } from 'zustand';
@@ -24,7 +23,7 @@ import './house.css';
 
 // the folder box's close-up loads when it is first opened (#50)
 const CloseUp = lazy(() => import('./CloseUp'));
-const LaptopScreen = lazy(() => import('./LaptopScreen'));
+const LaptopPopup = lazy(() => import('./LaptopPopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
@@ -829,8 +828,14 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [names]);
 
+  // the laptop on the desk is open: its screen, where the view shows it (large enough to read), is its popup's place
+  const laptopOpen = closeup === 'desk' && panel?.kind === 'section' && (panel.by === 'desk_laptop' || Boolean(panel.by?.startsWith('sticker_')));
+  const display = ab?.closeups?.desk?.screen;
+  const glassW = display ? (display[1]![0]! - display[0]![0]!) * sw : 0;
+  const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
+
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen ? ' has-laptop' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -921,7 +926,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
         onClick={(e) => {
           // a tap that missed every button: the nearest object within NEAR_TAP px takes it
-          if ((e.target as HTMLElement).closest('button, a, .house-panel, .house-note-pop')) return;
+          if ((e.target as HTMLElement).closest('button, a, .house-panel, .lap-popup, .house-note-pop')) return;
           const s = stageEl.current?.getBoundingClientRect();
           if (!s) return;
           const x = e.clientX - s.left, y = e.clientY - s.top;
@@ -1091,8 +1096,6 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               namesBelow={closeup === 'trophy_shelf'}
               frames={ab.closeups[closeup].frames}
               frameBase={`/art/house2d/${mood}/${artboard}/${closeup === 'trophy_shelf' ? 'trophies' : closeup}`}
-              t={t}
-              screen={vw >= 1024 ? ab.closeups[closeup].screen : undefined}
               open={panel?.kind === 'section' ? (panel.by ?? null) : null}
               live={room3d === 'on'}
               onHot={partHot}
@@ -1135,7 +1138,19 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
       </div>
 
-      {panel && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
+      {/* the laptop shows its section on its own screen (#100); every other section is in the panel, for now */}
+      {laptopOpen && (
+        <Suspense fallback={null}>
+          <LaptopPopup
+            t={t}
+            label={labelOf(data.objects.find((o) => o.id === 'desk_laptop') ?? data.objects[0]!)}
+            glass={glass}
+            focusId={panel?.kind === 'section' ? panel.focus : undefined}
+            onClose={closePanel}
+          />
+        </Suspense>
+      )}
+      {panel && !laptopOpen && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
         // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
@@ -1176,24 +1191,6 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
   // a project block or a folder opens its own card alone; See all shows the whole section (#50)
   const [all, setAll] = useState(false);
   const one = panel.kind === 'section' && panel.one && !all;
-
-  // the laptop's panel: its stickers light up one by one; where the panel covers the desk, the laptop's screen
-  // is in here, under the stickers' heading (before the section is scrolled to: its room is kept from the start)
-  const laptop = panel.kind === 'section' && (panel.by === 'desk_laptop' || Boolean(panel.by?.startsWith('sticker_')));
-  const [host, setHost] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    if (!laptop) return;
-    document.querySelectorAll<HTMLElement>('#coursework .sticker').forEach((s, i) => s.style.setProperty('--i', String(i)));
-    if (innerWidth >= 1024) return;
-    const el = document.createElement('div');
-    el.className = 'lap-host';
-    document.querySelector('#coursework > h3')?.after(el);
-    setHost(el);
-    return () => {
-      setHost(null);
-      el.remove();
-    };
-  }, [laptop]);
 
   // The real prerendered section moves into the panel while it is open, then goes home.
   useLayoutEffect(() => {
@@ -1279,8 +1276,7 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
         </div>
       ) : (
         <>
-          {host && createPortal(<Suspense fallback={null}><LaptopScreen t={t} /></Suspense>, host)}
-          <div className="house-panel-body" ref={slot} data-one={one || undefined} data-stickers={laptop || undefined} />
+          <div className="house-panel-body" ref={slot} data-one={one || undefined} />
         </>
       )}
     </div>
