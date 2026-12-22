@@ -459,6 +459,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [boxOpen, data.objects, toysOut, ab, closeup, carousel],
   );
+  /** A part of the close-up is pointed at or focused: the same answer as in the room (its sound; in 3D, its motion). */
+  const partHot = useCallback((id: string | null) => {
+    setHot(id);
+    if (id) sound.hover(id);
+  }, []);
   // the welcome note: back onto the wall, or off it again (#46)
   function settleNote() {
     const n = noteNow.current;
@@ -944,7 +949,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, lean, toysOut, tidying, rattle, panel }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, lean, toysOut, tidying, rattle, panel, closeup }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
               onMoved={(id, at) => setMoved(({ [id]: _, ...m }) => (at ? { ...m, [id]: at } : m))}
               onBoxed={(id) => {
                 sound.play('tidy-thunk');
@@ -970,6 +975,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           {/* a narrow highlight crosses the brass once (400 ms), clipped to the plate's own shape */}
           {hotObject?.id === 'nameplate' && hotLayer && !reducedMotion() && (
             <div className="house-glint" style={{ ...pct(hotLayer.rect), zIndex: 501, ['--m' as string]: `url(${hotLayer.file}-${width}.webp?v=${__ART_V__})` }} />
+          )}
+          {/* and along the trophies on their shelf, as in the 3D room */}
+          {hotObject?.id === 'trophy_shelf' && ringLayer?.cov && !reducedMotion() && (
+            <div className="house-glint is-shelf" style={{ ...pct(ringLayer.rect), zIndex: 501, ['--m' as string]: `url(${ringLayer.cov}-${width}.webp?v=${__ART_V__})` }} />
           )}
           {letters && layers.toybox__closed && (
             <div className="house-letters" style={{ ...pct(layers.toybox__closed.rect), zIndex: 499, ['--m' as string]: `url(/art/house2d/masks/${artboard}/engraving.webp?v=${__ART_V__})` }} onAnimationEnd={() => setLetters(false)} />
@@ -1078,6 +1087,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               masks={ab.closeups[closeup].masks}
               maskBase={`/art/house2d/masks/${artboard}/closeup_${closeup}`}
               namesBelow={closeup === 'trophy_shelf'}
+              frames={ab.closeups[closeup].frames}
+              frameBase={`/art/house2d/${mood}/${artboard}/trophies`}
+              open={panel?.kind === 'section' ? (panel.by ?? null) : null}
+              live={room3d === 'on' && closeup === 'trophy_shelf'}
+              onHot={partHot}
             />
           </Suspense>
         )}
