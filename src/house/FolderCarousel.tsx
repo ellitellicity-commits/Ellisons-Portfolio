@@ -97,7 +97,7 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
                   cards.current[i] = el;
                 }}
                 type="button"
-                className="house-carousel-card"
+                className={`house-carousel-card${o.id === HERO ? ' is-hero' : ''}`}
                 tabIndex={d === 0 ? 0 : -1}
                 aria-current={d === 0 || undefined}
                 onClick={(e) => (d === 0 ? onPick(o, e.currentTarget) : go(i))}
@@ -106,6 +106,7 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
                   <source type="image/avif" srcSet={`${dir}/${o.id}-640.avif?v=${__ART_V__}`} />
                   <img src={`${dir}/${o.id}-640.webp?v=${__ART_V__}`} alt="" draggable={false} decoding="async" loading={Math.abs(d) > 2 ? 'lazy' : 'eager'} />
                 </picture>
+                {o.id === HERO && <span className="house-carousel-gleam" aria-hidden="true" />}
                 <span className="house-carousel-name">{short}</span>
                 <span className="sr-only">{`${name.slice(short.length)} · ${rest} (${i + 1} of ${n})`}</span>
               </button>

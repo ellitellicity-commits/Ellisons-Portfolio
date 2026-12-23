@@ -8,6 +8,7 @@ lifted out. These are the scene's own, in plain colours, lit by the room as the 
 space: folder_01..11 (each its card, hooks, papers and tab), and build_open_folder.py's open_folder__*, about its hinge.
 The Runonrise folder has its own file and its own way of opening. Reads the scene and never saves it.
 """
+import math
 import os
 
 import bmesh
@@ -60,6 +61,16 @@ def node(name, meshes):
 def baked(o):
     me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg)
     me.transform(inv @ o.matrix_world)
+    if o.name.startswith("logo_"):  # (a patch is glued on: nobody sees the backs of its pieces, and their sides are half a
+        # millimetre: only its own rim keeps its side)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        mid = [(min(v.co[i] for v in bm.verts) + max(v.co[i] for v in bm.verts)) / 2 for i in (0, 2)]
+        r = max(v.co.x for v in bm.verts) - mid[0]
+        rim = lambda f: all(math.hypot(v.co.x - mid[0], v.co.z - mid[1]) > 0.97 * r for v in f.verts)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y > -0.5 and not (rim(f) and f.normal.y < 0.5)], context="FACES")
+        bm.to_mesh(me)
+        bm.free()
     return me, [s.material for s in o.material_slots if s.material]
 
 
