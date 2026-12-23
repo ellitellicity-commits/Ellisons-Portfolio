@@ -58,22 +58,109 @@
     animation: none;
   }
 }
-/* on the Runonrise folder's top edge in the flat house's carousel; while the sails play it is with them */
-.house:has(.sails) .house-carousel-rise {
-  visibility: hidden;
+.rise.is-waving[data-pose='cheer'] [data-is^='wave'] {
+  animation: none;
+  opacity: 0;
 }
-.house-carousel-rise {
+/* Pelari where it stands (Pelari.tsx): a button at its feet's place, and what it says beside it */
+.pelari {
   position: absolute;
-  left: 74%;
-  top: 15%;
-  animation: pf-fade-in 220ms ease 160ms both;
+  width: 0;
+  height: 0;
+  z-index: 5;
+}
+.pelari-button {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  transform: translateX(-50%);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pelari-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.pelari-button[data-hop] {
+  animation: pf-pelari-hop 520ms cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+.pelari-bubble {
+  position: relative;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 18px;
+  background: #fffaf0;
+  color: #1c2233;
+  font: 700 1rem/1.35 'Nunito', system-ui, sans-serif;
+  text-align: left;
+  box-shadow: 0 6px 18px rgb(8 10 20 / 0.35), 0 0 0 2px #f7c13a;
+  animation: pf-fade-in 140ms ease both;
+}
+.pelari-unsaid {
+  opacity: 0; /* (its place is kept, so the bubble never grows as it talks) */
+}
+.pelari-bubble::after {
+  content: '';
+  position: absolute;
+  border: 9px solid transparent;
+}
+/* in the 3D room: beside it, over the folder's other half */
+.pelari.is-beside .pelari-says {
+  position: absolute;
+  left: 46px;
+  bottom: 14px;
+  width: min(400px, 40vw);
+}
+.pelari.is-beside .pelari-bubble::after {
+  left: -17px;
+  bottom: 14px;
+  border-right-color: #fffaf0;
 }
 .fold-rise {
-  opacity: 1;
   transition: opacity 200ms ease;
 }
 @starting-style {
   .fold-rise {
     opacity: 0;
+  }
+}
+/* in the flat house: on the Runonrise folder's top edge, its words over its head */
+.pelari.is-over {
+  left: 74%;
+  top: 15%;
+  animation: pf-fade-in 220ms ease 160ms both;
+}
+.pelari.is-over .pelari-says {
+  position: absolute;
+  right: -56px;
+  bottom: 106px;
+  width: min(270px, 66vw);
+  display: flex;
+  justify-content: flex-end;
+}
+.pelari.is-over .pelari-bubble::after {
+  right: 46px;
+  bottom: -17px;
+  border-top-color: #fffaf0;
+}
+@keyframes pf-pelari-hop {
+  0%, 100% { transform: translateX(-50%); }
+  14% { transform: translateX(-50%) scale(1.08, 0.88); }
+  52% { transform: translate(-50%, -16px) scale(0.97, 1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pelari,
+  .pelari-button[data-hop],
+  .pelari-bubble {
+    animation: none;
   }
 }

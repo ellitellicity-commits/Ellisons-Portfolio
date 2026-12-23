@@ -487,7 +487,7 @@ const siteData = {
     'label.nameplate': 'Nameplate · All sections',
     'label.block': '{title} block · Projects',
     'label.flaskPaper': 'Paper flask · Research',
-    'label.flaskRa': 'Research assistant flask · Research',
+    'label.flaskRa': 'Research Assistant flask · Research',
     'label.controller': 'Controller · {section}',
     'label.prints': 'Photo prints · Photos',
     'label.shelf': 'Trophy shelf · Achievements',
@@ -498,7 +498,7 @@ const siteData = {
     'photos.count': 'Photo {n} of {total}', // new 2026-12-12, for the owner's OK
     'label.welcomeNote': 'Welcome note · Read it', // new 2026-12-12 (#46), for the owner's OK
     'label.trophy': '{name} trophy · Achievements',
-    'label.desk': 'Desk · Education, Interests and Coursework', // owner, 2026-12-23: the desk is one object; the wording is a draft for the owner's OK
+    'label.desk': 'Desk · Education, Interests and Coursework', // owner, 2026-12-23: the desk is one object; approved the same day
     'label.papersEducation': 'Education papers · Education',
     'label.papersInterests': 'Interests papers · Interests',
     'label.laptop': 'Laptop · Coursework and extras',
@@ -510,7 +510,7 @@ const siteData = {
     'house.loadFailed': "The house didn't load. Here is everything as plain text.",
     tryAgain: 'Try again',
     // What the mailbox says (owner, 2026-12-22, #100: "it talks saying hi, I'm so and so, do you want to send some
-    // mail to the owner of this house?"). Its name and the wording are drafts, for the owner's OK.
+    // mail to the owner of this house?"). Its lines were approved by the owner on 2026-12-23.
     'mail.hello': "Hi! I'm Letty, and I look after the mail. Want to send a letter to the owner of this house?",
     'mail.write': 'Write a letter',
     'mail.writing': "Wonderful! Take your time. I'm all ears. Well, all envelope.",
@@ -527,14 +527,19 @@ const siteData = {
     'papers.list': 'Back to the list',
     'papers.next': 'Turn the page',
     'papers.count': 'Page {n} of {total}',
-    // the talking flasks (#100): drafts for the owner's OK, facts from the resume and the paper
+    // the talking flasks (#100): approved by the owner 2026-12-23, facts from the resume and the paper
     'flask.more': 'Go on',
     'flask.again': 'Tell me again',
     'flask.wake': 'Wake it up',
     'flask.paper.1': "Eee, you picked me! I'm the paper flask, and guess what? I got accepted! I'm going to be a poster at PSB 2027!",
     'flask.paper.2': "Want to know my secret recipe? GraphTCR-Mamba! It predicts which immune cells grab onto which targets. Like finding the one key that fits. Click!",
     'flask.paper.3': "It took four authors to mix me, and Ellison's name comes first! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!",
-    'flask.ra.1': "Mmf. Five more minutes. Oh, hello. I'm the research assistant flask. I worked all summer at the GenTensor Lab.",
+    // Pelari, Runonrise's mascot (named by the owner, 2026-12-23); its lines approved the same day
+    'label.pelari': 'Pelari · Say hi',
+    'pelari.1': "Hi, I'm Pelari! It means runner. I never met a hill I didn't like.",
+    'pelari.2': "At Runonrise we spot customers who are about to leave, before they go. So I have to be quick!",
+    'pelari.3': "Ellison is a co-founder. I'm in charge of running up sails. Again? Again!",
+    'flask.ra.1': "Mmf. Five more minutes. Oh, hello. I'm the Research Assistant flask. I worked all summer at the GenTensor Lab.",
     'flask.ra.2': "It started with a leak. Answers were dripping between training and test, so the scores looked far too good. Ellison followed the drip and sealed it.",
     'flask.ra.3': "Then came three public benchmarks, one small, one enormous, all poured through the same pipeline. I got dizzy just watching.",
     'flask.ra.4': "After that, we helped build GraphTCR-Mamba. The purple flask never stops talking about it. I do. Good night.",
@@ -547,7 +552,7 @@ const siteData = {
     'plant.wants': "It's in the mood for {thing}",
     'plant.wrong': 'Yuck, not now! It wants {thing}!',
     'plant.done': 'Full bloom in {s} seconds!',
-    // its best times in a column of their own, and a funnier plant (owner, 2026-12-23): drafts for the owner's OK
+    // its best times in a column of their own, and a funnier plant (owner, 2026-12-23); approved the same day
     'plant.scores': 'Best times',
     'plant.scores.none': 'No blooms yet',
     'plant.time': '{s} seconds',

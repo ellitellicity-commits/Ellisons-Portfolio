@@ -9,7 +9,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { HouseObject } from './objects';
 import { HERO } from './folder-place';
-import Rise from './Rise';
+import Pelari from './Pelari';
+import { sailsDue } from './sails-due';
 
 export type FolderCarouselProps = {
   /** the folders, front of the box to back */
@@ -24,9 +25,14 @@ export type FolderCarouselProps = {
   onPick: (o: HouseObject, el: HTMLElement) => void;
   onBack: () => void;
   onMove?: () => void;
+  t: (key: string) => string;
+  /** a panel is open over it */
+  busy: boolean;
+  /** the sails are playing: Pelari is with them */
+  sailing: boolean;
 };
 
-export default function FolderCarousel({ items, dir, startId, label, back, prev, next, onPick, onBack, onMove }: FolderCarouselProps) {
+export default function FolderCarousel({ items, dir, startId, label, back, prev, next, onPick, onBack, onMove, t, busy, sailing }: FolderCarouselProps) {
   const [index, setIndex] = useState(() => Math.max(0, items.findIndex((o) => o.id === startId)));
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
   const wheel = useRef(0);
@@ -100,10 +106,11 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
                   <source type="image/avif" srcSet={`${dir}/${o.id}-640.avif?v=${__ART_V__}`} />
                   <img src={`${dir}/${o.id}-640.webp?v=${__ART_V__}`} alt="" draggable={false} decoding="async" loading={Math.abs(d) > 2 ? 'lazy' : 'eager'} />
                 </picture>
-                {o.id === HERO && d === 0 && <span className="house-carousel-rise"><Rise waving m={64} /></span>}
                 <span className="house-carousel-name">{short}</span>
                 <span className="sr-only">{`${name.slice(short.length)} · ${rest} (${i + 1} of ${n})`}</span>
               </button>
+              {/* (Pelari comes with the sails: before they have played it is not there yet) */}
+              {o.id === HERO && d === 0 && !sailing && !sailsDue() && <Pelari t={t} className="is-over" m={64} quiet={busy} />}
             </li>
           );
         })}

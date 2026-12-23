@@ -1216,6 +1216,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               onPick={(o, el) => open(o, el)}
               onBack={leaveCloseup}
               onMove={() => sound.play('folder-lift')}
+              t={t}
+              busy={Boolean(panel)}
+              sailing={Boolean(sails)}
             />
           </Suspense>
         )}
