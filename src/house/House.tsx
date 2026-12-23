@@ -5,6 +5,7 @@ import { TIDY_MOVE, TIDY_STRIDE, tidyLength } from './tidy';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { changeLight } from './light-fade';
 import { isFlask } from './flask-pose';
+import { BLOCKS_SHOWN, isBlock } from './block-intro';
 import { HERO } from './folder-place';
 import { sailsDue } from './sails-due';
 import type { Mark } from './SailCutscene';
@@ -34,6 +35,7 @@ const Steam = lazy(() => import('./Steam'));
 const SailCutscene = lazy(() => import('./SailCutscene'));
 const MailboxPopup = lazy(() => import('./MailboxPopup'));
 const FlaskPopup = lazy(() => import('./FlaskPopup'));
+const BlockPopup = lazy(() => import('./BlockPopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
@@ -539,8 +541,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // ---------------------------------------------------------- choreography
   const px = (p: Pt): Pt => [p[0] * stage.width, p[1] * stage.height];
   const mouth = (): Pt => px(ab?.pads.toybox_mouth ?? [0.5, 0.6]);
-  /** Where the open flask lies on the rug, px, if it is out of the box. */
-  const flaskFrom = () => {
+  /** Where the toy that is held up lies on the rug, px, if it is out of the box. */
+  const liesAt = () => {
     const r = panel?.kind === 'section' && toysOut.includes(panel.by) ? toyEl(panel.by)?.getBoundingClientRect() : null;
     return r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.74, h: r.height * 0.8 } : undefined;
   };
@@ -875,12 +877,18 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const mailOpen = panel?.kind === 'section' && panel.section === 'contact';
   // a flask is up in front of the visitor, talking
   const flaskOpen = panel?.kind === 'section' && isFlask(panel.by) ? panel.by : null;
+  // a building block is, with its project
+  const blockOpen = panel?.kind === 'section' && panel.section === 'projects' && isBlock(panel.by) ? panel.by : null;
+  const projectOf = (id: string) => {
+    const a = data.objects.find((o) => o.id === id)?.action;
+    return (a?.kind === 'section' && a.focus) || '';
+  };
   const display = ab?.closeups?.desk?.screen;
   const glassW = display ? (display[1]![0]! - display[0]![0]!) * sw : 0;
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -1208,7 +1216,27 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             label={labelOf(data.objects.find((o) => o.id === flaskOpen) ?? data.objects[0]!)}
             vw={vw}
             vh={typeof window === 'undefined' ? 0 : window.innerHeight}
-            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/flasks`, from: flaskFrom() }}
+            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/flasks`, from: liesAt() }}
+            onClose={closePanel}
+          />
+        </Suspense>
+      )}
+      {blockOpen && (
+        <Suspense fallback={null}>
+          <BlockPopup
+            id={blockOpen}
+            cardId={projectOf(blockOpen)}
+            t={t}
+            label={labelOf(data.objects.find((o) => o.id === blockOpen) ?? data.objects[0]!)}
+            vw={vw}
+            vh={typeof window === 'undefined' ? 0 : window.innerHeight}
+            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/blocks`, from: liesAt() }}
+            n={BLOCKS_SHOWN.indexOf(blockOpen) + 1}
+            total={BLOCKS_SHOWN.length}
+            onStep={(by) => {
+              const next = BLOCKS_SHOWN[(BLOCKS_SHOWN.indexOf(blockOpen) + by + BLOCKS_SHOWN.length) % BLOCKS_SHOWN.length]!;
+              setPanel({ kind: 'section', section: 'projects', focus: projectOf(next), one: true, by: next });
+            }}
             onClose={closePanel}
           />
         </Suspense>
@@ -1235,7 +1263,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
-      {panel && !laptopOpen && !folderOpen && !flaskOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
+      {panel && !laptopOpen && !folderOpen && !flaskOpen && !blockOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
         // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
