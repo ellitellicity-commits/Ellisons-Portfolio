@@ -3,7 +3,8 @@
 // files on the left sheet, its README on the coloured one. The folder itself is the room's (src/room3d/folders.ts).
 // Where the window is too small for two sheets side by side, they fill it, one under the other.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { COVER_MS, FLY_MS, READABLE, held, liftMs, markOn, sheets } from './folder-place';
+import { COVER_MS, FLY_MS, READABLE, SIDE_H, SIDE_W, held, liftMs, markOn, sheets } from './folder-place';
+import Rise from './Rise';
 import SailCutscene from './SailCutscene';
 import { sailsDue } from './sails-due';
 import './folder.css';
@@ -67,6 +68,8 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero =
         {t('putBack')}
       </button>
       <Pages ref={slot as never} className="fold-pages plain-list" />
+      {/* Runonrise's mascot stands on the open folder's top edge */}
+      {hero && lit && placed && <Rise waving className="fold-rise" m={Math.min(84, (h.y - (SIDE_H / 2) * h.px - 8) / 1.55)} x={h.x - SIDE_W * h.px * 0.2} y={h.y - (SIDE_H / 2) * h.px + 3} />}
       {sails && (
         <SailCutscene
           at={markOn(h)}
