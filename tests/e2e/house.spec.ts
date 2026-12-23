@@ -1889,6 +1889,23 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-carousel')).toHaveCount(0);
   });
 
+  test('a tablet turned upright in 3D gets the flat house, and stays there; turned back, 3D is on offer again', async ({ page }) => {
+    test.setTimeout(240000);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await enter(page);
+    await page.keyboard.press('Escape');
+    const see = page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' });
+    await see.click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(page.locator('.house')).toHaveAttribute('data-artboard', 'phone');
+    await expect(page.locator('.room3d-canvas')).toHaveCount(0);
+    await page.waitForTimeout(1500); // (it used to take its own leaving for a crash, and open again)
+    await expect(page.locator('.room3d-canvas')).toHaveCount(0);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(see).toBeVisible();
+  });
+
   test('in 3D the real controller comes up under its game menu, its stick leaning with the keys; closed, it lies on the rug again (#80, #100)', async ({ page }) => {
     test.setTimeout(240000);
     await enter(page);

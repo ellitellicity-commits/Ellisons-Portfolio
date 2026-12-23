@@ -2,7 +2,7 @@
 // The canvas fills the 2D house's stage box and starts at the 2D house's own camera
 // (CAM_house2d_desktop), so the room lines up with the house's DOM over it: the wall sign's text,
 // the object buttons, the hover labels and the keyboard list all keep working on top of it.
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
@@ -92,7 +92,8 @@ export default function Room3D(props: Room3DProps) {
   // Leaving the room makes the renderer drop its context half a second later, on purpose. That is not
   // a failure: reported as one, it threw out a visitor who had already opened the room again (#80).
   const here = useRef(true);
-  useEffect(() => {
+  // (a layout effect: it is marked as left the moment it goes, before the renderer lets go; turning a tablet does both at once)
+  useLayoutEffect(() => {
     here.current = true;
     return () => void (here.current = false);
   }, []);
