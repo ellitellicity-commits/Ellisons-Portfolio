@@ -425,11 +425,56 @@ test.describe('2D house', () => {
     await expect(papers).toBeFocused();
     await expect(shown).toHaveCount(0);
     await page.keyboard.press('Enter');
-    await expect(page.locator('.house-panel #interests')).toBeVisible();
+    await expect(page.locator('.pp-popup')).toBeVisible();
     await expect(shown).toHaveAttribute('data-frame', 'papers_interests__slid_3');
     await page.keyboard.press('Escape');
     await expect(shown).toHaveCount(0);
     await expect(papers).toBeFocused();
+  });
+
+  test('the Interests papers come up: the list in front, a sheet for each interest behind it with the owner\'s words (#100)', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Interests papers/).focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.house-closeup').getByRole('button', { name: /^Interests papers/ }).click();
+    const popup = page.locator('.pp-popup'), top = popup.locator('.pp-sheet[data-state="top"]');
+    await expect(page.locator('.house-panel')).toHaveCount(0); // no panel at the side
+    await expect(top.getByRole('heading', { name: 'Interests' })).toBeVisible();
+    await expect(top.getByRole('button')).toHaveText(['Soccer', 'Volleyball', 'HCI', 'UI/UX Engineering', 'Hanging out with friends']);
+    // picked in the list: its own sheet, with the page's real words; the others cannot be reached meanwhile
+    await top.getByRole('button', { name: 'HCI' }).click();
+    await expect(top.getByRole('heading')).toHaveText('HCI');
+    await expect(top.locator('.interest-note')).toContainText("I'll be honest: I'm still new here");
+    await expect(popup.locator('.pp-sheet:not([inert])')).toHaveCount(1);
+    await expect(popup.getByText('Page 4 of 6')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(top.getByRole('heading')).toHaveText('UI/UX Engineering');
+    await popup.getByRole('button', { name: 'Turn the page' }).click();
+    await expect(top.getByRole('heading')).toHaveText('Hanging out with friends');
+    await popup.getByRole('button', { name: 'Back to the list' }).click();
+    await expect(top.getByRole('button', { name: 'Hanging out with friends' })).toBeFocused(); // where the reader was
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+    expect(await page.locator('#interests .interest .interest-name').allTextContents()).toEqual(['Soccer', 'Volleyball', 'HCI', 'UI/UX Engineering', 'Hanging out with friends']); // home again, in order
+  });
+
+  test('the Education papers show both schools at once; under reduced motion too, and both papers pass axe (#100)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    const popup = page.locator('.pp-popup'), passes = async () => {
+      const axe = await new AxeBuilder({ page }).include('.pp-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+    };
+    await objectButton(page, /^Education papers/).click();
+    await page.locator('.house-closeup').getByRole('button', { name: /^Education papers/ }).click();
+    await expect(popup.locator('.card .title')).toHaveText(['York University Lassonde School of Engineering', 'Algoma University Brampton Campus']);
+    for (const card of await popup.locator('.card').all()) await expect(card).toBeInViewport({ ratio: 1 });
+    await passes();
+    await popup.getByRole('button', { name: 'Put it back' }).click();
+    await page.locator('.house-closeup').getByRole('button', { name: /^Interests papers/ }).click();
+    await passes();
+    await popup.getByRole('button', { name: 'Volleyball' }).click();
+    await passes();
   });
 
   test('the laptop opens, its screen types real Java, its coursework is on it too, and it shuts again (#80, #100)', async ({ page }) => {
@@ -589,7 +634,7 @@ test.describe('2D house', () => {
     await objectButton(page, /^Education papers/).click();
     await expect(closeup.locator('[data-id="papers_education"]')).toBeFocused();
     await closeup.getByRole('button', { name: 'Education papers · Education' }).click();
-    await expect(page.locator('.house-panel').locator('#education')).toBeVisible();
+    await expect(page.locator('.pp-popup .card')).toHaveCount(2);
   });
 
   test('choosing a toy section in All sections leaves the toy box shut (#50)', async ({ page }) => {
@@ -1513,9 +1558,9 @@ test.describe('3D room (preview builds)', () => {
     const education = closeup.locator('[data-id="papers_education"]');
     await expect(education).toBeFocused(slow);
     await page.keyboard.press('Enter');
-    await expect(page.locator('.house-panel #education')).toBeVisible(slow);
+    await expect(page.locator('.pp-popup .card')).toHaveCount(2, slow);
     await page.keyboard.press('Escape');
-    await expect(page.locator('.house-panel')).toHaveCount(0, slow);
+    await expect(page.locator('.pp-popup')).toHaveCount(0, slow);
     await expect(education).toBeFocused(slow);
     await closeup.locator('[data-id="desk_laptop"]').focus();
     await page.keyboard.press('Enter');
