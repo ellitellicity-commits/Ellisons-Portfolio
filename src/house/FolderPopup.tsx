@@ -68,9 +68,9 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero =
         {t('putBack')}
       </button>
       <Pages ref={slot as never} className="fold-pages plain-list" />
-      {/* Pelari, Runonrise's mascot, stands on the open folder's top edge */}
+      {/* Pelari, Runonrise's mascot, sits on the open folder's top edge */}
       {hero && lit && placed && (
-        <Pelari t={t} className="fold-rise is-beside" m={Math.min(76, (h.y - (SIDE_H / 2) * h.px - 20) / 1.55)} style={{ left: h.x - SIDE_W * h.px * 0.2, top: h.y - (SIDE_H / 2) * h.px + 3 }} />
+        <Pelari t={t} className="fold-rise is-beside" m={Math.min(76, (h.y - (SIDE_H / 2) * h.px - 20) / 1.55)} style={{ left: h.x - SIDE_W * h.px * 0.2, top: h.y - (SIDE_H / 2) * h.px }} />
       )}
       {sails && (
         <SailCutscene
