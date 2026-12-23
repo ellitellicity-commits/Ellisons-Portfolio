@@ -1631,6 +1631,26 @@ test.describe('2D house on phones @phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
+  test('on a phone held upright the desk faces the visitor: the papers side by side, the laptop under them (owner, 2026-12-23) @phone', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await objectButton(page, /^Desk/).first().click();
+    const at = async (id: string) => (await page.locator(`.house-closeup-part[data-id="${id}"]`).boundingBox())!;
+    const [edu, fun, laptop] = [await at('papers_education'), await at('papers_interests'), await at('desk_laptop')];
+    expect(fun.x).toBeGreaterThanOrEqual(edu.x + edu.width - 4);
+    expect(Math.abs(fun.y - edu.y)).toBeLessThan(20);
+    for (const sheet of [edu, fun]) expect(sheet.height).toBeGreaterThan(sheet.width * 1.2); // upright, not on its side
+    expect(laptop.y).toBeGreaterThan(edu.y + edu.height);
+    expect(laptop.width).toBeGreaterThan(laptop.height);
+    // the room is wider than the screen, and nothing can slide it aside (GitHub's machine did, by 29 px)
+    expect(await page.locator('.house').evaluate((e) => { e.scrollLeft = 50; e.scrollTop = 50; return [e.scrollLeft, e.scrollTop]; })).toEqual([0, 0]);
+    const { width } = page.viewportSize()!;
+    for (const b of [edu, fun, laptop]) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(width);
+    }
+  });
+
   test('on a phone the laptop\'s popup fills the screen: the typing, the coursework, the game (#80, #100) @phone', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note goes back on the wall

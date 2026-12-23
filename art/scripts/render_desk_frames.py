@@ -77,6 +77,8 @@ def sheet_axes(o):
     pts = [o.matrix_world @ v.co for v in o.data.vertices]
     a = -box_fit_2d([(p.x, p.y) for p in pts])
     a = (a + math.pi / 4) % (math.pi / 2) - math.pi / 4
+    if ARTBOARD == "phone":  # noqa: F821  (there they lie turned a quarter, build_closeups.py)
+        a += math.pi / 2
     y = Vector((-math.sin(a), math.cos(a), 0))
     mid = sum(pts, Vector()) / len(pts)
     return mid + y * 0.1485, -y  # the middle of its far edge (the clip), and the way out toward the visitor

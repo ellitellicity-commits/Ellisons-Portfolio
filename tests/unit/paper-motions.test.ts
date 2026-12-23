@@ -75,18 +75,27 @@ describe('the papers in the 3D room', () => {
     run(1000);
     same(pose(), before);
   });
-  it('flutters the corner and lays it flat again', () => {
+  it('lifts the corner once, softly, and lays it flat again', () => {
     expect(flutter(0)).toBe(0);
-    expect(flutter(150)).toBeGreaterThan(0.8);
-    expect(flutter(750)).toBeLessThan(flutter(450));
-    expect(flutter(900)).toBe(0);
+    // up once, down once (owner, 2026-12-23: three quick flips looked like a glitch), and never a jump
+    const path = Array.from({ length: 111 }, (_, i) => flutter(i * 10)), top = path.indexOf(Math.max(...path));
+    expect(path[top]).toBeCloseTo(1, 2);
+    path.forEach((v, i) => i && expect(i <= top ? v - path[i - 1]! : path[i - 1]! - v).toBeGreaterThanOrEqual(0));
+    expect(Math.max(...path.map((v, i) => (i ? Math.abs(v - path[i - 1]!) : 0)))).toBeLessThan(0.06);
+    expect(flutter(1100)).toBe(0);
     const { m, get, run } = desk();
     const ys = () => Array.from({ length: get('papers_education__sheets').geometry.attributes.position!.count }, (_, i) => get('papers_education__sheets').geometry.attributes.position!.getY(i));
     m.hot('papers_education');
-    run(150);
-    expect(Math.max(...ys())).toBeGreaterThan(0.004);
+    run(370);
+    const high = Math.max(...ys());
+    expect(high).toBeGreaterThan(0.004);
+    // pointed at again while it is up: it goes on, it does not drop flat and start over
     m.hot(null);
-    run(1000);
+    m.hot('papers_education');
+    run(16);
+    expect(Math.max(...ys())).toBeGreaterThan(high * 0.9);
+    m.hot(null);
+    run(1100);
     expect(Math.max(...ys().map(Math.abs))).toBeLessThan(1e-6);
     expect(m.busy).toBe(false);
   });

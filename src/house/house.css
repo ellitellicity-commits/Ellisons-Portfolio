@@ -12,6 +12,7 @@ html[data-view='house'] body {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  overflow: clip; /* the room is wider than the screen: hidden, the browser could still scroll it aside to reach a button */
   background: var(--room-paneling-deep);
   color: var(--text);
 }
@@ -1373,6 +1374,11 @@ html[data-room3d='on'] .house-sign {
 .house-closeup .house-glint {
   opacity: 0.75;
   animation-duration: 520ms;
+}
+/* over white paper a bright one washes the words out (owner, 2026-12-23) */
+.house-closeup .house-glint.is-paper {
+  opacity: 0.28;
+  animation-duration: 900ms;
 }
 @keyframes pf-glint {
   to {
