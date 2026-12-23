@@ -68,6 +68,10 @@
   opacity: 0;
   border-radius: 50%;
 }
+/* Pelari is seen only once it runs in, never while the folder is still on its way */
+.sails:not([data-on]) .rise {
+  visibility: hidden;
+}
 .sails-spark {
   translate: -50% -50%;
   background: radial-gradient(closest-side, #fff4dc, rgb(247 193 58 / 0.75) 30%, rgb(254 144 46 / 0.25) 62%, transparent);

@@ -353,12 +353,24 @@ test.describe('2D house', () => {
     await objectButton(page, /^Folder box/).click();
     while (!(await card.textContent())!.includes('Runonrise')) await page.keyboard.press('ArrowLeft');
     await page.waitForTimeout(500); // the carousel comes to rest
+    // Pelari is seen only once it runs in, never while the sails are still to start (owner, 2026-12-23)
+    await page.evaluate(() => {
+      const w = window as unknown as { early: number };
+      w.early = 0;
+      const look = () => {
+        const r = document.querySelector('.sails:not([data-on]) .rise');
+        if (r && getComputedStyle(r).visibility !== 'hidden') w.early++;
+        requestAnimationFrame(look);
+      };
+      look();
+    });
     await card.click();
     await expect(sails).toHaveAttribute('data-on', 'true');
     // the supplied file sits exactly on the folder's own emblem
     const [mark, box] = [await sails.locator('.sails-file').boundingBox(), await card.locator(':scope > picture img').boundingBox()];
     expect(mark!.x + mark!.width / 2).toBeCloseTo(box!.x + box!.width * 0.5005, -1);
-    await expect(sails.locator('.rise')).toHaveCount(1); // Runonrise's mascot runs in with them (owner, 2026-12-23)
+    expect(await page.evaluate(() => (window as unknown as { early: number }).early)).toBe(0);
+    await expect(sails.locator('.rise')).toBeVisible(); // Runonrise's mascot runs in with them (owner, 2026-12-23)
     await page.keyboard.press('Escape'); // skips the sails, and only them
     await expect(sails).toHaveCount(0);
     await expect(panel.locator('.card-runonrise .title')).toBeVisible();
