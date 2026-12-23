@@ -1,6 +1,6 @@
 // "See it in 3D" / "Flat house" (DESIGN.md, Views; Step 5, #80). Offered never on phones or weak
 // devices, only with WebGL2, only on the wide render (the portrait one has no 3D camera yet), and
-// until Step 5 ships only on preview and dev builds. A lazy part of the house, so the house's first
+// on the live site since 2026-12-23 (ROOM3D_SHIPPED). A lazy part of the house, so the house's first
 // download stays in its budget; ?view=3d opens the room as soon as it is here.
 import { useEffect, useState } from 'react';
 import { ROOM3D_SHIPPED } from '../boot/flags';
