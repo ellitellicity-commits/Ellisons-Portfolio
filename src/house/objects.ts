@@ -2,6 +2,7 @@
 // what it opens, and which rendered layer or mask it sits on. Pure, so the prerender can build
 // it from the content file (and write it into the page as JSON, like the UI strings) and the
 // unit tests can check it. Labels follow CONTENT.md: "Object · Section".
+import { BLOCKS } from './blocks';
 import type { SiteContent } from '../content/types';
 import type { GithubData } from '../content/github-types';
 import { repoAnchor } from '../plain/App';
@@ -28,13 +29,6 @@ export type HouseObject = {
 
 const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? `{${k}}`);
-
-export const BLOCKS = [
-  ['block_golazo26', 'golazo26'],
-  ['block_vault', 'vault'],
-  ['block_floodnet-jamaica', 'floodnet'],
-  ['block_pomodorocritter', 'pomodorocritter'],
-] as const;
 
 export const TROPHIES = ['trophy_1_cup', 'trophy_2_bolt', 'trophy_3_plaque', 'trophy_4_medal'] as const;
 

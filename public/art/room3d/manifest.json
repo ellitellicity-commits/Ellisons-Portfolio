@@ -1,11 +1,14 @@
 {
  "note": "Built by scripts/optimize-glb.ts (Step 4, #44). Lightmaps: KTX2 data (NoColorSpace) on TEXCOORD_1; light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png). glossmaps: the sheen as seen from the 2D camera (glossy direct + indirect with its colour, art/scripts/bake_lightmaps.py --pass gloss), same encoding and UV; added to the lightmapped surfaces as it is (no surface colour), in place of environment reflections. outside.glb: unlit backdrops (pf_unlit), one sRGB image per mood on TEXCOORD_0. pile.glb: each prototype node matrix is its dequantization; piece matrix = piece TRS x node matrix.",
  "files": {
+  "blocks-fine.glb": 548,
+  "controller-fine.glb": 273,
   "bridge.glb": 504,
   "desk.glb": 564,
   "extras.glb": 769,
   "folderbox.glb": 304,
   "engine-fine.glb": 76,
+  "flasks-fine.glb": 1468,
   "folders-fine.glb": 171,
   "furniture.glb": 2220,
   "mailbox-fine.glb": 106,

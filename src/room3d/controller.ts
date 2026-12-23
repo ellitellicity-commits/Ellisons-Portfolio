@@ -8,14 +8,14 @@
 // same with held frames (src/house/controller-motion.ts).
 import * as THREE from 'three';
 
-const LEAN = THREE.MathUtils.degToRad(12);
+export const LEAN = THREE.MathUtils.degToRad(12);
 const REACH = 0.06; // m: the pointer this far from a stick leans it all the way
 const FOLLOW_MS = 55; // how fast a stick follows
 const BACK_MS = 80; // and eases back (all but still after 250 ms)
 const CIRCLE_MS = 640;
 const BLINK = [120, 240]; // lit, dark until here, then lit for good
-const LIT = 45; // x the trace its material glows with at rest (more, and the amber washes out to white)
-const PRESS_M = 0.004;
+export const LIT = 45; // x the trace its material glows with at rest (more, and the amber washes out to white)
+export const PRESS_M = 0.004;
 const PRESS = [60, 200, 320]; // down, held until, up again (ms)
 const UP = new THREE.Vector3(0, 1, 0);
 

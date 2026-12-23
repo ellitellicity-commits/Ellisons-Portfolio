@@ -1,0 +1,162 @@
+/* A trophy held up over its brass plaque (TrophyPopup.tsx, #100). The plaque is a Blender render, cut in nine. */
+.tp-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 640; /* under the top bar */
+  overflow: hidden;
+  pointer-events: none;
+}
+.tp-popup :is(.btn, .tp-plaque) {
+  pointer-events: auto;
+}
+.tp-glow {
+  position: absolute;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(255 214 130 / 0.34), rgb(255 200 110 / 0.12) 48%, transparent);
+  animation: pf-fade-in 500ms ease both;
+}
+.tp-body {
+  position: absolute;
+  filter: drop-shadow(0 18px 16px rgb(8 6 10 / 0.5));
+}
+.tp-body img,
+.tp-shine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.tp-shine {
+  mask-size: 100% 100%;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 250 225 / 0.75) 50%, transparent 58%) 0 0 / 300% 100% no-repeat;
+  background-position: 130% 0;
+  animation: tp-shine 900ms ease-in-out 520ms 1 both;
+}
+@keyframes tp-shine {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+.tp-confetti {
+  position: absolute;
+  top: -40px;
+  max-width: none;
+  user-select: none;
+  opacity: 0;
+  animation: tp-fall 2s cubic-bezier(0.3, 0.2, 0.7, 0.9) both;
+}
+@keyframes tp-fall {
+  0% { opacity: 1; transform: none; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(26px, 92vh) rotate(var(--turn)); }
+}
+.tp-under {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  width: min(94vw, 720px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tp-plaque {
+  flex: 0 1 auto;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 24px solid transparent;
+  border-image: url(/art/house2d/trophies/plaque.webp) 110 fill / 40px stretch;
+  padding: 0 26px;
+  margin: 0 auto;
+  width: 100%;
+  outline: none;
+  filter: drop-shadow(0 14px 16px rgb(8 6 10 / 0.45));
+  animation: pf-fade-in 260ms ease 160ms both;
+}
+.tp-plaque:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.tp-plaque .card {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #2f1b06;
+  text-align: center;
+}
+/* cut into the brass: its lower edges catch the light */
+.tp-plaque .engraving {
+  order: 1;
+  margin: 0;
+  color: #2f1b06;
+  font: 400 clamp(1rem, 0.85rem + 0.55vw, 1.25rem) / 1.35 'Bagel Fat One', Nunito, system-ui, sans-serif;
+  text-shadow: 0 1px 0 rgb(255 240 200 / 0.75);
+}
+.tp-plaque .engraving-head {
+  font-size: 1.5em;
+  line-height: 1.2;
+}
+.tp-plaque .engraving-italic {
+  font-style: italic;
+}
+.tp-plaque :is(.label, .engraving-title) {
+  display: none; /* (said by the trophy itself) */
+}
+/* the resume's own words */
+.tp-plaque .card > p:not(.label, .engraving) {
+  order: 2;
+  max-width: none;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1.5px solid rgb(70 42 10 / 0.45);
+  color: #2f1b06;
+  font: 700 1rem / 1.4 Nunito, system-ui, sans-serif;
+}
+.tp-nav {
+  flex: none;
+  display: flex; /* one row, so that it never takes the plaque's room */
+  gap: 8px;
+}
+.tp-nav .btn {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+  text-align: center;
+}
+.tp-nav .btn[aria-current] {
+  background: #7a4f0c;
+  color: #fff;
+}
+/* the shelf behind it, out of focus */
+.house.has-panel[data-trophy] :is(.house-art, .house-sign, .house-closeup-art, .house-closeup-frame) {
+  filter: blur(7px) brightness(0.55);
+  transition: filter 420ms ease;
+}
+.house[data-trophy] :is(.house-objects, .house-tidy, .house-label, .house-outline, .house-closeup-parts, .house-closeup-ring, .house-glint) {
+  visibility: hidden;
+}
+@media (max-aspect-ratio: 4 / 5) {
+  .tp-nav {
+    flex-wrap: wrap;
+  }
+  .tp-nav .btn {
+    flex-basis: 40%;
+  }
+  .tp-plaque {
+    border-width: 20px;
+    border-image-width: 32px;
+    padding: 0 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-popup *,
+  .house.has-panel[data-trophy] :is(.house-art, .house-closeup-art) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

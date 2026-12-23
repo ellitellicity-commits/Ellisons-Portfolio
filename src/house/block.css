@@ -1,0 +1,188 @@
+/* A building block, up in front of the visitor with its project beside it (BlockPopup.tsx, #100), each in its own colours. */
+.bl-popup {
+  --ink: #1c2233;
+  --paper: #fffaf0;
+  --tone: #2f7a45;
+  position: fixed;
+  inset: 0;
+  z-index: 640; /* under the top bar */
+  overflow: hidden;
+  pointer-events: none;
+}
+.bl-popup[data-block='block_vault'] {
+  --tone: #7a5310;
+}
+.bl-popup[data-block='block_floodnet-jamaica'] {
+  --tone: #1f5f93;
+}
+.bl-popup[data-block='block_pomodorocritter'] {
+  --tone: #a8322a;
+  --paper: #fff6f2;
+}
+.bl-popup .btn,
+.bl-popup .bl-page {
+  pointer-events: auto;
+}
+.bl-stage {
+  position: absolute;
+  inset: 0;
+}
+.bl-body {
+  position: absolute;
+}
+.bl-art {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 78%;
+  filter: drop-shadow(0 26px 22px rgb(8 6 10 / 0.45));
+}
+.bl-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  user-select: none;
+}
+.bl-frame[data-on] {
+  opacity: 1;
+}
+.bl-prop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  user-select: none;
+  will-change: transform, opacity;
+}
+/* GOLAZO!, one letter after the other */
+.bl-word {
+  position: absolute;
+  margin: 0;
+  translate: -50% -60%;
+  white-space: nowrap;
+  color: #ffd84a;
+  font-family: var(--font-name, Modak), Nunito, sans-serif;
+  line-height: 1;
+  -webkit-text-stroke: 0.05em #14361f;
+  paint-order: stroke fill;
+  opacity: 0;
+}
+.bl-word[data-on='true'] {
+  opacity: 1;
+}
+.bl-word[data-on='true'] span {
+  display: inline-block;
+  animation: bl-letter 460ms cubic-bezier(0.2, 1.5, 0.4, 1) calc(var(--i) * 45ms) both;
+}
+.bl-word[data-on='false'] {
+  transition: opacity 260ms ease;
+}
+@keyframes bl-letter {
+  from { opacity: 0; transform: translateY(70%) scale(0.2) rotate(-18deg); }
+}
+/* the project's own page */
+.bl-side {
+  position: absolute;
+  top: 76px;
+  bottom: 20px;
+  left: 49%;
+  right: max(20px, 4%);
+  max-width: 660px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  animation: pf-fade-in 240ms ease 200ms both;
+}
+.bl-page {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: 12px solid var(--tone);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 18px 44px rgb(8 10 20 / 0.45);
+  outline: none;
+}
+.bl-page:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.bl-page > .card {
+  margin: 0;
+  padding: 24px 30px 26px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  box-shadow: none;
+}
+.bl-page > .card :is(.title, .subtitle, li, p) {
+  color: var(--ink);
+}
+.bl-page > .card > .title {
+  color: var(--tone);
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+}
+.bl-page > .card a:not(.sticker) {
+  color: #2b4390;
+}
+.bl-page > .card .bullets li::marker {
+  color: var(--tone);
+}
+.bl-nav {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bl-nav .btn {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+  text-align: center;
+}
+.bl-nav .btn[aria-current] {
+  background: var(--tone);
+  color: #fff;
+}
+/* the room behind it, out of focus; the one on the rug is not there: it is in front of you */
+.house.has-panel[data-block] .house-art,
+.house.has-panel[data-block] .house-sign {
+  filter: blur(7px) brightness(0.62);
+  transition: filter 420ms ease;
+}
+.house[data-block] :is(.house-objects, .house-tidy, .house-label, .house-outline) {
+  visibility: hidden;
+}
+.house[data-block='block_golazo26'] .house-art [data-group='block_golazo26'],
+.house[data-block='block_vault'] .house-art [data-group='block_vault'],
+.house[data-block='block_floodnet-jamaica'] .house-art [data-group='block_floodnet-jamaica'],
+.house[data-block='block_pomodorocritter'] .house-art [data-group='block_pomodorocritter'] {
+  opacity: 0;
+}
+@media (max-aspect-ratio: 4 / 5) {
+  .bl-side {
+    top: calc(92px + min(33vh, 84vw));
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .bl-page > .card {
+    padding: 16px 18px 20px;
+  }
+  .bl-nav .btn {
+    flex-basis: 40%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bl-popup *,
+  .house.has-panel[data-block] .house-art {
+    animation: none !important;
+    transition: none !important;
+  }
+}
