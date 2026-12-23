@@ -263,20 +263,7 @@ Every skill on the resume, in its wording and grouping. "Used in" lists are deri
 
 ### Coursework and extras (the desk laptop)
 
-Panel title: "Coursework and extras". One line each, resume facts only.
-
-| Sticker | Note |
-|---|---|
-| RISC-V Assembly | Programming at the processor's own level |
-| MySQL | JOINs, Subqueries, Normalization |
-| CUDA | Research: trains GraphTCR-Mamba on GPUs |
-| Stanford CS224W | Course: Stanford's Machine Learning with Graphs |
-| PyTorch | Research: what GraphTCR-Mamba is built with |
-| PyTorch Geometric | Research: holds the graphs in GraphTCR-Mamba |
-| Graph Attention Networks | Research: the attention inside GraphTCR-Mamba |
-| Recharts | Project: draws the charts in Runonrise's CRM |
-
-(Owner, 2026-12-23: "instead of saying where they are Listed at, let them know what or why this is listed as a skill". New wording, **for the owner's OK**. Where each comes from: PyTorch, PyTorch Geometric and CUDA from the GraphTCR-Mamba code and its run script; graph attention from the public manuscript, "two-head, edge-aware graph attention over the sparse similarity graph"; Recharts from the Runonrise front end; CS224W is the course's own title. MySQL is the resume's own detail. What RISC-V and MySQL were used for is not written down anywhere, so their lines only say what they are: the owner can add it, [#123](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/123).)
+Panel title: "Coursework and extras". The eight names alone, no line for any of them (owner, 2026-12-23: "Let's keep it simple for now, and only highlight the Coursework and Extras without any descriptions"): RISC-V Assembly, MySQL, Recharts, PyTorch, PyTorch Geometric, CUDA, Graph Attention Networks, Stanford CS224W. The button that stops them: "Pause" (`tape.pause`).
 
 ---
 
@@ -471,7 +458,7 @@ Held back (never in the repo, the build or this file's data): two photos named i
 - **Rate limited:** The mailbox is full for now. Try again in a few minutes.
 - **What the mailbox says** (`ui['mail.*']`, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100); lines approved by the owner 2026-12-23):
   (reworded 2026-12-23, after the owner's "it should be saying 'Want to send a letter'")
-  - a box left empty or wrong, since 2026-12-23 (owner: "don't make it a default pop up, let's add our own textbox and letters that give it a spark"; wording **for the owner's OK**), a note under the box itself: "Knock knock! Who is this letter from?", "Psst! Which address should the reply go to?", "Whoops! Check this email address.", "Uh oh! The page is still blank."; Letty adds "So close! That address looks a little off. Could you check it for me?" when only the address is wrong
+  - a box left empty or wrong, since 2026-12-23 (owner: "don't make it a default pop up, let's add our own textbox and letters that give it a spark"; wording approved by the owner the same day), a note under the box itself: "Knock knock! Who is this letter from?", "Psst! Which address should the reply go to?", "Whoops! Check this email address.", "Uh oh! The page is still blank."; Letty adds "So close! That address looks a little off. Could you check it for me?" when only the address is wrong
   - hello, once a visit: "Hi! I'm Letty, and I look after the mail. Want to send a letter to the owner of this house?" with the button "Write a letter"
   - as the letter opens: "Wonderful! Take your time. I'm all ears. Well, all envelope."; on a later visit to it: "You're back! Want to send another letter? Here's a fresh sheet."
   - something missing: "Hold on, I can't deliver this yet. Something is missing. Could you check it once more?"
@@ -514,7 +501,7 @@ No email address or phone number is shown anywhere.
 | `lampOn`, `lampOnly`, `lampOff` | Too dark? Turn on the light / Turn on the light / Turn off the light (the 3D room; new 2026-12-23, #101, **for the owner's OK**) |
 | `label.curtains` | Curtains · Change the light (the 3D room's curtains; new 2026-12-22, #101, **for the owner's OK**) |
 | `photos.prev` / `photos.next` | Previous photo / Next photo (the photo pile's buttons; new 2026-12-12, **for the owner's OK**) |
-| `plant.*` | The laptop's plant game ([#97](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/97); the methods are the owner's choice, the wording is new 2026-12-22; the plant's remarks, thanks, "Yuck" line and score column approved by the owner 2026-12-23, the rest **for the owner's OK**): "Planty Foods" (the owner's name for it), Health, Happiness, Play, Play again, Leave game (it was Stop until 2026-12-23, **for the owner's OK**); "It's in the mood for {thing}", "Yuck, not now! It wants {thing}!", "Full bloom in {s} seconds!", "{s} seconds", "Best times", "No blooms yet", "Your best yet!"; and each method's word, button name and thing, and since 2026-12-23 what the plant adds to each wish ("It's in the mood for some milk. Shaken, not stirred.") and says when it gets it ("Too cool for soil!") (`content/site.ts`) |
+| `plant.*` | The laptop's plant game ([#97](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/97); the methods are the owner's choice, the wording is new 2026-12-22; the plant's remarks, thanks, "Yuck" line and score column approved by the owner 2026-12-23, the rest **for the owner's OK**): "Planty Foods" (the owner's name for it), Health, Happiness, Play, Play again, Leave game (it was Stop until 2026-12-23; approved by the owner); "It's in the mood for {thing}", "Yuck, not now! It wants {thing}!", "Full bloom in {s} seconds!", "{s} seconds", "Best times", "No blooms yet", "Your best yet!"; and each method's word, button name and thing, and since 2026-12-23 what the plant adds to each wish ("It's in the mood for some milk. Shaken, not stirred.") and says when it gets it ("Too cool for soil!") (`content/site.ts`) |
 | `photos.count` | Photo {n} of {total} (under the pile, read out as it changes; new 2026-12-12, **for the owner's OK**) |
 | `sign` (loading) | Ellison's House, 1.3KM Away |
 | `loading` / `loaded` | Loading / Loaded |

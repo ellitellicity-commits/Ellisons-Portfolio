@@ -134,7 +134,7 @@ export function validateContent(input: unknown, approved: Approved): Result {
     const placed =
       (s.placement === 'folders' && onFolders.has(s.id)) ||
       (s.placement === 'folderBox' && site.github.folderBoxStickers.includes(s.id)) ||
-      (s.placement === 'laptop' && s.note !== null);
+      s.placement === 'laptop';
     if (!placed) err('skill-placed', `site.skills.${s.id}`, `"${s.label}" is not placed (${s.placement})`);
   }
 

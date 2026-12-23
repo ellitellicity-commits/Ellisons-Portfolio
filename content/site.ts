@@ -157,28 +157,28 @@ const siteData = {
     },
   ],
 
-  // Every skill on the resume, in its wording (CONTENT.md, Skills). The notes say what each was for, not where it is
-  // listed (owner, 2026-12-23); each is checked against the owner's own code or manuscript.
+  // Every skill on the resume, in its wording (CONTENT.md, Skills). The laptop's eight stand alone, with no
+  // line of their own (owner, 2026-12-23: "only highlight the Coursework and Extras without any descriptions").
   skills: [
     { id: 'python', label: 'Python', category: 'lang', glyph: 'brace', placement: 'folders', note: null },
     { id: 'java', label: 'Java', category: 'lang', glyph: 'brace', placement: 'folders', note: null },
     { id: 'javascript', label: 'JavaScript', category: 'lang', glyph: 'brace', placement: 'folders', note: null },
-    { id: 'risc-v', label: 'RISC-V Assembly', category: 'lang', glyph: 'brace', placement: 'laptop', note: "Programming at the processor's own level" },
-    { id: 'mysql', label: 'MySQL', category: 'lang', glyph: 'cylinder', placement: 'laptop', note: 'JOINs, Subqueries, Normalization' },
+    { id: 'risc-v', label: 'RISC-V Assembly', category: 'lang', glyph: 'brace', placement: 'laptop', note: null },
+    { id: 'mysql', label: 'MySQL', category: 'lang', glyph: 'cylinder', placement: 'laptop', note: null },
     { id: 'flask', label: 'Flask', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
     { id: 'react', label: 'React', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
-    { id: 'recharts', label: 'Recharts', category: 'tool', glyph: 'gear', placement: 'laptop', note: "Project: draws the charts in Runonrise's CRM" },
+    { id: 'recharts', label: 'Recharts', category: 'tool', glyph: 'gear', placement: 'laptop', note: null },
     { id: 'scikit-learn', label: 'scikit-learn', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
-    { id: 'pytorch', label: 'PyTorch', category: 'tool', glyph: 'gear', placement: 'laptop', note: "Research: what GraphTCR-Mamba is built with" },
-    { id: 'pytorch-geometric', label: 'PyTorch Geometric', category: 'tool', glyph: 'gear', placement: 'laptop', note: "Research: holds the graphs in GraphTCR-Mamba" },
+    { id: 'pytorch', label: 'PyTorch', category: 'tool', glyph: 'gear', placement: 'laptop', note: null },
+    { id: 'pytorch-geometric', label: 'PyTorch Geometric', category: 'tool', glyph: 'gear', placement: 'laptop', note: null },
     { id: 'groq-api', label: 'Groq API', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
     { id: 'git', label: 'Git', category: 'tool', glyph: 'gear', placement: 'folderBox', note: null },
     { id: 'github', label: 'GitHub', category: 'tool', glyph: 'gear', placement: 'folderBox', note: null },
-    { id: 'cuda', label: 'CUDA', category: 'tool', glyph: 'gear', placement: 'laptop', note: "Research: trains GraphTCR-Mamba on GPUs" },
-    { id: 'gat', label: 'Graph Attention Networks', category: 'ml', glyph: 'graph', placement: 'laptop', note: "Research: the attention inside GraphTCR-Mamba" },
+    { id: 'cuda', label: 'CUDA', category: 'tool', glyph: 'gear', placement: 'laptop', note: null },
+    { id: 'gat', label: 'Graph Attention Networks', category: 'ml', glyph: 'graph', placement: 'laptop', note: null },
     { id: 'graph-mamba', label: 'Graph-Mamba', category: 'ml', glyph: 'graph', placement: 'folders', note: null },
     { id: 'tcr-epitope', label: 'TCR-Epitope Binding Prediction', category: 'ml', glyph: 'graph', placement: 'folders', note: null },
-    { id: 'cs224w', label: 'Stanford CS224W', category: 'ml', glyph: 'graph', placement: 'laptop', note: "Course: Stanford's Machine Learning with Graphs" },
+    { id: 'cs224w', label: 'Stanford CS224W', category: 'ml', glyph: 'graph', placement: 'laptop', note: null },
   ],
 
   experience: {
@@ -543,6 +543,7 @@ const siteData = {
     'flask.paper.3': "It took four authors to mix me, and Ellison is one of them! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!",
     // the Runonrise folder's and the project blocks' intros, once over (worded by the owner, 2026-12-23)
     'intro.again': 'Play the intro again?',
+    'tape.pause': 'Pause', // the laptop's gliding skills (owner, 2026-12-23); it stays pressed while they stand still
     // Pelari, Runonrise's mascot (named by the owner, 2026-12-23); its lines approved the same day
     'label.pelari': 'Pelari · Say hi',
     'pelari.1': "Hi, I'm Pelari! It means runner. I never met a hill I didn't like.",

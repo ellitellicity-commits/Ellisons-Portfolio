@@ -613,7 +613,23 @@ test.describe('2D house', () => {
     await expect(screen).toHaveCount(0);
     await page.keyboard.press('Enter');
     await expect(page.locator('.house-panel')).toHaveCount(0); // no panel at the side (#100): the words are on the laptop itself
-    await expect(screen.locator('#coursework .sticker')).toHaveCount(8);
+    const skills = screen.locator('#coursework').getByRole('listitem');
+    await expect(skills).toHaveCount(8); // (the ticker's copies are for the eye alone)
+    await expect(skills.first()).toHaveText('RISC-V Assembly'); // the names alone, no description (owner, 2026-12-23)
+    // they glide by, round and round, until Pause is pressed
+    const roll = screen.locator('.lap-roll'), at = () => roll.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m41);
+    const one = await at();
+    await expect.poll(at).toBeLessThan(one - 10);
+    expect(await roll.evaluate((e) => e.scrollWidth / 3 * 2 >= e.parentElement!.clientWidth)).toBe(true); // never a gap
+    const pause = screen.getByRole('button', { name: 'Pause' });
+    await pause.click();
+    await expect(pause).toHaveAttribute('aria-pressed', 'true');
+    await page.mouse.move(2, 2);
+    const held = await at();
+    await page.waitForTimeout(400);
+    expect(await at()).toBe(held);
+    await pause.click();
+    await expect(pause).toHaveAttribute('aria-pressed', 'false');
     await expect(closeup.locator('[data-frame="desk_laptop__open"]')).toHaveAttribute('data-on', 'true');
     await expect(screen.locator('.lap-editor[aria-hidden="true"]')).toBeVisible();
     await expect(screen).toContainText('package pomodorocritter;');
@@ -623,7 +639,7 @@ test.describe('2D house', () => {
     expect(a.width).toBeGreaterThan(w * 0.5);
     expect(a.y).toBeGreaterThan(0);
     expect(a.y + a.height).toBeLessThan(h);
-    const sizes = await screen.evaluate((el) => { const k = el.getBoundingClientRect().width / 960; return ['.lap-code pre', '.used-in', '.sticker', '.pg-scores', '.pg-play'].map((q) => parseFloat(getComputedStyle(el.querySelector(q)!).fontSize) * k); });
+    const sizes = await screen.evaluate((el) => { const k = el.getBoundingClientRect().width / 960; return ['.lap-code pre', '.sticker', '.pg-scores', '.pg-play'].map((q) => parseFloat(getComputedStyle(el.querySelector(q)!).fontSize) * k); });
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
     await page.keyboard.press('Escape');
     await expect(screen).toHaveCount(0);
@@ -711,13 +727,43 @@ test.describe('2D house', () => {
       await toDesk(page, 'desk_laptop');
       await page.keyboard.press('Enter');
       await expect(page.locator('#coursework .sticker').first()).toBeVisible();
-      expect(await sticksOut(page, '#coursework li', '.sticker, .used-in'), `${width} x ${height}`).toEqual([]);
+      const strip = await page.locator('.lap-tape').evaluate((e) => { const r = e.getBoundingClientRect(); return [...e.querySelectorAll('.sticker')].filter((s) => s.getBoundingClientRect().top < r.top || s.getBoundingClientRect().bottom > r.bottom || s.scrollWidth > s.clientWidth).length; });
+      expect(strip, `${width} x ${height}`).toBe(0);
+      const [head, hold] = [(await page.locator('#coursework h3').evaluate((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right; })), (await page.locator('.lap-hold').boundingBox())!.x];
+      expect(head, `${width} x ${height}`).toBeLessThan(hold);
       await page.locator('.pg-play').click();
       await expect(page.locator('.pg-pick')).toHaveCount(8);
       await page.locator('.pg-pick').nth(4).hover();
       await page.waitForTimeout(250);
       expect(await sticksOut(page, '.pg-pick', 'span, picture'), `${width} x ${height}`).toEqual([]);
     }
+  });
+
+  test('turning the screen keeps what is open: a round of the game, a half-written letter (2026-12-23)', async ({ page }) => {
+    const lost: string[] = [];
+    page.on('response', (r) => { if (r.status() === 404) lost.push(r.url()); });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await enter(page);
+    await page.keyboard.press('Escape');
+    const turn = async (width: number, height: number, artboard: string) => {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('.house')).toHaveAttribute('data-artboard', artboard);
+    };
+    await objectButton(page, /^Mailbox/).first().click();
+    await page.getByRole('button', { name: 'Write a letter' }).click();
+    await page.locator('#mb-name').fill('Half a letter');
+    await turn(1024, 768, 'desktop');
+    await expect(page.locator('#mb-name')).toBeVisible();
+    await expect(page.locator('#mb-name')).toHaveValue('Half a letter');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#mb-name')).toBeHidden();
+    await objectButton(page, /^Desk/).first().click();
+    await page.locator('.house-closeup-part[data-id="desk_laptop"]').click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.locator('.pg-pick').first()).toBeVisible();
+    await turn(768, 1024, 'phone');
+    await expect(page.locator('.pg[data-playing] .pg-pick').first()).toBeVisible();
+    expect(lost).toEqual([]);
   });
 
   test('the papers can be read in any window: no line over another, nothing cut at the side', async ({ page }) => {
@@ -745,6 +791,9 @@ test.describe('2D house', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('.lap-editor')).toHaveAttribute('data-typed', 'true');
     await expect(page.locator('.lap-popup')).toContainText('public void resetTo(int seconds)');
+    // the skills stand still, all eight in view, with nothing to pause
+    await expect(page.locator('.lap-hold')).toBeHidden();
+    for (const s of await page.locator('#coursework').getByRole('listitem').all()) await expect(s).toBeInViewport({ ratio: 0.99 });
   });
 
   test('the trophy shelf cuts to its close-up; each trophy opens its own achievement (#50)', async ({ page }) => {
