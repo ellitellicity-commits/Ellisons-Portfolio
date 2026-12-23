@@ -242,6 +242,7 @@ if (form) {
         const entries = Object.entries(body.fields ?? {});
         entries.forEach(([field, msg], i) => fieldError(field, msg, i === 0));
         if (!entries.length) showStatus('error');
+        else tell('fields');
       } else if (res.status === 429) {
         showStatus('full');
       } else {
@@ -259,6 +260,11 @@ if (form) {
     const el = $(`#mailbox-${which}`)!;
     el.classList.add('is-shown');
     el.focus();
+    tell(which);
+  }
+  /** The house's talking mailbox answers to it (src/house/MailboxPopup.tsx). */
+  function tell(what: string) {
+    form!.dispatchEvent(new CustomEvent('pf:mailbox', { detail: what, bubbles: true }));
   }
   function clearErrors() {
     for (const p of $$('.mailbox-status')) p.classList.remove('is-shown');

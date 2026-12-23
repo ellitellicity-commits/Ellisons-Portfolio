@@ -31,6 +31,8 @@ export type Artboard = {
   engine_path: Pt[];
   /** Tap outlines per layer id in thousandths, shared by both moods (scripts/hit-shapes.ts). */
   shapes?: Record<string, number[]>;
+  /** The mailbox face to face (scripts/compose-mailbox.ts): where its moves and its faces go, in fractions. */
+  mail?: { body: number[]; face: number[] };
   /** Drill-in close-ups (scripts/compose-closeups.ts): per object, its parts' rects in thousandths. */
   closeups?: Record<string, { parts: Record<string, number[]>; masks?: Record<string, number[]>; /** moves drawn over it, crops in fractions (compose-trophy-frames.ts) */ /** the open laptop's display in its own view, corners in fractions (compose-trophy-frames.ts) */ screen?: number[][]; frames?: Record<string, number[]> }>;
   /** The folder carousel (scripts/compose-folder-cards.ts): the folders' ids, front of the box to back. */

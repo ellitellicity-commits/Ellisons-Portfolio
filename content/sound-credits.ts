@@ -256,6 +256,15 @@ export const soundCredits: CreditRow[] = [
     "added": "2026-12-05"
   },
   {
+    "name": "sail-fwip",
+    "files": "sail-fwip-1.webm, sail-fwip-2.webm, sail-fwip-3.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney RPG Audio: cloth1, cloth3, cloth4; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family, pitched up",
+    "added": "2026-12-05"
+  },
+  {
     "name": "hero-folder-lift",
     "files": "hero-folder-lift.webm (and .m4a)",
     "sourceUrl": "https://kenney.nl/assets/rpg-audio",
@@ -334,6 +343,15 @@ export const soundCredits: CreditRow[] = [
     "license": "CC0 1.0",
     "author": "Kenney",
     "changes": "from Kenney RPG Audio: doorClose_1; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family",
+    "added": "2026-12-05"
+  },
+  {
+    "name": "voice",
+    "files": "voice-1.webm, voice-2.webm, voice-3.webm, voice-4.webm, voice-5.webm, voice-6.webm, voice-7.webm, voice-8.webm (and .m4a)",
+    "sourceUrl": "https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-voice.py",
+    "license": "CC0 (owner)",
+    "author": "Portfolio Forge (synthesized)",
+    "changes": "from Talking objects, made for this site: syllable-1, syllable-2, syllable-3, syllable-4, syllable-5, syllable-6, syllable-7, syllable-8; synthesized; softened, faded out, mono, level matched",
     "added": "2026-12-05"
   },
   {

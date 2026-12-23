@@ -3,7 +3,7 @@
 // Sources live in art/sounds/src/<pack>/ (gitignored, like the texture sources); all are CC0 but the
 // day's wind chime, which the owner chose (Pixabay Content License; terms in docs/licenses/).
 
-export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle' | 'original-ambience' | 'pixabay-wind-chime' | 'freesound-pencil';
+export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle' | 'original-ambience' | 'pixabay-wind-chime' | 'freesound-pencil' | 'original-voice';
 
 export const PACKS: Record<Pack, { name: string; url: string; author: string; license: string }> = {
   'kenney-impact-sounds': { name: 'Kenney Impact Sounds', url: 'https://kenney.nl/assets/impact-sounds', author: 'Kenney', license: 'CC0 1.0' },
@@ -19,6 +19,8 @@ export const PACKS: Record<Pack, { name: string; url: string; author: string; li
   // needed (credited anyway), never shipped on its own
   'pixabay-wind-chime': { name: 'Wind chime small', url: 'https://pixabay.com/sound-effects/film-special-effects-wind-chime-small-64660/', author: 'smand (Freesound), via Pixabay', license: 'Pixabay Content License' },
   'freesound-pencil': { name: 'PENCIL ON PAPER - 1 (Freesound)', url: 'https://freesound.org/people/SamuelGremaud/sounds/455253/', author: 'SamuelGremaud', license: 'CC0 1.0' },
+  // made-up syllables, synthesized for this site by scripts/synth-voice.py: no words, nobody's voice
+  'original-voice': { name: 'Talking objects, made for this site', url: 'https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-voice.py', author: 'Portfolio Forge (synthesized)', license: 'CC0 (owner)' },
 };
 
 /** One variant: a source file, trimmed to `dur` seconds from `start`, optionally re-pitched and filtered. */
@@ -88,6 +90,7 @@ export const SOUNDS: Sound[] = [
   },
   { name: 'train-toot', bus: 'mech', gain: -4, takes: [{ pack: 'oga-steam-whistle', file: 'steamwhistle_0.wav', dur: 0.4, pitch: 1.3 }], changes: `${TRIM}, pitched up to a toy whistle` },
   { name: 'folder-lift', bus: 'mech', takes: [cas('card-slide-5', 0.4)], changes: TRIM },
+  { name: 'sail-fwip', bus: 'mech', gain: -3, spread: 0.08, added: '2026-12-22', takes: [rpg('cloth1', 0.32, { pitch: 1.1 }), rpg('cloth3', 0.32, { pitch: 1.1 }), rpg('cloth4', 0.32, { pitch: 1.1 })], changes: `${TRIM}, pitched up` },
   { name: 'hero-folder-lift', bus: 'mech', takes: [rpg('bookOpen', 0.55)], changes: TRIM },
   { name: 'folder-drop', bus: 'mech', takes: [rpg('bookPlace3', 0.15)], changes: TRIM },
   { name: 'gallery-fanout', bus: 'mech', takes: [cas('card-fan-2', 0.3)], changes: TRIM },
@@ -99,6 +102,9 @@ export const SOUNDS: Sound[] = [
   // the front door (owner, 2026-12-12: going outside)
   { name: 'door-open', bus: 'mech', gain: -3, takes: [rpg('doorOpen_1', 0.9)], changes: TRIM },
   { name: 'door-close', bus: 'mech', gain: -3, takes: [rpg('doorClose_1', 0.7)], changes: TRIM },
+
+  // the talking objects (owner, 2026-12-22, #100): one syllable at a time, each speaker at its own pitch (voice.ts)
+  { name: 'voice', bus: 'mech', gain: -5, spread: 0.05, added: '2026-12-22', takes: [1, 2, 3, 4, 5, 6, 7, 8].map((i): Take => ({ pack: 'original-voice', file: `syllable-${i}.wav`, dur: 0.13, lowpass: 5200 })), changes: 'synthesized; softened, faded out, mono, level matched' },
 
   // the laptop's plant game (#97): what it is given borrows the toys' own sounds, but for these
   { name: 'plant-song', bus: 'mech', gain: -3, added: '2026-12-22', takes: [ifc('pluck_001', 0.3, { pitch: 1.12 }), ifc('pluck_002', 0.3, { pitch: 1.12 })], changes: `${TRIM}, pitched up` },

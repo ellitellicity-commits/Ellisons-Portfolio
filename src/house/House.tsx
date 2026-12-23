@@ -3,6 +3,10 @@
 // the wall sign and welcome note are real text; panels show the real prerendered sections.
 import { TIDY_MOVE, TIDY_STRIDE, tidyLength } from './tidy';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { changeLight } from './light-fade';
+import { HERO } from './folder-place';
+import { sailsDue } from './sails-due';
+import type { Mark } from './SailCutscene';
 import { useStore } from 'zustand';
 import { store } from '../state/store';
 import { openLeave } from '../ui/leave';
@@ -24,6 +28,10 @@ import './house.css';
 // the folder box's close-up loads when it is first opened (#50)
 const CloseUp = lazy(() => import('./CloseUp'));
 const LaptopPopup = lazy(() => import('./LaptopPopup'));
+const FolderPopup = lazy(() => import('./FolderPopup'));
+const Steam = lazy(() => import('./Steam'));
+const SailCutscene = lazy(() => import('./SailCutscene'));
+const MailboxPopup = lazy(() => import('./MailboxPopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
@@ -206,11 +214,10 @@ const LANDING: Record<string, [string, number]> = {
 };
 /** The mechanism sounds an object's panel opens and closes with. */
 const OPENS: Record<string, [string, number][]> = {
-  mailbox: [['mailbox-creak-open', 0], ['letter-slide', 380]],
   photo_prints: [['gallery-fanout', 0]],
   folder_00_runonrise: [['hero-folder-lift', 0]],
 };
-const CLOSES: Record<string, string> = { mailbox: 'mailbox-creak-close', photo_prints: 'prints-shuffle', folder_00_runonrise: 'folder-drop' };
+const CLOSES: Record<string, string> = { photo_prints: 'prints-shuffle', folder_00_runonrise: 'folder-drop' };
 const opensWith = (id: string) => OPENS[id] ?? (/^folder_\d\d$/.test(id) ? [['folder-lift', 0] as [string, number]] : []);
 const closesWith = (id: string) => CLOSES[id] ?? (/^folder_\d\d$/.test(id) ? 'folder-drop' : null);
 
@@ -245,6 +252,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
+  const [toots, setToots] = useState(0);
+  const [asking, setAsking] = useState(false); // the question about LinkedIn is open
   // the toys' hover, click, focus and landing motions: the rendered frame each one shows
   const [toyAt, setToyAt] = useState<Record<string, string>>({});
   const frames = useRef<InstanceType<ToyMotion['ToyFrames']> | null>(null);
@@ -270,6 +279,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [ready, setReady] = useState(false);
   // the drill-in close-up showing (folder_box, desk), or none (#50); cuFrom: the room object it came from
   const [closeup, setCloseup] = useState<string | null>(null);
+  const [sails, setSails] = useState<{ at: Mark; then: () => void } | null>(null);
+  const [sealed, setSealed] = useState(true); // in the 3D room: the Runonrise folder has its mark
   // the folder carousel over the blurred room (#50; owner, 2026-12-12), and the folder it opened on
   const [carousel, setCarousel] = useState<string | null>(null);
   const [outside, setOutside] = useState(false); // out the front door, on the island (owner, 2026-12-12)
@@ -284,6 +295,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   }, [outside]);
   useEffect(() => sound.ambience(mood === 'lamplit' ? 'ambience-night' : 'ambience-day', outside ? 1 : 0.2), [mood, outside]);
   const cuFrom = useRef('');
+  const [mailSent, setMailSent] = useState(false); // a letter is in the mailbox: its flag stays up
+  const onMailSent = useCallback(() => setMailSent(true), []);
   // "Show names": every object's label at once, for a quick skim (#50)
   const [names, setNames] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
@@ -324,7 +337,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         case 'toybox':
           return lid !== 'closed' ? lid : hot === 'toybox' || rattle % 2 ? 'hover' : 'closed';
         case 'mailbox':
-          return by === 'mailbox' ? 'letter_out' : 'closed';
+          return mailSent ? 'flag_up' : 'closed'; // (its letter and its flap move in its own view, MailboxPopup.tsx)
         case 'trophy_shelf':
           return by?.startsWith('trophy_') ? `${by}_lifted` : 'rest';
         case 'papers_education':
@@ -340,7 +353,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           return toyAt[group] ?? DEFAULT_STATE[group] ?? 'rest';
       }
     },
-    [lid, hot, panel, engine, rattle, toyAt],
+    [lid, hot, panel, engine, rattle, toyAt, mailSent],
   );
   const layerOf = (group: string) => {
     const state = stateOf(group);
@@ -426,7 +439,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         setOutside(true);
         return;
       }
-      const car = !carousel && !closeup && carouselOf(o.id);
+      // (in the 3D room the real folders come out of the box instead: owner, 2026-12-22, #100)
+      const car = !carousel && !closeup && room3d !== 'on' && carouselOf(o.id);
       if (car) {
         cuFrom.current = o.id;
         setCarousel(o.id);
@@ -439,6 +453,13 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         cuFrom.current = o.id;
         setCloseup(cu);
         sound.play('folder-lift');
+        return;
+      }
+      // the Runonrise folder, the first time in a visit: the sails bring its mark, then it opens (in the 3D room the
+      // folder does this itself, once it is in the visitor's hands: FolderPopup.tsx)
+      const card = o.id === HERO && carousel && from?.querySelector('img')?.getBoundingClientRect();
+      if (card && sailsDue()) {
+        setSails({ at: { x: card.left + card.width * 0.5005, y: card.top + card.height * 0.6055, h: card.height * 0.3128 }, then: () => open(o, from) });
         return;
       }
       const a = o.action;
@@ -458,7 +479,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       else if (a.kind === 'leave') ride(a.url, from);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boxOpen, data.objects, toysOut, ab, closeup, carousel],
+    [boxOpen, data.objects, toysOut, ab, closeup, carousel, room3d],
   );
   /** A part of the close-up is pointed at or focused: the same answer as in the room (its sound; in 3D, its motion). */
   const partHot = useCallback((id: string | null) => {
@@ -701,14 +722,25 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       sound.play('train-chug-loop');
       cancelEngine.current = flipbook(ENGINE_LAP, ENGINE_LAP.map((_, i) => (i + 1) * LAP_STEP), setEngine, () => {
         sound.stop('train-chug-loop');
-        if (lap.current.toot) sound.play('train-toot');
+        if (lap.current.toot) toot();
         lap.current = { running: false, toot: false };
       });
     }
+    // (the question steps aside, so the lap can be seen)
+    const ask = document.getElementById('leave-dialog');
+    if (ask) ask.dataset.train = '';
+    setAsking(true);
     openLeave(url, 'linkedin', from, () => {
       if (lap.current.running) lap.current.toot = true;
-      else sound.play('train-toot');
+      else toot();
+    }, () => {
+      setAsking(false);
+      delete ask?.dataset.train;
     });
+  }
+  function toot() {
+    sound.play('train-toot');
+    setToots((n) => n + 1);
   }
 
   // the inviting rattle, until the box is first opened: two quick lifts of the lid (2D: its hover frame)
@@ -830,12 +862,16 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   // the laptop on the desk is open: its screen, where the view shows it (large enough to read), is its popup's place
   const laptopOpen = closeup === 'desk' && panel?.kind === 'section' && (panel.by === 'desk_laptop' || Boolean(panel.by?.startsWith('sticker_')));
+  // a repo's folder is out of the box, in the 3D room: its words lie on its own sheets
+  const folderOpen = room3d === 'on' && closeup === 'folder_box' && panel?.kind === 'section' && (panel.section === 'github' || panel.by === HERO) && panel.focus;
+  const sailSounds = { onSail: () => sound.play('sail-fwip'), onLand: () => sound.play('hero-folder-thump') };
+  const mailOpen = panel?.kind === 'section' && panel.section === 'contact';
   const display = ab?.closeups?.desk?.screen;
   const glassW = display ? (display[1]![0]! - display[0]![0]!) * sw : 0;
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen ? ' has-laptop' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -926,7 +962,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
         onClick={(e) => {
           // a tap that missed every button: the nearest object within NEAR_TAP px takes it
-          if ((e.target as HTMLElement).closest('button, a, .house-panel, .lap-popup, .house-note-pop')) return;
+          if ((e.target as HTMLElement).closest('button, a, .house-panel, .lap-popup, .mb-popup, .fold-popup, .house-note-pop')) return;
           const s = stageEl.current?.getBoundingClientRect();
           if (!s) return;
           const x = e.clientX - s.left, y = e.clientY - s.top;
@@ -956,7 +992,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, lean, toysOut, tidying, rattle, panel, closeup }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ lid, hot, lean, toysOut, tidying, rattle, panel, closeup, sealed, lap: engine === 'parked' ? 0 : ENGINE_LAP.length * LAP_STEP, atTrack: engine !== 'parked' || asking, toots }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
               onMoved={(id, at) => setMoved(({ [id]: _, ...m }) => (at ? { ...m, [id]: at } : m))}
               onBoxed={(id) => {
                 sound.play('tidy-thunk');
@@ -986,6 +1022,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           {/* and along the trophies on their shelf, as in the 3D room */}
           {hotObject?.id === 'trophy_shelf' && ringLayer?.cov && !reducedMotion() && (
             <div className="house-glint is-shelf" style={{ ...pct(ringLayer.rect), zIndex: 501, ['--m' as string]: `url(${ringLayer.cov}-${width}.webp?v=${__ART_V__})` }} />
+          )}
+          {(engine !== 'parked' || toots > 0) && ab && room3d !== 'on' && (
+            <Suspense fallback={null}>
+              <Steam state={engine} path={ab.engine_path} laps={ENGINE_LAP.length} toots={toots} />
+            </Suspense>
           )}
           {letters && layers.toybox__closed && (
             <div className="house-letters" style={{ ...pct(layers.toybox__closed.rect), zIndex: 499, ['--m' as string]: `url(/art/house2d/masks/${artboard}/engraving.webp?v=${__ART_V__})` }} onAnimationEnd={() => setLetters(false)} />
@@ -1138,7 +1179,28 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
       </div>
 
-      {/* the laptop shows its section on its own screen (#100); every other section is in the panel, for now */}
+      {/* the mailbox speaks for its own section, and the laptop shows its own on its screen (#100); the others are in the panel, for now */}
+      {folderOpen && (
+        <Suspense fallback={null}>
+          <FolderPopup t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} hero={panel?.kind === 'section' && panel.by === HERO} onSeal={setSealed} sounds={sailSounds} />
+        </Suspense>
+      )}
+      {sails && (
+        <Suspense fallback={null}>
+          <SailCutscene at={sails.at} {...sailSounds} onDone={() => { setSails(null); sails.then(); }} />
+        </Suspense>
+      )}
+      {mailOpen && ab?.mail && (
+        <Suspense fallback={null}>
+          <MailboxPopup
+            t={t}
+            label={labelOf(data.objects.find((o) => o.id === 'mailbox') ?? data.objects[0]!)}
+            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/${artboard}/mailbox`, width, places: ab.mail, left: stage.left, top: stage.top, sw, sh }}
+            onSent={onMailSent}
+            onClose={closePanel}
+          />
+        </Suspense>
+      )}
       {laptopOpen && (
         <Suspense fallback={null}>
           <LaptopPopup
@@ -1150,7 +1212,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
-      {panel && !laptopOpen && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
+      {panel && !laptopOpen && !folderOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
         // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
@@ -1164,8 +1226,12 @@ function ThemeSwitch({ t, theme }: { t: (k: string) => string; theme: Mood }) {
     <div className="theme-switch house-theme" role="group" aria-label="Theme">
       {(['lamplit', 'daylight'] as const).map((m) => (
         <button key={m} type="button" className="seg" aria-pressed={theme === m} onClick={() => {
-            if (theme !== m) sound.play('theme-chain-tick');
-            store.getState().setTheme(m);
+            if (theme !== m) {
+              // the two lamps, one after the other; the old light fades from the new (DESIGN.md, Room)
+              sound.play('theme-chain-tick');
+              sound.play('theme-chain-tick', { delay: 140 });
+              void changeLight(theme, m, () => store.getState().setTheme(m));
+            }
           }}>
           {t(`theme.${m}`)}
         </button>

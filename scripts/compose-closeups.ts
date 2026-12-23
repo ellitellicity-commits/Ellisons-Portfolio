@@ -39,6 +39,7 @@ for (const artboard of ['desktop', 'phone'] as const) {
   const closeups = (layout.closeups ??= {});
   for (const name of readdirSync(RAW)) {
     if (ONLY && name !== ONLY) continue;
+    if (name === 'mailbox') continue; // its own faces and moves: compose-mailbox.ts
     for (const mood of ['lamplit', 'daylight'] as const) {
       const dir = join(RAW, name, artboard, mood);
       if (!existsSync(join(dir, 'closeup.png'))) {

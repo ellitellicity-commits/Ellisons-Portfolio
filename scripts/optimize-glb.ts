@@ -34,7 +34,7 @@ const KB = 1024;
 const BUDGET: Record<string, number> = {
   'room-shell': 4300, furniture: 3170, pile: 330, toybox: 460,
   'toy-blocks': 810, 'toy-flasks': 1430, 'toy-controller': 460, 'toy-prints': 200,
-  mailbox: 150, bridge: 460, folderbox: 360, extras: 850, trophies: 520, desk: 600,
+  mailbox: 150, 'mailbox-fine': 190, 'folders-fine': 220, 'runonrise-fine': 220, 'engine-fine': 120, bridge: 460, folderbox: 360, extras: 850, trophies: 520, desk: 600,
 };
 // Owner 2026-12-16 (#75, option B): lightmaps and sheen maps in UASTC, which made them ~5x larger.
 const LIGHTMAP_BUDGET_KB = 10600;
@@ -81,10 +81,10 @@ function kb(bytes: number): number {
 }
 
 /** Which slot a texture fills (the first material slot that uses it). */
-function role(doc: Document, tex: Texture): { slot: 'color' | 'normal' | 'orm'; brand: boolean } {
+function role(doc: Document, tex: Texture): { slot: 'color' | 'normal' | 'orm'; brand: boolean; clear?: boolean } {
   const brand = /_brand_/.test(tex.getName());
   for (const m of doc.getRoot().listMaterials()) {
-    if (m.getBaseColorTexture() === tex) return { slot: 'color', brand };
+    if (m.getBaseColorTexture() === tex) return { slot: 'color', brand, clear: m.getAlphaMode() === 'BLEND' }; // (it keeps its clear ground)
     if (m.getNormalTexture() === tex) return { slot: 'normal', brand };
   }
   return { slot: 'orm', brand };
@@ -101,7 +101,7 @@ async function encodeTextures(doc: Document, sizes: Sizes): Promise<void> {
     for (const [i, tex] of doc.getRoot().listTextures().entries()) {
       const img = tex.getImage();
       if (!img || tex.getMimeType() === 'image/ktx2') continue;
-      const { slot, brand } = role(doc, tex);
+      const { slot, brand, clear } = role(doc, tex);
       // the brand sheet's colour is the mark itself; its relief and finish are plain
       const side = brand ? (slot === 'color' ? 512 : 256) : sizes[slot];
       const uastc = brand && slot === 'color';
@@ -109,9 +109,9 @@ async function encodeTextures(doc: Document, sizes: Sizes): Promise<void> {
       const out = join(dir, `${i}.ktx2`);
       const meta = await sharp(img).metadata();
       const w = Math.min(side, meta.width ?? side);
-      await sharp(img).removeAlpha().resize(w, w, { kernel: 'lanczos3', fit: 'fill' }).png().toFile(src);
+      await (clear ? sharp(img).ensureAlpha() : sharp(img).removeAlpha()).resize(w, w, { kernel: 'lanczos3', fit: 'fill' }).png().toFile(src);
       const fmt = slot === 'color'
-        ? ['--format', 'R8G8B8_SRGB', '--assign-tf', 'srgb']
+        ? ['--format', clear ? 'R8G8B8A8_SRGB' : 'R8G8B8_SRGB', '--assign-tf', 'srgb']
         : ['--format', 'R8G8B8_UNORM', '--assign-tf', 'linear'];
       const codec = uastc
         ? ['--encode', 'uastc', '--uastc-quality', '2', '--zstd', '18']
