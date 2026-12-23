@@ -500,8 +500,7 @@ No email address or phone number is shown anywhere.
 | `label.welcomeNote` | Welcome note · Read it (the note on the wall; new 2026-12-12, #46, **for the owner's OK**) |
 | `pinNote` | Pin the note back on the wall (keyboard only, shown when focused; new 2026-12-12, #46, **for the owner's OK**) |
 | `carousel.prev` / `carousel.next` | Previous folder / Next folder (the carousel's arrows, their accessible names; new 2026-12-12, #50, **for the owner's OK**) |
-| `label.door` | Front door · Go outside (the door's hover label; new 2026-12-12, **for the owner's OK**) |
-| `goInside` | Go inside (outside, at the top left; Escape does the same; new 2026-12-12, **for the owner's OK**) |
+| `label.curtains` | Curtains · Change the light (the 3D room's curtains; new 2026-12-22, #101, **for the owner's OK**) |
 | `photos.prev` / `photos.next` | Previous photo / Next photo (the photo pile's buttons; new 2026-12-12, **for the owner's OK**) |
 | `plant.*` | The laptop's plant game ([#97](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/97); the methods are the owner's choice, the wording is new 2026-12-22, **for the owner's OK**): "Planty Foods" (the owner's name for it), "Grow me a sunflower", Health, Happiness, Play, Play again, Stop; "It's in the mood for {thing}", "It loved that!", "Not now! It wants {thing}", "Full bloom in {s} seconds!", "Your best: {s} seconds", "Your best yet!"; and each method's word, button name and thing (`content/site.ts`) |
 | `photos.count` | Photo {n} of {total} (under the pile, read out as it changes; new 2026-12-12, **for the owner's OK**) |

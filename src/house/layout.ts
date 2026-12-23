@@ -100,7 +100,6 @@ export const DEFAULT_STATE: Record<string, string> = {
   desk_laptop: 'rest',
   bridge: 'rest',
   engine: 'parked',
-  door: 'ajar',
   'block_golazo26': 'rest',
   block_vault: 'rest',
   'block_floodnet-jamaica': 'rest',
@@ -120,13 +119,11 @@ export const TOY_GROUPS = new Set([
 /**
  * The part of the artboard that must always be on screen: every clickable object at rest (and the
  * toy box open, the toys where they land), plus the wall sign. The stage covers the screen and
- * crops the rest of the room as needed (useStage in House.tsx). The door is left out: it is
- * scenery the engine drives through, at the very edge of the render.
+ * crops the rest of the room as needed (useStage in House.tsx).
  */
 export function safeRect(ab: Artboard): Rect {
   const layers = ab.layers.lamplit ?? Object.values(ab.layers)[0] ?? {};
   const ids = Object.entries(DEFAULT_STATE)
-    .filter(([g]) => g !== 'door')
     .map(([g, st]) => `${g}__${st}`)
     .concat('toybox__open');
   const r: Rect = [1, 1, 0, 0];

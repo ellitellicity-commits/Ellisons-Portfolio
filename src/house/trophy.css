@@ -55,7 +55,7 @@
   left: 50%;
   bottom: 16px;
   translate: -50% 0;
-  width: min(94vw, 680px);
+  width: min(94vw, 720px);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -120,8 +120,7 @@
 }
 .tp-nav {
   flex: none;
-  display: flex;
-  flex-wrap: wrap;
+  display: flex; /* one row, so that it never takes the plaque's room */
   gap: 8px;
 }
 .tp-nav .btn {
@@ -142,6 +141,9 @@
   visibility: hidden;
 }
 @media (max-aspect-ratio: 4 / 5) {
+  .tp-nav {
+    flex-wrap: wrap;
+  }
   .tp-nav .btn {
     flex-basis: 40%;
   }

@@ -13,12 +13,14 @@ async function enter(page: Page, url = '/?view=house') {
 
 const objectButton = (page: Page, name: RegExp | string) => page.locator('.house-objects').getByRole('button', { name });
 
-/** Go out through the front door to the island (the loading scene, held still on screen). */
-async function goOutside(page: Page) {
-  await enter(page);
-  await page.keyboard.press('Escape'); // the welcome note
-  await objectButton(page, /Front door/).click();
-  await expect(page.locator('html')).toHaveAttribute('data-outside', '');
+/** The island of the loading screen, held on screen: the room's renders take their time. */
+async function onTheIsland(page: Page) {
+  await page.route('**/art/house2d/**', async (r) => {
+    await new Promise((s) => setTimeout(s, 8000));
+    await r.continue();
+  });
+  await page.goto('/?view=house');
+  await expect(page.locator('#loading')).toBeVisible();
   await expect(page.locator('.loading-sign')).toBeVisible();
 }
 
@@ -588,6 +590,20 @@ test.describe('2D house', () => {
     await expect(closeup.getByRole('button', { name: /^York University trophy/ })).toBeFocused();
   });
 
+  for (const [width, height] of [[1280, 600], [360, 640]] as const)
+    test(`every plaque shows all of its words at once at ${width} x ${height} (#100)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await enter(page);
+      await page.keyboard.press('Escape');
+      await objectButton(page, /^Trophy shelf/).click();
+      await page.locator('.house-closeup').getByRole('button', { name: /^ThunderHacks 2026 trophy/ }).click();
+      const popup = page.locator('.tp-popup'), plaque = popup.locator('.tp-plaque');
+      for (const name of ['York University', 'Algoma University', 'ThunderHacks II 2026']) {
+        await popup.getByRole('button', { name, exact: true }).click();
+        await expect.poll(() => plaque.evaluate((el) => el.scrollHeight - el.clientHeight), { message: name }).toBeLessThanOrEqual(1);
+      }
+    });
+
   test('a trophy comes up over its plaque, engraved and in the resume\'s own words; the other three are a click away (#100)', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape');
@@ -738,6 +754,7 @@ test.describe('2D house', () => {
         await expect(link).toBeInViewport({ ratio: 1 });
         await expect.poll(async () => (await link.boundingBox())!.height).toBeGreaterThanOrEqual(44); // (once the plate has landed)
       }
+      await expect(plate.locator('.house-panel-bar')).toHaveCSS('opacity', '1'); // (it comes in once the plate has landed)
       const axe = await new AxeBuilder({ page }).include('.is-plate').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
       await plate.getByRole('button', { name: 'Back to the room' }).click();
@@ -1078,28 +1095,10 @@ test.describe('2D house', () => {
     await expect(block).toHaveCount(0);
   });
 
-  test('the front door goes outside to the island; Go inside and Escape come back to the door', async ({ page }) => {
+  test('the front door is shut and only a part of the room; the curtains are the 3D room\'s alone (#101)', async ({ page }) => {
     await enter(page);
-    await page.keyboard.press('Escape'); // the welcome note
-    const door = objectButton(page, /Front door/);
-    await door.click();
-    await expect(page.locator('html')).toHaveAttribute('data-outside', '');
-    await expect(page.locator('#loading')).toBeVisible();
-    await expect(page.locator('.loading-sign')).toBeVisible();
-    await expect(page.locator('#loading-status')).toBeHidden();
-    const goIn = page.getByRole('button', { name: 'Go inside' });
-    await expect(goIn).toBeFocused();
-    await expect(page.locator('.house-stage')).toHaveAttribute('inert', '');
-    await goIn.click();
-    await expect(page.locator('html')).not.toHaveAttribute('data-outside', /.*/);
-    await expect(page.locator('#loading')).toBeHidden();
-    await expect(door).toBeFocused();
-    // and Escape walks back in too
-    await door.press('Enter');
-    await expect(goIn).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(door).toBeFocused();
-    await expect(page.locator('html')).not.toHaveAttribute('data-outside', /.*/);
+    await expect(objectButton(page, /door|Curtains/)).toHaveCount(0);
+    await expect(page.locator('img[src*="door__"]')).toHaveCount(0);
   });
 
   test('the photos: one at a time over the blurred room, each story writes itself in; the plain page is as it was on close (#94)', async ({ page }) => {
@@ -1301,8 +1300,8 @@ test.describe('2D house', () => {
     expect(await page.evaluate(() => localStorage.getItem('pf:view'))).not.toBe('plain'); // Try again retries the house
   });
 
-  test('outside, the sign stands beside the path and petals fall from the trees (#65)', async ({ page }) => {
-    await goOutside(page);
+  test('on the island, the sign stands beside the path and petals fall from the trees (#65)', async ({ page }) => {
+    await onTheIsland(page);
     await checkSign(page);
     const petals = page.locator('.petal');
     expect(await petals.count()).toBeGreaterThan(10);
@@ -1312,9 +1311,9 @@ test.describe('2D house', () => {
     expect(await at()).not.toBe(first); // falling, not floating still
   });
 
-  test('reduced motion: no petals fall outside', async ({ page }) => {
+  test('reduced motion: no petals fall on the island', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await goOutside(page);
+    await onTheIsland(page);
     await expect(page.locator('.petal').first()).toBeHidden();
   });
 
@@ -1330,13 +1329,7 @@ test.describe('2D house on phones @phone', () => {
   for (const [w, h] of [[360, 800], [390, 844]] as const) {
     test(`at ${w} x ${h}, the sign stands beside the path, its text inside the board (#65) @phone`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
-      // phones have no front door in frame: check on the loading screen, the room's renders held back
-      await page.route('**/art/house2d/**', async (r) => {
-        await new Promise((s) => setTimeout(s, 8000));
-        await r.continue();
-      });
-      await page.goto('/?view=house');
-      await expect(page.locator('#loading')).toBeVisible();
+      await onTheIsland(page);
       await checkSign(page);
       await expect(page.locator('.pt-12')).toBeAttached();
       expect(await page.locator('.petal:visible').count()).toBe(12);
@@ -1805,13 +1798,59 @@ test.describe('3D room (preview builds)', () => {
     await page.waitForTimeout(1500);
     await expect(html).toHaveAttribute('data-room3d', 'on');
     await expect(page.locator('.room3d-layer canvas')).toHaveCount(1);
-    // out of the front door: the island, not a black page
-    await objectButton(page, /^Front door/).click();
-    await expect(html).toHaveAttribute('data-outside', '', { timeout: 20000 });
-    await expect(page.locator('#loading')).toBeVisible();
-    expect(await page.locator('.house').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-    await page.getByRole('button', { name: 'Go inside' }).click();
-    await expect(html).not.toHaveAttribute('data-outside', /.*/);
+    expect(errors).toEqual([]);
+  });
+
+  test('in 3D the curtains are drawn over the window and the light goes with them; the island outside moves only now and then (#101)', async ({ page }) => {
+    test.setTimeout(240000);
+    const slow = { timeout: 30000 };
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const maps: string[] = [];
+    page.on('request', (q) => void (q.url().includes('/lightmaps/drawn') && maps.push(q.url())));
+    await page.goto('/?view=3d');
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
+    await page.keyboard.press('Escape'); // the welcome note
+    expect(maps).toEqual([]); // that light is fetched only for those who want it
+    const curtains = objectButton(page, /^Curtains/);
+    await expect(curtains).toHaveAttribute('aria-pressed', 'false');
+    /** How wide the linen reaches along the window, m, and how bright the picture of the room is. */
+    const see = () =>
+      page.evaluate(() => {
+        const w = window as unknown as { __room3d: { room: { root: import('three').Object3D }; window: { drawn: number } } };
+        const m = w.__room3d.room.root.getObjectByName('curtains')!.getObjectByProperty('isMesh', true) as import('three').Mesh;
+        const at = m.geometry.getAttribute('position'), e = m.matrixWorld.elements;
+        let inner = -Infinity; // of the far panel, toward the near one
+        for (let i = 0; i < at.count; i++) {
+          const z = at.getZ(i) * e[10]! + e[14]!;
+          if (z < -2.7) inner = Math.max(inner, z);
+        }
+        return { inner, drawn: w.__room3d.window.drawn };
+      });
+    expect((await see()).inner).toBeLessThan(-3);
+    await curtains.click();
+    await expect(curtains).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await see()).drawn, slow).toBe(1);
+    expect((await see()).inner).toBeGreaterThan(-2.75);
+    expect(maps.length).toBe(4); // this mood's: light and sheen, walls and furniture
+    // the other light, with them still drawn: its own maps
+    await page.getByRole('button', { name: 'Daylight', exact: true }).first().click();
+    await expect.poll(() => maps.length, slow).toBe(8);
+    await curtains.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await see()).drawn, slow).toBe(0);
+    expect((await see()).inner).toBeLessThan(-3);
+    // the wind: a breath of it, then still; none at all under reduced motion
+    const wind = () => page.evaluate(() => (window as unknown as { __room3d: { window: { wind: number } } }).__room3d.window.wind);
+    await page.evaluate(() => (window as unknown as { __room3d: { window: { soon: () => void } } }).__room3d.window.soon());
+    await expect.poll(wind, slow).toBeGreaterThan(0.5);
+    await expect.poll(wind, slow).toBe(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => (window as unknown as { __room3d: { window: { soon: () => void } } }).__room3d.window.soon());
+    await page.waitForTimeout(1500);
+    expect(await wind()).toBe(0);
+    await curtains.click(); // and the linen is simply there
+    await expect.poll(async () => (await see()).drawn, slow).toBe(1);
     expect(errors).toEqual([]);
   });
 

@@ -10,7 +10,7 @@
  *
  * The controller's two older pictures (at rest, pressed) were rendered again with its status light, and
  * a new render is cropped anew: they take their new place, and keep everything else. So does the V.A.U.L.T.
- * block, which was moved off the photo prints.
+ * block, which was moved off the photo prints, and what stood in the light from the doorway (render-door-2d.sh, #101).
  *
  * The photo prints' old placeholder fan (#42) is taken out: the neat stack takes its place.
  */
@@ -19,6 +19,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const FRAME = /^(block_[a-z0-9-]+|flask_[a-z]+|controller|photo_prints)__(?!rest$|pressed$)\w+$/;
 const GONE = 'photo_prints__fanned';
 const AGAIN = /^(controller__(rest|pressed)|block_vault__rest)$/;
+// layers rendered again just now (render-door-2d.sh): npx tsx scripts/layout-frames.ts --again daylight:<id>,<id> lamplit:<id>
+const now = new Map(process.argv.slice(2).filter((a) => a.includes(':')).map((a) => [a.split(':')[0]!, a.split(':')[1]!.split(',')]));
 type Layers = Record<string, { rect: number[]; z: number; cov?: 1 }>;
 
 for (const artboard of ['desktop', 'phone']) {
@@ -34,7 +36,7 @@ for (const artboard of ['desktop', 'phone']) {
     for (const [id, l] of Object.entries(made)) {
       const rect = l.rect.map((v, i) => +(v / (i % 2 ? h : w)).toFixed(4));
       if (id === GONE) continue; // (still in the old exports)
-      if (AGAIN.test(id) && layers[id]) layers[id].rect = rect;
+      if ((AGAIN.test(id) || now.get(mood)?.includes(id)) && layers[id]) layers[id].rect = rect;
       const group = FRAME.exec(id)?.[1];
       if (!group) continue;
       const lifted = /__(lift(ed)?|lean)$/.test(id);

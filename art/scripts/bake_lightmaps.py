@@ -32,6 +32,10 @@ Run headless after bake_realtime.py:
   Blender -b scene.blend --scene Room --python art/scripts/bake_lightmaps.py -- [--samples 1024] [--only props] [--save]
   the sheen:  ... bake_lightmaps.py -- --pass gloss [--samples 1024] [--only props] [--moods daylight]
   the toy box's inside, lid open (patched into the maps):  ... -- --lid-open --objects "^toybox__(front|back|sides|floor|lid)$" --keep-up "^toybox__lid$" [--pass gloss] --samples 2048
+  the curtains drawn (owner, 2026-12-22, #101):  ... -- --drawn [--pass gloss]
+      a second set, drawnlight_* and drawnsheen_*: the same room with the linen pulled across the window. The 3D room
+      goes from one to the other as they are drawn (src/room3d/look.ts, U.drawn)
+  the maps' own UVs stay as they are (nothing but the light changed):  ... -- --keep-uv
   re-encode the PNGs from the EXRs only:  ... bake_lightmaps.py -- --encode-only [--pass gloss]
 """
 import json
@@ -42,6 +46,8 @@ import time
 
 import bpy
 import numpy as np
+from bpy_extras.mesh_utils import mesh_linked_uv_islands
+from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bake_realtime as br  # noqa: E402  (functions only; its main does not run on import)
@@ -58,7 +64,9 @@ ONLY = set(filter(None, (arg("--only") or "").split(",")))
 SAVE = "--save" in ARGS
 PASS = arg("--pass", "light")  # light: diffuse lightmaps; gloss: the sheen from the 2D camera
 assert PASS in ("light", "gloss"), PASS
-PREFIX = {"light": "lightmap", "gloss": "glossmap"}[PASS]
+DRAWN = "--drawn" in ARGS  # the curtains across the window
+PREFIX = {"light": "drawnlight", "gloss": "drawnsheen"}[PASS] if DRAWN else {"light": "lightmap", "gloss": "glossmap"}[PASS]
+KEEP_UV = "--keep-uv" in ARGS or DRAWN
 VIEW_CAMERA = "CAM_house2d_desktop"
 # --objects REGEX: re-bake only these objects' texels into the existing lightmaps (their UV_lightmap
 # must be unchanged), e.g. after a shading change; everything else in the scene still casts light.
@@ -155,6 +163,37 @@ def pose_lid_open(sc):
     return posed
 
 
+# Each panel hangs from the outer end of the rod: drawn, it is pulled out from there to the window's middle
+# (src/room3d/window.ts does the same). y, m: where it hangs from, and where its inner edge goes.
+CURTAINS = {"curtains__panel_front__rt": (1.94, 2.36, 2.75), "curtains__panel_back__rt": (3.44, 3.04, 2.65)}
+# and how much is left of the soft light that fills the room from the viewer's side: with the day (or the dusk) shut
+# out, the room goes shady, and in the evening the two lamps have it to themselves
+SHADY = {"daylight": 0.34, "lamplit": 0.5}
+
+
+def draw_curtains(sc):
+    """--drawn: the panels across the window, and the linen lets a little of the day through (a thin cloth against
+    the light glows). Only for this run."""
+    sc.view_layers[0].update()  # (their places are only known after this)
+    for name, (hang, inner, to) in CURTAINS.items():
+        o = bpy.data.objects[name]
+        f = (to - hang) / (inner - hang)
+        o.matrix_world = Matrix.Translation((0, hang, 0)) @ Matrix.Diagonal((1, f, 1, 1)) @ Matrix.Translation((0, -hang, 0)) @ o.matrix_world
+        for s in o.material_slots:
+            m = s.material = s.material.copy()
+            nt = m.node_tree
+            p = br.principled(m)
+            out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+            thin, mix = nt.nodes.new("ShaderNodeBsdfTranslucent"), nt.nodes.new("ShaderNodeMixShader")
+            if p.inputs["Base Color"].is_linked:
+                nt.links.new(p.inputs["Base Color"].links[0].from_socket, thin.inputs["Color"])
+            mix.inputs["Fac"].default_value = 0.22
+            nt.links.new(p.outputs[0], mix.inputs[1])
+            nt.links.new(thin.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    log("DRAWN: the curtains are across the window")
+
+
 # web encoding: t = (light / scale) ** (1 / POWER), 8-bit, no colour curve. The 3D room loads it as
 # plain data (NoColorSpace) and decodes light = scale * t ** POWER in its lightmap shader. A power of 4
 # keeps far more levels in the dark range than sRGB's ~2.2: daylight's sunlit floor is ~400x the
@@ -172,24 +211,69 @@ def island_mask(name, size):
     return _MASKS[name, size]
 
 
-def fix_rims(rgb, mask):
+def island_labels(name, size):
+    """Which UV island each texel's centre belongs to, 0 .. n, -1 between them, and which way its face looks (rows
+    bottom-up)."""
+    if (name, size, "labels") in _MASKS:
+        return _MASKS[name, size, "labels"]
+    lab, look, n = np.full((size, size), -1, np.int32), np.zeros((size, size, 3), np.float32), 0
+    for o in set_objects(name):
+        me = o.data
+        me.uv_layers.active = me.uv_layers["UV_lightmap"]
+        of = np.zeros(len(me.polygons), np.int32)
+        for isle in mesh_linked_uv_islands(me):
+            of[isle] = n
+            n += 1
+        me.uv_layers.active = me.uv_layers["UV_atlas"]
+        uv = np.empty(len(me.loops) * 2, np.float32)
+        me.uv_layers["UV_lightmap"].data.foreach_get("uv", uv)
+        uv = uv.reshape(-1, 2) * size
+        me.calc_loop_triangles()
+        atlas = set(br.atlas_faces(me))
+        for t in me.loop_triangles:
+            if t.polygon_index not in atlas:
+                continue
+            p = uv[list(t.loops)]
+            x0, y0 = np.maximum(np.floor(p.min(0)).astype(int), 0)
+            x1, y1 = np.minimum(np.ceil(p.max(0)).astype(int), size - 1)
+            (ax, ay), (bx, by), (cx, cy) = p
+            d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if x1 < x0 or y1 < y0 or abs(d) < 1e-12:
+                continue
+            xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            l1, l2 = ((by - cy) * (xs - cx) + (cx - bx) * (ys - cy)) / d, ((cy - ay) * (xs - cx) + (ax - cx) * (ys - cy)) / d
+            on = (l1 >= -1e-4) & (l2 >= -1e-4) & (1 - l1 - l2 >= -1e-4)
+            lab[y0:y1 + 1, x0:x1 + 1][on] = of[t.polygon_index]
+            look[y0:y1 + 1, x0:x1 + 1][on] = t.normal
+    _MASKS[name, size, "labels"] = lab, look
+    return lab, look
+
+
+AROUND = ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))
+
+
+def fix_rims(rgb, mask, lab, look):
     """Each island's outermost texel, relit from the texels just inside it (2026-12-16).
     A texel on an island's edge is half over the next face: on the floor that is the seam between two
     boards, and the bake gave it 56% of the light one texel in (94 to 99% from there on). At 55 to 71
     texels a metre that is a 1.5 cm dark line round every board, blurred to 3 cm on screen: the grid
     the 3D floor showed and the 2D renders don't have (they draw the seams at full resolution, and the
-    floor's colour sheet still does). Islands too thin to have an inside keep their texels. The
-    padding outside the islands is regrown from the fixed edges. rgb (size, size, 3), rows bottom-up."""
-    inner = mask.copy()
-    inner[1:] &= mask[:-1]
-    inner[:-1] &= mask[1:]
-    inner[:, 1:] &= mask[:, :-1]
-    inner[:, :-1] &= mask[:, 1:]
-    near = inner.copy()
-    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
-        near |= np.roll(np.roll(inner, dy, 0), dx, 1)
-    keep = inner | (mask & ~near)  # the rim texels next to an inside are regrown
-    return br.grow_rgb(rgb, keep, br.DILATE_PX), int((mask & ~keep).sum())
+    floor's colour sheet still does). Only ever from its own island, and from a face that looks the same way
+    (2026-12-22): a strip one texel high, like the front of the door's head, took its dark hidden top's light. Islands too thin to have an inside keep their
+    texels. The padding outside the islands is regrown from the fixed edges. rgb (size, size, 3), rows bottom-up."""
+    inner = lab >= 0
+    for dy, dx in AROUND[:4]:
+        inner &= np.roll(np.roll(lab, dy, 0), dx, 1) == lab
+    acc, cnt = np.zeros_like(rgb), np.zeros(lab.shape, np.float32)
+    for dy, dx in AROUND:
+        own = np.roll(np.roll(inner, dy, 0), dx, 1) & (np.roll(np.roll(lab, dy, 0), dx, 1) == lab)
+        own &= (np.roll(np.roll(look, dy, 0), dx, 1) * look).sum(2) > 0.7
+        acc += np.roll(np.roll(rgb, dy, 0), dx, 1) * own[..., None]
+        cnt += own
+    rim = (lab >= 0) & ~inner & (cnt > 0)
+    rgb = rgb.copy()
+    rgb[rim] = acc[rim] / cnt[rim][:, None]
+    return br.grow_rgb(rgb, mask & (lab >= 0), br.DILATE_PX), int(rim.sum())
 
 
 def encode_png(img, name, mood, lit=None):
@@ -201,7 +285,7 @@ def encode_png(img, name, mood, lit=None):
     if bad.any():
         log(f"  {name} {mood}: {int(bad.sum())} texels with NaN or infinite values set to 0")
         d[bad, :3] = 0.0
-    rgb, n = fix_rims(d[:, :3].reshape(size, size, 3), island_mask(name, size))
+    rgb, n = fix_rims(d[:, :3].reshape(size, size, 3), island_mask(name, size), *island_labels(name, size))
     d[:, :3] = rgb.reshape(-1, 3)
     log(f"  {name} {mood}: {n} island edge texels relit from inside")
     if lit is None:
@@ -262,15 +346,67 @@ def reencode():
         m["scale"] = encode_png(img, m["set"], m["mood"], rgb[rgb.max(1) > 0])
         write_exr(img, os.path.join(OUT, f"{PREFIX}_{key}.exr"))  # rewritten linear
         m["encoding"] = f"pow{POWER:g}"
+        if DRAWN and PASS == "light" and m["set"] == "shell":
+            # how much light is left on the rug, where the toys lie: they are lit by a picture of the room, which
+            # stays the one with the curtains open
+            rug = br.island_mask([bpy.data.objects["rug__rt"]], size, layer="UV_lightmap").ravel()
+            was, _ = read_exr(os.path.join(OUT, f"lightmap_{key}.exr"))
+            m["toys"] = float(rgb[rug].mean() / was[rug].mean())
+            log(f"  {key}: the rug keeps x{m['toys']:.3f} of its light")
         bpy.data.images.remove(img)
         log(f"ENCODED {key}: scale {m['scale']:.3f}")
     json.dump(manifest, open(path, "w"), indent=2)
 
 
+def as_one(sc, objs):
+    """Copies of the objects, where they stand now, joined into one that is baked in their place: Cycles starts the
+    whole scene again for every object it bakes (236 of them in props: half an hour a map). Same faces, same UVs,
+    same materials, so the same light. Returns it and what puts everything back."""
+    vl = sc.view_layers[0]
+    vl.update()
+    dg = vl.depsgraph
+    copies = []
+    for o in objs:
+        c = bpy.data.objects.new(f"BAKE_{o.name}", o.data.copy())
+        c.matrix_world = o.evaluated_get(dg).matrix_world.copy()
+        for slot, own in zip(c.material_slots, o.material_slots):
+            slot.material = own.material
+        for uv in list(c.data.uv_layers):
+            if uv.name not in ("UV_atlas", "UV_lightmap"):
+                c.data.uv_layers.remove(uv)
+        c.data.uv_layers["UV_atlas"].active_render = True
+        sc.collection.objects.link(c)
+        copies.append(c)
+    was = [(o, o.hide_render) for o in objs]
+    for o in objs:
+        o.hide_render = True
+    vl.update()
+    for o in vl.objects:
+        o.select_set(o in copies, view_layer=vl)
+    vl.objects.active = copies[0]
+    faces = sum(len(c.data.polygons) for c in copies)
+    if len(copies) > 1:
+        with bpy.context.temp_override(scene=sc, view_layer=vl, active_object=copies[0], object=copies[0],
+                                       selected_objects=copies, selected_editable_objects=copies):
+            bpy.ops.object.join()
+    one = vl.objects.active
+    assert len(one.data.polygons) == faces, "join lost faces"
+
+    def undo():
+        me = one.data
+        bpy.data.objects.remove(one)
+        bpy.data.meshes.remove(me)
+        for o, h in was:
+            o.hide_render = h
+    return one, undo
+
+
 def bake_set(sc, name, mood):
-    objs = set_objects(name)
+    objs = parts = set_objects(name)
     if OBJECTS:
-        objs = [o for o in objs if OBJECTS.search(o.get("rt_source", o.name))]
+        objs = parts = [o for o in objs if OBJECTS.search(o.get("rt_source", o.name))]
+    one, undo = as_one(sc, parts)
+    objs = [one]
     size = SETS[name]["size"]
     img = bpy.data.images.new(f"LM_{name}_{mood}", size, size, alpha=True, float_buffer=True)
     img.colorspace_settings.name = "Linear Rec.709"
@@ -303,8 +439,7 @@ def bake_set(sc, name, mood):
     finally:
         for m, n in nodes:
             m.node_tree.nodes.remove(n)
-        for o in objs:
-            o.data.uv_layers.active = o.data.uv_layers["UV_atlas"]
+        undo()
     # exposure baked in, alpha marks baked texels for the dilation, then saved as float EXR
     px = np.empty(size * size * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
@@ -317,7 +452,7 @@ def bake_set(sc, name, mood):
     if OBJECTS:  # patch: the new texels over the saved lightmap (already dilated around them)
         old_rgb, _ = read_exr(os.path.join(OUT, f"{PREFIX}_{name}_{mood}.exr"))
         new = px[:, 3] > 0.5
-        ups = [o for o in objs if KEEP_UP and KEEP_UP.search(o.get("rt_source", o.name))]
+        ups = [o for o in parts if KEEP_UP and KEEP_UP.search(o.get("rt_source", o.name))]
         if ups:  # their faces that point up at rest (local +z) keep the saved bake
             up = br.island_mask(ups, size, layer="UV_lightmap", faces=lambda o, p: p.normal.z > 0.5).ravel()
             log(f"  {name} {mood}: {int((new & up).sum())} texels kept from the saved bake (--keep-up)")
@@ -332,7 +467,7 @@ def bake_set(sc, name, mood):
     stats = dict(p50=float(np.percentile(lit, 50)), p99=float(np.percentile(lit, 99)), max=float(lit.max()))
     stats["scale"] = encode_png(img, name, mood, lit)
     bpy.data.images.remove(img)
-    log(f"{PREFIX.upper()} {name} {mood}: {len(objs)} objects, {size}px, {SAMPLES} samples, {time.time() - t0:.0f}s, {stats}")
+    log(f"{PREFIX.upper()} {name} {mood}: {len(parts)} objects, {size}px, {SAMPLES} samples, {time.time() - t0:.0f}s, {stats}")
     return stats
 
 
@@ -344,12 +479,15 @@ elif __name__ == "__main__":
     names = [n for n in SETS if not ONLY or n in ONLY]
     if OBJECTS:  # a patch bakes only the sets that hold its objects (the toy box is all in props)
         names = [n for n in names if any(OBJECTS.search(o.get("rt_source", o.name)) for o in set_objects(n))]
-    for name in ([] if OBJECTS or PASS == "gloss" else names):  # the sheen reuses the lightmaps' UVs
+    for name in ([] if OBJECTS or KEEP_UV or PASS == "gloss" else names):  # the sheen reuses the lightmaps' UVs
         br.unwrap(set_objects(name), SETS[name]["size"], layer="UV_lightmap")
         for o in set_objects(name):
             o.data.uv_layers.active = o.data.uv_layers["UV_atlas"]
         log(f"UV_lightmap {name}: unwrapped")
     sc = build_scene()
+    if DRAWN:
+        assert not SAVE
+        draw_curtains(sc)
     posed = pose_lid_open(sc) if LID_OPEN else []
     if HIDE:
         hidden = [o for o in sc.objects if HIDE.search(o.get("rt_source", o.name))]
@@ -364,6 +502,8 @@ elif __name__ == "__main__":
         if ONLY_MOODS and mood not in ONLY_MOODS:
             continue
         set_mood(sc, mood)  # noqa: F821
+        if DRAWN:
+            bpy.data.objects[f"LIGHT_{mood}_fill"].data.energy *= SHADY[mood]
         for name in names:
             before = manifest.get(f"{name}_{mood}", {})
             samples = before.get("samples", SAMPLES) if OBJECTS else SAMPLES  # a patch keeps the map's own

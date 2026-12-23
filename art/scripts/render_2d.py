@@ -123,25 +123,18 @@ GROUPS = {
     "desk_laptop": members(["desk_laptop"]),
     "bridge": members(["bridge"], minus=["bridge__engine"]),
     "engine": members(["bridge__engine"]),
-    # the door, its casing and jambs: the front door's own layer (go outside, #50). Until #76 the engine
-    # left through it; now it runs a loop on the rug
-    "door": members(["door", "door__casing", "door__jambs"]),
     # the welcome note on the wall (#46; owner 2026-12-12): its own layer, so the page can lift it off
     # the wall when the note pops out (build_wall_note.py)
     "welcome_note": members(["wall_sign__welcome_note"]),
     **{t: members([t]) for t in TOYS},
 }
-# The door stays in the plate: without it, daylight pours through the doorway and relights the
-# floor and the window wall (pilot, 2026-12-05). Its layer is only a cut-out (the front door's
-# button and outline), so it has no shadow (kind "cutout").
-IN_PLATE = {"door"}
-CUTOUT = {"door"}
+# The front door is shut and only a part of the room (owner, 2026-12-22, #101): it is in the plate, with no layer.
 # #76: the engine runs on the track and through the tunnel hill, so its frames are rendered with the
 # bridge in the scene (W) and the bridge held out of its coverage (C): the hill hides it in the tunnel
 # and its shadow falls on the deck. Its with/without difference is then taken against plate__bridge.png
 # (the plate plus the bridge at rest), not the bare plate (compose-house2d.ts: "base").
 BASE = {"engine": "bridge"}
-CLICKABLE = set().union(*(v for k, v in GROUPS.items() if k not in IN_PLATE))
+CLICKABLE = set().union(*GROUPS.values())
 ORIG_HIDE = {n: bpy.data.objects[n].hide_render for n in ALL}
 GLASS = {n for n in ALL if "glass" in n or "acrylic" in n}
 OUTSIDE = {n for n in ALL if n.startswith("OUTSIDE_")}
@@ -532,7 +525,6 @@ LAYERS = [
     ("engine", "parked", None),
     # the lap (#76): the engine at 23 points round the loop, then parked again
     *[("engine", f"path_{k:02d}", engine_at(k)) for k in range(1, ENGINE_STEPS)],
-    ("door", "ajar", None),                            # the front door (go outside)
     ("welcome_note", "rest", None),
     *[(t, "rest", None) for t in TOYS],
     # the building blocks (Step 5, object 2): half way up and up, on a click; on hover, the flood
@@ -691,14 +683,14 @@ for group, state, pose in LAYERS:
     set_visible(GROUPS[group] | (GROUPS[BASE[group]] if group in BASE else set()))
     # shadows of small objects reach far (the mailbox's ran past a 0.3 margin in the pilot), so
     # the region is at least 6% of the frame width around the object
-    rect, depth = project_rect(GROUPS[group], margin=0.5, min_margin=0.06 if group not in CUTOUT else 0.0)
+    rect, depth = project_rect(GROUPS[group], margin=0.5, min_margin=0.06)
     if rect is None:
         print("SKIP (not in frame)", lid)
     else:
         render_region(f"{OUT}/{lid}__W.png", rect)
         coverage(f"{OUT}/{lid}__C.png", rect, GROUPS[group])
         manifest["layers"][lid] = {"group": group, "state": state, "rect": rect, "depth": depth,
-                                   "kind": "cutout" if group in CUTOUT else "layer",
+                                   "kind": "layer",
                                    **({"base": f"plate__{BASE[group]}"} if group in BASE else {})}
     if undo:
         undo()

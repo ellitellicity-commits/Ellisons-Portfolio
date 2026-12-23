@@ -105,13 +105,16 @@ def denoise(src, dst):
     bpy.data.images.remove(img)
 
 
+# (drawnlight, drawnsheen: the room with its curtains drawn, bake_lightmaps.py --drawn)
+KEYS = {"lightmap": "", "glossmap": "gloss_", "drawnlight": "drawn_", "drawnsheen": "drawngloss_"}
+
+
 def main():
-    for exr in sorted(glob.glob(os.path.join(BAKE, "lightmap_*.exr")) + glob.glob(os.path.join(BAKE, "glossmap_*.exr"))):
+    for exr in sorted(f for p in KEYS for f in glob.glob(os.path.join(BAKE, f"{p}_*.exr"))):
         if exr.endswith(".noisy.exr"):
             continue
         key = os.path.basename(exr)[:-len(".exr")].split("_", 1)[1]
-        if os.path.basename(exr).startswith("glossmap_"):
-            key = "gloss_" + key
+        key = KEYS[os.path.basename(exr).split("_")[0]] + key
         if ONLY and key not in ONLY:
             continue
         noisy = exr[:-len(".exr")] + ".noisy.exr"
