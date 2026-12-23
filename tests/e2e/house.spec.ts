@@ -588,6 +588,20 @@ test.describe('2D house', () => {
     await expect(closeup.getByRole('button', { name: /^York University trophy/ })).toBeFocused();
   });
 
+  for (const [width, height] of [[1280, 600], [360, 640]] as const)
+    test(`every plaque shows all of its words at once at ${width} x ${height} (#100)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await enter(page);
+      await page.keyboard.press('Escape');
+      await objectButton(page, /^Trophy shelf/).click();
+      await page.locator('.house-closeup').getByRole('button', { name: /^ThunderHacks 2026 trophy/ }).click();
+      const popup = page.locator('.tp-popup'), plaque = popup.locator('.tp-plaque');
+      for (const name of ['York University', 'Algoma University', 'ThunderHacks II 2026']) {
+        await popup.getByRole('button', { name, exact: true }).click();
+        await expect.poll(() => plaque.evaluate((el) => el.scrollHeight - el.clientHeight), { message: name }).toBeLessThanOrEqual(1);
+      }
+    });
+
   test('a trophy comes up over its plaque, engraved and in the resume\'s own words; the other three are a click away (#100)', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape');
