@@ -107,7 +107,7 @@ type HackathonEntry = {
   thumbnails?: { primary: ThumbnailId; extra: ThumbnailId[] };   // team screenshots, see "Thumbnails"
   source: Source[];
 };
-type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card';   // content/thumbnails.config.ts
+type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card' | 'retainiq-card';   // content/thumbnails.config.ts
 type Achievement = { id: string; text: string; trophy: 'cup' | 'bolt' | 'plaque' | 'medal'; label: string; engraving: string[] };   // engraving: owner-approved lines (#33)
 type Education = { school: string; degree: string; dates: string; gpa?: string };
 type BrandBadge = {
@@ -345,7 +345,7 @@ Sources: the resume (event names and the prize wording, kept verbatim), the publ
   - **Why the label:** the sign-in page loads, but the CRM behind it is no longer accessible (the team moved on from it). The label and note say so, so nobody expects a working app.
   - **Leaving:** the leave-the-site rule, like every outbound link: the leave dialog first ("Open RetainIQ's original deployment?"), then a new tab with `noopener,noreferrer`; never an iframe. In the plain view it is an ordinary link with "(opens in new tab)" and the same note.
   - **Checked:** 2026-12-02, the URL answers HTTP 200 (status only). Nobody signs in, and no build step or test ever does.
-  - No thumbnail.
+  - Thumbnail: `retainiq-card` (owner, 2026-12-23). No credit line: the team of that hackathon is not on record here.
 
 ### ThunderHacks II 2026 (Team: Bytes of the Round Table)
 - **Result (resume, verbatim):** Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).
@@ -378,7 +378,7 @@ The panel order is: ThunderHacks II 2026, ThunderHacks 2026, Bram-Hacks 2025 (ne
 
 ### Thumbnails (team screenshots, approved 2026-12-02)
 
-Five screenshots of the team's own ThunderHacks II projects: one **primary** thumbnail per entry, the others as optional second images. They are team projects, so each is credited **"Team: Bytes of the Round Table"** under the image, and on the credits page (`credits.images`). The owner gives the teammates a heads-up before launch (not a blocker).
+Five screenshots of the team's own ThunderHacks II projects, and RetainIQ's title card (owner, 2026-12-23): one **primary** thumbnail per entry, the others as optional second images. The five are team projects, so each is credited **"Team: Bytes of the Round Table"** under the image, and on the credits page (`credits.images`). The owner gives the teammates a heads-up before launch (not a blocker).
 
 | Id | Entry | Role | Alt text |
 |---|---|---|---|
@@ -387,6 +387,7 @@ Five screenshots of the team's own ThunderHacks II projects: one **primary** thu
 | `forest-play` | Forest You Forgot | primary | Forest You Forgot gameplay in pixel art: a red squirrel with acorns on a dirt path in an autumn park of orange trees, benches and lamps, a "Space" prompt above it, and a season bar with "Year 1" across the top. |
 | `forest-menu` | Forest You Forgot | extra | Forest You Forgot title screen in pixel art: a park with trees, lamps and a fence around a brown menu panel reading "Bury acorns. Survive the year. Every stash you forget becomes a tree.", with Play, How to play, Settings and Quit, the keyboard controls, and a red squirrel on the panel's top edge. |
 | `vault-card` | V.A.U.L.T. | primary | V.A.U.L.T. project card on navy: a magnifying glass over a small red and blue node graph, beside the text "OLG · AML" and "Anti-Money Laundering". |
+| `retainiq-card` | RetainIQ | primary | RetainIQ title card on near-black: a green rounded tile with a white lightning bolt beside the name RetainIQ, and under it the line "Know who's leaving, before they leave." |
 
 - **Uncropped, everywhere:** each image keeps its own aspect ratio (`object-fit: contain`, `width` and `height` set), on the panel, in the lightbox and in the plain view.
 - **Panel:** the primary thumbnail sits with its entry; a second image follows it, smaller. Either opens full size in the gallery lightbox (Escape closes and returns focus). **Plain view:** the same images inline under each entry, with their alt text and credit; works with no JavaScript.
@@ -469,12 +470,17 @@ Held back (never in the repo, the build or this file's data): two photos named i
 - **Success:** Your letter is in the mailbox. Ellison will reply by email.
 - **Rate limited:** The mailbox is full for now. Try again in a few minutes.
 - **What the mailbox says** (`ui['mail.*']`, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100); drafts for the owner's OK, its name included):
-  - hello, once a visit: "Hi! I'm Letty, and I look after the mail. Do you want to send some to the owner of this house?" with the button "Write a letter"
-  - as the letter opens: "Lovely! Take your time. I'm all ears. Well, all envelope."; on a later visit to it: "You came back! Here is a fresh sheet of paper."
-  - something missing: "Hmm, something is missing. Could you check the letter once more?"
-  - not sent: "Oh no, it slipped right out of me. Your words are safe. Try once more?"; full: "Oof, I'm stuffed! Give me a few minutes." (the approved messages stand on the letter itself)
+  (reworded 2026-12-23, after the owner's "it should be saying 'Want to send a letter'")
+  - hello, once a visit: "Hi! I'm Letty, and I look after the mail. Want to send a letter to the owner of this house?" with the button "Write a letter"
+  - as the letter opens: "Wonderful! Take your time. I'm all ears. Well, all envelope."; on a later visit to it: "You're back! Want to send another letter? Here's a fresh sheet."
+  - something missing: "Hold on, I can't deliver this yet. Something is missing. Could you check it once more?"
+  - not sent: "Oh no, your letter slipped right out of my slot! Every word is safe. Want to send it again?"; full: "Oof, I'm stuffed with letters! Could you try again in a few minutes?" (the approved messages stand on the letter itself)
   - sent: the approved success line above
 - **Errors:** "Error:" followed by the problem, under the field
+
+- **What the flasks say** (`ui['flask.*']`, reworded 2026-12-23 so each has a voice of its own; **for the owner's OK**; facts from the resume and the paper only):
+  - the paper flask (purple; it is thrilled with itself): "Eee, you picked me! I'm the paper flask, and guess what? I got accepted! I'm going to be a poster at PSB 2027!" / "Want to know my secret recipe? GraphTCR-Mamba! It predicts which immune cells grab onto which targets. Like finding the one key that fits. Click!" / "It took four authors to mix me, and Ellison's name comes first! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!"
+  - the research assistant flask (green; half asleep and dry): "Mmf. Five more minutes. Oh, hello. I'm the research assistant flask. I worked all summer at the GenTensor Lab." / "It started with a leak. Answers were dripping between training and test, so the scores looked far too good. Ellison followed the drip and sealed it." / "Then came three public benchmarks, one small, one enormous, all poured through the same pipeline. I got dizzy just watching." / "After that, we helped build GraphTCR-Mamba. The purple flask never stops talking about it. I do. Good night."
 
 No email address or phone number is shown anywhere.
 

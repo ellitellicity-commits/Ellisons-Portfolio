@@ -388,12 +388,13 @@ type ThumbnailEntry = {
 | `forest-menu` | `Screenshot 0008-12-02 at 19.03.47.png` | 767 × 431 | Forest You Forgot, extra |
 | `forest-play` | `Screenshot 0008-12-02 at 19.04.18.png` | 754 × 423 | Forest You Forgot, primary |
 | `vault-card` | `Screenshot 0008-12-02 at 19.05.31.png` | 265 × 165 | V.A.U.L.T., primary |
+| `retainiq-card` | `Screenshot 0008-12-23 at 10.06.49.png` (owner, 2026-12-23; built alone with `--thumb retainiq-card --from <file>`, so copy it into `References/` before the next full run) | 854 × 429 | RetainIQ, primary; no credit line |
 
-1. **Allowlist only:** reads exactly these five files by exact name. Nothing else in `References/` is touched (the design references there are never built).
+1. **Allowlist only:** reads exactly these files by exact name. Nothing else in `References/` is touched (the design references there are never built).
 2. **Renamed:** each output is named by its id; the "Screenshot …" source names never appear in the repo, the generated files or the built HTML (the content validator checks).
 3. **Metadata stripped:** colour converted to sRGB, then every chunk removed (ICC, EXIF, XMP, PNG text). A check re-reads each output and fails if any remains.
 4. **Uncropped, never resized:** every source is already small (265 to 767 px wide), so each is kept at its source size, never upscaled, never cropped, never trimmed. The page scales it down with CSS (`object-fit: contain`, `width` and `height` from `src/generated/thumbnails.json`).
-5. **Compressed for the web:** WebP, quality 85. **Budget: ≤ 80 KB each, ≤ 200 KB for all five** (a test encode on 2026-12-02 gave 4 to 79 KB, 188 KB in all). The panel loads the three primaries when it opens (about 105 KB); extras load when shown.
+5. **Compressed for the web:** WebP, quality 85. **Budget: ≤ 80 KB each, ≤ 200 KB for all** (a test encode on 2026-12-02 gave 4 to 79 KB, 188 KB in all). The panel loads the three primaries when it opens (about 105 KB); extras load when shown.
 6. **Credit:** every thumbnail shows "Team: Bytes of the Round Table" under it and has a row in `credits.images` on `/credits` (source: the team's project screenshots; changes: renamed, metadata stripped, WebP). The owner gives the teammates a heads-up before launch; not a blocker.
 7. **V.A.U.L.T.:** described only from its public Devpost page and repo; nothing from any confidential brief. The card shows the challenge sponsor's name as text; no sponsor logo is added anywhere.
 8. **Output:** `public/thumbs/<id>.webp` (committed: processed files only) and `src/generated/thumbnails.json` (width, height, bytes). The original screenshots never enter the repo; `.gitignore` also blocks `Screenshot *` files.

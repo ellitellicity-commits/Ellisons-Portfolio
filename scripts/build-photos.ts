@@ -24,6 +24,23 @@ const fail = (msg: string): never => {
 
 if (process.env.VERCEL) fail('the photo build runs locally only, never on Vercel');
 
+// ---------- One thumbnail alone: --thumb <id> --from <file> (the rest of public/ stays as it is) ----------
+const one = process.argv.indexOf('--thumb') + 1;
+if (one) {
+  const id = process.argv[one] as ThumbnailId, from = process.argv[process.argv.indexOf('--from') + 1]!;
+  if (!thumbnails.some((t) => t.id === id) || isHeldBack(from) || !existsSync(from)) fail('--thumb needs an allowlisted id and --from an existing file');
+  const img = await decodeOriented(from);
+  const { buf } = await encodeWithin(img, { width: img.width, height: img.height }, 'webp', 80 * KB);
+  if ((await leftoverMetadata(buf)).length) fail(`${id} still carries metadata`);
+  writeFileSync(join(root, `public/thumbs/${id}.webp`), buf);
+  const json = join(root, 'src/generated/thumbnails.json');
+  const all = (JSON.parse(readFileSync(json, 'utf8')) as { id: string }[]).filter((t) => t.id !== id);
+  all.push({ id, src: `/thumbs/${id}.webp`, width: img.width, height: img.height } as { id: string });
+  writeFileSync(json, `${JSON.stringify(all, null, 2)}\n`);
+  console.log(`thumbs: ${id}.webp ${img.width}x${img.height} ${(buf.length / KB).toFixed(0)} KB`);
+  process.exit(0);
+}
+
 // ---------- Source folder ----------
 function sourceDir(): string {
   if (process.env.PHOTOS_SOURCE_DIR) return process.env.PHOTOS_SOURCE_DIR;
@@ -41,6 +58,7 @@ const THUMB_SOURCES: Record<ThumbnailId, string> = {
   'forest-menu': 'Screenshot 0008-12-02 at 19.03.47.png',
   'forest-play': 'Screenshot 0008-12-02 at 19.04.18.png',
   'vault-card': 'Screenshot 0008-12-02 at 19.05.31.png',
+  'retainiq-card': 'Screenshot 0008-12-23 at 10.06.49.png',
 };
 
 // ---------- Allowlist and held-back guards (before any file is opened) ----------
