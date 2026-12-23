@@ -534,6 +534,8 @@ const siteData = {
     'flask.paper.1': "Eee, you picked me! I'm the paper flask, and guess what? I got accepted! I'm going to be a poster at PSB 2027!",
     'flask.paper.2': "Want to know my secret recipe? GraphTCR-Mamba! It predicts which immune cells grab onto which targets. Like finding the one key that fits. Click!",
     'flask.paper.3': "It took four authors to mix me, and Ellison is one of them! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!",
+    // the Runonrise folder's and the project blocks' intros, once over (worded by the owner, 2026-12-23)
+    'intro.again': 'Play the intro again?',
     // Pelari, Runonrise's mascot (named by the owner, 2026-12-23); its lines approved the same day
     'label.pelari': 'Pelari · Say hi',
     'pelari.1': "Hi, I'm Pelari! It means runner. I never met a hill I didn't like.",

@@ -386,6 +386,45 @@ test.describe('2D house', () => {
     await expect(sails).toHaveCount(0);
   });
 
+  test('an intro over, "Play the intro again?" pops up and plays it again: a project block, the Runonrise folder (owner, 2026-12-23)', async ({ page }) => {
+    test.slow();
+    await enter(page);
+    const again = page.getByRole('button', { name: 'Play the intro again?' }), block = page.locator('.bl-popup');
+    await objectButton(page, /^Toy box/).first().click();
+    await objectButton(page, /^Golazo26 block/).click({ timeout: 20000 });
+    await expect(block).toHaveAttribute('data-playing', 'true');
+    await expect(again).toHaveCount(0); // not while it plays
+    await expect(again).toBeVisible({ timeout: 15000 });
+    await expect(block).not.toHaveAttribute('data-playing', 'true');
+    await again.click();
+    await expect(block).toHaveAttribute('data-playing', 'true');
+    await expect(again).toHaveCount(0);
+    await expect(block.locator('.bl-page')).toBeFocused(); // the button is gone: the focus is on the page, not lost
+    // another block plays its own; back at the first, that is not played a third time by itself
+    await block.getByRole('button', { name: 'V.A.U.L.T' }).click();
+    await expect(again).toBeVisible({ timeout: 15000 });
+    await block.getByRole('button', { name: 'Golazo26' }).click();
+    await expect(again).toBeVisible({ timeout: 2500 });
+    await page.keyboard.press('Escape');
+    // the folder: its button is there once the sails were
+    await objectButton(page, /^Folder box/).first().click();
+    const sails = page.locator('.sails');
+    await expect(page.locator('.house-carousel-card.is-hero')).toBeVisible();
+    await expect(again).toHaveCount(0);
+    await page.locator('.house-carousel-card.is-hero').click();
+    await expect(sails).toHaveAttribute('data-on', 'true');
+    await page.keyboard.press('x');
+    await expect(page.locator('.house-panel .card-runonrise .title')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await again.click();
+    await expect(sails).toHaveAttribute('data-on', 'true');
+    await expect(sails).toHaveCount(0, { timeout: 8000 });
+    await expect(page.locator('.house-panel')).toHaveCount(0); // back where it was asked for
+    await expect(again).toBeVisible();
+    await page.keyboard.press('ArrowRight'); // the other folders have no intro
+    await expect(again).toHaveCount(0);
+  });
+
   test('the Runonrise folder shines and no other does, and with reduced motion its light keeps still (#122)', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await enter(page);
@@ -396,6 +435,7 @@ test.describe('2D house', () => {
     await expect(page.locator('.house-carousel-gleam')).toHaveCount(1);
     const look = () => hero.evaluate((e) => [getComputedStyle(e, '::before').boxShadow !== 'none', getComputedStyle(e, '::before').animationName, getComputedStyle(e.querySelector('.house-carousel-gleam')!, '::before').animationName]);
     expect(await look()).toEqual([true, 'none', 'none']);
+    await expect(page.getByRole('button', { name: 'Play the intro again?' })).toHaveCount(0); // no intro to play
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     expect(await look()).toEqual([true, 'pf-hero-light', 'pf-hero-gleam']);
   });

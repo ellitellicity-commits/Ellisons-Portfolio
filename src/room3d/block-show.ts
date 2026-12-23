@@ -23,6 +23,7 @@ const WAVES = ['flood_wave_back', 'flood_wave_end_a', 'flood_wave_end_b', 'flood
 export class BlockShow extends Held {
   private readonly rest = new Map<string, { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion }>();
   private clock = 0;
+  private door = 0; // the vault's, degrees: it shuts at a door's speed when its intro plays again
   private readonly turned = new THREE.Quaternion();
   private readonly by = new THREE.Quaternion();
   private readonly point = new THREE.Vector3();
@@ -57,7 +58,8 @@ export class BlockShow extends Held {
     if (id === 'block_golazo26') this.spin(h, 'golazo_ball', Y, p.ball);
     else if (id === 'block_vault') {
       this.spin(h, 'vault_dial', Z, -p.dial);
-      this.spin(h, 'vault_door', Y, -p.door * k);
+      this.door = Math.max(p.door, this.door - 0.4 * dt);
+      this.spin(h, 'vault_door', Y, -this.door * k);
     } else if (id === 'block_floodnet-jamaica')
       WAVES.forEach((w, i) => {
         const r = this.part(h, w);

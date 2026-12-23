@@ -478,6 +478,7 @@ Held back (never in the repo, the build or this file's data): two photos named i
   - sent: the approved success line above
 - **Errors:** "Error:" followed by the problem, under the field
 
+- **After an intro** (`ui['intro.again']`, worded by the owner 2026-12-23): "Play the intro again?", on the Runonrise folder and the four project blocks
 - **What Pelari, Runonrise's mascot, says** (`ui['pelari.*']`, approved by the owner 2026-12-23): button "Pelari · Say hi"; "Hi, I'm Pelari! It means runner. I never met a hill I didn't like." / "At Runonrise we spot customers who are about to leave, before they go. So I have to be quick!" / "Ellison is a co-founder. I'm in charge of running up sails. Again? Again!"
 - **What the flasks say** (`ui['flask.*']`, reworded 2026-12-23 so each has a voice of its own; approved by the owner 2026-12-23; facts from the resume and the paper only):
   - the paper flask (purple; it is thrilled with itself): "Eee, you picked me! I'm the paper flask, and guess what? I got accepted! I'm going to be a poster at PSB 2027!" / "Want to know my secret recipe? GraphTCR-Mamba! It predicts which immune cells grab onto which targets. Like finding the one key that fits. Click!" / "It took four authors to mix me, and Ellison is one of them! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!"

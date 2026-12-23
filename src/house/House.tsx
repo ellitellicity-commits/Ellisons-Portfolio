@@ -302,6 +302,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [sealed, setSealed] = useState(true); // in the 3D room: the Runonrise folder has its mark
   // the folder carousel over the blurred room (#50; owner, 2026-12-12), and the folder it opened on
   const [carousel, setCarousel] = useState<string | null>(null);
+  /** The sails come to the mark on this card of the carousel's. */
+  const sail = (from: HTMLElement, then: () => void) => {
+    const card = from.querySelector('img')!.getBoundingClientRect();
+    setSails({ at: { x: card.left + card.width * 0.5005, y: card.top + card.height * 0.6055, h: card.height * 0.3128 }, then });
+  };
   // the folder box stays open from one view to the other, each with its own way to show it: the real folders in 3D, the
   // carousel in the flat house
   useEffect(() => {
@@ -491,11 +496,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       }
       // the Runonrise folder, the first time in a visit: the sails bring its mark, then it opens (in the 3D room the
       // folder does this itself, once it is in the visitor's hands: FolderPopup.tsx)
-      const card = o.id === HERO && carousel && from?.querySelector('img')?.getBoundingClientRect();
-      if (card && sailsDue()) {
-        setSails({ at: { x: card.left + card.width * 0.5005, y: card.top + card.height * 0.6055, h: card.height * 0.3128 }, then: () => open(o, from) });
-        return;
-      }
+      if (o.id === HERO && carousel && from?.querySelector('img') && sailsDue()) return sail(from, () => open(o, from));
       const a = o.action;
       if (a.kind === 'box') {
         // the open box closes on a click too: any toys still out go back in first (#50)
@@ -1231,6 +1232,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               t={t}
               busy={Boolean(panel)}
               sailing={Boolean(sails)}
+              onReplay={(card) => sail(card, () => undefined)}
             />
           </Suspense>
         )}
