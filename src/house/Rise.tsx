@@ -19,7 +19,7 @@ export default function Rise({ m, x = 0, y = 0, pose, waving, className = '' }: 
       aria-hidden="true"
       style={{ left: x - size / 2, top: y - size * (1 - FOOT), width: size, height: size, '--sole': `${(1 - FOOT) * 100}%` } as CSSProperties}
     >
-      {(waving ? (['wave_0', 'wave_1'] as const) : POSES).map((p) => (
+      {(waving ? (['wave_0', 'wave_1', 'cheer'] as const) : POSES).map((p) => (
         <picture key={p}>
           <source type="image/avif" srcSet={`/art/house2d/rise/${p}.avif?v=${__ART_V__}`} />
           <img src={`/art/house2d/rise/${p}.webp?v=${__ART_V__}`} data-is={p} alt="" draggable={false} />

@@ -104,7 +104,7 @@ async function checkToyMiddles(page: Page) {
   });
   const names: Record<string, RegExp> = {
     block_golazo26: /^Golazo26 block/, block_vault: /^V\.A\.U\.L\.T\. block/, 'block_floodnet-jamaica': /^FloodNet Jamaica block/, block_pomodorocritter: /^PomodoroCritter block/,
-    flask_paper: /^Paper flask/, flask_ra: /^Research assistant flask/, controller: /^Controller/, photo_prints: /^Photo prints/,
+    flask_paper: /^Paper flask/, flask_ra: /^Research Assistant flask/, controller: /^Controller/, photo_prints: /^Photo prints/,
   };
   for (const [group, name] of Object.entries(names)) expect.soft(took[group], group).toMatch(name);
 }
@@ -235,7 +235,7 @@ test.describe('2D house', () => {
   test('each flask and the Runonrise folder open their own card, alone (owner, 2026-12-12)', async ({ page }) => {
     await enter(page);
     await objectButton(page, /^Toy box/).click();
-    await objectButton(page, /^Research assistant flask/).click();
+    await objectButton(page, /^Research Assistant flask/).click();
     const panel = page.locator('.house-panel'), talk = page.locator('.fl-popup');
     await expect(talk.locator('#research-assistant')).toBeVisible(); // (in its own popup: #100)
     await expect(talk.locator('#runonrise')).toHaveCount(0);
@@ -364,6 +364,10 @@ test.describe('2D house', () => {
     await expect(panel.locator('.card-runonrise .title')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
+    const pelari = page.locator('.house-carousel').getByRole('button', { name: /^Pelari/ }); // it came with the sails, and stays
+    await pelari.click();
+    await expect(page.locator('.pelari-says')).toContainText(/Pelari|Runonrise|co-founder/);
+    await expect(panel).toHaveCount(0); // (only Pelari was pressed)
     await card.click(); // the second time it simply opens
     await expect(panel.locator('.card-runonrise .title')).toBeVisible();
     await expect(sails).toHaveCount(0);
@@ -859,7 +863,7 @@ test.describe('2D house', () => {
       }).observe(el, { subtree: true, childList: true, attributes: true });
     });
     const seen = () => page.evaluate(() => (window as unknown as { __seen: string[] }).__seen.splice(0));
-    const flask = objectButton(page, /^Research assistant flask/);
+    const flask = objectButton(page, /^Research Assistant flask/);
     await flask.hover();
     await expect.poll(seen).toContain('blink');
     await expect(shown).toHaveAttribute('src', /flask_ra__rest-/);
@@ -901,7 +905,7 @@ test.describe('2D house', () => {
     await expect(page.locator('#research .card')).toHaveCount(1); // home again
     await expect(objectButton(page, /^Paper flask/)).toBeFocused();
     // ---- the sleepy one
-    await objectButton(page, /^Research assistant flask/).click();
+    await objectButton(page, /^Research Assistant flask/).click();
     await expect(talk).toHaveAttribute('data-asleep', 'true');
     await expect(talk.locator('.fl-page')).toContainText('Diagnosed and resolved a data leakage bug');
     await expect(talk).toHaveAttribute('data-face', 'yawn');
@@ -917,7 +921,7 @@ test.describe('2D house', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await enter(page);
     await objectButton(page, /^Toy box/).click();
-    await objectButton(page, /^Research assistant flask/).click();
+    await objectButton(page, /^Research Assistant flask/).click();
     const talk = page.locator('.fl-popup');
     await expect(talk.locator('.mb-unsaid')).toHaveText('');
     await expect(talk).not.toHaveAttribute('data-asleep', 'true');
@@ -1573,7 +1577,9 @@ test.describe('3D room (preview builds)', () => {
     await expect(popup).toHaveAttribute('data-lit', 'true', slow);
     await expect(popup.locator('.title')).toHaveText('Runonrise (R.I.S.E CRM)');
     await expect(popup.locator('.rr-parts > p')).toHaveCount(4);
-    await expect(popup.locator('.fold-rise[aria-hidden="true"]')).toHaveCount(1); // the mascot, on the folder's edge
+    const pelari = popup.getByRole('button', { name: /^Pelari/ }); // the mascot, on the folder's edge: a click, and it says something
+    await pelari.click(slow);
+    await expect(popup.locator('.pelari-says')).not.toBeEmpty(slow);
     await expect(popup.getByRole('link', { name: /Visit Runonrise/ })).toBeVisible();
     await settled(popup);
     const heroAxe = await new AxeBuilder({ page }).include('.fold-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();

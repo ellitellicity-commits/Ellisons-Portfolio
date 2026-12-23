@@ -469,7 +469,7 @@ Held back (never in the repo, the build or this file's data): two photos named i
 - **Button:** Seal & send
 - **Success:** Your letter is in the mailbox. Ellison will reply by email.
 - **Rate limited:** The mailbox is full for now. Try again in a few minutes.
-- **What the mailbox says** (`ui['mail.*']`, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100); drafts for the owner's OK, its name included):
+- **What the mailbox says** (`ui['mail.*']`, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100); lines approved by the owner 2026-12-23):
   (reworded 2026-12-23, after the owner's "it should be saying 'Want to send a letter'")
   - hello, once a visit: "Hi! I'm Letty, and I look after the mail. Want to send a letter to the owner of this house?" with the button "Write a letter"
   - as the letter opens: "Wonderful! Take your time. I'm all ears. Well, all envelope."; on a later visit to it: "You're back! Want to send another letter? Here's a fresh sheet."
@@ -478,9 +478,10 @@ Held back (never in the repo, the build or this file's data): two photos named i
   - sent: the approved success line above
 - **Errors:** "Error:" followed by the problem, under the field
 
-- **What the flasks say** (`ui['flask.*']`, reworded 2026-12-23 so each has a voice of its own; **for the owner's OK**; facts from the resume and the paper only):
+- **What Pelari, Runonrise's mascot, says** (`ui['pelari.*']`, approved by the owner 2026-12-23): button "Pelari · Say hi"; "Hi, I'm Pelari! It means runner. I never met a hill I didn't like." / "At Runonrise we spot customers who are about to leave, before they go. So I have to be quick!" / "Ellison is a co-founder. I'm in charge of running up sails. Again? Again!"
+- **What the flasks say** (`ui['flask.*']`, reworded 2026-12-23 so each has a voice of its own; approved by the owner 2026-12-23; facts from the resume and the paper only):
   - the paper flask (purple; it is thrilled with itself): "Eee, you picked me! I'm the paper flask, and guess what? I got accepted! I'm going to be a poster at PSB 2027!" / "Want to know my secret recipe? GraphTCR-Mamba! It predicts which immune cells grab onto which targets. Like finding the one key that fits. Click!" / "It took four authors to mix me, and Ellison's name comes first! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!"
-  - the research assistant flask (green; half asleep and dry): "Mmf. Five more minutes. Oh, hello. I'm the research assistant flask. I worked all summer at the GenTensor Lab." / "It started with a leak. Answers were dripping between training and test, so the scores looked far too good. Ellison followed the drip and sealed it." / "Then came three public benchmarks, one small, one enormous, all poured through the same pipeline. I got dizzy just watching." / "After that, we helped build GraphTCR-Mamba. The purple flask never stops talking about it. I do. Good night."
+  - the research assistant flask (green; half asleep and dry): "Mmf. Five more minutes. Oh, hello. I'm the Research Assistant flask. I worked all summer at the GenTensor Lab." / "It started with a leak. Answers were dripping between training and test, so the scores looked far too good. Ellison followed the drip and sealed it." / "Then came three public benchmarks, one small, one enormous, all poured through the same pipeline. I got dizzy just watching." / "After that, we helped build GraphTCR-Mamba. The purple flask never stops talking about it. I do. Good night."
 
 No email address or phone number is shown anywhere.
 
@@ -506,12 +507,12 @@ No email address or phone number is shown anywhere.
 | `label.welcomeNote` | Welcome note · Read it (the note on the wall; new 2026-12-12, #46, **for the owner's OK**) |
 | `pinNote` | Pin the note back on the wall (keyboard only, shown when focused; new 2026-12-12, #46, **for the owner's OK**) |
 | `carousel.prev` / `carousel.next` | Previous folder / Next folder (the carousel's arrows, their accessible names; new 2026-12-12, #50, **for the owner's OK**) |
-| `label.desk` | Desk · Education, Interests and Coursework (the desk is one object, in both views; new 2026-12-23, **for the owner's OK**) |
+| `label.desk` | Desk · Education, Interests and Coursework (the desk is one object, in both views; approved by the owner 2026-12-23) |
 | `label.lightSwitch` | Light switch · Ceiling light (the 3D room's switch by the front door; new 2026-12-23, #101, **for the owner's OK**) |
 | `lampOn`, `lampOnly`, `lampOff` | Too dark? Turn on the light / Turn on the light / Turn off the light (the 3D room; new 2026-12-23, #101, **for the owner's OK**) |
 | `label.curtains` | Curtains · Change the light (the 3D room's curtains; new 2026-12-22, #101, **for the owner's OK**) |
 | `photos.prev` / `photos.next` | Previous photo / Next photo (the photo pile's buttons; new 2026-12-12, **for the owner's OK**) |
-| `plant.*` | The laptop's plant game ([#97](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/97); the methods are the owner's choice, the wording is new 2026-12-22, **for the owner's OK**): "Planty Foods" (the owner's name for it), Health, Happiness, Play, Play again, Stop; "It's in the mood for {thing}", "Yuck, not now! It wants {thing}!", "Full bloom in {s} seconds!", "{s} seconds", "Best times", "No blooms yet", "Your best yet!"; and each method's word, button name and thing, and since 2026-12-23 what the plant adds to each wish ("It's in the mood for some milk. Shaken, not stirred.") and says when it gets it ("Too cool for soil!") (`content/site.ts`) |
+| `plant.*` | The laptop's plant game ([#97](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/97); the methods are the owner's choice, the wording is new 2026-12-22; the plant's remarks, thanks, "Yuck" line and score column approved by the owner 2026-12-23, the rest **for the owner's OK**): "Planty Foods" (the owner's name for it), Health, Happiness, Play, Play again, Stop; "It's in the mood for {thing}", "Yuck, not now! It wants {thing}!", "Full bloom in {s} seconds!", "{s} seconds", "Best times", "No blooms yet", "Your best yet!"; and each method's word, button name and thing, and since 2026-12-23 what the plant adds to each wish ("It's in the mood for some milk. Shaken, not stirred.") and says when it gets it ("Too cool for soil!") (`content/site.ts`) |
 | `photos.count` | Photo {n} of {total} (under the pile, read out as it changes; new 2026-12-12, **for the owner's OK**) |
 | `sign` (loading) | Ellison's House, 1.3KM Away |
 | `loading` / `loaded` | Loading / Loaded |
