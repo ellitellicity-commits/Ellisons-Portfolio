@@ -15,6 +15,11 @@ export const HOUSE_UI_KEYS = [
   'showNames',
   'showNote',
   'pinNote', 'goInside', 'photos.next', 'photos.prev', 'photos.count',
+  // the laptop's plant game (#97)
+  'plant.name', 'plant.how', 'plant.health', 'plant.happy', 'plant.play', 'plant.again', 'plant.stop', 'plant.wants', 'plant.right', 'plant.wrong', 'plant.done', 'plant.best', 'plant.record',
+  'plant.word.milk', 'plant.word.song', 'plant.word.coffee', 'plant.word.story', 'plant.word.sunglasses', 'plant.word.joke', 'plant.word.scarf',
+  'plant.do.milk', 'plant.do.song', 'plant.do.coffee', 'plant.do.story', 'plant.do.sunglasses', 'plant.do.joke', 'plant.do.scarf',
+  'plant.thing.milk', 'plant.thing.song', 'plant.thing.coffee', 'plant.thing.story', 'plant.thing.sunglasses', 'plant.thing.joke', 'plant.thing.scarf',
   'carousel.prev',
   'carousel.next',
   'house.skipLink',

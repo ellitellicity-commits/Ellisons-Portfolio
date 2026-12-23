@@ -321,14 +321,14 @@ export async function loadRoom(
     }
   }
 
-  // ---- the trophies close enough to read (art/scripts/export_trophies.py), in the places of the ones the
-  // extras carry for the view from across the room
-  const shelf = groups.get('extras')?.getObjectByName('trophy_shelf');
-  for (const fine of [...(groups.get('trophies')?.children ?? [])]) {
-    const far = shelf?.getObjectByName(fine.name);
-    if (!shelf || !far) continue;
-    shelf.updateWorldMatrix(true, false);
-    shelf.attach(fine);
+  // ---- the trophies and the desk's things close enough to read (art/scripts/export_trophies.py,
+  // export_desk.py), in the places of the ones made for the view from across the room (the pencil cup has
+  // none of its own: it stays where it is)
+  for (const fine of ['trophies', 'desk'].flatMap((g) => [...(groups.get(g)?.children ?? [])])) {
+    const far = groups.get('extras')?.getObjectByName(fine.name);
+    if (!far?.parent) continue;
+    far.parent.updateWorldMatrix(true, false);
+    far.parent.attach(fine);
     far.removeFromParent();
     far.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
   }

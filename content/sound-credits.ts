@@ -337,6 +337,51 @@ export const soundCredits: CreditRow[] = [
     "added": "2026-12-05"
   },
   {
+    "name": "plant-song",
+    "files": "plant-song-1.webm, plant-song-2.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney Interface Sounds: pluck_001, pluck_002; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family, pitched up",
+    "added": "2026-12-05"
+  },
+  {
+    "name": "plant-joke",
+    "files": "plant-joke-1.webm, plant-joke-2.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney Interface Sounds: question_003, question_004; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family",
+    "added": "2026-12-05"
+  },
+  {
+    "name": "plant-grow",
+    "files": "plant-grow.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney Interface Sounds: confirmation_001; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family",
+    "added": "2026-12-05"
+  },
+  {
+    "name": "plant-droop",
+    "files": "plant-droop.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney Interface Sounds: error_006; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family, pitched down, softened",
+    "added": "2026-12-05"
+  },
+  {
+    "name": "plant-bloom",
+    "files": "plant-bloom.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney Interface Sounds: confirmation_002; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family",
+    "added": "2026-12-05"
+  },
+  {
     "name": "wood-knock",
     "files": "sprite.webm#wood-knock-1..6 (and sprite.m4a)",
     "sourceUrl": "https://kenney.nl/assets/impact-sounds",

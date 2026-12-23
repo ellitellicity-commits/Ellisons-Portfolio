@@ -64,6 +64,8 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
   }, [moving]);
   useEffect(() => motion?.hot(hot), [motion, hot]);
   useEffect(() => motion?.present(open), [motion, open]);
+  // the laptop is open: its own popup lies on its screen (House.tsx, PanelView)
+  const laptop = open === 'desk_laptop' || Boolean(open?.startsWith('sticker_'));
   const ring = hot && masks?.[hot] && maskBase ? masks[hot] : null;
   // top to bottom, the way the eye reads down it (a part inside another, a sticker on the laptop, comes
   // after it, so it sits on top and takes the tap)
@@ -91,7 +93,7 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
   };
 
   return (
-    <div className={live ? 'house-closeup is-live' : 'house-closeup'} onKeyDown={onKey}>
+    <div className={live ? 'house-closeup is-live' : 'house-closeup'} data-laptop={laptop || undefined} onKeyDown={onKey}>
       {!live && <picture>
         <source type="image/avif" srcSet={`${file}-${width}.avif?v=${__ART_V__}`} />
         <img className="house-closeup-art" src={`${file}-${width}.webp?v=${__ART_V__}`} alt="" draggable={false} decoding="async" />
@@ -102,7 +104,7 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
           <img
             className="house-closeup-frame"
             data-frame={id}
-            data-on={frame === id || undefined}
+            data-on={frame === id || (frame === 'desk_laptop__open' && id === 'desk_laptop__open_4') || undefined /* (it stays under the view that fades in) */}
             src={`${frameBase}/${id}-${width}.webp?v=${__ART_V__}`}
             alt=""
             draggable={false}
@@ -110,7 +112,7 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
           />
         </picture>
       ))}
-      {ring && moves && open !== hot && (
+      {ring && moves && open !== hot && !frame && (
         <div
           key={hot}
           className="house-glint"
@@ -118,7 +120,7 @@ export default function CloseUp({ file, width, parts, objects, sw, sh, back, onP
         />
       )}
       {/* (while the part moves, its outline at rest would stand empty: it comes back as the part settles) */}
-      {ring && !frame?.startsWith(hot!) && (
+      {ring && !frame?.startsWith(hot!) && !laptop && (
         <img
           key={`ring-${hot}`}
           className="house-closeup-ring"
