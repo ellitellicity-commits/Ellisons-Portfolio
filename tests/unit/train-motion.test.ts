@@ -24,14 +24,16 @@ describe("the toy engine's lap (#76, #80)", () => {
     expect(fine.children.map((c) => c.name)).toEqual([]);
     // on a slow computer, a few pictures a lap: it goes by the flag between two of them, and the flag swings all the same
     const flag = bridge.getObjectByName('bridge__flag')!;
-    let far = 0;
-    train.update(16);
-    train.lap(4000);
-    for (let i = 0; i < 40; i++) {
-      train.update(100);
-      far = Math.max(far, Math.abs(flag.quaternion.y));
+    for (let start = 0; start < 100; start += 10) {
+      let far = 0;
+      train.lap(4000);
+      train.update(start);
+      for (let i = 0; i < 70; i++) {
+        train.update(100);
+        far = Math.max(far, Math.abs(flag.quaternion.y));
+      }
+      expect(far, `first picture after ${start} ms`).toBeGreaterThan(0.05);
     }
-    expect(far).toBeGreaterThan(0.05);
     vi.unstubAllGlobals();
   });
 });
