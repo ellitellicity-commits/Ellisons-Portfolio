@@ -25,6 +25,8 @@ export const SHOTS: Record<string, Pose> = {
   bridge: { pos: new THREE.Vector3(1.34, 0.6, -0.02), target: new THREE.Vector3(0.98, 0.06, -0.86), h: 58 },
   // at the folder box, its folders risen into a staircase (folders.ts)
   folder_box: { pos: new THREE.Vector3(2.592, 0.95, -0.453), target: new THREE.Vector3(2.86, 0.66, -2.06), h: 60.606 }, // the flat view's 35 mm, wider by 1 / WIDER (folder-place.ts), so the last folder is whole
+  // from where the visitor stands, up at the ceiling light as it comes on for the first time (Room3D.tsx, `glance`)
+  ceiling: { pos: CAM_POS.clone(), target: new THREE.Vector3(1.68, 1.95, -2.8), h: CAM_HFOV },
   // face to face with the mailbox (build_closeups.py; render_mailbox_frames.py prints it)
   mailbox: { pos: new THREE.Vector3(1.0528, 0.2098, 0.1681), target: new THREE.Vector3(0.713, 0.091, -0.765), h: 54.4322 }, // 35 mm
 };

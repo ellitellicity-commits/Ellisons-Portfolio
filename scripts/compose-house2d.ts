@@ -15,7 +15,7 @@
  *   npx tsx scripts/compose-house2d.ts <artboard> <mood> [--check] [--only <id>,<id>...]
  *
  * Writes PNG layers, masks and layers.json to art/exports/house2d/<artboard>/<mood>/ (gitignored).
- * --only composes just those layers and leaves every other file, and the rest of layers.json, as it is.
+ * --only composes just those layers (`plate`: the room behind them) and leaves every other file, and the rest of layers.json, as it is.
  * --check stacks the plate and the default layers and compares the result with reference.png.
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
@@ -161,7 +161,7 @@ for (const [id, e] of Object.entries(manifest.masks)) {
   await save(crop(C, t), join(OUT, `mask__${id}.png`));
   out[`mask__${id}`] = { rect: [e.rect[0] + t[0], e.rect[1] + t[1], e.rect[0] + t[2], e.rect[1] + t[3]], depth: e.depth, group: e.group, state: e.state, file: `mask__${id}.png` };
 }
-if (!ONLY) await save(plate, join(OUT, 'plate.png'));
+if (!ONLY || ONLY.has('plate')) await save(plate, join(OUT, 'plate.png'));
 const others = ONLY ? (JSON.parse(readFileSync(join(OUT, 'layers.json'), 'utf8')) as { layers: typeof out }).layers : {};
 writeFileSync(join(OUT, 'layers.json'), JSON.stringify({ artboard, mood, size: manifest.size, layers: { ...others, ...out } }, null, 1));
 console.log(`composed ${Object.keys(out).length} layers and masks into ${OUT}`);
@@ -176,7 +176,7 @@ mkdirSync(PUB, { recursive: true });
 const DEFAULT_STATE: Record<string, string> = { toybox: 'closed', mailbox: 'closed', folder_box: 'rest', trophy_shelf: 'rest', papers_education: 'rest', papers_interests: 'rest', desk_laptop: 'rest', bridge: 'rest', engine: 'parked', door: 'ajar' };
 const firstView = new Set(['plate', ...Object.entries(out).filter(([id, l]) => !id.startsWith('mask__') && DEFAULT_STATE[l.group] === l.state).map(([id]) => id)]);
 const firstViewBytes: Record<number, number> = {};
-const files: (readonly [string, string])[] = ONLY ? [] : [['plate', 'plate.png']];
+const files: (readonly [string, string])[] = ONLY && !ONLY.has('plate') ? [] : [['plate', 'plate.png']];
 // the toys' hover frames (Step 5, #80) keep the outline they have at rest: no outline file of their own
 const NO_OUTLINE = /^(block_.*__tide_\d|flask_.*__blink|controller__(lit|stick_\d)|photo_prints__(stack|fan_\d|shuffle_\d))$/;
 for (const [id, l] of Object.entries(out)) {

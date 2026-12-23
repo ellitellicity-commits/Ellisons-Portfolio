@@ -16,6 +16,8 @@ import { FolderMotion, isFolder } from './folders';
 import { MailboxMotion } from './mailbox';
 import { TrainMotion } from './train';
 import { RoomLife } from './room-life';
+import { CeilingLight } from './ceiling';
+import { Breeze, Curtains } from './window';
 import { FlaskTalk } from './flask-talk';
 import { BlockShow } from './block-show';
 import { Haze, type Held } from './held';
@@ -48,9 +50,15 @@ export type HouseState = {
   atTrack: boolean;
   /** how many times it has tooted */
   toots: number;
+  /** the curtains are drawn over the window */
+  drawn: boolean;
+  /** the ceiling light is on */
+  lamp: boolean;
   /** the inviting rattle: odd while the lid is lifted */
   rattle: number;
 };
+
+const GLANCE_MS = 2300; // the way up (0.7 s) and a look at it
 
 export type Room3DProps = {
   mood: Mood;
@@ -143,12 +151,21 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   // ---- mood: lightmaps, sheen, backdrops and the toys' cube map
   useEffect(() => {
     if (!loaded) return;
-    if ((loaded as { ready?: boolean }).ready && !matchMedia('(prefers-reduced-motion: reduce)').matches) loaded.agx.hold(gl);
-    loaded.room.setMood(mood);
+    let live = true;
+    const ready = (loaded as { ready?: boolean }).ready;
+    const change = () => {
+      if (!live) return;
+      if (ready && !matchMedia('(prefers-reduced-motion: reduce)').matches) loaded.agx.hold(gl);
+      loaded.room.setMood(mood);
+    };
+    // (with the curtains drawn, the new light needs its own maps for that first)
+    if (house.drawn && ready) void loaded.room.dim(mood).catch(() => undefined).then(change);
+    else change();
     if (!(loaded as { ready?: boolean }).ready) {
       (loaded as { ready?: boolean }).ready = true;
       onReady?.({ ...loaded.room.stats, colliders: loaded.room.colliders.length });
     }
+    return () => void (live = false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, mood]);
 
@@ -178,11 +195,26 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     });
     return m;
   }, [loaded]);
+  // the first time the ceiling light comes on, a glance up at it: on most screens the ceiling is out of the view
+  const [glance, setGlance] = useState(false);
+  const glanced = useRef(false);
+  useEffect(() => {
+    if (!glance) return;
+    const back = () => setGlance(false), t = setTimeout(back, GLANCE_MS);
+    addEventListener('pointerdown', back);
+    addEventListener('keydown', back);
+    return () => {
+      clearTimeout(t);
+      removeEventListener('pointerdown', back);
+      removeEventListener('keydown', back);
+    };
+  }, [glance]);
   useEffect(() => {
     if (!loaded) return;
     // the nameplate is framed with the whole lid it sits on
     const node = house.focus === 'nameplate' ? (loaded.room.root.getObjectByName('toybox__lid') ?? null) : house.focus ? (byId.get(house.focus) ?? null) : null;
     const laptop = isLaptop(house.focus) && house.closeup === 'desk' && innerWidth >= 1024;
+    if (glance && !house.focus && !house.closeup && !house.atTrack) return rig.go(SHOTS.ceiling!);
     const shot = house.atTrack ? SHOTS.bridge : laptop ? SHOTS.desk_laptop : house.focus === 'mailbox' ? SHOTS.mailbox : (!node || isFolder(house.focus)) && house.closeup ? SHOTS[house.closeup] : null;
     if (shot) return rig.go(shot);
     // (the photos' gallery has no panel at the side: they are framed in the middle)
@@ -191,7 +223,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     const paper = PAPERS.includes(house.focus ?? '');
     rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : paper ? 0.88 : TROPHIES.includes(house.focus ?? '') ? 0.62 : undefined, paper ? SHOTS.desk : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [house.focus, house.closeup, house.atTrack, loaded, byId]);
+  }, [house.focus, house.closeup, house.atTrack, glance, loaded, byId]);
 
   // ---- object 1: the toy box and its nameplate
   const [box, setBox] = useState<ToyBox | null>(null);
@@ -212,6 +244,36 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   useEffect(() => mailbox?.hot(house.hot), [mailbox, house.hot]);
   // ---- object 18: the room itself
   const life = useRef<RoomLife | null>(null);
+  // ---- the window: the wind outside it, and its curtains (their light is fetched when a hand comes near them)
+  const breeze = useRef<Breeze | null>(null);
+  const curtains = useRef<Curtains | null>(null);
+  const hung = useRef(house.drawn);
+  useEffect(() => void (house.hot === 'curtains' && loaded?.room.dim(mood).catch(() => undefined)), [house.hot, loaded, mood]);
+  useEffect(() => {
+    if (!loaded || hung.current === house.drawn) return;
+    hung.current = house.drawn;
+    let live = true;
+    const go = () => live && curtains.current?.draw(house.drawn);
+    loaded.room.dim(mood).then(go, () => undefined); // (without its light the linen stays where it is)
+    return () => void (live = false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [house.drawn, loaded]);
+  // ---- the ceiling light and its switch (its light is fetched when the switch, or the curtains, may be used)
+  const ceiling = useRef<CeilingLight | null>(null);
+  const lampWas = useRef(house.lamp);
+  useEffect(() => void ((house.hot === 'light_switch' || house.drawn) && loaded?.room.lamp().catch(() => undefined)), [house.hot, house.drawn, loaded]);
+  useEffect(() => {
+    if (!loaded || lampWas.current === house.lamp) return;
+    lampWas.current = house.lamp;
+    let live = true;
+    ceiling.current?.press(house.lamp);
+    loaded.room.lamp().then(() => {
+      if (!live) return;
+      ceiling.current?.set(house.lamp);
+      if (house.lamp && !glanced.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) setGlance((glanced.current = true));
+    }, () => undefined);
+    return () => void (live = false);
+  }, [house.lamp, loaded]);
   // ---- object 17: the toy engine
   const [train, setTrain] = useState<TrainMotion | null>(null);
   useEffect(() => train?.hot(house.hot), [train, house.hot]);
@@ -222,7 +284,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   const [inHand, setInHand] = useState<Held[]>([]);
   useEffect(() => inHand.forEach((h) => h.present(house.focus)), [inHand, house.focus]);
   const [haze, setHaze] = useState<Haze | null>(null);
-  useEffect(() => haze?.present(PAPERS.includes(house.focus ?? '')), [haze, house.focus]);
+  useEffect(() => haze?.present([...PAPERS, 'nameplate'].includes(house.focus ?? '')), [haze, house.focus]);
   // ---- object 15: the hanging folders
   const [folders, setFolders] = useState<FolderMotion | null>(null);
   useEffect(() => folders?.hot(house.hot), [folders, house.hot]);
@@ -237,6 +299,15 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     setMailbox(new MailboxMotion(loaded!.room.groups.get('mailbox'), loaded!.room.groups.get('mailbox-fine')));
     const { groups, root } = loaded!.room;
     life.current = new RoomLife(root);
+    breeze.current = new Breeze();
+    const hang = (curtains.current = new Curtains(root, loaded!.room.setDrawn));
+    const above = (ceiling.current = new CeilingLight(root, loaded!.room.setLamp));
+    if (lampWas.current) void loaded!.room.lamp().then(() => above.set(true, true), () => undefined);
+    else above.press(false);
+    // preview builds: the window and the ceiling light, for the tests
+    const inspect = (window as unknown as { __room3d?: object }).__room3d;
+    if (inspect) Object.assign(inspect, { window: { get drawn() { return hang.drawn; }, get wind() { return breeze.current?.wind; }, soon: () => breeze.current?.soon() }, ceiling: { get on() { return above.on; } } });
+    if (hung.current) void loaded!.room.dim(mood).then(() => hang.draw(true, true), () => undefined);
     setHaze(new Haze(scene));
     setInHand([new FlaskTalk(groups.get('toy-flasks'), groups.get('flasks-fine'), scene), new BlockShow(groups.get('toy-blocks'), groups.get('blocks-fine'), scene), new ControllerShow(groups.get('toy-controller'), groups.get('controller-fine'), scene), new TrophyShow(groups.get('extras'), scene)]);
     void fetch(`${BASE}engine-path.json`)
@@ -276,7 +347,12 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     haze?.update(ms);
     for (const h of inHand) h.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);
     train?.update(ms);
-    life.current?.update(ms, !moving && !rig.away && !house.focus && !house.closeup && !house.atTrack && document.documentElement.dataset.room3d === 'on', camera, gl.domElement);
+    const idle = !moving && !rig.away && !house.focus && !house.closeup && !house.atTrack && document.documentElement.dataset.room3d === 'on';
+    life.current?.update(ms, idle, camera, gl.domElement);
+    breeze.current?.update(dt * 1000, idle); // these two keep the clock's time, however slowly the room is drawn
+    curtains.current?.update(dt * 1000);
+    ceiling.current?.update(dt * 1000);
+    loaded.room.near(house.focus ?? house.closeup, ms);
     loaded.agx.update(ms);
     folders?.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);
     if (rig.away !== awayWas.current) {

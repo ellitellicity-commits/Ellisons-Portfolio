@@ -99,6 +99,8 @@ export const SOUNDS: Sound[] = [
   // the island's ambience (owner, 2026-12-12): loops, outside in full and faintly in the room
   { name: 'ambience-night', bus: 'ambience', loop: true, takes: [{ pack: 'original-ambience', file: 'ambience-night.wav', dur: 30 }], changes: 'synthesized: crickets, two owls, a low night wind; a seamless 30 s loop' },
   { name: 'ambience-day', bus: 'ambience', loop: true, takes: [{ pack: 'original-ambience', file: 'ambience-day.wav', dur: 30 }], changes: 'synthesized: birdsong and a soft breeze, with a recorded wind chime mixed in; a seamless 30 s loop', mixedIn: [{ pack: 'pixabay-wind-chime', changes: 'mixed into ambience-day: mono, rumble under 500 Hz cut, peaks limited, faded in and out' }] },
+  // the 3D room's curtains along their rod (owner, 2026-12-22, #101)
+  { name: 'curtain-draw', bus: 'mech', gain: -3, added: '2026-12-22', takes: [rpg('clothBelt2', 0.86, { pitch: 0.86 })], changes: `${TRIM}, pitched down` },
   // the front door (owner, 2026-12-12: going outside)
   { name: 'door-open', bus: 'mech', gain: -3, takes: [rpg('doorOpen_1', 0.9)], changes: TRIM },
   { name: 'door-close', bus: 'mech', gain: -3, takes: [rpg('doorClose_1', 0.7)], changes: TRIM },

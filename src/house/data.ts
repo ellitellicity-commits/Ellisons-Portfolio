@@ -19,7 +19,7 @@ export const HOUSE_UI_KEYS = [
   'label.toyboxClose',
   'showNames',
   'showNote',
-  'pinNote', 'goInside', 'photos.next', 'photos.prev', 'photos.count',
+  'pinNote', 'photos.next', 'photos.prev', 'photos.count',
   // the laptop's plant game (#97)
   'plant.name', 'plant.how', 'plant.health', 'plant.happy', 'plant.play', 'plant.again', 'plant.stop', 'plant.wants', 'plant.right', 'plant.wrong', 'plant.done', 'plant.best', 'plant.record',
   'plant.word.milk', 'plant.word.song', 'plant.word.coffee', 'plant.word.story', 'plant.word.sunglasses', 'plant.word.joke', 'plant.word.scarf',
@@ -33,6 +33,7 @@ export const HOUSE_UI_KEYS = [
   'live.boxOpen',
   'live.allAway',
   // the 3D room (Step 5, #80)
+  'lampOn', 'lampOnly', 'lampOff',
   'see3d', 'flatHouse', 'loading', 'loaded', 'smoother',
 ] as const;
 

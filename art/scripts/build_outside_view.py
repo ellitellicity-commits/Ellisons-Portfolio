@@ -92,7 +92,9 @@ for o in list(extra.objects):
     bpy.data.objects.remove(o, do_unlink=True)
 island = bpy.data.objects["loading__island"]
 for name, proto, (x, y), yaw, scale in (("outside_tree_door_1", "loading_proto__sakura_a", (-11.0, 63.0), 1.1, 1.0),
-                                         ("outside_tree_door_2", "loading_proto__sakura_c", (-17.0, 59.5), 2.6, 1.05)):
+                                         ("outside_tree_door_2", "loading_proto__sakura_c", (-17.0, 59.5), 2.6, 1.05),
+                                         # and a young one in the window: small and near, so its blossom is what the room sees (#101)
+                                         ("outside_tree_window", "loading_proto__sakura_a", (-13.5, 65.2), 0.4, 0.5)):
     hit, loc, *_ = island.ray_cast(island.matrix_world.inverted() @ Vector((x, y, 50.0)), Vector((0, 0, -1)))
     z = (island.matrix_world @ loc).z if hit else 3.0
     o = bpy.data.objects.new(name, bpy.data.objects[proto].data)
