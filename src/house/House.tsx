@@ -1234,10 +1234,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             vw={vw}
             vh={typeof window === 'undefined' ? 0 : window.innerHeight}
             art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/blocks`, from: liesAt() }}
-            n={BLOCKS.findIndex(([b]) => b === blockOpen) + 1}
-            total={BLOCKS.length}
-            onStep={(by) => {
-              const next = BLOCKS[(BLOCKS.findIndex(([b]) => b === blockOpen) + by + BLOCKS.length) % BLOCKS.length]![0];
+            all={BLOCKS.map(([b]) => ({ id: b, name: (data.objects.find((o) => o.id === b)?.label ?? '').replace(/ block · .*/, '') }))}
+            onGo={(next) => {
               opener.current = buttons.current.get(next) ?? opener.current; // (closed, the focus is on the one last seen)
               setPanel({ kind: 'section', section: 'projects', focus: projectOf(next), one: true, by: next });
             }}

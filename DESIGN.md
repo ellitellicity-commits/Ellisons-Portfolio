@@ -872,7 +872,7 @@ The owner approved every planned motion and every new idea on the December 10 li
   - **FloodNet Jamaica:** rain; three rows of wooden sea come up over the foot of the window and the block floats on them while a satellite passes and sees it; the sea goes down again, and the block's own tide goes on quietly.
   - **PomodoroCritter:** a small ninja critter (our own) dozes on the block while the tomato dial ticks back; it rings, the critter wakes with a hop, then it glows, with stars.
   - **Nobody waits for it:** the card is there from the first moment. An intro lasts at most 3.6 s, plays once in a visit, and any key or click ends it. Reduced motion: the block is simply there and nothing flies.
-  - **Previous project / Next project** go round all four without going back to the room.
+  - **The four projects' names stand under the page**, the open one in its colour: each is one click away, also when "Projects" is chosen in All sections (which opens the first).
   - The 3D room holds up the real block (its close-up twin, `blocks-fine.glb`, in the room's light), the flat house and phones show Blender pictures of the same pose (`src/house/block-intro.ts` keeps both to one clock). What flies is rendered once and shared by both.
 
 #### Crocheted flasks

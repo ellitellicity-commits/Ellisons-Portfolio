@@ -17,7 +17,7 @@ const pic = (n: string) => `/art/house2d/papers/${n}.webp?v=${__ART_V__}`;
 
 /** The folder as it is held up, px. */
 export function heldPapers(vw: number, vh: number) {
-  const tall = vw / vh <= 0.8, top = tall ? 128 : 66, h = Math.min(vh - top - 78, vw * 0.94 * RATIO);
+  const tall = vw / vh <= 0.8, top = tall ? 150 : 92, h = Math.min(vh - top - 78, vw * 0.94 * RATIO);
   return { left: (vw - h / RATIO) / 2, top: top + (vh - top - 78 - h) / 2, width: h / RATIO, height: h };
 }
 
