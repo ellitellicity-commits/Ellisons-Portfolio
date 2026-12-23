@@ -284,7 +284,7 @@ Every sound in the house. **Sources** (decided in [#21](https://github.com/ellit
 | `mailbox-tap` | hover/focus/tap the mailbox | 60 ms | 2 | light padded tap on the flap |
 | `prints-shuffle` | hover/focus/tap the photo prints | 200 to 300 ms | 3 | subtle paper shuffle |
 | `bridge-clickclack` | hover/focus/tap the bridge | 120 ms | 2 | two quick wooden track ticks |
-| `sail-fwip` | a sail (Runonrise's folder), a kicked ball, the satellite | 260 ms | 1 | a soft sweep of cloth in air |
+| `sail-fwip` | a sail (Runonrise's folder), a kicked ball, the satellite | 320 ms | 3 | a soft sweep of cloth in air |
 | `folder-rustle` | hover/focus/tap the folder box or a folder tab | 150 ms | 3 | paper rustle + light tab flick |
 | `hero-folder-thump` | hover the Runonrise hero folder tab | 150 ms | 2 | deeper card thump (with the glint) |
 | `trophy-tink` | hover/focus/tap the shelf or a trophy | 80 ms | 3 | soft brass tink |
