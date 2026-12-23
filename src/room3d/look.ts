@@ -51,11 +51,15 @@ async function loadAgxLut(): Promise<THREE.Data3DTexture> {
   return t;
 }
 
+const LIGHT_MS = 600; // lamplight to daylight and back (DESIGN.md, Room)
 /** The scene renders linear into a float target; this pass adds a touch of softness (owner,
  *  2026-12-16: "sharp, with a subtle softness") and applies Blender's AgX. */
 export class AgxPass {
   readonly target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   readonly material: THREE.ShaderMaterial;
+  /** the picture as it was before the light changed: the new one comes up over it (hold, fade) */
+  private readonly before = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  private fading = Infinity;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera();
   constructor(lut: THREE.Data3DTexture) {
@@ -66,16 +70,21 @@ export class AgxPass {
         exposure: { value: 1 },
         soft: { value: 0.35 },
         dim: { value: 1 },
+        tBefore: { value: this.before.texture },
+        fade: { value: 1 }, // 0: the light as it was .. 1: as it is now
         texel: { value: new THREE.Vector2(1, 1) },
       },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D tScene; uniform highp sampler3D tLut; uniform float exposure; uniform float soft; uniform float dim; uniform vec2 texel; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tScene; uniform highp sampler3D tLut; uniform float exposure; uniform float soft; uniform float dim; uniform sampler2D tBefore; uniform float fade; uniform vec2 texel; varying vec2 vUv;
         void main() {
           vec3 c0 = texture2D(tScene, vUv).rgb;
           vec2 o = texel * 0.6;
           vec3 nb = 0.25 * (texture2D(tScene, vUv + vec2(o.x, o.y)).rgb + texture2D(tScene, vUv + vec2(-o.x, o.y)).rgb
                           + texture2D(tScene, vUv + vec2(o.x, -o.y)).rgb + texture2D(tScene, vUv + vec2(-o.x, -o.y)).rgb);
-          vec3 c = max(mix(c0, nb, soft) * exposure, vec3(1e-10));
+          // (the left lamp's half of the room changes first, then the right one's)
+          float k = smoothstep(0.0, 1.0, fade * 1.25 - 0.25 * vUv.x);
+          vec3 now = mix(c0, nb, soft);
+          vec3 c = max((fade < 1.0 ? mix(texture2D(tBefore, vUv).rgb, now, k) : now) * exposure, vec3(1e-10));
           vec3 l = clamp((log2(c) - (${AGX_LO.toFixed(5)})) / ${AGX_RANGE.toFixed(4)}, 0.0, 1.0);
           gl_FragColor = vec4(texture(tLut, l * ${((AGX_N - 1) / AGX_N).toFixed(6)} + ${(0.5 / AGX_N).toFixed(6)}).rgb * dim, 1.0);
         }`,
@@ -96,7 +105,38 @@ export class AgxPass {
     gl.setRenderTarget(null);
     gl.render(this.scene, this.camera);
   }
+  /** Keeps the picture as it is now; the next light comes up over it in `fade`. */
+  hold(gl: THREE.WebGLRenderer) {
+    const u = this.material.uniforms;
+    if (u.fade!.value < 1) return; // (changed again in the middle: from the same picture)
+    this.before.setSize(this.target.width, this.target.height);
+    this.copy.uniforms.t!.value = this.target.texture;
+    const quad = this.scene.children[0] as THREE.Mesh;
+    quad.material = this.copy;
+    gl.setRenderTarget(this.before);
+    gl.render(this.scene, this.camera);
+    gl.setRenderTarget(null);
+    quad.material = this.material;
+    this.fading = 0;
+    u.fade!.value = 0;
+  }
+  private readonly copy = new THREE.ShaderMaterial({
+    uniforms: { t: { value: null } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main() { gl_FragColor = texture2D(t, vUv); }',
+    depthTest: false,
+    depthWrite: false,
+  });
+  /** Once a frame: 600 ms from one light to the other. */
+  update(dtMs: number) {
+    if (this.fading === Infinity) return;
+    this.fading += dtMs;
+    this.material.uniforms.fade!.value = Math.min(1, this.fading / LIGHT_MS);
+    if (this.fading >= LIGHT_MS) this.fading = Infinity;
+  }
   dispose() {
+    this.before.dispose();
+    this.copy.dispose();
     this.target.dispose();
     this.material.dispose();
   }

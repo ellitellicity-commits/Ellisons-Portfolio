@@ -5,11 +5,15 @@
   "desk.glb": 564,
   "extras.glb": 769,
   "folderbox.glb": 304,
+  "engine-fine.glb": 76,
+  "folders-fine.glb": 171,
   "furniture.glb": 2220,
+  "mailbox-fine.glb": 106,
   "mailbox.glb": 100,
   "outside.glb": 8,
   "pile.glb": 285,
   "room-shell.glb": 3855,
+  "runonrise-fine.glb": 85,
   "toy-blocks.glb": 732,
   "toy-controller.glb": 344,
   "toy-flasks.glb": 751,
@@ -53,7 +57,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 4.15357,
+   "scale": 4.15283,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },
@@ -80,7 +84,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 57.6005,
+   "scale": 57.5859,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   }
@@ -120,7 +124,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 1.76977,
+   "scale": 1.81289,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },
@@ -136,7 +140,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 5.99081,
+   "scale": 6.08672,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   }

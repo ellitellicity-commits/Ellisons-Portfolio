@@ -72,6 +72,9 @@ LID_OPEN = "--lid-open" in ARGS
 # The lid's top is seen shut, its underside open: --lid-open --objects "...|lid)$" --keep-up "^toybox__lid$"
 # re-bakes only the underside (shut, it faces the box's dark inside and baked near black).
 KEEP_UP = re.compile(arg("--keep-up")) if arg("--keep-up") else None
+# --hide REGEX: these cast no shadow and give no light in the bake (the toy engine: it drives away, and its
+# shadow goes with it, src/room3d/train.ts):  --objects "^bridge$" --hide "^bridge__engine"
+HIDE = re.compile(arg("--hide")) if arg("--hide") else None
 REPO = os.path.dirname(bpy.data.filepath)
 OUT = br.OUT
 
@@ -348,6 +351,13 @@ elif __name__ == "__main__":
         log(f"UV_lightmap {name}: unwrapped")
     sc = build_scene()
     posed = pose_lid_open(sc) if LID_OPEN else []
+    if HIDE:
+        hidden = [o for o in sc.objects if HIDE.search(o.get("rt_source", o.name))]
+        assert hidden, "--hide: nothing matches"
+        for o in hidden:
+            o.hide_render = True  # (only for this run: --hide is never saved)
+        assert not SAVE
+        log("HIDDEN:", [o.name for o in hidden])
     manifest_path = os.path.join(OUT, f"{PREFIX}s.json")
     manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
     for mood in MOODS:

@@ -1,0 +1,231 @@
+/* A repo's folder open in the 3D room (FolderPopup.tsx, #100): the entry's words on the folder's own two sheets. */
+.fold-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 640; /* under the top bar */
+  outline: none;
+  pointer-events: none;
+}
+.house.has-popup .fold-back {
+  visibility: visible;
+  pointer-events: auto;
+}
+.fold-pages {
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+.fold-popup[data-lit] .fold-pages {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 180ms ease;
+}
+.fold-popup .folder {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 24px 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 3px;
+  background: #fffaf0;
+  color: #1c2233;
+  box-shadow: none;
+  scroll-margin: 0;
+  pointer-events: auto;
+}
+.fold-popup .folder a:not(.sticker) {
+  color: #2b4390;
+}
+.fold-popup .folder .muted {
+  color: #4a4f5e;
+}
+.fold-popup .folder > .title {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  color: #1c2233;
+}
+/* the README stands out: sunny paper, larger words */
+.fold-popup .folder > :is(.readme-sheet, .readme, .coming-soon) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 24px 26px;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 3px;
+  background: #ffdc5e;
+  color: #1c2233;
+  box-shadow: none;
+}
+.fold-popup .readme-sheet :is(code, pre) {
+  background: #fff1b8;
+  color: #1c2233;
+}
+.fold-popup .files > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 800;
+  cursor: pointer;
+}
+.fold-popup .readme-label {
+  position: static;
+  display: inline-block;
+  margin: 0 0 12px;
+}
+/* the directories are little folders too: their tabs stick out of the sheet, their papers inside */
+.fold-popup .tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fold-popup .tree li {
+  padding: 3px 0;
+}
+.fold-popup .tree .tree {
+  margin: 0 0 6px 10px;
+  padding: 4px 0 2px 14px;
+  border-left: 2px solid #e0b98a;
+}
+.fold-popup .dir {
+  margin: 0;
+}
+.fold-popup .dir > summary {
+  display: inline-flex;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 8px 14px 4px 4px;
+  background: #f0cfa0;
+  color: #1c2233;
+}
+.fold-popup .dir > summary::after {
+  color: #1c2233;
+}
+.fold-popup .dir > summary:hover,
+.fold-popup .dir[open] > summary {
+  background: #ffdc5e;
+}
+.fold-popup.is-placed .folder {
+  position: absolute;
+  left: var(--l);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+}
+.fold-popup.is-placed .folder > :is(.readme-sheet, .readme, .coming-soon) {
+  position: fixed;
+  left: var(--r);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+}
+.fold-popup:not(.is-placed) .fold-pages {
+  position: absolute;
+  inset: 128px 16px 16px;
+}
+.fold-popup:not(.is-placed) .folder {
+  max-height: 100%;
+}
+.fold-popup:not(.is-placed) .folder > :is(.readme-sheet, .readme, .coming-soon) {
+  margin: 16px 0;
+}
+/* the Runonrise folder: its own theme (DESIGN.md, Scoped theme), indigo sheets, gold, four tabs */
+.fold-popup .card-runonrise {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 26px 30px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 3px;
+  background: var(--rr-indigo);
+  color: var(--rr-text);
+  box-shadow: none;
+  pointer-events: auto;
+}
+.fold-popup .card-runonrise .rr-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.fold-popup .card-runonrise .rr-head img {
+  width: auto;
+  height: clamp(72px, 24vh, 210px);
+}
+.fold-popup .card-runonrise .title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.3vw, 2.125rem);
+  line-height: 1.15;
+}
+.fold-popup .card-runonrise a:not(.sticker) {
+  color: var(--rr-gold-text);
+}
+.fold-popup .card-runonrise .rr-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 8px;
+  background: var(--rr-gold);
+  color: var(--rr-obsidian);
+  font-weight: 800;
+  text-decoration: none;
+}
+.fold-popup .card-runonrise a.rr-link:not(.sticker) {
+  color: var(--rr-obsidian);
+}
+.fold-popup .card-runonrise .rr-link:hover {
+  background: var(--rr-gold-text);
+}
+.fold-popup .rr-parts {
+  box-sizing: border-box;
+  background: var(--rr-indigo);
+  color: var(--rr-text);
+}
+.fold-popup .rr-parts p {
+  margin: 0;
+  max-width: none;
+  font-size: clamp(0.9375rem, 1.15vw, 1.125rem);
+  line-height: 1.5;
+}
+.fold-popup .rr-parts p + p {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rr-gold);
+}
+.fold-popup .rr-parts strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--rr-gold-text);
+  font-size: 1.1em;
+}
+.fold-popup.is-placed .card-runonrise {
+  position: absolute;
+  left: var(--l);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+}
+.fold-popup.is-placed .rr-parts {
+  position: fixed;
+  left: var(--r);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+  padding: 26px 30px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 3px;
+}
+.fold-popup:not(.is-placed) .card-runonrise {
+  max-height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-popup[data-lit] .fold-pages {
+    transition: none;
+  }
+}

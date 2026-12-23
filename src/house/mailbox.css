@@ -1,0 +1,228 @@
+/* The mailbox's own popup (MailboxPopup.tsx, #100): face to face with it, its words in a bubble, the letter as the form. */
+.mb-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 640; /* under the top bar */
+  overflow: hidden;
+  background: #17130f;
+  animation: pf-fade-in 240ms ease both;
+}
+.mb-popup.is-live {
+  background: none;
+  pointer-events: none;
+}
+.mb-popup.is-live > * {
+  pointer-events: auto;
+}
+.mb-popup.is-live .mb-side {
+  animation: pf-fade-in 240ms ease 560ms both;
+}
+.mb-art {
+  position: absolute;
+}
+.mb-frame {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  user-select: none;
+}
+.mb-frame[data-on] {
+  opacity: 1;
+}
+/* its words and the letter stand to the right of it */
+.mb-side {
+  position: absolute;
+  top: 76px;
+  bottom: 20px;
+  left: 49%;
+  right: max(20px, 4%);
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  pointer-events: none;
+}
+.mb-side > * {
+  pointer-events: auto;
+}
+.mb-bubble {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 18px 22px;
+  border: 3px solid #4a69c2;
+  border-radius: 24px;
+  background: #fffaf0;
+  color: #1c2233;
+  font: 700 clamp(1.125rem, 0.9rem + 0.7vw, 1.5rem) / 1.4 var(--font-body, Nunito, system-ui, sans-serif);
+  box-shadow: 0 10px 30px rgb(8 10 20 / 0.35);
+}
+.mb-popup[data-step='hello'] .mb-bubble,
+.mb-popup[data-step='sent'] .mb-bubble {
+  margin-top: clamp(20px, 20vh, 220px);
+}
+.mb-bubble::before,
+.mb-bubble::after {
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: 30px;
+  border: 12px solid transparent;
+  border-right-color: #4a69c2;
+}
+.mb-bubble::after {
+  left: -18px;
+  border-right-color: #fffaf0;
+}
+.mb-popup[data-mood='worried'] .mb-bubble {
+  border-color: #b3261e;
+}
+.mb-popup[data-mood='worried'] .mb-bubble::before {
+  border-right-color: #b3261e;
+}
+.mb-line {
+  margin: 0;
+}
+.mb-unsaid {
+  opacity: 0; /* (its place is kept, so the bubble never grows as it talks) */
+}
+.mb-write {
+  margin-top: 14px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 14px;
+  background: #3a55a8;
+  color: #fff;
+  font: 800 1.125rem/1 var(--font-body, Nunito, system-ui, sans-serif);
+  cursor: pointer;
+}
+.mb-write:hover {
+  background: #2f4690;
+}
+.mb-write:focus-visible {
+  outline: 3px solid #1c2233;
+  outline-offset: 3px;
+}
+/* the letter comes up out of the pocket and is held up beside it */
+.mb-letter {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgb(8 10 20 / 0.45);
+  transform-origin: 0 40%;
+}
+.mb-letter .letter {
+  max-width: none;
+  border-radius: 12px;
+}
+.mb-letter .muted {
+  color: var(--ink);
+}
+.mb-letter .letter .btn-secondary {
+  border-color: transparent;
+  background: #3a55a8;
+  color: #fff;
+}
+.mb-letter .letter .btn-secondary:hover {
+  background: #2f4690;
+}
+.mb-popup[data-step='hello'] .mb-letter,
+.mb-popup[data-step='sent'] .mb-letter {
+  visibility: hidden;
+  opacity: 0;
+}
+.mb-popup[data-step='writing'] .mb-letter {
+  animation: mb-out 460ms cubic-bezier(0.2, 0.8, 0.3, 1) 560ms both;
+}
+.mb-popup[data-step='sending'] .mb-letter {
+  animation: mb-in 440ms cubic-bezier(0.6, 0, 0.8, 0.4) both;
+}
+@keyframes mb-out {
+  from { opacity: 0; transform: translate(-46%, 4%) scale(0.22) rotate(-4deg); }
+  30% { opacity: 1; }
+}
+@keyframes mb-in {
+  45% { opacity: 1; transform: scaleY(0.34); }
+  to { opacity: 0; transform: translate(-46%, 4%) scale(0.2, 0.1); }
+}
+@media (min-width: 700px) {
+  /* name and email side by side: the whole letter in view at once */
+  .mb-letter .letter {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+  .mb-letter .letter > * {
+    grid-column: 1 / -1;
+  }
+  .mb-letter .letter > .field:has(#mb-name) {
+    grid-column: 1;
+  }
+  .mb-letter .letter > .field:has(#mb-email) {
+    grid-column: 2;
+  }
+  .mb-letter .letter > button {
+    justify-self: start;
+  }
+}
+@media (max-height: 760px) {
+  .mb-side { gap: 14px; }
+  .mb-bubble { padding: 12px 18px; font-size: 1.125rem; }
+  .mb-letter #mb-message { height: 96px; }
+}
+/* phones and tablets held upright: the mailbox on top, its words under it, the letter up from below */
+@media (max-aspect-ratio: 4 / 5) {
+  .mb-side {
+    top: 51%;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+    gap: 16px;
+  }
+  .mb-bubble {
+    align-self: center;
+  }
+  .mb-popup[data-step='hello'] .mb-bubble,
+  .mb-popup[data-step='sent'] .mb-bubble {
+    margin-top: 0;
+  }
+  .mb-bubble::before,
+  .mb-bubble::after {
+    left: 50%;
+    top: -24px;
+    margin-left: -12px;
+    border-color: transparent transparent #4a69c2;
+  }
+  .mb-bubble::after {
+    top: -18px;
+    border-color: transparent transparent #fffaf0;
+  }
+  .mb-popup[data-mood='worried'] .mb-bubble::before {
+    border-color: transparent transparent #b3261e;
+  }
+  .mb-popup[data-step='writing'] .mb-side,
+  .mb-popup[data-step='sending'] .mb-side {
+    top: 42%;
+  }
+  .mb-popup[data-step='writing'] .mb-bubble {
+    padding: 10px 16px;
+    font-size: 1rem;
+  }
+  @keyframes mb-out {
+    from { opacity: 0; transform: translateY(-40%) scale(0.3); }
+    30% { opacity: 1; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-popup,
+  .mb-popup .mb-side,
+  .mb-popup .mb-letter {
+    animation: none !important;
+  }
+}
