@@ -5,7 +5,7 @@ import { TIDY_MOVE, TIDY_STRIDE, tidyLength } from './tidy';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { changeLight } from './light-fade';
 import { isFlask } from './flask-pose';
-import { BLOCKS_SHOWN, isBlock } from './block-intro';
+import { BLOCKS, isBlock } from './blocks';
 import { HERO } from './folder-place';
 import { sailsDue } from './sails-due';
 import type { Mark } from './SailCutscene';
@@ -1231,10 +1231,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             vw={vw}
             vh={typeof window === 'undefined' ? 0 : window.innerHeight}
             art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/blocks`, from: liesAt() }}
-            n={BLOCKS_SHOWN.indexOf(blockOpen) + 1}
-            total={BLOCKS_SHOWN.length}
+            n={BLOCKS.findIndex(([b]) => b === blockOpen) + 1}
+            total={BLOCKS.length}
             onStep={(by) => {
-              const next = BLOCKS_SHOWN[(BLOCKS_SHOWN.indexOf(blockOpen) + by + BLOCKS_SHOWN.length) % BLOCKS_SHOWN.length]!;
+              const next = BLOCKS[(BLOCKS.findIndex(([b]) => b === blockOpen) + by + BLOCKS.length) % BLOCKS.length]![0];
+              opener.current = buttons.current.get(next) ?? opener.current; // (closed, the focus is on the one last seen)
               setPanel({ kind: 'section', section: 'projects', focus: projectOf(next), one: true, by: next });
             }}
             onClose={closePanel}

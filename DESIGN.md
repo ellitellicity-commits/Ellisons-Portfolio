@@ -866,6 +866,14 @@ The owner approved every planned motion and every new idea on the December 10 li
 - PomodoroCritter: the tomato dial winds up on hover and ticks back on click. Both *(2D: the dial is its own layer)*.
 - Tidy up: like every toy, the blocks are put back one at a time, as a kid puts them back (owner, 2026-12-17; this replaces the earlier tower idea, where the blocks hopped into a tower that dropped into the box in one move). Both.
 - *As built (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* a clicked block lifts 3 cm and turns the face that tells its project (the G, the vault door, the F, the P) toward the camera, 15° at most, in 300 ms; the vault door opens 28° on its left hinge with the dial on it. In 3D, hovering spins the ball and the vault dial one whole turn, runs the tide once, and winds the tomato dial 60°, which stays wound until it is clicked (it ticks back in six steps) or left (it eases back). A block picked up or knocked while it is held up goes back to the rug first. In the flat house these are held frames: half way up, up, and six frames of tide. **The two dials turn only in 3D:** in the flat house they are so small that a turned vault dial changes no pixel anyone could see (measured 2026-12-18), so those blocks rock once on hover, as the Golazo26 block does.
+- **Each project has its own intro** (owner, 2026-12-22, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100): "For the Projects, have a cool and fun intro depending on each of the objects (projects) themes!"). A clicked block comes up off the rug and is held at the left, the room behind it out of focus, with the project's own card on a page in its colour at the right. No panel at the side.
+  - **Golazo26:** a football is kicked in from the corner and thumps the G; the block rocks back, GOLAZO! pops up letter by letter, and felt confetti falls.
+  - **V.A.U.L.T.:** the dial turns one way and the other, the door swings open, and brass coins tumble out. The door stays open.
+  - **FloodNet Jamaica:** rain; three rows of wooden sea come up over the foot of the window and the block floats on them while a satellite passes and sees it; the sea goes down again, and the block's own tide goes on quietly.
+  - **PomodoroCritter:** a small ninja critter (our own) dozes on the block while the tomato dial ticks back; it rings, the critter wakes with a hop, then it glows, with stars.
+  - **Nobody waits for it:** the card is there from the first moment. An intro lasts at most 3.6 s, plays once in a visit, and any key or click ends it. Reduced motion: the block is simply there and nothing flies.
+  - **Previous project / Next project** go round all four without going back to the room.
+  - The 3D room holds up the real block (its close-up twin, `blocks-fine.glb`, in the room's light), the flat house and phones show Blender pictures of the same pose (`src/house/block-intro.ts` keeps both to one clock). What flies is rendered once and shared by both.
 
 #### Crocheted flasks
 - Tiny squash on click; flops instead of bouncing. Both.
@@ -1306,6 +1314,8 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
 | `runonrise-fine.glb` | the Runonrise folder, hanging and opening, with the supplied mark (UASTC, never quantised) | ≤ 220 KB |
 | `folders-fine.glb` | the hanging folders in plain colours, to lift out, and the one that opens, with its sheets and clip | ≤ 220 KB |
 | `mailbox-fine.glb` | the mailbox close enough to look in the eye, with the parts of its faces | ≤ 190 KB |
+| `flasks-fine.glb` | both flasks held up, every stitch, with the parts of their faces | ≤ 1.6 MB |
+| `blocks-fine.glb` | the four project blocks held up, their moving parts apart | ≤ 700 KB |
 | `extras.glb` | shelf, four trophies, paper stacks, desk laptop, wall sign, sticker decals | ≤ 850 KB |
 | `trophies.glb` | the four trophies close enough to read: the full models with their engraved words (no baked maps, lit by the room) | ≤ 520 KB |
 | `desk.glb` | the desk's papers, laptop lid with its stickers, and pencil cup, close enough to read: print drawn by Blender into one image each (lit by the room) | ≤ 600 KB |

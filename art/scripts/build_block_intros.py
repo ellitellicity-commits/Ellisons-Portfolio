@@ -10,29 +10,16 @@ is in no scene: render_block_intros.py and export_blocks.py take them from there
 it rebuilds only its own objects.
 """
 import math
+import sys
 
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-D, M = bpy.data.objects, bpy.data.materials
-COL = bpy.data.collections.get("BLOCK_intro") or bpy.data.collections.new("BLOCK_intro")
-COL.use_fake_user = True
-for o in list(COL.objects):
-    bpy.data.meshes.remove(o.data, do_unlink=True)
-MM = 0.001
+sys.path.insert(0, "/Users/eldigardonaz/Portfolio-Forge/art/scripts")
+from toy_parts import D, M, MM, add, ball, collection, disc, mat, part, plate, rod, rounded, star  # noqa: E402
 
-
-def mat(name, colour, rough=0.6, metal=0.0, glow=0.0):
-    m = M.get(name) or M.new(name)
-    m.use_nodes = True
-    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Base Color"].default_value = (*colour, 1)
-    b.inputs["Roughness"].default_value, b.inputs["Metallic"].default_value = rough, metal
-    b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (*colour, 1), glow
-    return m
-
-
+COL = collection("BLOCK_intro", "blockintro__")
 LINEN, WALNUT, SEAM, BRASS = M["MAT_inlay_linen"], M["MAT_inlay_walnut"], M["MAT_inlay_seam"], M["MAT_brass"]
 DEEP, MID, LIGHT = M["MAT_lacquer_flood_deep"], M["MAT_lacquer_flood_mid"], M["MAT_lacquer_flood_light"]
 TOMATO, LEAF, DARK = M["MAT_lacquer_tomato"], M["MAT_lacquer_leaf"], M["MAT_thread_dark"]
@@ -45,78 +32,6 @@ SKIN = mat("MAT_critter_face", (0.93, 0.80, 0.66), 0.85)
 BLUSH = M["MAT_thread_blush"]
 STAR = mat("MAT_intro_star", (0.95, 0.66, 0.13), 0.7)
 
-
-def part(name, bm, mats, smooth=40):
-    me = bpy.data.meshes.new(f"blockintro__{name}")
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    for m in mats:
-        me.materials.append(m)
-    me.polygons.foreach_set("use_smooth", [bool(smooth)] * len(me.polygons))
-    if smooth and smooth < 180:
-        me.set_sharp_from_angle(angle=math.radians(smooth))
-    o = D.new(f"blockintro__{name}", me)
-    COL.objects.link(o)
-    return o
-
-
-def add(bm, make, at=(0, 0, 0), scale=(1, 1, 1), rot=None, idx=0):
-    t = bmesh.new()
-    make(t)
-    m = Matrix.Translation(at) @ (rot or Matrix()) @ Matrix.Diagonal((*scale, 1))
-    bmesh.ops.transform(t, matrix=m, verts=t.verts)
-    for f in t.faces:
-        f.material_index = idx
-    me = bpy.data.meshes.new("tmp")
-    t.to_mesh(me)
-    n = len(bm.faces)
-    bm.from_mesh(me)
-    bm.faces.ensure_lookup_table()
-    for f in bm.faces[n:]:
-        f.material_index = idx
-    bpy.data.meshes.remove(me)
-    t.free()
-
-
-ball = lambda t: bmesh.ops.create_uvsphere(t, u_segments=40, v_segments=24, radius=1)
-cube = lambda t: bmesh.ops.create_cube(t, size=1)
-
-
-def box(bevel):
-    def make(t):
-        bmesh.ops.create_cube(t, size=1)
-    return make
-
-
-def rounded(bm, size, at, r, idx=0, rot=None):
-    def make(t):
-        bmesh.ops.create_cube(t, size=1)
-        bmesh.ops.scale(t, vec=size, verts=t.verts)
-        bmesh.ops.bevel(t, geom=t.edges[:], offset=r, segments=4, affect="EDGES", profile=0.5)
-    add(bm, make, at, (1, 1, 1), rot, idx)
-
-
-def rod(bm, a, b, r, idx=0):
-    a, b = Vector(a), Vector(b)
-    q = (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4()
-    add(bm, lambda t: bmesh.ops.create_cone(t, cap_ends=True, segments=20, radius1=1, radius2=1, depth=1), (a + b) / 2, (r, r, (b - a).length), q, idx)
-
-
-def plate(bm, outline, depth, idx=0, bevel=0.0, y=0.0):
-    """A flat piece facing -Y, `depth` thick, its outline in x and z."""
-    def make(t):
-        f = t.faces.new([t.verts.new((x, 0, z)) for x, z in outline])
-        e = bmesh.ops.extrude_face_region(t, geom=[f])
-        bmesh.ops.translate(t, vec=(0, -depth, 0), verts=[v for v in e["geom"] if isinstance(v, bmesh.types.BMVert)])
-        if bevel:
-            front = [g for g in t.edges if all(abs(v.co.y + depth) < 1e-7 for v in g.verts)]
-            bmesh.ops.bevel(t, geom=front, offset=bevel, segments=3, affect="EDGES", profile=0.5)
-    add(bm, make, (0, y, 0), idx=idx)
-
-
-star = lambda r, k=0.52, n=5: [((r if i % 2 == 0 else r * k) * math.sin(math.pi * i / n), (r if i % 2 == 0 else r * k) * math.cos(math.pi * i / n)) for i in range(2 * n)]
-disc = lambda r, n=48, cx=0.0, cz=0.0: [(cx + r * math.cos(2 * math.pi * i / n), cz + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 # ---------- Golazo26: a football, sewn from linen and walnut felt
 bm = bmesh.new()

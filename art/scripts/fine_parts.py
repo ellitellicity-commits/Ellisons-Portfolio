@@ -7,6 +7,7 @@ sys.path, then node() for each piece and finish(). Never saves the scene.
 """
 import os
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -67,13 +68,14 @@ def node(name, objs, inv, pivot=(0, 0, 0), parent=None, size=0, skip=()):
         me.uv_layers.remove(lay)
     mats = [s.material for s in o.material_slots]
     if size and any(m and drawn(m) for m in mats):
-        me.uv_layers.new(name="fine")
+        uv = me.uv_layers.new(name="fine")
+        uv.uv.foreach_set("vector", [-1.0] * 2 * len(me.loops))  # (off the picture, or what is not unwrapped is painted over it all)
         bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_all(action="DESELECT")
-        bpy.ops.object.mode_set(mode="OBJECT")
-        for p in me.polygons:
-            p.select = drawn(mats[p.material_index])
-        bpy.ops.object.mode_set(mode="EDIT")
+        scratch.tool_settings.mesh_select_mode = (False, False, True)
+        e = bmesh.from_edit_mesh(me)
+        for f in e.faces:
+            f.select_set(drawn(mats[f.material_index]))
+        bmesh.update_edit_mesh(me)
         bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.006)
         bpy.ops.object.mode_set(mode="OBJECT")
         img = bpy.data.images.new(f"{name}_colour", size, size, alpha=False)
@@ -82,12 +84,14 @@ def node(name, objs, inv, pivot=(0, 0, 0), parent=None, size=0, skip=()):
             t = c.node_tree.nodes.new("ShaderNodeTexImage")
             t.image = img
             for x in c.node_tree.nodes:
-                x.select = x is t
+                x.select = x == t  # (never `is`: each look at a node is a new object)
             c.node_tree.nodes.active = t
             for k in ("Metallic",):
                 bsdf(c).inputs[k].default_value = 0 if drawn(m) else bsdf(c).inputs[k].default_value
         scratch.render.bake.margin = 6
         bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"})
+        px = img.pixels[:]
+        assert max(px[0::4]) > 0.2, f"{name}: its picture came out black"
         img.pack()
         wood = bpy.data.materials.new(f"MAT_{name}_fine")
         wood.use_nodes = True
