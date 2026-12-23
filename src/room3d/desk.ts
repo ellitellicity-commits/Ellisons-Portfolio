@@ -1,5 +1,6 @@
 // Step 5 (#80), object 12: the paper stacks on the desk, Education and Interests (DESIGN.md, Paper stacks).
-// - Hover, focus or tap: the near corner of the top sheet flutters, as if a draft had caught it
+// - Hover, focus or tap: the near corner of the top sheet lifts once and settles, as if a draft had caught it
+//   (owner, 2026-12-23: three quick flips over a black shadow looked like a glitch)
 // - Click: the top sheet slides 3 cm toward the visitor from under the clip; the Interests sheets under it
 //   also fan out, turning about the clip. Closed: everything slides back
 // The sheets are their own Blender objects (art/scripts/export_desk.py). The flat house does the same with
@@ -15,17 +16,17 @@ const FAN_STAGGER = 45;
 /** How far each Interests sheet turns about the clip, the bottom one first (degrees; the top one only slides). */
 export const FAN = [-2.6, -1.2, 4.2, 2];
 const LIFT_M = 0.0005; // fanned, they lie a little looser, still under the clip
-const FLUTTER_MS = 900;
+const FLUTTER_MS = 1100, UP_BY = 0.34; // (up by a third of the way, then slowly down)
 const CURL_M = 0.075, CURL_TURN = 1.0;
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** How far the corner is up, `t` ms into its flutter: three quick lifts, each smaller, then flat again. */
-export const flutter = (t: number) => (t <= 0 || t >= FLUTTER_MS ? 0 : Math.sin((t / FLUTTER_MS) * 3 * Math.PI) ** 2 * (1 - t / FLUTTER_MS) ** 0.8);
+/** How far the corner is up, `t` ms into its flutter: one soft lift, then flat again. */
+export const flutter = (t: number) => (t <= 0 || t >= FLUTTER_MS ? 0 : t < FLUTTER_MS * UP_BY ? smooth(t / (FLUTTER_MS * UP_BY)) : 1 - smooth((t / FLUTTER_MS - UP_BY) / (1 - UP_BY)));
 
 const SHADE_M = 0.007; // the soft shadow each sheet throws on what it lies on: how far it reaches past the edge
-const SHADE = 0.93; // (black over linear light above 1: less than this hardly shows)
+const SHADE = 0.93, SHADE_UP = 0.3; // SHADE_UP: under the corner's tip, lifted (black over linear light above 1: less than this hardly shows)
 
 /** A sheet's own soft shadow, just under it: without one, white paper on white paper has no edge. */
 function shadeUnder(sheet: THREE.Mesh) {
@@ -34,9 +35,10 @@ function shadeUnder(sheet: THREE.Mesh) {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(size.x + 2 * SHADE_M, size.z + 2 * SHADE_M).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
-      uniforms: { uHalf: { value: new THREE.Vector2(size.x / 2, size.z / 2) } },
+      // uCorner: the way to the corner that lifts (x, z), where its fold is, and how far past it the tip is; uUp: how far up
+      uniforms: { uHalf: { value: new THREE.Vector2(size.x / 2, size.z / 2) }, uCorner: { value: new THREE.Vector4(0, 0, 0, 1) }, uUp: { value: 0 } },
       vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
-      fragmentShader: `uniform vec2 uHalf; varying vec2 vP; void main() { float d = length( max( abs( vP ) - uHalf + ${SHADE_M.toFixed(4)} * 0.3, 0.0 ) ) / ${(SHADE_M * 1.3).toFixed(4)}; float k = 1.0 - smoothstep( 0.0, 1.0, d ); gl_FragColor = vec4( 0.0, 0.0, 0.0, ${SHADE.toFixed(2)} * k * k ); }`,
+      fragmentShader: `uniform vec2 uHalf; uniform vec4 uCorner; uniform float uUp; varying vec2 vP; void main() { float d = length( max( abs( vP ) - uHalf + ${SHADE_M.toFixed(4)} * 0.3, 0.0 ) ) / ${(SHADE_M * 1.3).toFixed(4)}; float k = 1.0 - smoothstep( 0.0, 1.0, d ); float open = uUp * smoothstep( 0.0, 0.75, ( dot( vP, uCorner.xy ) - uCorner.z ) / uCorner.w ); gl_FragColor = vec4( 0.0, 0.0, 0.0, mix( ${SHADE.toFixed(2)}, ${SHADE_UP.toFixed(2)}, open ) * k * k ); }`,
       transparent: true,
       depthWrite: false,
     }),
@@ -44,10 +46,11 @@ function shadeUnder(sheet: THREE.Mesh) {
   m.position.y = -0.0002;
   m.name = 'sheet_shade';
   sheet.add(m);
+  return m.material;
 }
 
 type Sheet = { node: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; /** its turn about the clip, fanned */ fan: number; rank: number };
-type Stack = { id: string; top: Sheet; under: Sheet[]; /** where the clip holds them, in the stack's own frame */ clip: THREE.Vector3; curl: Curl | null; flutter: number | null; t: number };
+type Stack = { id: string; top: Sheet; under: Sheet[]; /** where the clip holds them, in the stack's own frame */ clip: THREE.Vector3; curl: Curl | null; /** the top sheet's shadow */ shade: THREE.ShaderMaterial | null; flutter: number | null; t: number };
 
 export class PaperMotions {
   private readonly stacks: Stack[] = [];
@@ -62,11 +65,12 @@ export class PaperMotions {
       const top = nodes.pop();
       if (!body || !top) continue;
       const as = (node: THREE.Object3D, rank: number): Sheet => ({ node, p: node.position.clone(), q: node.quaternion.clone(), fan: THREE.MathUtils.degToRad(FAN[rank] ?? 0), rank });
-      for (const n of [...nodes, top]) if ((n as THREE.Mesh).isMesh) shadeUnder(n as THREE.Mesh);
+      let shade: THREE.ShaderMaterial | null = null;
+      for (const n of [...nodes, top]) if ((n as THREE.Mesh).isMesh) shade = shadeUnder(n as THREE.Mesh);
       const mesh = top as THREE.Mesh;
       if (mesh.isMesh) mesh.geometry.computeBoundingBox();
       const far = mesh.isMesh ? mesh.geometry.boundingBox!.min.z : 0; // (the sheet's far edge: z runs toward the room)
-      this.stacks.push({ id, top: as(top, 4), under: nodes.map(as), clip: new THREE.Vector3(0, 0, far).applyQuaternion(top.quaternion).add(top.position), curl: null, flutter: null, t: 0 });
+      this.stacks.push({ id, top: as(top, 4), under: nodes.map(as), clip: new THREE.Vector3(0, 0, far).applyQuaternion(top.quaternion).add(top.position), curl: null, shade, flutter: null, t: 0 });
     }
   }
 
@@ -77,8 +81,11 @@ export class PaperMotions {
     const s = this.stacks.find((k) => k.id === id);
     if (!s || reduced() || this.open === id) return;
     const mesh = s.top.node as THREE.Mesh;
-    if (!s.curl && mesh.isMesh) s.curl = new Curl(mesh, CURL_M, CURL_TURN);
-    s.flutter = 0;
+    if (!s.curl && mesh.isMesh) {
+      s.curl = new Curl(mesh, CURL_M, CURL_TURN);
+      (s.shade?.uniforms.uCorner!.value as THREE.Vector4 | undefined)?.set(s.curl.out.x, s.curl.out.z, s.curl.fold, s.curl.len);
+    }
+    s.flutter ??= 0; // (one that is still moving goes on: starting over would drop it flat in one frame)
   }
 
   /** The stack whose panel is open (null: none). */
@@ -101,7 +108,9 @@ export class PaperMotions {
       s.t = s.id === this.open ? Math.min(all, s.t + dt) : Math.max(0, s.t - dt);
       if (s.flutter !== null) {
         s.flutter += dt;
-        s.curl?.bend(flutter(s.flutter));
+        const up = flutter(s.flutter);
+        s.curl?.bend(up);
+        if (s.shade) s.shade.uniforms.uUp!.value = up;
         if (s.flutter >= FLUTTER_MS) s.flutter = null;
       }
       const k = smooth(s.t / SLIDE_MS);
