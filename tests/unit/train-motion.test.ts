@@ -19,8 +19,21 @@ describe("the toy engine's lap (#76, #80)", () => {
     const bridge = named('bridge'), fine = named('engine-fine');
     bridge.add(named('bridge__engine'), named('bridge__flag'));
     fine.add(...['body', 'rod', 'puff', 'axle_1', 'axle_2', 'axle_3'].map((n) => named(`engine__${n}`, true)));
-    new TrainMotion(bridge, fine, [0, 1, 2, 3].map((i) => ({ p: [Math.cos(i * 1.57), 0, Math.sin(i * 1.57)] })));
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const train = new TrainMotion(bridge, fine, [0, 1, 2, 3, 4].map((i) => ({ p: [Math.cos(i * 1.57), 0, 1.2 * Math.sin(i * 1.57)] })));
     expect(fine.children.map((c) => c.name)).toEqual([]);
+    // on a slow computer, a few pictures a lap: it goes by the flag between two of them, and the flag swings all the same
+    const flag = bridge.getObjectByName('bridge__flag')!;
+    for (let start = 0; start < 100; start += 10) {
+      let far = 0;
+      train.lap(4000);
+      train.update(start);
+      for (let i = 0; i < 70; i++) {
+        train.update(100);
+        far = Math.max(far, Math.abs(flag.quaternion.y));
+      }
+      expect(far, `first picture after ${start} ms`).toBeGreaterThan(0.05);
+    }
     vi.unstubAllGlobals();
   });
 });

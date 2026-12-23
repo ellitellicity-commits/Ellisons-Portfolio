@@ -121,7 +121,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
         scene.background = new THREE.Color(0x0b0b10);
         scene.add(r.room.root);
         // preview builds: the room for checking from the browser console
-        if ('preview' in document.documentElement.dataset) (window as unknown as { __room3d: unknown }).__room3d = { scene, room: r.room, gl };
+        if ('preview' in document.documentElement.dataset) (window as unknown as { __room3d: unknown }).__room3d = { scene, room: r.room, gl, agx: r.agx };
         setLoaded(r);
       })
       .catch((e) => onError?.(e));
