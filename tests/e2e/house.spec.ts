@@ -1243,6 +1243,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-note-pop')).toHaveCount(0);
     await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
     const slow = { timeout: 60000 }, popup = page.locator('.fold-popup'), folder = page.locator('.house-closeup-part[data-id="folder_02"]');
     await objectButton(page, /^Folder box/).focus();
     await page.keyboard.press('Enter');
