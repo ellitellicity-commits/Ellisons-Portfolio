@@ -160,7 +160,8 @@ export class FolderMotion {
     }
     const going = this.taken && this.want === this.taken.id;
     const end = this.taken ? whole(this.taken) - (this.taken.id === HERO && !this.sealed ? COVER_MS : 0) : 0;
-    this.t = going ? Math.min(end, this.t + dt) : Math.max(0, this.t - dt * BACK);
+    // (its opening played again, the Runonrise folder shuts first)
+    this.t = going ? (this.t > end ? Math.max(end, this.t - dt) : Math.min(end, this.t + dt)) : Math.max(0, this.t - dt * BACK);
     if (!this.t && !going) this.taken = null;
 
     let out = false;

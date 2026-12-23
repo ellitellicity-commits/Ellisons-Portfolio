@@ -7,6 +7,7 @@ import { block, blockFrame, blockPose, FRAMES, heldBlock, LASTS, PART, props, RI
 import type { BlockId } from './blocks';
 import { BOX, CRITTER, critterAt, FROM_CORNER, HOME } from './critter';
 import { FLY_MS } from './flask-pose';
+import Replay from './Replay';
 import { sound } from './sound';
 import './block.css';
 
@@ -35,17 +36,23 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, mood, art, al
   const els = useRef(new Map<string, HTMLImageElement>()), critter = useRef<HTMLDivElement>(null), over = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState('rest');
   const [playing, setPlaying] = useState(false);
+  const [take, setTake] = useState({ id, n: 0 }), again = take.id === id ? take.n : 0; // how many times this block's was played again
+  const [ended, setEnded] = useState(false); // it is over, and its critter asleep
   const { props: all, cues } = useMemo(() => props(id, vw, vh), [id, vw, vh]);
   const live = useRef(all);
   live.current = all;
 
   // ---- the intro's clock: everything on the screen follows from it
   useLayoutEffect(() => {
-    const play = !seen.has(id) && !still();
+    const play = (!seen.has(id) || again > 0) && !still();
     seen.add(id);
-    Object.assign(block, { id, began: play ? performance.now() : null, taken: performance.now(), rounds: { rings: play ? RINGS : null, stop: null } });
+    if (take.id !== id) setTake({ id, n: 0 });
+    // (played again, it is up already; the vault has a moment to shut its door first)
+    const from = performance.now() - (again ? FLY_MS + (id === 'block_vault' ? -320 : 90) : 0);
+    setEnded(false);
+    Object.assign(block, { id, began: play ? from : null, taken: from, rounds: { rings: play ? RINGS : null, stop: null } });
     setPlaying(play);
-    let raf = 0, clock = 0, last = performance.now(), was = '';
+    let raf = 0, clock = 0, last = performance.now(), was = '', done = false;
     const cue = [...cues];
     const look = (now: number) => {
       const t = since(now);
@@ -56,6 +63,7 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, mood, art, al
         block.began = null;
         setPlaying(false);
       }
+      if (!done && t === Infinity && sinceUp(now) > 0 && (id !== 'block_pomodorocritter' || critterAt(sinceUp(now), block.rounds).pose === 'sleep')) setEnded((done = true));
       const p = blockPose(id, still() ? Infinity : t, clock, still() ? 0 : tippedBy(id, now)), f = blockFrame(id, p);
       if (f !== was) setFrame((was = f));
       if (body.current) {
@@ -98,7 +106,7 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, mood, art, al
       Object.assign(block, { id: null, began: null, rounds: { rings: null, stop: null } });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, again]);
   // any key or click ends it (and still does what it does)
   const skip = useCallback(() => {
     if (block.began !== null && performance.now() - block.began > 250) block.began = -LASTS[id] - FLY_MS - 1e6;
@@ -194,6 +202,18 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, mood, art, al
       <button type="button" className="btn btn-house btn-small house-closeup-back mb-leave" onClick={onClose}>
         {t('backToRoom')}
       </button>
+      {ended && (
+        <Replay
+          key={`${id}${again}`}
+          t={t}
+          className={vw / vh <= 0.8 ? 'is-across' : 'is-under'}
+          style={vw / vh <= 0.8 ? undefined : { left: c.x, top: Math.min(c.y + c.side * 0.45, vh - 60) }}
+          onClick={() => {
+            slot.current?.focus({ preventScroll: true }); // (the button goes)
+            setTake({ id, n: again + 1 });
+          }}
+        />
+      )}
       <div className="bl-side">
         <div ref={slot} className="bl-page" tabIndex={-1} />
         <nav className="bl-nav" aria-label={t('project.all')}>
