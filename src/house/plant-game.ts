@@ -50,6 +50,20 @@ export function give(r: Round, what: Method, now: number): [Round, 'right' | 'wr
   return [{ ...r, grown, until: now + TREAT_MS, ms: bloom ? now - r.start : null, health: bloom ? 100 : clamp(r.health + HEALTH.right), happy: bloom ? 100 : clamp(happy + HAPPY.right), at: now }, 'right'];
 }
 
+// Its face (owner, 2026-12-23): on the pot while it grows, on the flower once it has one (art/scripts/build_plant_game.py)
+export type Look = 'ask' | 'blink' | 'ooh' | 'happy' | 'yuck' | 'sad' | 'wow';
+const GROWING: Look[] = ['ask', 'blink', 'ooh', 'happy', 'yuck', 'sad'];
+export const FACES: Record<string, Look[]> = { pot: GROWING, '4': GROWING, '5': ['happy', 'wow'] };
+/** Where its face is at a stage. */
+export const faceAt = (stage: number) => (stage >= 4 ? String(stage) : 'pot');
+/** The face it makes: what it just got comes first, then how it feels, then what it is up to. */
+export function lookOf(o: { bloomed: boolean; mood: 'wants' | 'right' | 'wrong'; happy: number; spinning: boolean; blink: boolean }): Look {
+  if (o.bloomed) return o.blink ? 'happy' : 'wow';
+  if (o.mood !== 'wants') return o.mood === 'right' ? 'happy' : 'yuck';
+  if (o.happy < HAPPY.sulks) return 'sad';
+  return o.spinning ? 'ooh' : o.blink ? 'blink' : 'ask';
+}
+
 export const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
 /** The best times on this device, ms, the best first (none: no bloom yet, or storage is closed). */

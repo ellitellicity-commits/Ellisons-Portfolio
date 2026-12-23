@@ -11,7 +11,7 @@ export const HOUSE_UI_KEYS = [
   'sound.off',
   'backToRoom',
   'putBack',
-  'mail.hello', 'mail.write', 'mail.writing', 'mail.again', 'mail.fields', 'mail.full', 'mail.failed',
+  'mail.hello', 'mail.write', 'mail.writing', 'mail.again', 'mail.fields', 'mail.typo', 'mail.note.name', 'mail.note.email', 'mail.note.typo', 'mail.note.message', 'mail.full', 'mail.failed',
   'papers.pick', 'papers.list', 'papers.next', 'papers.count',
   'project.golazo', 'project.all',
   'intro.again',

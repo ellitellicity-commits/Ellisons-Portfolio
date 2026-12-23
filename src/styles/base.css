@@ -484,6 +484,11 @@ a {
   align-items: center;
   flex-wrap: wrap;
 }
+.links li > a,
+.folder-link > a {
+  display: inline-block;
+  padding-block: 10px; /* 44 px to press (WCAG 2.2, target size) */
+}
 .credit,
 .link-note,
 .thumb-credit {

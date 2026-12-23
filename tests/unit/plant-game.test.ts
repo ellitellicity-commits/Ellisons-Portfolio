@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { site } from '../../content/site';
-import { ASKS, BEST_KEY, DROOP_MS, HAPPY, HEALTH, METHODS, SCORES, SCORES_KEY, TREAT_MS, give, happiness, keepScore, newRound, readScores, seconds } from '../../src/house/plant-game';
+import { ASKS, BEST_KEY, DROOP_MS, FACES, HAPPY, HEALTH, METHODS, SCORES, SCORES_KEY, TREAT_MS, faceAt, give, happiness, keepScore, lookOf, newRound, readScores, seconds } from '../../src/house/plant-game';
 import { HOUSE_UI_KEYS } from '../../src/house/data';
 import sounds from '../../src/generated/sound-map.json';
 
@@ -110,5 +110,24 @@ describe('what the game shows and plays', () => {
     for (const n of ['cover_field', 'cover_plant', 'cover_things']) expect(existsSync(`public/art/game/${n}.webp`), n).toBe(true); // (all lossless, a few KB)
     const known = { ...sounds.sprite, ...sounds.files };
     for (const s of ['flask-blup', 'paper-rustle', 'plastic-clack', 'yarn-thump', 'plant-song', 'plant-joke', 'plant-grow', 'plant-droop', 'plant-bloom']) expect(known).toHaveProperty(s);
+  });
+});
+
+describe('its face (owner, 2026-12-23)', () => {
+  const calm = { bloomed: false, mood: 'wants' as const, happy: 60, spinning: false, blink: false };
+  it('answers to what it gets first, then to how it feels', () => {
+    expect(lookOf(calm)).toBe('ask');
+    expect(lookOf({ ...calm, blink: true })).toBe('blink');
+    expect(lookOf({ ...calm, spinning: true })).toBe('ooh');
+    expect(lookOf({ ...calm, spinning: true, happy: HAPPY.sulks - 1 })).toBe('sad');
+    expect(lookOf({ ...calm, mood: 'wrong', happy: 0 })).toBe('yuck');
+    expect(lookOf({ ...calm, mood: 'right', happy: 0 })).toBe('happy');
+    expect(lookOf({ ...calm, bloomed: true })).toBe('wow');
+  });
+  it('has a picture for every face it can make, at every stage', () => {
+    for (let stage = 0; stage <= ASKS; stage++)
+      for (const mood of ['wants', 'right', 'wrong'] as const) for (const happy of [0, 90]) for (const spinning of [true, false]) for (const blink of [true, false])
+        expect(FACES[faceAt(stage)]).toContain(lookOf({ bloomed: stage === ASKS, mood, happy, spinning, blink }));
+    for (const [at, looks] of Object.entries(FACES)) for (const l of looks) for (const ext of ['avif', 'webp']) expect(existsSync(`public/art/game/face_${at}_${l}.${ext}`), `${at} ${l}`).toBe(true);
   });
 });

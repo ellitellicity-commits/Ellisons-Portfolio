@@ -13,6 +13,30 @@ async function enter(page: Page, url = '/?view=house') {
 
 const objectButton = (page: Page, name: RegExp | string) => page.locator('.house-objects').getByRole('button', { name });
 /** The desk is one object in the room (owner, 2026-12-23): to its close-up by the keyboard, and onto this part of it. */
+/** What crosses the edge of the box it is in, its rounded corners included (words by their own lines, not their element). */
+const sticksOut = (page: Page, boxes: string, things: string) =>
+  page.evaluate(([boxes, things]) => [...document.querySelectorAll<HTMLElement>(boxes!)].flatMap((box) => {
+    const r = box.getBoundingClientRect(), css = getComputedStyle(box), k = r.width / box.offsetWidth, W = box.offsetWidth, H = box.offsetHeight;
+    const turned = css.transform !== 'none' ? 3 : 0; // (a tile pointed at leans 1.5 degrees: its upright box is that much larger)
+    const round = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((c) => {
+      const [a, b] = css.getPropertyValue(`border-${c.replace(/(?<=.)[A-Z]/, (m) => `-${m}`).toLowerCase()}-radius`).split(' ').map((v, i) => (v.endsWith('%') ? (parseFloat(v) / 100) * (i ? H : W) : parseFloat(v)));
+      return [a!, b ?? a!] as const;
+    });
+    const inside = (px: number, py: number) => {
+      const x = (px - r.left) / k, y = (py - r.top) / k;
+      if (x < -0.5 || y < -0.5 || x > r.width / k + 0.5 || y > r.height / k + 0.5) return false;
+      const left = x < W / 2, top = y < H / 2, [rx, ry] = round[top ? (left ? 0 : 1) : left ? 3 : 2]!;
+      const dx = left ? rx - x : x - (W - rx), dy = top ? ry - y : y - (H - ry);
+      return dx <= 0 || dy <= 0 || Math.hypot(dx / rx, dy / ry) <= 1 + turned / Math.min(rx, ry);
+    };
+    return [...box.querySelectorAll<HTMLElement>(things!)].filter((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = el.tagName === 'PICTURE' || el.classList.contains('sticker') ? [el.getBoundingClientRect()] : [...range.getClientRects()];
+      return rects.some((q) => ![[q.left, q.top], [q.right, q.top], [q.left, q.bottom], [q.right, q.bottom]].every(([x, y]) => inside(x!, y!)));
+    }).map((el) => `${box.textContent?.trim().slice(0, 30)}: ${el.className || el.tagName}`);
+  }), [boxes, things]);
+
 async function toDesk(page: Page, part: string) {
   await objectButton(page, /^Desk/).focus(); // (the welcome note lies over it at first)
   await page.keyboard.press('Enter');
@@ -625,27 +649,47 @@ test.describe('2D house', () => {
     await page.keyboard.press('Escape');
     await expect(play).toBeFocused();
     await expect(page.locator('.lap-popup')).toBeVisible();
+    // ...also after a click on the plant, which takes the focus off the buttons
+    await page.keyboard.press('Enter');
+    await game.locator('.pg-stage-area').click();
+    await page.keyboard.press('Escape');
+    await expect(play).toBeFocused();
     await page.keyboard.press('Enter');
     // both bars are there; a wrong thing lowers them, full bloom fills them
     const health = game.getByRole('meter', { name: 'Health' }), happy = game.getByRole('meter', { name: 'Happiness' });
     await expect(health).toHaveAttribute('aria-valuenow', '40');
     await expect(happy).toBeVisible();
+    const face = game.locator('.pg-plant');
     const gives: Record<string, string> = { 'some milk': 'Pour milk on it', 'a song': 'Play it a song', 'a cup of coffee': 'Give it a cup of coffee', 'a bedtime story': 'Read it a bedtime story', sunglasses: 'Put sunglasses on it', 'a joke': 'Tell it a joke', 'a tiny scarf': 'Knit it a tiny scarf' };
     for (let i = 0; i < 5; i++) {
       await expect(said).toHaveText(/^It's in the mood for /);
+      await expect(face).toHaveAttribute('data-face', /ask|ooh|blink/);
+      await expect(game.locator('.pg-face[data-on]')).toHaveCount(1);
       const thing = (await said.textContent())!.replace("It's in the mood for ", '').split('. ')[0]!;
       if (i === 1) {
         await game.getByRole('button', { name: Object.entries(gives).find(([k]) => k !== thing)![1] }).press('Enter');
         await expect(said).toHaveText(`Yuck, not now! It wants ${thing}!`);
+        await expect(face).toHaveAttribute('data-face', 'yuck');
         await expect(health).toHaveAttribute('aria-valuenow', '42'); // 40, 12 more for the first, 10 less for this
         await expect(game.locator('.pg-plant')).toHaveAttribute('data-stage', '1');
         await expect(said).toContainText(`It's in the mood for ${thing}. `);
       }
       await game.getByRole('button', { name: gives[thing]! }).press('Enter');
       await expect(game.locator('.pg-plant')).toHaveAttribute('data-stage', String(i + 1));
+      await expect(face).toHaveAttribute('data-face', i < 4 ? 'happy' : /wow|happy/);
     }
     await expect(said).toHaveText(/^Full bloom in \d+\.\d seconds!$/);
+    // full bloom stays until the visitor leaves it; then the cover plays again (owner, 2026-12-23)
     await expect(game.getByRole('button', { name: 'Play again' })).toBeFocused();
+    await expect(game.locator('.pg-mood')).toContainText('Your best yet!');
+    await page.waitForTimeout(1500);
+    await expect(game).toHaveAttribute('data-playing', 'true');
+    await expect(game.locator('.pg-pick:visible')).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(game.getByRole('button', { name: 'Leave game' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(play).toBeFocused();
+    await expect(game.locator('.pg-demo')).toBeVisible();
     await expect(page.locator('.lap-editor')).toBeVisible();
     // the best times: a column of their own; the game is the same size as the code (owner, 2026-12-23)
     const scores = page.getByRole('region', { name: 'Best times' });
@@ -657,6 +701,41 @@ test.describe('2D house', () => {
     expect(column!.x).toBeGreaterThanOrEqual(cover!.x + cover!.width);
     await page.keyboard.press('Escape');
     await expect(page.locator('.lap-popup')).toHaveCount(0);
+  });
+
+  test('on the laptop, nothing sticks out of its card or tile, large or small (owner, 2026-12-23) @phone', async ({ page }) => {
+    const phone = page.viewportSize()!.width < 700;
+    for (const [width, height] of phone ? [[390, 844], [320, 640]] : [[1440, 860], [1920, 1080], [1024, 700], [700, 900]]) {
+      await page.setViewportSize({ width: width!, height: height! });
+      await enter(page);
+      await toDesk(page, 'desk_laptop');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#coursework .sticker').first()).toBeVisible();
+      expect(await sticksOut(page, '#coursework li', '.sticker, .used-in'), `${width} x ${height}`).toEqual([]);
+      await page.locator('.pg-play').click();
+      await expect(page.locator('.pg-pick')).toHaveCount(8);
+      await page.locator('.pg-pick').nth(4).hover();
+      await page.waitForTimeout(250);
+      expect(await sticksOut(page, '.pg-pick', 'span, picture'), `${width} x ${height}`).toEqual([]);
+    }
+  });
+
+  test('the papers can be read in any window: no line over another, nothing cut at the side', async ({ page }) => {
+    for (const [width, height] of [[320, 640], [844, 390], [1024, 600], [1440, 860]]) {
+      await page.setViewportSize({ width: width!, height: height! });
+      await enter(page);
+      await toDesk(page, 'papers_education');
+      await page.keyboard.press('Enter');
+      const top = page.locator('.pp-sheet[data-state="top"]');
+      await expect(top.locator('.pp-school')).toHaveCount(2);
+      const found = await top.evaluate((sheet) => {
+        const lines = [...sheet.querySelectorAll('h2, .title, .pp-entry p')].filter((e) => e.getClientRects().length).map((e) => [e.textContent, e.getBoundingClientRect()] as const);
+        const over = lines.flatMap(([a, p], i) => lines.slice(i + 1).filter(([, q]) => p.top < q.bottom - 2 && q.top < p.bottom - 2 && p.left < q.right - 2 && q.left < p.right - 2).map(([b]) => `${a} / ${b}`));
+        return { over, side: Math.max(0, sheet.scrollWidth - sheet.clientWidth), wide: sheet.clientWidth };
+      });
+      expect(found, `${width} x ${height}`).toMatchObject({ over: [], side: 0 });
+      expect(found.wide).toBeGreaterThan(230);
+    }
   });
 
   test('under reduced motion the laptop is simply open, its code already there (#80)', async ({ page }) => {
@@ -1313,10 +1392,29 @@ test.describe('2D house', () => {
     // the real form, whole in the window
     const send = popup.getByRole('button', { name: 'Seal & send' });
     await expect(send).toBeInViewport({ ratio: 1 });
-    await send.click(); // empty: the browser points at the name, the mailbox worries
+    // empty: Letty points at each box in its own words, never the browser's bubble (owner, 2026-12-23), and nothing is sent
+    let posts = 0;
+    page.on('request', (q) => void (q.url().endsWith('/api/mailbox') && posts++));
+    await popup.locator('#mb-name').fill('   ');
+    await send.click();
     await expect(popup).toHaveAttribute('data-face', /worried/);
-    await popup.locator('#mb-name').fill('Ada');
+    const box = (id: string) => popup.locator(`#mb-${id}`), told = popup.locator('.field-error:visible');
+    await expect(told).toHaveCount(3);
+    await expect(box('name')).toBeFocused();
+    await expect(box('name')).toHaveAccessibleDescription(/^Error: Knock knock! Who is this letter from\?/);
+    expect(await page.evaluate(() => (document.getElementById('mailbox-form') as HTMLFormElement).noValidate)).toBe(true);
+    await box('name').fill('Ada');
+    await expect(told).toHaveCount(2); // put right: its note goes
+    await box('email').fill('ada@example');
+    await box('message').fill('Hi');
+    await send.click();
+    await expect(told).toHaveCount(1);
+    await expect(box('email')).toBeFocused();
+    await expect(box('email')).toHaveAccessibleDescription('Error: Whoops! Check this email address.');
+    await expect(popup.locator('#mb-said')).toHaveText(/^So close!/);
+    expect(posts).toBe(0);
     await popup.locator('#mb-email').fill('ada@example.com');
+    await expect(told).toHaveCount(0);
     await popup.locator('#mb-message').fill('Hello from the porch.');
     await expect(popup).toHaveAttribute('data-mood', 'look');
     await send.click();
@@ -1476,6 +1574,7 @@ test.describe('2D house on phones @phone', () => {
     await expect(popup).toHaveAttribute('data-body', 'taken');
     await expect(popup.locator('#mb-name')).toBeInViewport({ ratio: 1 });
     // its face is above the bubble and the letter, never under them
+    expect(await popup.evaluate((el) => { el.scrollLeft = 50; return el.scrollLeft; })).toBe(0); // focusing a box never moves the view aside
     const face = (await popup.locator('.mb-frame[data-frame="talk_1"]').boundingBox())!, side = (await popup.locator('.mb-side').boundingBox())!;
     expect(face.y + face.height).toBeLessThan(side.y);
     await popup.getByRole('button', { name: 'Seal & send' }).scrollIntoViewIfNeeded();
@@ -1502,7 +1601,12 @@ test.describe('2D house on phones @phone', () => {
     for (const b of await screen.locator('.pg-grid button').all()) expect(Math.min((await b.boundingBox())!.width, (await b.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
     await expect(screen.locator('.pg')).toBeInViewport({ ratio: 0.99 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await screen.getByRole('button', { name: 'Stop' }).click();
+    // the sound button stays in reach, beside the way back, never over it
+    const mute = page.getByRole('button', { name: 'Sound on' }), back = screen.getByRole('button', { name: 'Back to the room' });
+    await mute.click();
+    await expect(page.getByRole('button', { name: 'Sound off' })).toBeInViewport({ ratio: 1 });
+    expect((await back.boundingBox())!.x + (await back.boundingBox())!.width).toBeLessThanOrEqual((await page.getByRole('button', { name: 'Sound off' }).boundingBox())!.x);
+    await screen.getByRole('button', { name: 'Leave game' }).click();
     await expect(screen.getByRole('button', { name: 'Play' })).toBeFocused();
     await expect(screen.getByRole('button', { name: 'Play' })).toBeInViewport();
     await page.keyboard.press('Escape');

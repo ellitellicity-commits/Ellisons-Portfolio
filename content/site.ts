@@ -157,27 +157,28 @@ const siteData = {
     },
   ],
 
-  // Every skill on the resume, in its wording (CONTENT.md, Skills).
+  // Every skill on the resume, in its wording (CONTENT.md, Skills). The notes say what each was for, not where it is
+  // listed (owner, 2026-12-23); each is checked against the owner's own code or manuscript.
   skills: [
     { id: 'python', label: 'Python', category: 'lang', glyph: 'brace', placement: 'folders', note: null },
     { id: 'java', label: 'Java', category: 'lang', glyph: 'brace', placement: 'folders', note: null },
     { id: 'javascript', label: 'JavaScript', category: 'lang', glyph: 'brace', placement: 'folders', note: null },
-    { id: 'risc-v', label: 'RISC-V Assembly', category: 'lang', glyph: 'brace', placement: 'laptop', note: 'Listed under Languages & Databases on the resume' },
+    { id: 'risc-v', label: 'RISC-V Assembly', category: 'lang', glyph: 'brace', placement: 'laptop', note: "Programming at the processor's own level" },
     { id: 'mysql', label: 'MySQL', category: 'lang', glyph: 'cylinder', placement: 'laptop', note: 'JOINs, Subqueries, Normalization' },
     { id: 'flask', label: 'Flask', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
     { id: 'react', label: 'React', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
-    { id: 'recharts', label: 'Recharts', category: 'tool', glyph: 'gear', placement: 'laptop', note: 'Listed under Frameworks & Tools on the resume' },
+    { id: 'recharts', label: 'Recharts', category: 'tool', glyph: 'gear', placement: 'laptop', note: "Project: draws the charts in Runonrise's CRM" },
     { id: 'scikit-learn', label: 'scikit-learn', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
-    { id: 'pytorch', label: 'PyTorch', category: 'tool', glyph: 'gear', placement: 'laptop', note: 'Listed under Frameworks & Tools on the resume' },
-    { id: 'pytorch-geometric', label: 'PyTorch Geometric', category: 'tool', glyph: 'gear', placement: 'laptop', note: 'Listed under Frameworks & Tools on the resume' },
+    { id: 'pytorch', label: 'PyTorch', category: 'tool', glyph: 'gear', placement: 'laptop', note: "Research: what GraphTCR-Mamba is built with" },
+    { id: 'pytorch-geometric', label: 'PyTorch Geometric', category: 'tool', glyph: 'gear', placement: 'laptop', note: "Research: holds the graphs in GraphTCR-Mamba" },
     { id: 'groq-api', label: 'Groq API', category: 'tool', glyph: 'gear', placement: 'folders', note: null },
     { id: 'git', label: 'Git', category: 'tool', glyph: 'gear', placement: 'folderBox', note: null },
     { id: 'github', label: 'GitHub', category: 'tool', glyph: 'gear', placement: 'folderBox', note: null },
-    { id: 'cuda', label: 'CUDA', category: 'tool', glyph: 'gear', placement: 'laptop', note: 'Listed under Frameworks & Tools on the resume' },
-    { id: 'gat', label: 'Graph Attention Networks', category: 'ml', glyph: 'graph', placement: 'laptop', note: 'Listed under ML & Research on the resume' },
+    { id: 'cuda', label: 'CUDA', category: 'tool', glyph: 'gear', placement: 'laptop', note: "Research: trains GraphTCR-Mamba on GPUs" },
+    { id: 'gat', label: 'Graph Attention Networks', category: 'ml', glyph: 'graph', placement: 'laptop', note: "Research: the attention inside GraphTCR-Mamba" },
     { id: 'graph-mamba', label: 'Graph-Mamba', category: 'ml', glyph: 'graph', placement: 'folders', note: null },
     { id: 'tcr-epitope', label: 'TCR-Epitope Binding Prediction', category: 'ml', glyph: 'graph', placement: 'folders', note: null },
-    { id: 'cs224w', label: 'Stanford CS224W', category: 'ml', glyph: 'graph', placement: 'laptop', note: 'Listed under ML & Research on the resume' },
+    { id: 'cs224w', label: 'Stanford CS224W', category: 'ml', glyph: 'graph', placement: 'laptop', note: "Course: Stanford's Machine Learning with Graphs" },
   ],
 
   experience: {
@@ -516,6 +517,12 @@ const siteData = {
     'mail.writing': "Wonderful! Take your time. I'm all ears. Well, all envelope.",
     'mail.again': "You're back! Want to send another letter? Here's a fresh sheet.",
     'mail.fields': "Hold on, I can't deliver this yet. Something is missing. Could you check it once more?",
+    // an empty box is pointed out in Letty's own way, not with the browser's bubble (owner, 2026-12-23); the first words hop
+    'mail.typo': "So close! That address looks a little off. Could you check it for me?",
+    'mail.note.name': 'Knock knock! Who is this letter from?',
+    'mail.note.email': 'Psst! Which address should the reply go to?',
+    'mail.note.typo': 'Whoops! Check this email address.',
+    'mail.note.message': 'Uh oh! The page is still blank.',
     'mail.full': "Oof, I'm stuffed with letters! Could you try again in a few minutes?",
     'mail.failed': "Oh no, your letter slipped right out of my slot! Every word is safe. Want to send it again?",
     // The laptop's plant game (#97; the methods are the owner's choice, 2026-12-22). The wording is new, for the owner's OK.
@@ -550,7 +557,7 @@ const siteData = {
     'plant.happy': 'Happiness',
     'plant.play': 'Play',
     'plant.again': 'Play again',
-    'plant.stop': 'Stop',
+    'plant.stop': 'Leave game',
     'plant.wants': "It's in the mood for {thing}",
     'plant.wrong': 'Yuck, not now! It wants {thing}!',
     'plant.done': 'Full bloom in {s} seconds!',

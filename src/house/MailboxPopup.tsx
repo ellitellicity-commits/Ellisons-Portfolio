@@ -12,6 +12,38 @@ const VOICE: Voice = { pitch: 1.22, ms: 27 };
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let met = false; // it has said hello on this visit
 
+/** What a box of the letter needs, if anything: a key of its note. (The server checks again: src/server/mailbox.ts.) */
+export function lacks(name: string, value: string): string | null {
+  const v = value.trim();
+  if (!v) return `mail.note.${name}`;
+  return name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(v) ? 'mail.note.typo' : null;
+}
+type Box = HTMLInputElement | HTMLTextAreaElement;
+const boxes = (form: HTMLElement) => [...form.querySelectorAll<Box>('[required]')];
+/** Letty's note at a box, its first words hopping letter by letter (none: the note goes). It is the box's own error line. */
+function note(box: Box, words: string | null) {
+  const p = document.getElementById(`${box.id}-error`);
+  if (!p) return;
+  if (words === null) box.removeAttribute('aria-invalid');
+  else box.setAttribute('aria-invalid', 'true');
+  p.hidden = words === null;
+  p.textContent = '';
+  if (words === null) return;
+  const cut = words.indexOf('!') + 1;
+  const read = document.createElement('span'), shown = document.createElement('span'), shout = document.createElement('b');
+  read.className = 'sr-only';
+  read.textContent = `Error: ${words}`;
+  shown.ariaHidden = 'true';
+  [...words.slice(0, cut)].forEach((c, i) => {
+    const l = document.createElement('i');
+    l.textContent = c === ' ' ? '\u00a0' : c;
+    l.style.setProperty('--i', String(i));
+    shout.append(l);
+  });
+  shown.append(shout, words.slice(cut));
+  p.append(read, shown);
+}
+
 export type MailPlaces = { body: number[]; face: number[] };
 export type MailboxPopupProps = {
   t: (key: string) => string;
@@ -104,13 +136,18 @@ export default function MailboxPopup({ t, label, art, onSent, onClose }: Mailbox
 
   // the real prerendered form moves in while it is open, then goes home, with whatever is written in it
   useLayoutEffect(() => {
-    const form = document.getElementById('mailbox-form');
+    const form = document.getElementById('mailbox-form') as HTMLFormElement | null;
     if (!form || !slot.current) return;
     const home = document.createComment('pf:mailbox-form');
     form.before(home);
     slot.current.append(form);
     form.querySelectorAll('.mailbox-status').forEach((p) => p.classList.remove('is-shown')); // (an earlier letter's)
-    return () => home.replaceWith(form);
+    form.noValidate = true; // (Letty says it, not the browser)
+    return () => {
+      boxes(form).forEach((b) => note(b, null));
+      form.noValidate = false;
+      home.replaceWith(form);
+    };
   }, []);
   useEffect(() => {
     if (step !== 'writing') return;
@@ -139,14 +176,30 @@ export default function MailboxPopup({ t, label, art, onSent, onClose }: Mailbox
         }, still() ? 0 : 1250);
       } else say(t(what === 'full' ? 'mail.full' : what === 'fields' ? 'mail.fields' : 'mail.failed'), 'worried');
     };
-    const onInvalid = () => say(t('mail.fields'), 'worried');
-    const onWrite = () => setMood('look'); // it looks at what is being written
+    // sealed with something missing: a note at each such box, and it never leaves (before the form's own script hears of it)
+    const onSeal = (e: Event) => {
+      const bad = boxes(el).map((b) => [b, lacks(b.name, b.value)] as const).filter(([b, key]) => {
+        note(b, key && t(key));
+        return key;
+      });
+      if (!bad.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      say(t(bad.every(([, key]) => key === 'mail.note.typo') ? 'mail.typo' : 'mail.fields'), 'worried');
+      bad[0]![0].focus();
+      sound.play('letter-slide');
+    };
+    const onWrite = (e: Event) => {
+      setMood('look'); // it looks at what is being written
+      const b = e.target as Box;
+      if (b.ariaInvalid && !lacks(b.name, b.value)) note(b, null); // put right: its note goes
+    };
     el.addEventListener('pf:mailbox', onResult);
-    el.addEventListener('invalid', onInvalid, true);
+    el.addEventListener('submit', onSeal, true);
     el.addEventListener('input', onWrite);
     return () => {
       el.removeEventListener('pf:mailbox', onResult);
-      el.removeEventListener('invalid', onInvalid, true);
+      el.removeEventListener('submit', onSeal, true);
       el.removeEventListener('input', onWrite);
     };
   }, [run, say, t, onSent]);
