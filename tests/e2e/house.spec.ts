@@ -1802,7 +1802,7 @@ test.describe('3D room (preview builds)', () => {
   });
 
   test('in 3D the curtains are drawn over the window and the light goes with them; the island outside moves only now and then (#101)', async ({ page }) => {
-    test.setTimeout(240000);
+    test.setTimeout(420000);
     const slow = { timeout: 30000 };
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -1812,9 +1812,12 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
     await page.keyboard.press('Escape'); // the welcome note
     expect(maps).toEqual([]); // that light is fetched only for those who want it
+    await page.evaluate(() => {
+      for (const [name, g] of (window as unknown as { __room3d: { room: { groups: Map<string, { visible: boolean }> } } }).__room3d.room.groups) if (/^(toy|pile|extras|mailbox|bridge|folderbox)/.test(name)) g.visible = false; // (drawn in software: only what this is about)
+    });
     const curtains = objectButton(page, /^Curtains/);
     await expect(curtains).toHaveAttribute('aria-pressed', 'false');
-    /** How wide the linen reaches along the window, m, and how bright the picture of the room is. */
+    /** How wide the linen reaches along the window, m and how far they say they are. */
     const see = () =>
       page.evaluate(() => {
         const w = window as unknown as { __room3d: { room: { root: import('three').Object3D }; window: { drawn: number } } };
@@ -1841,10 +1844,13 @@ test.describe('3D room (preview builds)', () => {
     await expect.poll(async () => (await see()).drawn, slow).toBe(0);
     expect((await see()).inner).toBeLessThan(-3);
     // the wind: a breath of it, then still; none at all under reduced motion
+    await page.evaluate(() => {
+      for (const [name, g] of (window as unknown as { __room3d: { room: { groups: Map<string, { visible: boolean }> } } }).__room3d.room.groups) if (name !== 'outside') g.visible = false;
+    });
     const wind = () => page.evaluate(() => (window as unknown as { __room3d: { window: { wind: number } } }).__room3d.window.wind);
     await page.evaluate(() => (window as unknown as { __room3d: { window: { soon: () => void } } }).__room3d.window.soon());
     await expect.poll(wind, slow).toBeGreaterThan(0.5);
-    await expect.poll(wind, slow).toBe(0);
+    await expect.poll(wind, { timeout: 60000 }).toBe(0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.evaluate(() => (window as unknown as { __room3d: { window: { soon: () => void } } }).__room3d.window.soon());
     await page.waitForTimeout(1500);
