@@ -519,6 +519,11 @@ const siteData = {
     'project.next': 'Next project',
     'project.prev': 'Previous project',
     'project.count': 'Project {n} of {total}',
+    // the papers' sheets (#100): drafts for the owner's OK
+    'papers.pick': 'Pick one to read why',
+    'papers.list': 'Back to the list',
+    'papers.next': 'Turn the page',
+    'papers.count': 'Page {n} of {total}',
     // the talking flasks (#100): drafts for the owner's OK, facts from the resume and the paper
     'flask.more': 'Go on',
     'flask.again': 'Tell me again',

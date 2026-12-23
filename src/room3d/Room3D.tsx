@@ -17,7 +17,7 @@ import { TrainMotion } from './train';
 import { RoomLife } from './room-life';
 import { FlaskTalk } from './flask-talk';
 import { BlockShow } from './block-show';
-import type { Held } from './held';
+import { Haze, type Held } from './held';
 import { TROPHIES, TrophyMotions } from './trophies';
 import { TOY_GROUPS, ToyPhysics, type Hands, type MovedToy } from './ToyPhysics';
 
@@ -219,6 +219,8 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   // (and object 2, part 2: a block held up with its project)
   const [inHand, setInHand] = useState<Held[]>([]);
   useEffect(() => inHand.forEach((h) => h.present(house.focus)), [inHand, house.focus]);
+  const [haze, setHaze] = useState<Haze | null>(null);
+  useEffect(() => haze?.present(PAPERS.includes(house.focus ?? '')), [haze, house.focus]);
   // ---- object 15: the hanging folders
   const [folders, setFolders] = useState<FolderMotion | null>(null);
   useEffect(() => folders?.hot(house.hot), [folders, house.hot]);
@@ -233,6 +235,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     setMailbox(new MailboxMotion(loaded!.room.groups.get('mailbox'), loaded!.room.groups.get('mailbox-fine')));
     const { groups, root } = loaded!.room;
     life.current = new RoomLife(root);
+    setHaze(new Haze(scene));
     setInHand([new FlaskTalk(groups.get('toy-flasks'), groups.get('flasks-fine'), scene), new BlockShow(groups.get('toy-blocks'), groups.get('blocks-fine'), scene)]);
     void fetch(`${BASE}engine-path.json`)
       .then((r) => r.json())
@@ -268,6 +271,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     papers?.update(ms);
     laptop?.update(ms);
     mailbox?.update(ms, house.focus === 'mailbox');
+    haze?.update(ms);
     for (const h of inHand) h.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);
     train?.update(ms);
     life.current?.update(ms, !moving && !rig.away && !house.focus && !house.closeup && !house.atTrack && document.documentElement.dataset.room3d === 'on', camera, gl.domElement);
@@ -281,7 +285,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     }
     restMs.current = moving || house.focus !== 'photo_prints' ? 0 : restMs.current + ms;
     if (restMs.current > 1200) return;
-    loaded.agx.render(gl, scene, camera, inHand.find((h) => h.up)?.up);
+    loaded.agx.render(gl, scene, camera, inHand.find((h) => h.up)?.up ?? haze?.up);
   }, 1);
   useEffect(() => () => void delete document.documentElement.dataset.room3dAway, []);
 

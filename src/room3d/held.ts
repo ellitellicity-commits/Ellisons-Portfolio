@@ -99,3 +99,22 @@ export abstract class Held {
     h.copy.scale.set(this.s.x * size * wide, this.s.y * size * tall, this.s.z * size * wide);
   }
 }
+
+/** The room out of focus behind something that is a picture in both views (the desk's papers). */
+export class Haze {
+  private t = 0;
+  private on = false;
+  private readonly front = new THREE.Group(); // (nothing: the picture lies over the canvas)
+  constructor(scene: THREE.Object3D) {
+    scene.add(this.front);
+  }
+  present(on: boolean) {
+    this.on = on;
+  }
+  update(dt: number) {
+    this.t = reduced() ? (this.on ? FLY_MS : 0) : Math.min(FLY_MS, Math.max(0, this.t + (this.on ? dt : -dt)));
+  }
+  get up() {
+    return this.t > 0 ? { front: this.front, k: smooth(this.t / FLY_MS) } : null;
+  }
+}
