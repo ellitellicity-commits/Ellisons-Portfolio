@@ -99,7 +99,7 @@ test.describe('without JavaScript', () => {
       await expect(page.locator(`#${anchor} details`)).toHaveCount(0);
     }
     await expect(page.locator('#repo-golazo26 .coming-soon')).toHaveCount(0);
-    await expect(page.locator('#repo-golazo26 details')).toHaveCount(1);
+    await expect(page.locator('#repo-golazo26 details.files')).toHaveCount(1);
   });
 
   test('every section is real HTML, links are real new-tab links, and the mailbox posts', async ({ page }) => {
