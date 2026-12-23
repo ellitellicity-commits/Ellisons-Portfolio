@@ -1374,6 +1374,11 @@ html[data-room3d='on'] .house-sign {
   opacity: 0.75;
   animation-duration: 520ms;
 }
+/* over white paper a bright one washes the words out (owner, 2026-12-23) */
+.house-closeup .house-glint.is-paper {
+  opacity: 0.28;
+  animation-duration: 900ms;
+}
 @keyframes pf-glint {
   to {
     background-position: 0 0;

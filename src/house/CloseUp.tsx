@@ -133,7 +133,7 @@ export default function CloseUp({ file, width, parts: flat, objects, sw, sh, lef
       {ring && moves && open !== hot && !frame && (
         <div
           key={hot}
-          className="house-glint"
+          className={`house-glint${hot!.startsWith('papers_') ? ' is-paper' : ''}`}
           style={{ left: (ring[0]! / 1000) * sw, top: (ring[1]! / 1000) * sh, width: ((ring[2]! - ring[0]!) / 1000) * sw, height: ((ring[3]! - ring[1]!) / 1000) * sh, ['--m' as string]: `url(${maskBase}__${hot}.webp?v=${__ART_V__})` }}
         />
       )}
