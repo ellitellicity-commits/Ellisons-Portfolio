@@ -887,7 +887,7 @@ test.describe('2D house', () => {
     await expect(talk).not.toHaveAttribute('data-saying', 'true');
     await expect(talk.locator('.mb-unsaid')).toHaveText('');
     await more.click();
-    await expect(line).toContainText("What's inside?");
+    await expect(line).toContainText('Want to know my secret recipe?');
     await page.keyboard.press('Escape');
     await expect(talk).toHaveCount(0);
     await expect(page.locator('#research .card')).toHaveCount(1); // home again
@@ -897,7 +897,7 @@ test.describe('2D house', () => {
     await expect(talk).toHaveAttribute('data-asleep', 'true');
     await expect(talk.locator('.fl-page')).toContainText('Diagnosed and resolved a data leakage bug');
     await expect(talk).toHaveAttribute('data-face', 'yawn');
-    await expect(line).toContainText('Hm? Oh. Hello.');
+    await expect(line).toContainText('Mmf. Five more minutes.');
     for (let i = 0; i < 12 && !(await more.textContent())?.includes('Wake'); i++) await more.click();
     await expect(talk).toHaveAttribute('data-saying', 'true');
     await more.click(); // the last line at once: then it dozes off
