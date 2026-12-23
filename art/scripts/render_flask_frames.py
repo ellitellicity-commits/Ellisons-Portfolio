@@ -27,10 +27,10 @@ FACE = (0.3, 0.64, 0.74, 0.85)  # every face but the first is only this part of 
 D, C = bpy.data.objects, bpy.data.collections
 sc = bpy.data.scenes["House2D"]
 bpy.context.window.scene = sc
-# (as render_closeup.py: one mood's lights, and the shades glow only in lamplight)
-for m in ("lamplit", "daylight"):
-    for o in C[f"LIGHT_{m}"].all_objects:
-        o.hide_render = m != MOOD
+# the mood, as render_2d.py does it (build_lighting.py's set_mood: the lights, the world, the exposure)
+_src = open("/Users/eldigardonaz/Portfolio-Forge/art/scripts/build_lighting.py").read()
+exec(_src.replace('set_mood(H2D, "lamplit")\nprint("lighting built; mood = lamplit")', ""))
+set_mood(sc, MOOD)  # noqa: F821
 FACES = {
     "rest": ("eyes", None), "talk_1": ("eyes", "mouth_small"), "talk_2": ("eyes", "mouth_open"), "blink": ("eyes_shut", None),
     "happy": ("eyes_happy", "mouth_grin"), "happy_talk": ("eyes_happy", "mouth_open"), "yawn": ("eyes_shut", "mouth_yawn"),
