@@ -539,13 +539,13 @@ test.describe('2D house', () => {
     const gives: Record<string, string> = { 'some milk': 'Pour milk on it', 'a song': 'Play it a song', 'a cup of coffee': 'Give it a cup of coffee', 'a bedtime story': 'Read it a bedtime story', sunglasses: 'Put sunglasses on it', 'a joke': 'Tell it a joke', 'a tiny scarf': 'Knit it a tiny scarf' };
     for (let i = 0; i < 5; i++) {
       await expect(said).toHaveText(/^It's in the mood for /);
-      const thing = (await said.textContent())!.replace("It's in the mood for ", '');
+      const thing = (await said.textContent())!.replace("It's in the mood for ", '').split('. ')[0]!;
       if (i === 1) {
         await game.getByRole('button', { name: Object.entries(gives).find(([k]) => k !== thing)![1] }).press('Enter');
-        await expect(said).toHaveText(`Not now! It wants ${thing}`);
+        await expect(said).toHaveText(`Yuck, not now! It wants ${thing}!`);
         await expect(health).toHaveAttribute('aria-valuenow', '42'); // 40, 12 more for the first, 10 less for this
         await expect(game.locator('.pg-plant')).toHaveAttribute('data-stage', '1');
-        await expect(said).toHaveText(`It's in the mood for ${thing}`);
+        await expect(said).toContainText(`It's in the mood for ${thing}. `);
       }
       await game.getByRole('button', { name: gives[thing]! }).press('Enter');
       await expect(game.locator('.pg-plant')).toHaveAttribute('data-stage', String(i + 1));
@@ -553,7 +553,14 @@ test.describe('2D house', () => {
     await expect(said).toHaveText(/^Full bloom in \d+\.\d seconds!$/);
     await expect(game.getByRole('button', { name: 'Play again' })).toBeFocused();
     await expect(page.locator('.lap-editor')).toBeVisible();
-    expect(Number(await page.evaluate(() => localStorage.getItem('pf:plant-best')))).toBeGreaterThan(1000);
+    // the best times: a column of their own; the game is the same size as the code (owner, 2026-12-23)
+    const scores = page.getByRole('region', { name: 'Best times' });
+    await expect(scores.getByRole('listitem')).toHaveCount(1);
+    await expect(scores.getByRole('listitem')).toHaveText(/\d+\.\d seconds$/);
+    const [code, cover, column] = await Promise.all([page.locator('.lap-editor'), page.locator('.pg-cover'), scores].map(async (l) => (await l.boundingBox())!));
+    expect(Math.abs(code!.width - cover!.width)).toBeLessThan(2);
+    expect(Math.abs(code!.height - cover!.height)).toBeLessThan(2);
+    expect(column!.x).toBeGreaterThanOrEqual(cover!.x + cover!.width);
     await page.keyboard.press('Escape');
     await expect(page.locator('.lap-popup')).toHaveCount(0);
   });
