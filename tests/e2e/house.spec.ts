@@ -881,7 +881,7 @@ test.describe('2D house', () => {
     }).toBeGreaterThanOrEqual(6);
     await expect(shown).toHaveAttribute('src', /controller__lit-/);
     await page.keyboard.press('Enter');
-    await expect(page.locator('.house-panel')).toBeVisible();
+    await expect(page.locator('.pd-popup')).toBeVisible();
     await expect.poll(seen).toContain('pressed');
   });
 
@@ -923,6 +923,53 @@ test.describe('2D house', () => {
     await page.waitForTimeout(500);
     expect(await flight()).toEqual([]);
     await expect(page.locator('.house-layer.is-toy[data-group="photo_prints"] img')).toHaveAttribute('src', /__rest-/);
+  });
+
+  test('the controller opens a game menu: all five projects and the results at once, the keys go through them (#100)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /^Toy box/).click();
+    await objectButton(page, /^Controller/).click();
+    const popup = page.locator('.pd-popup'), row = (name: string) => popup.locator('.pd-menu').getByRole('button', { name, exact: true }), card = popup.locator('.pd-main .card');
+    await expect(page.locator('.house-panel')).toHaveCount(0); // no panel at the side
+    await expect(popup.locator('.pd-menu button')).toHaveText(['Ascent', 'Forest You Forgot', 'V.A.U.L.T.', 'RetainIQ', 'FloodNet Jamaica']);
+    await expect(popup.getByText('Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).').first()).toBeVisible();
+    await expect(popup.getByText('Gold Sponsor Challenge Winner (Project: RetainIQ).').first()).toBeVisible();
+    await expect(row('Ascent')).toBeFocused();
+    await expect(card).toContainText('provably fair');
+    const lean = popup.locator('.pd-body img[src*="/down."]');
+    await page.keyboard.press('ArrowDown');
+    await expect(lean).toHaveAttribute('data-on', 'true'); // the real stick leans too, and stands up again
+    await expect(lean).not.toHaveAttribute('data-on', 'true');
+    await expect(row('Forest You Forgot')).toBeFocused();
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText('red squirrel');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp'); // round to the last one
+    await expect(card).toContainText('Satellite-Based Flood Monitoring System');
+    await row('RetainIQ').click();
+    await expect(card).toContainText('Original deployment (sign-in only)');
+    const axe = await new AxeBuilder({ page }).include('.pd-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+    await expect(objectButton(page, /^Controller/)).toBeFocused();
+    expect(await page.locator('#hackathons .event article h4').allTextContents()).toEqual(['Ascent', 'Forest You Forgot', 'V.A.U.L.T.', 'RetainIQ', 'FloodNet Jamaica']); // home again, in order
+  });
+
+  test('a link to another entry opens that one: from a hackathon to its project, from a project to its folder (#100)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
+    await objectButton(page, /^Toy box/).click();
+    await objectButton(page, /^Controller/).click();
+    await page.locator('.pd-menu').getByRole('button', { name: 'V.A.U.L.T.', exact: true }).click();
+    await page.locator('.pd-main').getByRole('link', { name: 'V.A.U.L.T.', exact: true }).click();
+    await expect(page.locator('.pd-popup')).toHaveCount(0);
+    await expect(page.locator('.bl-popup .bl-nav [aria-current]')).toHaveText('V.A.U.L.T.');
+    await page.locator('.bl-nav').getByRole('button', { name: 'Golazo26' }).click();
+    await page.locator('.bl-page').getByRole('link', { name: 'See its folder' }).click();
+    await expect(page.locator('.bl-popup')).toHaveCount(0);
+    await expect(page.locator('.house-panel #github [data-only]')).toContainText(/golazo/i);
   });
 
   test('a toy keeps its place and its shape in every frame, in both lights (#80)', async ({ page }) => {
@@ -1498,6 +1545,35 @@ test.describe('3D room (preview builds)', () => {
     await page.keyboard.press('Escape');
     await expect.poll(real, slow).toEqual(lay);
     expect(await shows('fine_flask_paper')).toBe(false);
+  });
+
+  test('in 3D the real controller comes up under its game menu, its stick leaning with the keys; closed, it lies on the rug again (#80, #100)', async ({ page }) => {
+    test.setTimeout(240000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
+    const slow = { timeout: 60000 }, menu = page.locator('.pd-popup');
+    await objectButton(page, /^Toy box/).click();
+    await expect(objectButton(page, /^Controller/)).toBeVisible(slow);
+    type Node = { visible: boolean; rotation: { x: number }; parent: Node | null };
+    const look = () => page.evaluate(() => {
+      const { scene } = (window as unknown as { __room3d: { scene: { getObjectByName(n: string): Node | undefined } } }).__room3d;
+      const [held, stick, lies] = ['fine_controller', 'controller_stick', 'controller'].map((n) => scene.getObjectByName(n));
+      return { held: Boolean(held?.parent), lies: Boolean(lies?.visible), lean: stick?.rotation.x ?? 0 };
+    });
+    await expect.poll(async () => (await look()).lies, slow).toBe(true); // out of the box
+    await objectButton(page, /^Controller/).focus();
+    await page.keyboard.press('Enter');
+    await expect(menu).toBeVisible(slow);
+    await expect(menu.locator('.pd-body')).toHaveCount(0); // the real one, not its picture
+    await expect.poll(look, slow).toMatchObject({ held: true, lies: false });
+    await expect(menu.locator('[data-n="0"]')).toBeFocused(slow);
+    await expect.poll(async () => { await page.keyboard.press('ArrowDown'); return (await look()).lean; }, { ...slow, intervals: [120] }).toBeGreaterThan(0.02);
+    await page.keyboard.press('Escape');
+    await expect.poll(look, slow).toMatchObject({ held: false, lies: true });
   });
 
   test('in 3D the view goes down to the track: the engine runs its lap, the flag swings, the question sits aside (#76, #80)', async ({ page }) => {

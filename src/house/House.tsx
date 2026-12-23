@@ -2,7 +2,7 @@
 // Every clickable object is a real <button> over its drawing, in one roving-tabindex list;
 // the wall sign and welcome note are real text; panels show the real prerendered sections.
 import { TIDY_MOVE, TIDY_STRIDE, tidyLength } from './tidy';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { changeLight } from './light-fade';
 import { isFlask } from './flask-pose';
 import { BLOCKS, isBlock } from './blocks';
@@ -37,6 +37,7 @@ const MailboxPopup = lazy(() => import('./MailboxPopup'));
 const FlaskPopup = lazy(() => import('./FlaskPopup'));
 const BlockPopup = lazy(() => import('./BlockPopup'));
 const PaperPopup = lazy(() => import('./PaperPopup'));
+const PadPopup = lazy(() => import('./PadPopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
@@ -882,16 +883,27 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const blockOpen = panel?.kind === 'section' && panel.section === 'projects' && isBlock(panel.by) ? panel.by : null;
   // the desk's papers are, up off the desk
   const papersOpen = panel?.kind === 'section' && (panel.by === 'papers_education' || panel.by === 'papers_interests') ? panel.by : null;
+  // the controller is, under its game menu
+  const padOpen = panel?.kind === 'section' && panel.by === 'controller';
   const projectOf = (id: string) => {
     const a = data.objects.find((o) => o.id === id)?.action;
     return (a?.kind === 'section' && a.focus) || '';
+  };
+  /** A link inside a section to another entry ("See its folder", a hackathon's project) opens that one's own object. */
+  const within = (e: ReactMouseEvent<HTMLElement>) => {
+    const to = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')?.hash.slice(1);
+    const o = to && !e.defaultPrevented && data.objects.find((x) => x.action.kind === 'section' && x.action.focus === to);
+    if (!o || o.action.kind !== 'section') return;
+    e.preventDefault();
+    opener.current = buttons.current.get(o.id) ?? opener.current;
+    setPanel({ kind: 'section', section: o.action.section, focus: to, one: true, by: o.id });
   };
   const display = ab?.closeups?.desk?.screen;
   const glassW = display ? (display[1]![0]! - display[0]![0]!) * sw : 0;
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -1243,6 +1255,19 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
+      {padOpen && (
+        <Suspense fallback={null}>
+          <PadPopup
+            title={data.sections.find((s) => s.id === 'hackathons')?.title ?? ''}
+            t={t}
+            label={labelOf(data.objects.find((o) => o.id === 'controller') ?? data.objects[0]!)}
+            vw={vw}
+            vh={typeof window === 'undefined' ? 0 : window.innerHeight}
+            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/controller`, from: liesAt() }}
+            onClose={closePanel}
+          />
+        </Suspense>
+      )}
       {papersOpen && panel?.kind === 'section' && (
         <Suspense fallback={null}>
           <PaperPopup
@@ -1280,7 +1305,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
-      {panel && !laptopOpen && !folderOpen && !flaskOpen && !blockOpen && !papersOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
+      {panel && !laptopOpen && !folderOpen && !flaskOpen && !blockOpen && !papersOpen && !padOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
         // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
         const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });

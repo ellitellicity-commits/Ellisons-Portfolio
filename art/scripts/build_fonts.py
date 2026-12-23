@@ -36,6 +36,9 @@ LATIN = "U+0020-007E,U+00A0-017F,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212"
 # What the stories may use; main() checks they stay inside it.
 PENCIL_CHARS = "U+0020-007E,U+00A0,U+00E9,U+2013,U+2018-201D,U+2026"
 
+# The arcade letters: capitals, small letters, figures and what the menu's names need.
+ARCADE = "".join(map(chr, range(0x20, 0x7F))) + "\u2019"
+
 # (output name, source file, axis limits or None for a static font, unicodes or text)
 FACES = [
     ("nunito", "Nunito[wght].ttf", {"wght": (400, 800)}, LATIN, None),
@@ -44,7 +47,7 @@ FACES = [
     ("fredoka-600", "Fredoka[wdth,wght].ttf", {"wght": 600, "wdth": 100}, LATIN, None),
     ("jetbrains-mono-500", "JetBrainsMono[wght].ttf", {"wght": 500}, LATIN, None),
     ("kalam-coming-soon", "Kalam-Regular.ttf", None, None, "COMING SOON!"),
-    ("forge-arcade", "PressStart2P-Regular.ttf", None, None, "PLANTY FOODS"),  # the arcade title of the laptop's game (#97)
+    ("forge-arcade", "PressStart2P-Regular.ttf", None, None, ARCADE),  # the arcade title of the laptop's game (#97), the controller's menu (#100)
     ("forge-pencil", "Gaegu-Bold.ttf", None, PENCIL_CHARS, None),  # the photo stories (#94)
 ]
 

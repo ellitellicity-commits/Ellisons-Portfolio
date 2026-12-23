@@ -893,6 +893,12 @@ The owner approved every planned motion and every new idea on the December 10 li
 - If it lands face down, a hard-plastic button click plays. 3D (2D landings are always face up).
 - *As built in 3D (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)):* a full tumble out of the box (0.7 to 1 turn), a hard-plastic clatter (restitution 0.2), a quick rock on its grips (about 0.4 s), then the short rumble (about 1 mm, 150 ms). It is always set down face up on its pad, so the face-down click does not come up.
 - *As built, hover, click and focus (Step 5, [#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80), 2026-12-18):* the status light is a small amber pill (Lamplight Amber) in the ridge at the top of the shell, `controller__light`, all but dark at rest; it blinks twice and stays lit while the controller is pointed at or focused. The button nearest the camera goes 4 mm in and comes back out (about 0.3 s). On keyboard focus the sticks go once round in 0.65 s, then stand up. In the flat house these are rendered frames: the light lit, the button in, and both sticks leaning one of eight ways, the one nearest the pointer; the shake moves the whole picture. Reduced motion: none of them.
+- **Its popup is a game's menu** (2026-12-22, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100); no beige panel): opened, the controller comes up into the player's hands at the bottom of the view with its light on, and a screen switches on above it (`src/house/PadPopup.tsx`, `pad.ts`; 3D: `src/room3d/controller-show.ts`). At the left are the three hackathons with their results and all five projects; at the right is the picked project's own card with the team's pictures. All of it is there at once, nothing to press first.
+  - The up and down keys (or a click) go through the projects, round and round. The real left stick leans with every move, and the button nearest the player goes in when the card is pressed. A short tick with every move.
+  - Titles in Forge Arcade, everything that is read in Nunito. Every project has its own colours: Ascent violet, Forest You Forgot forest and autumn, V.A.U.L.T. navy, RetainIQ gold, FloodNet Jamaica sea.
+  - "V.A.U.L.T." and "FloodNet Jamaica" under their hackathon entries bring up that project's block.
+  - On phones the names stand in rows over the card, with the hackathon and its result at its top.
+  - Reduced motion: no switching on, no flight, the controller keeps still.
 
 #### Photo prints
 - Spills as one stack and fans out. Both.

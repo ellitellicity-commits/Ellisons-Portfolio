@@ -9,6 +9,7 @@ import { Physics } from '@react-three/rapier';
 import { BASE, CAM_POS, loadRoom, warmUp, type AgxPass, type LoadedRoom, type Mood } from './look';
 import { CameraRig, SHOTS } from './camera';
 import { ToyBox } from './toybox';
+import { ControllerShow } from './controller-show';
 import { PAPERS, PaperMotions } from './desk';
 import { isLaptop, LaptopMotion } from './laptop';
 import { FolderMotion, isFolder } from './folders';
@@ -236,7 +237,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     const { groups, root } = loaded!.room;
     life.current = new RoomLife(root);
     setHaze(new Haze(scene));
-    setInHand([new FlaskTalk(groups.get('toy-flasks'), groups.get('flasks-fine'), scene), new BlockShow(groups.get('toy-blocks'), groups.get('blocks-fine'), scene)]);
+    setInHand([new FlaskTalk(groups.get('toy-flasks'), groups.get('flasks-fine'), scene), new BlockShow(groups.get('toy-blocks'), groups.get('blocks-fine'), scene), new ControllerShow(groups.get('toy-controller'), groups.get('controller-fine'), scene)]);
     void fetch(`${BASE}engine-path.json`)
       .then((r) => r.json())
       .then((path: { points: { p: number[] }[] }) => setTrain(new TrainMotion(groups.get('bridge'), groups.get('engine-fine'), path.points)))
