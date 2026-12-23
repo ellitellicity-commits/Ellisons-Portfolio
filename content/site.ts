@@ -308,6 +308,7 @@ const siteData = {
             },
           ],
           linkNote: 'The CRM behind the sign-in is not available.',
+          thumbnails: { primary: 'retainiq-card', extra: [] }, // (owner, 2026-12-23)
           source: ['owner'],
         },
       ],
@@ -510,13 +511,13 @@ const siteData = {
     tryAgain: 'Try again',
     // What the mailbox says (owner, 2026-12-22, #100: "it talks saying hi, I'm so and so, do you want to send some
     // mail to the owner of this house?"). Its name and the wording are drafts, for the owner's OK.
-    'mail.hello': "Hi! I'm Letty, and I look after the mail. Do you want to send some to the owner of this house?",
+    'mail.hello': "Hi! I'm Letty, and I look after the mail. Want to send a letter to the owner of this house?",
     'mail.write': 'Write a letter',
-    'mail.writing': "Lovely! Take your time. I'm all ears. Well, all envelope.",
-    'mail.again': 'You came back! Here is a fresh sheet of paper.',
-    'mail.fields': 'Hmm, something is missing. Could you check the letter once more?',
-    'mail.full': "Oof, I'm stuffed! Give me a few minutes.",
-    'mail.failed': 'Oh no, it slipped right out of me. Your words are safe. Try once more?',
+    'mail.writing': "Wonderful! Take your time. I'm all ears. Well, all envelope.",
+    'mail.again': "You're back! Want to send another letter? Here's a fresh sheet.",
+    'mail.fields': "Hold on, I can't deliver this yet. Something is missing. Could you check it once more?",
+    'mail.full': "Oof, I'm stuffed with letters! Could you try again in a few minutes?",
+    'mail.failed': "Oh no, your letter slipped right out of my slot! Every word is safe. Want to send it again?",
     // The laptop's plant game (#97; the methods are the owner's choice, 2026-12-22). The wording is new, for the owner's OK.
     // the building blocks' intros (#100): drafts for the owner's OK
     'project.golazo': 'GOLAZO!',
@@ -530,13 +531,13 @@ const siteData = {
     'flask.more': 'Go on',
     'flask.again': 'Tell me again',
     'flask.wake': 'Wake it up',
-    'flask.paper.1': "You picked me! I'm the paper flask, and I got accepted! A poster at PSB 2027!",
-    'flask.paper.2': "What's inside? GraphTCR-Mamba. It predicts which immune cells recognise which targets, like matching keys to locks.",
-    'flask.paper.3': "Four authors stirred me together. The manuscript is right there on the page. I just can't stop bubbling!",
-    'flask.ra.1': "Hm? Oh. Hello. I'm the research assistant flask. May to August, GenTensor Lab.",
-    'flask.ra.2': 'There was a leak in me once. It made the scores look better than they were. Ellison found it and fixed it.',
-    'flask.ra.3': 'Then three public benchmarks had to go through one pipeline. Three! All that sorting.',
-    'flask.ra.4': "And a whole new model on top. It's on the page. I'll just close my eyes for a second.",
+    'flask.paper.1': "Eee, you picked me! I'm the paper flask, and guess what? I got accepted! I'm going to be a poster at PSB 2027!",
+    'flask.paper.2': "Want to know my secret recipe? GraphTCR-Mamba! It predicts which immune cells grab onto which targets. Like finding the one key that fits. Click!",
+    'flask.paper.3': "It took four authors to mix me, and Ellison's name comes first! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!",
+    'flask.ra.1': "Mmf. Five more minutes. Oh, hello. I'm the research assistant flask. I worked all summer at the GenTensor Lab.",
+    'flask.ra.2': "It started with a leak. Answers were dripping between training and test, so the scores looked far too good. Ellison followed the drip and sealed it.",
+    'flask.ra.3': "Then came three public benchmarks, one small, one enormous, all poured through the same pipeline. I got dizzy just watching.",
+    'flask.ra.4': "After that, we helped build GraphTCR-Mamba. The purple flask never stops talking about it. I do. Good night.",
     'plant.name': 'Planty Foods', // the owner's name for it
     'plant.how': 'Grow me a sunflower',
     'plant.health': 'Health',

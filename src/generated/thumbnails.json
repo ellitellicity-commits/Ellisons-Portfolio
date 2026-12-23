@@ -28,5 +28,11 @@
     "src": "/thumbs/vault-card.webp",
     "width": 265,
     "height": 165
+  },
+  {
+    "id": "retainiq-card",
+    "src": "/thumbs/retainiq-card.webp",
+    "width": 854,
+    "height": 429
   }
 ]

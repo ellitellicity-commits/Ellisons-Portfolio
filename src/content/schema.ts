@@ -21,7 +21,7 @@ const credit = z.object({
   added: z.string(),
 });
 
-const thumbnailId = z.enum(['ascent-title', 'ascent-play', 'forest-play', 'forest-menu', 'vault-card']);
+const thumbnailId = z.enum(['ascent-title', 'ascent-play', 'forest-play', 'forest-menu', 'vault-card', 'retainiq-card']);
 
 export const siteSchema = z.object({
   meta: z.object({ siteTitle: z.literal('Ellison Naz | Portfolio'), description: fact, githubLogin: z.literal('ellitellicity-commits') }),
@@ -125,7 +125,7 @@ export const siteSchema = z.object({
     }),
   ),
   thumbnails: z.array(
-    z.object({ id: thumbnailId, entry: z.enum(['ascent', 'forest-you-forgot', 'vault']), role: z.enum(['primary', 'extra']), alt: z.string(), credit: z.string() }),
+    z.object({ id: thumbnailId, entry: z.enum(['ascent', 'forest-you-forgot', 'vault', 'retainiq']), role: z.enum(['primary', 'extra']), alt: z.string(), credit: z.string().nullable() }),
   ),
   github: z.object({
     featured: z.array(z.string()),

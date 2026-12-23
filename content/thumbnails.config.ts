@@ -41,4 +41,12 @@ export const thumbnails: ThumbnailEntry[] = [
     credit,
     alt: 'V.A.U.L.T. project card on navy: a magnifying glass over a small red and blue node graph, beside the text "OLG · AML" and "Anti-Money Laundering".',
   },
+  {
+    // the owner's picture (2026-12-23). Its hackathon's team is not on record, so it carries no credit
+    id: 'retainiq-card',
+    entry: 'retainiq',
+    role: 'primary',
+    credit: null,
+    alt: 'RetainIQ title card on near-black: a green rounded tile with a white lightning bolt beside the name RetainIQ, and under it the line "Know who\'s leaving, before they leave."',
+  },
 ];

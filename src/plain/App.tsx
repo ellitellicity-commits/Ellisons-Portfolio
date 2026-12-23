@@ -332,7 +332,7 @@ function Thumb({ id, thumbs, small }: { id: string; thumbs: GeneratedImage[]; sm
   return (
     <figure className={small ? 'thumb thumb-small' : 'thumb'}>
       <img src={t.src} alt={entry.alt} width={t.width} height={t.height} loading="lazy" decoding="async" />
-      <p className="thumb-credit">{entry.credit}</p>
+      {entry.credit && <p className="thumb-credit">{entry.credit}</p>}
     </figure>
   );
 }
