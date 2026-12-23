@@ -738,6 +738,7 @@ test.describe('2D house', () => {
         await expect(link).toBeInViewport({ ratio: 1 });
         await expect.poll(async () => (await link.boundingBox())!.height).toBeGreaterThanOrEqual(44); // (once the plate has landed)
       }
+      await expect(plate.locator('.house-panel-bar')).toHaveCSS('opacity', '1'); // (it comes in once the plate has landed)
       const axe = await new AxeBuilder({ page }).include('.is-plate').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
       await plate.getByRole('button', { name: 'Back to the room' }).click();
