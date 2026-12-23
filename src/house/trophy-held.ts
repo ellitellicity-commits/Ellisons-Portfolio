@@ -8,7 +8,7 @@ export const TROPHY_VIEW: [w: number, h: number] = [0.21, 0.275]; // m
 export const TROPHY_BASE = 0.07; // its foot, this much of the picture up from its lower edge
 
 /** The plaque with its longest words, the four names and the gaps around them, px: these come first, the trophy has the rest. */
-const UNDER = { wide: 350, tall: 420 };
+const UNDER = { wide: 372, tall: 450 }; // (a line to spare: letters run wider on some machines)
 
 /** Its picture on the screen, px: over the plaque, in the middle. */
 export function heldTrophy(vw: number, vh: number) {
