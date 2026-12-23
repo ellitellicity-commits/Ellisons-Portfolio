@@ -95,7 +95,7 @@ export default function PaperPopup({ id, title, t, label, vw, vh, from, onClose 
 
   return (
     <div className="pp-popup" role="dialog" aria-label={label} data-id={id} onKeyDown={onKey}>
-      <button type="button" className="btn btn-house btn-small house-closeup-back" onClick={onClose}>
+      <button type="button" className="btn btn-house btn-small house-closeup-back mb-leave" onClick={onClose}>
         {t('putBack')}
       </button>
       <div ref={stack} className="pp-stack" style={{ left: r.left, top: r.top, width: r.width, height: r.height }}>
