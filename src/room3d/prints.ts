@@ -320,8 +320,10 @@ export class Curl {
   /** the points past the fold, and how far past it */
   private readonly past: { i: number; d: number }[] = [];
   /** toward the corner, across the fold, in the mesh's own frame */
-  private readonly out = new THREE.Vector3();
-  private readonly len: number;
+  readonly out = new THREE.Vector3();
+  readonly len: number;
+  /** where along `out` it starts to curl */
+  readonly fold: number;
   private at = 0;
   /** the height of its face */
   private readonly top: number;
@@ -338,7 +340,7 @@ export class Curl {
     const pos = this.flat.getAttribute('position');
     let tip = -Infinity; // (its own furthest point: a round sticker does not reach its box's corner)
     for (let i = 0; i < pos.count; i++) tip = Math.max(tip, pos.getX(i) * this.out.x + pos.getZ(i) * this.out.z);
-    const fold = tip - this.len;
+    const fold = (this.fold = tip - this.len);
     for (let i = 0; i < pos.count; i++) {
       const d = pos.getX(i) * this.out.x + pos.getZ(i) * this.out.z - fold;
       if (d > 0) this.past.push({ i, d });

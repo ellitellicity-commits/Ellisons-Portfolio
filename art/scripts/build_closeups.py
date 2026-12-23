@@ -18,7 +18,7 @@ Rebuilds only the cameras it owns. render_closeup.py imports POSES from here.
 import math
 
 import bpy
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Vector
 
 H2D = bpy.data.scenes["House2D"]
 cams = bpy.data.collections.get("CAMERAS_house2d") or bpy.data.collections.new("CAMERAS_house2d")
@@ -26,8 +26,8 @@ if cams.name not in H2D.collection.children:
     H2D.collection.children.link(cams)
 
 
-def camera(name, lens, frm, target, size, roll=0.0):
-    """roll (degrees) turns the picture about the view axis: 90 puts a long object upright on a phone."""
+def camera(name, lens, frm, target, size, up=None):
+    """up: which way in the room is up in the picture, for a view from above."""
     cd = bpy.data.cameras.get(name) or bpy.data.cameras.new(name)
     o = bpy.data.objects.get(name) or bpy.data.objects.new(name, cd)
     for c in list(o.users_collection):
@@ -41,8 +41,12 @@ def camera(name, lens, frm, target, size, roll=0.0):
     cd.clip_end = 1000.0
     cd.shift_x = cd.shift_y = 0.0
     o.location = frm
-    q = (Vector(target) - Vector(frm)).to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), math.radians(roll))
-    o.rotation_euler = q.to_euler()
+    away = (Vector(frm) - Vector(target)).normalized()
+    if up:
+        right = Vector(up).cross(away).normalized()
+        o.rotation_euler = Matrix((right, away.cross(right), away)).transposed().to_euler()
+    else:
+        o.rotation_euler = (-away).to_track_quat("-Z", "Y").to_euler()
     o["render_size"] = size
     return o
 
@@ -60,11 +64,11 @@ camera("CAM_closeup_folder_box_phone", 30, _fb + Vector((-0.107, -1.024, 0.285))
 
 # ------------------------------------------------------------------ desk
 # a flat lay from above the chair: both paper clipboards and the laptop with its stickers, each a big
-# button. Desktop: the desk as it stands. Phone: turned a quarter (roll 90) so the desk runs up the
-# screen and each sticker is about 44 px or more on a 390 x 844 screen.
+# button. Desktop: the desk as it stands. Phone (owner, 2026-12-23: "you have to turn your phone horizontally
+# for the table"): the desk runs up the screen, and pose_desk_phone turns what lies on it to face the visitor.
 _dk = Vector((2.73, 3.2, 0.76))
 camera("CAM_closeup_desk_desktop", 38, _dk + Vector((0, -0.60, 0.80)), _dk + Vector((0, 0.03, 0)), (2560, 1600))
-camera("CAM_closeup_desk_phone", 36, _dk + Vector((-0.045, -0.30, 1.05)), _dk + Vector((-0.045, 0.01, 0)), (1080, 1920), roll=90)
+camera("CAM_closeup_desk_phone", 36, _dk + Vector((0.25, 0.032, 1.10)), _dk + Vector((-0.005, 0.032, 0)), (1080, 1920), up=(-1, 0, 0))
 
 # ------------------------------------------------------------------ trophy shelf
 # face on, a little above the trophies' middle; desktop: the 0.9 m shelf fills about 80% of the width
@@ -118,6 +122,37 @@ def no_pose():
     return lambda: None
 
 
+# on a phone's desk: where each thing's middle goes (x runs down the screen, y to the right) and its turn (degrees).
+# Papers side by side, the laptop under them, the books and the pencils along the far edge
+PHONE_DESK = {"papers_education": (2.632, 3.108, 88), "papers_interests": (2.632, 3.356, 91), "desk_laptop": (2.968, 3.233, 94),
+              "books": (2.372, 3.13, 90), "pencil_cup": (2.375, 3.37, 90)}
+
+
+def pose_desk_phone():
+    """What lies on the desk, turned to face a phone held upright. Returns an undo function."""
+    old = {}
+    for name, (x, y, deg) in PHONE_DESK.items():
+        o = bpy.data.objects[name]
+        old[name] = o.matrix_basis.copy()
+        pts = [m.matrix_world @ Vector(c) for m in (o, *o.children_recursive) if m.type == "MESH" and not m.hide_render and m.visible_get() for c in m.bound_box]
+        mid = Vector(((min(p.x for p in pts) + max(p.x for p in pts)) / 2, (min(p.y for p in pts) + max(p.y for p in pts)) / 2, 0))
+        turn = math.radians(deg) - (o.rotation_euler.z if name not in ("books", "pencil_cup") else 0)
+        o.matrix_basis = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Translation(-mid) @ o.matrix_basis
+    # the trophy shelf hangs between this view and the desk: not in this picture
+    shelf = [o for o in H2D.objects if o.name.startswith("trophy_") and not o.hide_render]
+    for o in shelf:
+        o.hide_render = True
+    bpy.context.view_layer.update()
+
+    def undo():
+        for o in shelf:
+            o.hide_render = False
+        for name, m in old.items():
+            bpy.data.objects[name].matrix_basis = m
+        bpy.context.view_layer.update()
+    return undo
+
+
 # the desk's buttons: (the house's object id, the Blender object whose subtree it is). Stickers are
 # named desk_laptop__sticker_<skill id> in Blender and sticker_<skill id> in the house.
 def desk_parts():
@@ -132,7 +167,7 @@ def desk_parts():
 # the top of the one in front (the folders), rather than its whole box (the desk)
 POSES = {
     "folder_box": {"pose": pose_folder_box, "parts": lambda: [(o.name, o.name) for o in folders()], "stack": True},
-    "desk": {"pose": no_pose, "parts": desk_parts, "stack": False},
+    "desk": {"pose": lambda: (pose_desk_phone if globals().get("ARTBOARD") == "phone" else no_pose)(), "parts": desk_parts, "stack": False},
     "mailbox": {"pose": no_pose, "parts": lambda: [("mailbox", "mailbox")], "stack": False},
     "trophy_shelf": {"pose": no_pose, "parts": lambda: [(t, t) for t in ("trophy_1_cup", "trophy_2_bolt", "trophy_3_plaque", "trophy_4_medal")], "stack": False},
 }
