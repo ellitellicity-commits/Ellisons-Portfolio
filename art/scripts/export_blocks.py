@@ -12,7 +12,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, "/Users/eldigardonaz/Portfolio-Forge/art/scripts")
-from fine_parts import D, finish, node  # noqa: E402
+from fine_parts import D, finish, node, room  # noqa: E402
 
 own = lambda b, *names: [D[f"{b}__{n}"] for n in names]
 b = "block_golazo26"
@@ -27,7 +27,7 @@ door = node("vault_door", own(b, "inlay_door"), inv, hinge, body)
 node("vault_dial", own(b, "inlay_dial"), inv, inv @ D[f"{b}__inlay_dial"].matrix_world.translation, door)
 # (the inside is made in the block's own space)
 inside = D["blockintro__vault_inside"]
-bpy.context.window.scene.collection.objects.link(inside)
+room.collection.objects.link(inside)
 node("vault_inside", [inside], inside.matrix_world.inverted(), parent=body)
 b = "block_floodnet-jamaica"
 inv = D[b].matrix_world.inverted()

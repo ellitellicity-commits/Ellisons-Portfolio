@@ -3,7 +3,8 @@
 // intro, with its own ball, door, dials and waves; what flies around it is the popup's (src/house/BlockPopup.tsx), on the
 // same clock (src/house/block-intro.ts). Its close-up model: art/scripts/export_blocks.py.
 import * as THREE from 'three';
-import { blockPose, heldBlock, since, VIEW, type BlockId } from '../house/block-intro';
+import { blockPose, heldBlock, since, VIEW } from '../house/block-intro';
+import type { BlockId } from '../house/blocks';
 import { facing, Held, reduced, type InHand } from './held';
 
 const deg = THREE.MathUtils.degToRad;

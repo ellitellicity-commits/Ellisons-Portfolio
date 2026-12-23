@@ -8,12 +8,13 @@ import { FLY_MS } from '../house/flask-pose';
 const NEAR = 0.4; // held this much nearer and smaller than life: the same in the view, and no furniture cuts into it
 export const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), AHEAD = new THREE.Vector3(0, 0, -1);
 /** Seen a little from above and turned to its page at the right, degrees; `front`: which way its own front faces. */
 export const facing = (down: number, right: number, front = 0) =>
   new THREE.Quaternion().setFromAxisAngle(Y, THREE.MathUtils.degToRad(right)).multiply(new THREE.Quaternion().setFromAxisAngle(X, THREE.MathUtils.degToRad(down))).multiply(new THREE.Quaternion().setFromAxisAngle(Y, THREE.MathUtils.degToRad(front)));
 
-/** Where it is held: the point `anchor` of the toy (its own space, m) at x, y on the screen, `px` to a metre. */
+/** Where it is held: the point `anchor` of the toy (its own space, m) at x, y on the screen, `px` to a metre
+ *  of its own (a toy may be larger in the room: the blocks are, by half). */
 export type Place = { x: number; y: number; px: number; anchor: THREE.Vector3; pose: THREE.Quaternion };
 /** What it does there, about its anchor: a hop (m up), a turn on top of its pose, taller (+) or flatter (-). */
 export type Act = { up?: number; turn?: THREE.Quaternion; tall?: number };
@@ -82,9 +83,12 @@ export abstract class Held {
     h.real.updateWorldMatrix(true, false);
     h.real.matrixWorld.decompose(this.p, this.q, this.s);
     camera.updateWorldMatrix(true, false);
-    const view = canvas.getBoundingClientRect(), d = view.height / (2 * at.px * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    const b = new THREE.Vector3((at.x - view.left - view.width / 2) / at.px, (view.top + view.height / 2 - at.y) / at.px + hop, -d).multiplyScalar(NEAR).applyMatrix4(camera.matrixWorld);
-    const bq = camera.getWorldQuaternion(new THREE.Quaternion());
+    const view = canvas.getBoundingClientRect(), px = at.px / this.s.x; // (to a metre of the room)
+    const d = view.height / (2 * px * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    const seen = new THREE.Vector3((at.x - view.left - view.width / 2) / px, (view.top + view.height / 2 - at.y) / px + hop * this.s.y, -d).multiplyScalar(NEAR);
+    // (it faces the eye, not the way the camera looks: held at the side, it would be seen askew)
+    const b = seen.clone().applyMatrix4(camera.matrixWorld);
+    const bq = camera.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromUnitVectors(AHEAD, seen.normalize()));
     if (turn) bq.multiply(turn);
     bq.multiply(at.pose);
     const a = h.lies ? at.anchor.clone().multiply(this.s).applyQuaternion(this.q).add(this.p) : b;

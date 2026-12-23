@@ -3,10 +3,8 @@
 // house (pictures: render_block_frames.py), the 3D room (the real block: src/room3d/block-show.ts) and the props over both
 // (BlockPopup.tsx; render_block_intros.py) all keep to the same moment. The words are on their page from the start.
 import { FLY_MS } from './flask-pose';
+import type { BlockId } from './blocks';
 
-export type BlockId = 'block_golazo26' | 'block_vault' | 'block_floodnet-jamaica' | 'block_pomodorocritter';
-export const BLOCKS_SHOWN: BlockId[] = ['block_golazo26', 'block_vault', 'block_floodnet-jamaica', 'block_pomodorocritter'];
-export const isBlock = (id: string | null | undefined): id is BlockId => BLOCKS_SHOWN.includes(id as BlockId);
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k); };
@@ -16,7 +14,7 @@ const settle = (t: number, ms: number, n: number) => (t <= 0 || t >= ms ? 0 : Ma
 
 /** The block whose popup is open, and when its intro began (null: over, or already seen in this visit). */
 export const block: { id: BlockId | null; began: number | null } = { id: null, began: null };
-export const LASTS: Record<BlockId, number> = { block_golazo26: 2700, block_vault: 3000, 'block_floodnet-jamaica': 3600, block_pomodorocritter: 3400 };
+export const LASTS: Record<BlockId, number> = { block_golazo26: 2800, block_vault: 3520, 'block_floodnet-jamaica': 3600, block_pomodorocritter: 3520 };
 /** ms since it was up; Infinity once the intro is over. */
 export const since = (now: number) => (block.began === null ? Infinity : now - block.began >= FLY_MS + LASTS[block.id!] ? Infinity : now - block.began - FLY_MS);
 
@@ -40,8 +38,8 @@ export function blockPose(id: BlockId, t: number, clock = 0): BlockPose {
   } else if (id === 'block_floodnet-jamaica') {
     p.swell = t === Infinity ? 0.35 : 0.35 + 0.65 * smooth(t / 700) * (1 - smooth((t - 2600) / 900));
     const afloat = t === Infinity ? 0 : smooth((t - 500) / 700) * (1 - smooth((t - 2500) / 700));
-    p.hop = 0.012 * afloat * (1 + Math.sin(t / 260));
-    p.lean = 5 * afloat * Math.sin(t / 380);
+    if (afloat > 0) p.hop = 0.012 * afloat * (1 + Math.sin(t / 260));
+    if (afloat > 0) p.lean = 5 * afloat * Math.sin(t / 380);
   } else {
     // wound all the way, it ticks back a step at a time, then rings
     p.wound = t === Infinity ? 0 : t < 0 ? 60 : 60 - 10 * Math.min(6, Math.floor(t / 250));
@@ -133,7 +131,7 @@ export function props(id: BlockId, vw: number, vh: number): { props: Prop[]; cue
     } }));
     const sat: Prop = { key: 'sat', src: 'satellite', w: s * 0.42, at: (t) => {
       const u = (t - 600) / 2300;
-      return u < 0 || u > 1 ? null : { x: -s * 0.3 + u * (vw + s * 0.6), y: Math.max(118, c.y - s * 0.62) - Math.sin(u * Math.PI) * 34, turn: -10 + 22 * u };
+      return u < 0 || u > 1 ? null : { x: -s * 0.3 + u * (vw + s * 0.6), y: Math.max(vw < 700 ? 158 : 118, c.y - s * 0.62) - Math.sin(u * Math.PI) * 34, turn: -10 + 22 * u };
     } };
     return { props: [...rain, sat, ...rows], cues: [[0, 'flask-blup'], [160, 'flask-blup'], [330, 'flask-blup'], [420, 'sail-fwip'], [900, 'plastic-clack'], [1300, 'flask-blup'], [2500, 'sail-fwip']] };
   }

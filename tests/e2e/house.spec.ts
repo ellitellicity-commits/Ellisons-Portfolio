@@ -282,24 +282,57 @@ test.describe('2D house', () => {
     expect(clip).toContain('polygon');
   });
 
-  test('a project block opens its own card alone, in one column; See all brings the rest back (#50)', async ({ page }) => {
+  test('a project block comes up with its own page there at once; its intro plays once in a visit and any key ends it; the arrows go on (#50, #100)', async ({ page }) => {
     await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note
     const box = objectButton(page, /^Toy box/).first();
     await box.focus();
     await page.keyboard.press('Enter');
-    const block = objectButton(page, /^Golazo26 block/);
+    const block = objectButton(page, /^Golazo26 block/), popup = page.locator('.bl-popup'), sheet = popup.locator('.bl-page');
     await expect(block).toHaveCount(1, { timeout: 5000 });
     await block.focus();
     await page.keyboard.press('Enter');
-    const panel = page.locator('.house-panel');
-    await expect(panel.locator('#project-golazo26')).toBeVisible();
-    await expect(panel.locator('.cards > .card:visible')).toHaveCount(1);
-    await panel.getByRole('button', { name: 'See all' }).click();
-    expect(await panel.locator('.cards > .card:visible').count()).toBeGreaterThan(1);
-    // one column: every card starts at the same left edge
-    const lefts = await panel.locator('.cards > .card').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
-    expect(new Set(lefts).size).toBe(1);
-    await expect(panel.getByRole('button', { name: 'See all' })).toHaveCount(0);
+    // nobody waits for the intro: the project's words and links are there while it plays
+    await expect(popup).toHaveAttribute('data-playing', 'true');
+    await expect(sheet.locator('#project-golazo26')).toContainText('Live World Cup 2026 Analytics Platform');
+    await expect(sheet.getByRole('link', { name: /Demo/ })).toBeVisible();
+    await expect(sheet.locator('.card')).toHaveCount(1);
+    await expect(page.locator('.house-panel')).toHaveCount(0); // no panel at the side (#100)
+    await expect(popup.locator('.bl-word')).toHaveAttribute('data-on', 'true');
+    await expect(popup).not.toHaveAttribute('data-playing', 'true', { timeout: 6000 });
+    expect(await popup.locator('.bl-prop').evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== '0').length)).toBe(0); // all has flown
+    // on to the safe: any key ends its intro, and the door stays open
+    await popup.getByRole('button', { name: 'Next project' }).click();
+    await expect(sheet.locator('#project-vault')).toBeVisible();
+    await expect(popup).toHaveAttribute('data-playing', 'true');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Shift');
+    await expect(popup).not.toHaveAttribute('data-playing', 'true', { timeout: 700 });
+    await expect(popup.locator('.bl-frame[data-on][src*="door_3"]')).toHaveCount(1);
+    // seen: it does not play again in this visit
+    await popup.getByRole('button', { name: 'Previous project' }).click();
+    await expect(sheet.locator('#project-golazo26')).toBeVisible();
+    await expect(popup).not.toHaveAttribute('data-playing', 'true');
+    await popup.getByRole('button', { name: 'Previous project' }).click(); // round to the last one
+    await expect(sheet.locator('#project-pomodorocritter')).toBeVisible();
+    await expect(popup.getByText('Project 4 of 4')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+    await expect(objectButton(page, /^PomodoroCritter block/)).toBeFocused();
+    await expect(page.locator('#projects .card')).toHaveCount(4); // every card is home again
+  });
+
+  test('under reduced motion a block is simply there, nothing flies; its popup passes axe (#100)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await objectButton(page, /^Toy box/).click();
+    await objectButton(page, /^FloodNet Jamaica block/).click();
+    const popup = page.locator('.bl-popup');
+    await expect(popup.locator('#project-floodnet')).toBeVisible();
+    await expect(popup).not.toHaveAttribute('data-playing', 'true');
+    expect(await popup.locator('.bl-prop').evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== '0').length)).toBe(0);
+    const axe = await new AxeBuilder({ page }).include('.bl-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
   });
 
   test('the sails bring the Runonrise folder its mark once per visit; any key skips them; then its card opens (#80, #100)', async ({ page }) => {
@@ -649,7 +682,7 @@ test.describe('2D house', () => {
     await expect(box).toBeFocused();
   });
 
-  test('a clicked block is held up while its panel is open, and set back down on close (#80)', async ({ page }) => {
+  test('a clicked block is held up while its popup is open, and set back down on close (#80)', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note
     await objectButton(page, /^Toy box/).click();
@@ -660,12 +693,12 @@ test.describe('2D house', () => {
       await page.waitForFunction(() => !document.getAnimations().some((a) => ((a.effect as KeyframeEffect | null)?.target as HTMLElement | null)?.matches('.house-layer.is-toy')));
       const before = await block.boundingBox();
       await block.click();
-      await expect(page.locator('.house-panel')).toBeVisible();
+      await expect(page.locator('.bl-popup')).toBeVisible();
       await expect(shown(group)).toHaveAttribute('src', new RegExp(`${group}__lifted-`));
-      expect(await block.boundingBox()).toEqual(before); // its button stays put under the pointer
       await page.keyboard.press('Escape');
       await expect(shown(group)).toHaveAttribute('src', new RegExp(`${group}__rest-`));
       await expect(block).toBeFocused();
+      expect(await block.boundingBox()).toEqual(before); // its button is where it was
     }
     // grabbed while it still rocks from the hover, it follows the hand at once
     const r = (await objectButton(page, /^PomodoroCritter block/).boundingBox())!;
@@ -1608,12 +1641,20 @@ test.describe('3D room (preview builds)', () => {
     const block = objectButton(page, /^V\.A\.U\.L\.T\. block/);
     await block.focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.house-panel #project-vault')).toBeVisible();
+    await expect(page.locator('.bl-popup #project-vault')).toBeVisible();
+    await expect(page.locator('.bl-art')).toHaveCount(0); // the real one, not its picture
+    // it is its close-up twin that comes up; the one with a body is out of sight meanwhile (#100)
+    const twin = () => page.evaluate(() => {
+      const r = (window as unknown as { __room3d: { scene: Node; room: { groups: Map<string, Node> } } }).__room3d;
+      return { up: Boolean(r.scene.getObjectByName('fine_block_vault')), real: (r.room.groups.get('toy-blocks')!.getObjectByName('block_vault') as unknown as { visible: boolean }).visible };
+    });
+    await expect.poll(twin, { timeout: 30000 }).toEqual({ up: true, real: false });
     await expect.poll(async () => (await pose()).y - rest.y, { timeout: 30000 }).toBeCloseTo(0.03, 4);
     expect((await pose()).door).toBeCloseTo(Math.cos((28 * Math.PI) / 360), 4);
     expect((await pose()).turn).not.toBeCloseTo(rest.turn, 2);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await pose()).y, { timeout: 30000 }).toBeCloseTo(rest.y, 6);
+    await expect.poll(twin, { timeout: 30000 }).toEqual({ up: false, real: true });
     const after = await pose();
     expect(after.turn).toBeCloseTo(rest.turn, 6);
     expect(after.door).toBeCloseTo(rest.door, 6);
@@ -1701,7 +1742,7 @@ test.describe('3D room (preview builds)', () => {
       await expect.poll(async () => Math.abs((await middle()).x - at.x), { timeout: 10000 }).toBeGreaterThan(4); // its button went with it
       const now = await middle();
       await page.touchscreen.tap(now.x, now.y);
-      await expect(page.locator('.house-panel #project-pomodorocritter')).toBeVisible();
+      await expect(page.locator('.bl-popup #project-pomodorocritter')).toBeVisible();
     });
   });
 });

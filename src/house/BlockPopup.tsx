@@ -3,7 +3,8 @@
 // visit, while the project's real words are on the page beside it from the first moment: nobody has to wait for it, and any
 // key or click ends it. The arrows go on to the next project. What happens when: block-intro.ts.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { block, blockFrame, blockPose, FRAMES, heldBlock, LASTS, PART, props, since, type BlockId } from './block-intro';
+import { block, blockFrame, blockPose, FRAMES, heldBlock, LASTS, PART, props, since } from './block-intro';
+import type { BlockId } from './blocks';
 import { FLY_MS } from './flask-pose';
 import { sound } from './sound';
 import './block.css';
@@ -144,7 +145,7 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, art, n, total
           </div>
         )}
         {id === 'block_golazo26' && (
-          <p ref={word} className="bl-word" style={{ left: c.x, top: c.y - c.side * 0.5, fontSize: c.side * 0.2 }}>
+          <p ref={word} className="bl-word" style={{ left: c.x, top: vw < 700 ? c.y - c.side * 0.3 : c.y - c.side * 0.5, fontSize: c.side * 0.2 }}>
             {[...t('project.golazo')].map((l, i) => <span key={i} style={{ ['--i' as string]: i }}>{l}</span>)}
           </p>
         )}
