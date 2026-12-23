@@ -725,16 +725,16 @@ test.describe('2D house', () => {
     await expect(index).toHaveCount(0);
   });
 
-  test('All sections is always visible and opens each section as a panel', async ({ page }) => {
+  test('All sections is always visible and opens a section with its real words, which go home again', async ({ page }) => {
     await enter(page);
     await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
     await page.getByRole('dialog', { name: 'All sections' }).getByRole('link', { name: 'Achievements' }).click();
     const panel = page.getByRole('dialog', { name: 'Achievements' });
     await expect(panel).toBeVisible();
-    await expect(panel.locator('#achievements')).toBeVisible(); // the real prerendered section, moved in
-    await panel.getByRole('button', { name: 'Back to the room' }).click();
+    await expect(panel.locator('li[id^="achievement-"]')).toHaveCount(1); // the real prerendered words, moved in
+    await page.getByRole('button', { name: 'Put it back' }).click();
     await expect(panel).toHaveCount(0);
-    await expect(page.locator('#main #achievements')).toHaveCount(1); // and back home
+    await expect(page.locator('#main #achievements li[id^="achievement-"]')).toHaveCount(4); // and back home
   });
 
   test('the toy box opens, the toys come out as buttons, a block opens Projects, Tidy up puts them away', async ({ page }) => {
