@@ -1194,6 +1194,15 @@ test.describe('2D house on phones @phone', () => {
 });
 
 // The 3D room (Step 5, #80): offered on preview builds while it is built, loaded only on the click.
+/** The 3D room drawn a few pixels wide from here on. Where it is drawn in software (GitHub's machine) a full picture takes
+ *  over a second, and the room moves on by at most 100 ms with each. Only what happens is checked, never how it looks. */
+const drawSmall = (page: Page) =>
+  page.evaluate(() => {
+    const r = (window as unknown as { __room3d: { gl: { setPixelRatio(n: number): void }; agx: { setSize(w: number, h: number): void } } }).__room3d;
+    r.gl.setPixelRatio(0.1);
+    r.agx.setSize(96, 60);
+  });
+
 test.describe('3D room (preview builds)', () => {
   test('"See it in 3D" loads the room over the house, and "Flat house" goes back', async ({ page }) => {
     test.setTimeout(240000); // headless Chrome draws WebGL in software: slow, but real
@@ -1206,6 +1215,7 @@ test.describe('3D room (preview builds)', () => {
     await see.click();
     await expect(page.locator('.room3d-layer canvas')).toBeAttached();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
     // the house's own DOM stays on top: every object button, and the <h1> for screen readers (the
     // name the eye sees is the room's own lettering on the sign)
     await expect(page.locator('#house-title')).toHaveText('Ellison Naz');
@@ -1222,6 +1232,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-note-pop')).toHaveCount(0);
     await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
     const shelf = objectButton(page, /^Trophy shelf/);
     await shelf.focus();
     await page.keyboard.press('Enter');
@@ -1249,6 +1260,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-note-pop')).toHaveCount(0);
     await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
     const slow = { timeout: 60000 }, popup = page.locator('.mb-popup.is-live');
     await objectButton(page, /^Mailbox/).focus();
     await page.keyboard.press('Enter');
@@ -1274,6 +1286,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-note-pop')).toHaveCount(0);
     await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
     const slow = { timeout: 60000 }, popup = page.locator('.fold-popup'), folder = page.locator('.house-closeup-part[data-id="folder_02"]');
     await objectButton(page, /^Folder box/).focus();
     await page.keyboard.press('Enter');
@@ -1326,6 +1339,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-note-pop')).toHaveCount(0);
     await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
     const slow = { timeout: 60000 }, dialog = page.locator('#leave-dialog');
     // everything the lap does, seen from the page while it runs
     await page.evaluate(() => {
@@ -1368,6 +1382,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-note-pop')).toHaveCount(0);
     await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
     const slow = { timeout: 30000 };
     await objectButton(page, /^Education papers/).focus();
     await page.keyboard.press('Enter');
