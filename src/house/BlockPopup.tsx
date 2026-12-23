@@ -1,7 +1,7 @@
 // A building block's own popup (#100; owner, 2026-12-22: "For the Projects, have a cool and fun intro depending on each of
 // the objects (projects) themes!"). The block comes up in front of the visitor and its intro plays around it once in a
 // visit, while the project's real words are on the page beside it from the first moment: nobody has to wait for it, and any
-// key or click ends it. The arrows go on to the next project. What happens when: block-intro.ts.
+// key or click ends it. Under the page, the names of all the projects, to go straight to each. What happens when: block-intro.ts.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { block, blockFrame, blockPose, FRAMES, heldBlock, LASTS, PART, props, since } from './block-intro';
 import type { BlockId } from './blocks';
@@ -22,14 +22,13 @@ export type BlockPopupProps = {
   vh: number;
   /** the flat house's pictures of it: <base>/<block>_<frame>; none in the 3D room, which holds up the real one */
   art?: { base: string; /** where it lies on the rug, px */ from?: { x: number; y: number; h: number } };
-  /** which project of how many */
-  n: number;
-  total: number;
-  onStep: (by: 1 | -1) => void;
+  /** every project, by its block: all their names are always in sight */
+  all: { id: BlockId; name: string }[];
+  onGo: (id: BlockId) => void;
   onClose: () => void;
 };
 
-export default function BlockPopup({ id, cardId, t, label, vw, vh, art, n, total, onStep, onClose }: BlockPopupProps) {
+export default function BlockPopup({ id, cardId, t, label, vw, vh, art, all: projects, onGo, onClose }: BlockPopupProps) {
   const slot = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null), word = useRef<HTMLParagraphElement>(null);
   const els = useRef(new Map<string, HTMLImageElement>());
   const [frame, setFrame] = useState('rest');
@@ -156,11 +155,11 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, art, n, total
       </button>
       <div className="bl-side">
         <div ref={slot} className="bl-page" tabIndex={-1} />
-        <div className="bl-nav">
-          <button type="button" className="btn btn-house btn-small" onClick={() => onStep(-1)}>{t('project.prev')}</button>
-          <p aria-live="polite">{t('project.count').replace('{n}', String(n)).replace('{total}', String(total))}</p>
-          <button type="button" className="btn btn-house btn-small" onClick={() => onStep(1)}>{t('project.next')}</button>
-        </div>
+        <nav className="bl-nav" aria-label={t('project.all')}>
+          {projects.map((p) => (
+            <button key={p.id} type="button" className="btn btn-house btn-small" aria-current={p.id === id || undefined} onClick={() => p.id !== id && onGo(p.id)}>{p.name}</button>
+          ))}
+        </nav>
       </div>
     </div>
   );

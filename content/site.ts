@@ -516,9 +516,7 @@ const siteData = {
     // The laptop's plant game (#97; the methods are the owner's choice, 2026-12-22). The wording is new, for the owner's OK.
     // the building blocks' intros (#100): drafts for the owner's OK
     'project.golazo': 'GOLAZO!',
-    'project.next': 'Next project',
-    'project.prev': 'Previous project',
-    'project.count': 'Project {n} of {total}',
+    'project.all': 'All projects',
     // the talking flasks (#100): drafts for the owner's OK, facts from the resume and the paper
     'flask.more': 'Go on',
     'flask.again': 'Tell me again',

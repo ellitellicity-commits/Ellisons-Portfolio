@@ -282,7 +282,7 @@ test.describe('2D house', () => {
     expect(clip).toContain('polygon');
   });
 
-  test('a project block comes up with its own page there at once; its intro plays once in a visit and any key ends it; the arrows go on (#50, #100)', async ({ page }) => {
+  test('a project block comes up with its own page there at once; its intro plays once in a visit and any key ends it; every project is one click away (#50, #100)', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note
     const box = objectButton(page, /^Toy box/).first();
@@ -302,7 +302,7 @@ test.describe('2D house', () => {
     await expect(popup).not.toHaveAttribute('data-playing', 'true', { timeout: 6000 });
     expect(await popup.locator('.bl-prop').evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== '0').length)).toBe(0); // all has flown
     // on to the safe: any key ends its intro, and the door stays open
-    await popup.getByRole('button', { name: 'Next project' }).click();
+    await popup.getByRole('button', { name: 'V.A.U.L.T.' }).click();
     await expect(sheet.locator('#project-vault')).toBeVisible();
     await expect(popup).toHaveAttribute('data-playing', 'true');
     await page.waitForTimeout(300);
@@ -310,12 +310,13 @@ test.describe('2D house', () => {
     await expect(popup).not.toHaveAttribute('data-playing', 'true', { timeout: 700 });
     await expect(popup.locator('.bl-frame[data-on][src*="door_3"]')).toHaveCount(1);
     // seen: it does not play again in this visit
-    await popup.getByRole('button', { name: 'Previous project' }).click();
+    await popup.getByRole('button', { name: 'Golazo26' }).click();
     await expect(sheet.locator('#project-golazo26')).toBeVisible();
     await expect(popup).not.toHaveAttribute('data-playing', 'true');
-    await popup.getByRole('button', { name: 'Previous project' }).click(); // round to the last one
+    await expect(popup.locator('.bl-nav button')).toHaveText(['Golazo26', 'V.A.U.L.T.', 'FloodNet Jamaica', 'PomodoroCritter']);
+    await popup.getByRole('button', { name: 'PomodoroCritter' }).click();
     await expect(sheet.locator('#project-pomodorocritter')).toBeVisible();
-    await expect(popup.getByText('Project 4 of 4')).toBeVisible();
+    await expect(popup.locator('[aria-current]')).toHaveText('PomodoroCritter');
     await page.keyboard.press('Escape');
     await expect(popup).toHaveCount(0);
     await expect(objectButton(page, /^PomodoroCritter block/)).toBeFocused();
@@ -596,9 +597,9 @@ test.describe('2D house', () => {
     await enter(page);
     await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
     await page.locator('#house-index').getByRole('link', { name: 'Projects', exact: true }).click();
-    await expect(page.locator('.house-panel #projects')).toBeVisible();
+    await expect(page.locator('.bl-popup .bl-nav button')).toHaveCount(4); // all four are named at once
     await page.waitForTimeout(1500); // the lid would have started to open by now (the bug opened it a moment later)
-    await expect(objectButton(page, /^Toy box/).first()).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.house-layer.is-toy')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(objectButton(page, /^Toy box/).first()).toHaveAttribute('aria-expanded', 'false');
     await expect(objectButton(page, /block · Projects/)).toHaveCount(0);
@@ -662,7 +663,7 @@ test.describe('2D house', () => {
     const blocks = objectButton(page, /block · Projects$/);
     await expect(blocks).toHaveCount(4);
     await blocks.first().click();
-    const panel = page.getByRole('dialog', { name: 'Projects', exact: true });
+    const panel = page.getByRole('dialog', { name: /^Golazo26 block/ });
     await expect(panel).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
