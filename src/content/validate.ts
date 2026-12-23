@@ -15,7 +15,7 @@ export type Approved = {
   photoAllowlist: readonly string[];
 };
 
-const THUMB_IDS = ['ascent-title', 'ascent-play', 'forest-play', 'forest-menu', 'vault-card'];
+const THUMB_IDS = ['ascent-title', 'ascent-play', 'forest-play', 'forest-menu', 'vault-card', 'retainiq-card'];
 const TEAM_CREDIT = 'Team: Bytes of the Round Table';
 
 /** Every string in a value, with its path. */
@@ -134,7 +134,7 @@ export function validateContent(input: unknown, approved: Approved): Result {
     const placed =
       (s.placement === 'folders' && onFolders.has(s.id)) ||
       (s.placement === 'folderBox' && site.github.folderBoxStickers.includes(s.id)) ||
-      (s.placement === 'laptop' && s.note !== null);
+      s.placement === 'laptop';
     if (!placed) err('skill-placed', `site.skills.${s.id}`, `"${s.label}" is not placed (${s.placement})`);
   }
 
@@ -172,11 +172,11 @@ export function validateContent(input: unknown, approved: Approved): Result {
 
   // Thumbnails.
   const thumbIds = site.thumbnails.map((t) => t.id);
-  if (thumbIds.length !== 5 || new Set(thumbIds).size !== 5 || thumbIds.some((id) => !THUMB_IDS.includes(id))) {
-    err('thumbnails-allowlist', 'site.thumbnails', 'must be exactly the five allowlisted ids');
+  if (thumbIds.length !== THUMB_IDS.length || new Set(thumbIds).size !== THUMB_IDS.length || thumbIds.some((id) => !THUMB_IDS.includes(id))) {
+    err('thumbnails-allowlist', 'site.thumbnails', 'must be exactly the allowlisted ids');
   }
   site.thumbnails.forEach((t, i) => {
-    if (t.credit !== TEAM_CREDIT) err('thumbnail-credit', `site.thumbnails[${i}].credit`, `must be "${TEAM_CREDIT}"`);
+    if (t.credit !== (t.entry === 'retainiq' ? null : TEAM_CREDIT)) err('thumbnail-credit', `site.thumbnails[${i}].credit`, `must be "${TEAM_CREDIT}" (RetainIQ's: null)`);
   });
   const primaries = new Map<string, number>();
   for (const t of site.thumbnails) if (t.role === 'primary') primaries.set(t.entry, (primaries.get(t.entry) ?? 0) + 1);

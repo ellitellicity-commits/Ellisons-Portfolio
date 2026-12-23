@@ -23,8 +23,8 @@ export const SHOTS: Record<string, Pose> = {
   desk_laptop: { pos: new THREE.Vector3(2.99, 1.0888, -2.9596), target: new THREE.Vector3(2.99, 0.839, -3.3923), h: 50.6924 },
   // down by the track, over the engine's lap, the question at the side (train.ts)
   bridge: { pos: new THREE.Vector3(1.34, 0.6, -0.02), target: new THREE.Vector3(0.98, 0.06, -0.86), h: 58 },
-  // at the folder box, its folders risen into a staircase (folders.ts)
-  folder_box: { pos: new THREE.Vector3(2.592, 0.95, -0.453), target: new THREE.Vector3(2.86, 0.66, -2.06), h: 60.606 }, // the flat view's 35 mm, wider by 1 / WIDER (folder-place.ts), so the last folder is whole
+  // over the folder box, its folders floating above it in rows (folders.ts)
+  folder_box: { pos: new THREE.Vector3(2.68, 1.0, -1.0), target: new THREE.Vector3(2.86, 0.56, -2.06), h: 60.606 },
   // from where the visitor stands, up at the ceiling light as it comes on for the first time (Room3D.tsx, `glance`)
   ceiling: { pos: CAM_POS.clone(), target: new THREE.Vector3(1.68, 1.95, -2.8), h: CAM_HFOV },
   // face to face with the mailbox (build_closeups.py; render_mailbox_frames.py prints it)

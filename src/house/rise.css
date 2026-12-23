@@ -1,0 +1,174 @@
+/* Runonrise's mascot (Rise.tsx): one picture at a time, and a soft gold light of its own. */
+.rise {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: 50% var(--sole);
+}
+.rise::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(247 193 58 / 0.42), rgb(247 75 113 / 0.16) 58%, transparent);
+}
+.rise img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.rise[data-pose='run_0'] [data-is='run_0'],
+.rise[data-pose='run_1'] [data-is='run_1'],
+.rise[data-pose='run_2'] [data-is='run_2'],
+.rise[data-pose='run_3'] [data-is='run_3'],
+.rise[data-pose='leap'] [data-is='leap'],
+.rise[data-pose='cheer'] [data-is='cheer'],
+.rise[data-pose='wave_0'] [data-is='wave_0'],
+.rise[data-pose='wave_1'] [data-is='wave_1'] {
+  opacity: 1;
+}
+/* seated on the folder: lit by the room, so no light of its own; it breathes, and slips now and then */
+.rise.is-seated {
+  transition: transform 150ms cubic-bezier(0.3, 0.7, 0.4, 1);
+  animation: pf-rise-breathe 2.8s ease-in-out infinite;
+}
+.rise.is-seated::before {
+  content: none;
+}
+.rise [data-on] {
+  opacity: 1;
+}
+.rise[data-pose='sit_slip_0'] {
+  transform: rotate(-4deg);
+}
+.rise[data-pose='sit_slip_1'] {
+  transform: translate(3%, 5%) rotate(5deg);
+  transition-duration: 110ms;
+}
+@keyframes pf-rise-breathe {
+  50% {
+    scale: 1.012 0.982;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise.is-seated {
+    animation: none;
+    transition: none;
+  }
+}
+/* Pelari where it sits (Pelari.tsx): a button over it, its middle on the folder's edge, and what it says beside it */
+.pelari {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 5;
+}
+.pelari-button {
+  position: absolute;
+  left: 0;
+  transform: translateX(-50%);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pelari-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.pelari-button[data-hop] {
+  animation: pf-pelari-hop 520ms cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+.pelari-bubble {
+  position: relative;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 18px;
+  background: #fffaf0;
+  color: #1c2233;
+  font: 700 1rem/1.35 'Nunito', system-ui, sans-serif;
+  text-align: left;
+  box-shadow: 0 6px 18px rgb(8 10 20 / 0.35), 0 0 0 2px #f7c13a;
+  animation: pf-fade-in 140ms ease both;
+}
+.pelari-unsaid {
+  opacity: 0; /* (its place is kept, so the bubble never grows as it talks) */
+}
+.pelari-bubble::after {
+  content: '';
+  position: absolute;
+  border: 9px solid transparent;
+}
+/* in the 3D room: beside it, over the folder's other half */
+.pelari.is-beside .pelari-says {
+  position: absolute;
+  left: 46px;
+  bottom: 14px;
+  width: min(400px, 40vw);
+}
+.pelari.is-beside .pelari-bubble::after {
+  left: -17px;
+  bottom: 14px;
+  border-right-color: #fffaf0;
+}
+.fold-rise {
+  transition: opacity 200ms ease;
+}
+@starting-style {
+  .fold-rise {
+    opacity: 0;
+  }
+}
+/* in the flat house: on the Runonrise folder's top edge, its words over its head */
+.pelari.is-over {
+  left: 74%;
+  top: 15%;
+  animation: pf-fade-in 220ms ease 160ms both;
+}
+.pelari.is-over .pelari-says {
+  position: absolute;
+  right: -56px;
+  bottom: 106px;
+  width: min(270px, 66vw);
+  display: flex;
+  justify-content: flex-end;
+}
+.pelari.is-over .pelari-bubble::after {
+  right: 46px;
+  bottom: -17px;
+  border-top-color: #fffaf0;
+}
+/* a low window has no room over its head: its words are beside it, clear of the buttons at the top */
+@media (max-height: 760px) and (orientation: landscape) {
+  .pelari.is-over .pelari-says {
+    right: 44px;
+    bottom: 0;
+    width: min(270px, 27vw);
+  }
+  .pelari.is-over .pelari-bubble::after {
+    right: -17px;
+    bottom: 14px;
+    border-color: transparent;
+    border-left-color: #fffaf0;
+  }
+}
+@keyframes pf-pelari-hop {
+  0%, 100% { transform: translateX(-50%); }
+  14% { transform: translateX(-50%) scale(1.08, 0.88); }
+  52% { transform: translate(-50%, -16px) scale(0.97, 1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pelari,
+  .pelari-button[data-hop],
+  .pelari-bubble {
+    animation: none;
+  }
+}

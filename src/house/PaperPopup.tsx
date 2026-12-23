@@ -15,8 +15,14 @@ const SCHOOLS = [{ crest: 'crest_york', art: 'cap' }, { crest: 'crest_algoma', a
 const RATIO = 1.45, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pic = (n: string) => `/art/house2d/papers/${n}.webp?v=${__ART_V__}`;
 
+/** A low window (a phone on its side): the folder would be too small to read, so the sheet comes alone, wide, and scrolls. */
+export const lowWindow = (vw: number, vh: number) => vh < 650 && vw / vh > 0.8;
 /** The folder as it is held up, px. */
 export function heldPapers(vw: number, vh: number) {
+  if (lowWindow(vw, vh)) {
+    const width = Math.max(260, Math.min(620, vw - 350)); // (between the buttons at its sides)
+    return { left: (vw - width) / 2, top: 16, width, height: vh - 16 - 76 };
+  }
   const tall = vw / vh <= 0.8, top = tall ? 150 : 92, h = Math.min(vh - top - 78, vw * 0.94 * RATIO);
   return { left: (vw - h / RATIO) / 2, top: top + (vh - top - 78 - h) / 2, width: h / RATIO, height: h };
 }
@@ -91,10 +97,10 @@ export default function PaperPopup({ id, title, t, label, vw, vh, from, onClose 
     e.preventDefault();
     turn((page + by + total) % total);
   };
-  const sheet = (n: number) => ({ 'data-n': n, 'data-state': n < page ? 'turned' : n === page ? 'top' : 'below', inert: n !== page, tabIndex: -1, style: { zIndex: total - n, ['--lie' as string]: `${[0, 0.5, -0.45, 0.3, -0.6, 0.4][n % 6]}deg` } });
+  const sheet = (n: number) => ({ 'data-n': n, 'data-state': n < page ? 'turned' : n === page ? 'top' : 'below', inert: n !== page, tabIndex: n === page ? 0 : -1, /* (it can scroll: by keyboard too) */ style: { zIndex: total - n, ['--lie' as string]: `${[0, 0.5, -0.45, 0.3, -0.6, 0.4][n % 6]}deg` } });
 
   return (
-    <div className="pp-popup" role="dialog" aria-label={label} data-id={id} onKeyDown={onKey}>
+    <div className="pp-popup" role="dialog" aria-label={label} data-id={id} data-low={lowWindow(vw, vh) || undefined} onKeyDown={onKey}>
       <button type="button" className="btn btn-house btn-small house-closeup-back mb-leave" onClick={onClose}>
         {t('putBack')}
       </button>

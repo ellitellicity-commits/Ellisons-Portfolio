@@ -13,8 +13,8 @@ describe("the building blocks' intros (#100)", () => {
   it.each(BLOCKS_SHOWN)('%s: short, ends with nothing left flying, and settles', (id) => {
     expect(LASTS[id]).toBeLessThanOrEqual(3600); // a moment, and the words are there from the start
     const { props: all, cues } = props(id, 1440, 900);
-    for (const p of all) if (p.key !== 'critter') expect(p.at(Infinity), p.key).toBeNull();
-    for (const p of all) if (p.key !== 'critter') expect(p.at(LASTS[id]), p.key).toBeNull();
+    for (const p of all) expect(p.at(Infinity), p.key).toBeNull();
+    for (const p of all) expect(p.at(LASTS[id]), p.key).toBeNull();
     expect(cues.map(([ms]) => ms)).toEqual(cues.map(([ms]) => ms).sort((a, b) => a - b));
     expect(cues.at(-1)![0]).toBeLessThan(LASTS[id]);
     const end = blockPose(id, Infinity);

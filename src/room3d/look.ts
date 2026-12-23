@@ -88,9 +88,12 @@ export class AgxPass {
         far: { value: 0 }, // 0: the room sharp .. 1: out of focus and dimmer, behind what is held up
         cut: { value: 0 }, // 1: only what is held up, over the room
         texel: { value: new THREE.Vector2(1, 1) },
+        ring: { value: 0 }, // 1: something is marked for a ring round it (things.ts)
+        ringColor: { value: new THREE.Color(1, 1, 1) },
+        ringPx: { value: new THREE.Vector2() },
       },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D tScene; uniform highp sampler3D tLut; uniform float exposure; uniform float soft; uniform float dim; uniform sampler2D tBefore; uniform float fade; uniform sampler2D tFar; uniform float far; uniform float cut; uniform vec2 texel; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tScene; uniform highp sampler3D tLut; uniform float exposure; uniform float soft; uniform float dim; uniform sampler2D tBefore; uniform float fade; uniform sampler2D tFar; uniform float far; uniform float cut; uniform vec2 texel; uniform float ring; uniform vec3 ringColor; uniform vec2 ringPx; varying vec2 vUv;
         void main() {
           vec4 s0 = texture2D(tScene, vUv);
           if (cut > 0.5 && s0.a < 0.002) discard;
@@ -105,7 +108,18 @@ export class AgxPass {
           else if (far > 0.0) now = mix(now, texture2D(tFar, vUv).rgb, smoothstep(0.0, 0.55, far)) * (1.0 - 0.6 * far);
           vec3 c = max((fade < 1.0 && cut < 0.5 ? mix(texture2D(tBefore, vUv).rgb, now, k) : now) * exposure, vec3(1e-10));
           vec3 l = clamp((log2(c) - (${AGX_LO.toFixed(5)})) / ${AGX_RANGE.toFixed(4)}, 0.0, 1.0);
-          gl_FragColor = vec4(texture(tLut, l * ${((AGX_N - 1) / AGX_N).toFixed(6)} + ${(0.5 / AGX_N).toFixed(6)}).rgb * dim, cut > 0.5 ? s0.a : 1.0);
+          vec3 film = texture(tLut, l * ${((AGX_N - 1) / AGX_N).toFixed(6)} + ${(0.5 / AGX_N).toFixed(6)}).rgb * dim;
+          // the ring round what is pointed at: just outside it, and only where it is to be seen itself (alpha 0), so
+          // nothing that stands in front of it (alpha 0.5 there) is ever outlined
+          if (ring > 0.5 && cut < 0.5 && s0.a > 0.5) {
+            float near = 0.0;
+            for (int i = 0; i < 16; i++) {
+              float a = float(i) * 0.392699;
+              near = max(near, 1.0 - 2.0 * texture2D(tScene, vUv + vec2(cos(a), sin(a)) * ringPx).a);
+            }
+            film = mix(film, ringColor, clamp(near, 0.0, 1.0) * clamp(2.0 * s0.a - 1.0, 0.0, 1.0));
+          }
+          gl_FragColor = vec4(film, cut > 0.5 ? s0.a : 1.0);
         }`,
       depthTest: false,
       depthWrite: false,
@@ -116,8 +130,23 @@ export class AgxPass {
     this.scene.add(quad);
   }
   setSize(w: number, h: number) {
-    this.target.setSize(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+    const W = Math.max(1, Math.round(w)), H = Math.max(1, Math.round(h));
+    if (W === this.target.width && H === this.target.height) return;
+    this.target.setSize(W, H);
     (this.material.uniforms.texel!.value as THREE.Vector2).set(1 / this.target.width, 1 / this.target.height);
+  }
+  /** The ring round the marked thing: its colour as the page shows it, and its width as a share of the picture's (null:
+   *  nothing is marked). */
+  ring(color: THREE.Color | null, w = 0, h = 0) {
+    const u = this.material.uniforms;
+    u.ring!.value = color ? 1 : 0;
+    if (!color) return;
+    (u.ringColor!.value as THREE.Color).copy(color);
+    (u.ringPx!.value as THREE.Vector2).set(w, h);
+  }
+  /** The old light is still giving way to the new one. */
+  get busy() {
+    return this.fading !== Infinity;
   }
   /** `held`: something held up to the visitor (its own object in the scene) and how far up it is, 0 .. 1: the room
    *  behind it goes out of focus and dims, as the flat house's does. */
@@ -287,8 +316,9 @@ function patchLightmapped(mat: THREE.MeshStandardMaterial): GlossUniforms {
       '#include <lights_fragment_maps>',
       'vec3 pfG = vec3( 0.0 );\n' +
         THREE.ShaderChunk.lights_fragment_maps
-          .replace('lightMapTexel.rgb * lightMapIntensity', 'mix( pow( lightMapTexel.rgb, vec3( 4.0 ) ) * lightMapIntensity, pow( texture2D( pfLight2, vLightMapUv ).rgb, vec3( 4.0 ) ) * pfLightScale2, pfDrawn ) + pfLampOn * pfLampScale * pow( texture2D( pfLampTex, vLightMapUv ).rgb, vec3( 4.0 ) )')
-          .replace('vec3 lightMapIrradiance', 'pfG = mix( pfGlossScale * pow( texture2D( pfGloss, vLightMapUv ).rgb, vec3( 4.0 ) ), pfGlossScale2 * pow( texture2D( pfGloss2, vLightMapUv ).rgb, vec3( 4.0 ) ), pfDrawn ) + pfLampOn * pfLampGlossScale * pow( texture2D( pfLampGloss, vLightMapUv ).rgb, vec3( 4.0 ) );\n\tvec3 lightMapIrradiance')
+          // (only the maps in use now are read: six of them for every point of the picture cost the room its smoothness)
+          .replace('vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );', 'vec3 pfL = vec3( 0.0 );\n\tif ( pfDrawn < 1.0 ) {\n\t\tpfL += ( 1.0 - pfDrawn ) * lightMapIntensity * pfFour( lightMap );\n\t\tpfG += ( 1.0 - pfDrawn ) * pfGlossScale * pfFour( pfGloss );\n\t}\n\tif ( pfDrawn > 0.0 ) {\n\t\tpfL += pfDrawn * pfLightScale2 * pfFour( pfLight2 );\n\t\tpfG += pfDrawn * pfGlossScale2 * pfFour( pfGloss2 );\n\t}\n\tif ( pfLampOn > 0.0 ) {\n\t\tpfL += pfLampOn * pfLampScale * pfFour( pfLampTex );\n\t\tpfG += pfLampOn * pfLampGlossScale * pfFour( pfLampGloss );\n\t}')
+          .replace('lightMapTexel.rgb * lightMapIntensity', 'pfL')
           .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
           .replace(
             'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
@@ -298,7 +328,7 @@ function patchLightmapped(mat: THREE.MeshStandardMaterial): GlossUniforms {
     Object.assign(sh.uniforms, { pfSheen: U.litSheen, pfGlossOn: U.glossOn, pfGloss: gloss.tex, pfGlossScale: gloss.scale, pfDrawn: U.drawn, pfGloss2: gloss.tex2, pfGlossScale2: gloss.scale2, pfLight2: gloss.light2, pfLightScale2: gloss.lightScale2, pfLampOn: U.lamp, pfLampTex: gloss.lampTex, pfLampScale: gloss.lampScale, pfLampGloss: gloss.lampGloss, pfLampGlossScale: gloss.lampGlossScale });
     sh.fragmentShader =
       'uniform float pfSheen;\nuniform float pfGlossOn;\nuniform sampler2D pfGloss;\nuniform float pfGlossScale;\nuniform float pfDrawn;\nuniform sampler2D pfGloss2;\nuniform float pfGlossScale2;\nuniform sampler2D pfLight2;\nuniform float pfLightScale2;\nuniform float pfLampOn;\nuniform sampler2D pfLampTex;\nuniform float pfLampScale;\nuniform sampler2D pfLampGloss;\nuniform float pfLampGlossScale;\n' +
-      sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += pfG * pfGlossOn;\n#include <opaque_fragment>');
+      sh.fragmentShader.replace('void main() {', '#ifdef USE_LIGHTMAP\nvec3 pfFour( sampler2D t ) {\n\tvec3 c = texture2D( t, vLightMapUv ).rgb;\n\tc *= c;\n\treturn c * c;\n}\n#endif\nvoid main() {').replace('#include <opaque_fragment>', 'outgoingLight += pfG * pfGlossOn;\n#include <opaque_fragment>');
   };
   mat.customProgramCacheKey = () => 'pf_lightmap_pow4';
   mat.needsUpdate = true;
@@ -327,9 +357,29 @@ export type LoadedRoom = {
   setLamp: (k: number) => void;
   /** the object the visitor has open: it keeps enough light to be read in a shady room */
   near: (id: string | null, dt: number) => void;
+  /** goes up whenever the light of the room changes (pace.ts) */
+  readonly light: number;
   dispose: () => void;
   stats: { bytes: number; pieces: number };
 };
+
+/** Clear glass (the marbles, the folder box's front) as three.js does it, `transmission`, draws the whole room a second
+ *  time in every frame: 17 ms instead of 7 on the owner's Mac, and the reason the room was choppy (2026-12-23). Here it is
+ *  simply see-through, its shine as strong as ever. And see-through cloth and tape are drawn in one go: in two, three.js
+ *  sets their materials up again three times a frame. */
+export function plainGlass(mat: THREE.Material) {
+  const glass = mat as THREE.MeshPhysicalMaterial;
+  if (glass.transmission > 0) {
+    glass.transmission = 0;
+    glass.transparent = true;
+    // (glass has next to no colour of its own: a pane is hardly there, a marble is a little greyer, being thick)
+    const thick = glass.opacity === 1;
+    glass.color.multiplyScalar(thick ? 0.3 : 0.12);
+    glass.opacity = thick ? 0.5 : 0.1;
+    glass.depthWrite = false;
+  }
+  if (mat.transparent) mat.forceSinglePass = true;
+}
 
 /** The room, or with `only` just those groups (the workbench: one object on its own, #80). */
 export async function loadRoom(
@@ -427,6 +477,7 @@ export async function loadRoom(
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       for (const mat of ([] as THREE.Material[]).concat(mesh.material) as THREE.MeshStandardMaterial[]) {
+        plainGlass(mat);
         if (mat.emissiveIntensity > 0 && mat.emissive?.getHex() && mat.name !== 'MAT_controller_light' && !LAMP_MATERIALS.includes(mat.name)) emissive.push({ mat, intensity: mat.emissiveIntensity });
         if (set && /^MAT_rt_/.test(mat.name) && mesh.geometry.attributes.uv1) {
           if (!mat.userData.pfLit) {
@@ -486,6 +537,7 @@ export async function loadRoom(
         if (!mesh.isMesh) return;
         const rel = mesh.matrixWorld.clone();
         const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+        plainGlass(mat);
         const masked = !!mesh.geometry.attributes.color;
         if (masked) {
           mat.vertexColors = true;
@@ -575,7 +627,9 @@ export async function loadRoom(
     }
   };
   let lampAt = 0;
+  let light = 0;
   const toyLight = () => {
+    light++;
     U.lamp.value = lampAt * LAMP_POWER[now];
     for (const p of PLACES) {
       const { drawn, lamp } = manifest.places[p], left = Math.max(drawn[now], READING * at[p].near);
@@ -689,7 +743,7 @@ export async function loadRoom(
   };
 
   const agx = new AgxPass(await lutP);
-  return { room: { root, groups, colliders, clips, pile: pileData, setMood, dim, setDrawn, lamp, setLamp, near, dispose, stats: { bytes, pieces } }, agx };
+  return { room: { root, groups, colliders, clips, pile: pileData, setMood, dim, setDrawn, lamp, setLamp, near, get light() { return light; }, dispose, stats: { bytes, pieces } }, agx };
 }
 
 /** Everything that only shows later (the toys out of the box, the glint and letter overlays) is

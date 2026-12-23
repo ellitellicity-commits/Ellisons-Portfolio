@@ -7,7 +7,8 @@
  */
 import { mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
+import { FACES } from '../src/house/plant-game';
 
 const RAW = 'art/exports/plant-game/raw', OUT = 'public/art/game';
 mkdirSync(OUT, { recursive: true });
@@ -41,15 +42,34 @@ let total = 0;
   const ph = 66;
   const all = await Promise.all([
     sprite(['milk'], 30, 4, 50), sprite(['coffee'], 29, 92, 50), sprite(['joke'], 24, 10, 26), sprite(['song'], 24, 91, 25),
-    sprite(['pot', 'plant_5', 'wear_scarf', 'wear_sunglasses'], ph, Math.round(W / 2 - (ph * 0.8) / 2), 23),
+    sprite(['pot', 'plant_5', 'face_5_happy', 'wear_scarf', 'wear_sunglasses'], ph, Math.round(W / 2 - (ph * 0.8) / 2), 23),
   ]);
   const flat = await sharp(back).composite(all).modulate({ saturation: 1.45, brightness: 1.05 }).removeAlpha().png().toBuffer();
   const pixels = await sharp(flat).png({ palette: true, colours: 28, dither: 0 }).toBuffer();
   await sharp(pixels).webp({ lossless: true }).toFile(join(OUT, 'cover.webp')); // (smaller than AVIF for so few colours)
+
+  // and the same in parts, for the cover that plays by itself (owner, 2026-12-23: "make the UI Thumbnail of the game
+  // animated"): the field alone, the plant from sprout to bloom in one strip, and the five things in another
+  const old = (img: Sharp) => img.modulate({ saturation: 1.45, brightness: 1.05 }).png().toBuffer().then((b: Buffer) => sharp(b).png({ palette: true, colours: 40, dither: 0 }).toBuffer());
+  const keep = async (name: string, png: Buffer) => sharp(png).webp({ lossless: true }).toFile(join(OUT, `${name}.webp`));
+  await keep('cover_field', await old(sharp(back).removeAlpha()));
+  const strip = async (cells: Buffer[], w: number, h: number) => {
+    const at = await Promise.all(cells.map(async (input, i) => {
+      const m = await sharp(input).metadata();
+      return { input, left: i * w + Math.floor((w - m.width!) / 2), top: h - m.height! };
+    }));
+    return old(sharp({ create: { width: w * cells.length, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(at));
+  };
+  const cell = (names: string[], h: number) => sprite(names, h, 0, 0).then((s) => s.input);
+  const grown = await Promise.all([0, 1, 2, 3, 4].map((i) => cell(['pot', `plant_${i}`, `face_${i < 4 ? 'pot' : i}_${i % 2 ? 'happy' : 'ask'}`], ph)));
+  await keep('cover_plant', await strip([...grown, await cell(['pot', 'plant_5', 'face_5_wow', 'wear_scarf', 'wear_sunglasses'], ph)], 56, 68));
+  await keep('cover_things', await strip(await Promise.all(['milk', 'song', 'coffee', 'scarf', 'sunglasses'].map((n) => cell([n], 28))), 30, 30));
 }
 
+const faces = new Set(Object.entries(FACES).flatMap(([at, looks]) => looks.map((l) => `face_${at}_${l}`))); // (Blender makes them all)
 for (const file of readdirSync(RAW).filter((f) => f.endsWith('.png'))) {
   const name = file.replace(/\.png$/, '');
+  if (name.startsWith('face_') && !faces.has(name)) continue;
   const { width, height } = await sharp(join(RAW, file)).metadata();
   const img = sharp(join(RAW, file)).toColourspace('srgb').resize(name === 'meadow' ? 1536 : height! > width! ? 480 : 192, null, { kernel: 'lanczos3' });
   await img.clone().avif({ quality: 58, effort: 6 }).toFile(join(OUT, `${name}.avif`));

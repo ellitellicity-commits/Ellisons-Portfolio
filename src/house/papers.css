@@ -94,6 +94,9 @@
   padding: 0;
   list-style: none;
 }
+.pp-list li {
+  flex: none;
+}
 .pp-list button {
   display: flex;
   align-items: center;
@@ -194,15 +197,14 @@
 .pp-sheet[data-about='friends'] { --tone: #a8322a; }
 /* the schools: crest, words, and a small picture under each */
 .pp-school {
-  flex: 1 1 0;
+  flex: 1 0 auto; /* (never under its own words: the sheet scrolls instead) */
   display: grid;
   grid-template-columns: clamp(56px, 21%, 104px) 1fr;
   grid-template-rows: auto minmax(0, 1fr);
   column-gap: 18px;
   align-items: center;
   align-content: center;
-  min-height: 0;
-  padding-top: 14px;
+  padding-block: 14px 6px;
 }
 .pp-school + .pp-school {
   border-top: 1.5px solid #d9cfba;
@@ -215,8 +217,7 @@
   justify-self: center;
   width: auto;
   max-width: 62%;
-  max-height: 100%;
-  min-height: 0;
+  max-height: clamp(0px, 21vh - 102px, 150px);
   object-fit: contain;
 }
 .pp-entry > .card {
@@ -266,6 +267,30 @@
 .house[data-papers] :is(.house-objects, .house-tidy, .house-label, .house-outline, .house-closeup-parts, .house-closeup-ring, .house-glint) {
   visibility: hidden;
 }
+@media (max-height: 759px) {
+  .pp-school .pp-art {
+    display: none;
+  }
+}
+/* the usual laptop window: both schools at once, without scrolling */
+@media (min-height: 650px) and (max-height: 799px) and (min-aspect-ratio: 4 / 5) {
+  .pp-sheet {
+    padding: 11% 7% 4%;
+  }
+  .pp-sheet h2 {
+    font-size: 1.75rem;
+  }
+  .pp-school {
+    column-gap: 14px;
+    padding-block: 8px 4px;
+  }
+  .pp-entry > .card .title {
+    font-size: 1.0625rem;
+  }
+  .pp-entry > .card p {
+    line-height: 1.4;
+  }
+}
 @media (max-aspect-ratio: 4 / 5) {
   .pp-sheet {
     padding: 13% 7% 5%;
@@ -281,6 +306,19 @@
   .pp-school .pp-art {
     display: none; /* (no room for it: the words come first) */
   }
+}
+/* a low window: the sheet alone, wide (PaperPopup.tsx, lowWindow) */
+.pp-popup[data-low] :is(.pp-folder, .pp-clip, .pp-school .pp-art) {
+  display: none;
+}
+.pp-popup[data-low] .pp-sheets {
+  inset: 0;
+}
+.pp-popup[data-low] .pp-sheet {
+  padding: 20px 24px;
+}
+.pp-popup[data-low] .pp-sheet > .pp-art {
+  max-height: 40%;
 }
 @media (prefers-reduced-motion: reduce) {
   .pp-popup *,

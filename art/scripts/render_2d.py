@@ -713,3 +713,12 @@ for mid, group, state, roots in MASKS:
 
 set_visible(CLICKABLE)
 print("DONE", ARTBOARD, MOOD, len(manifest["layers"]), "layers", len(manifest["masks"]), "masks", flush=True)
+
+# --only desk: the outline of the desk as one object (owner, 2026-12-23), with its chair and all that lies on it. The
+# desk itself is in the plate, so there is no layer to render: scripts/hit-shapes.ts --desk takes it from here.
+if "desk" in ONLY:
+    set_visible(GROUPS["papers_education"] | GROUPS["papers_interests"] | GROUPS["desk_laptop"] | GROUPS["folder_box"] | GROUPS["toybox"])  # (what stands in front of it cuts it)
+    own = members(["desk", "desk_chair", "books", "pencil_cup", "papers_education", "papers_interests", "desk_laptop"])
+    rect, depth = project_rect(own, margin=0.05)
+    coverage(f"{OUT}/desk__C.png", rect, own)
+    json.dump({"rect": rect, "size": [W_PX, H_PX]}, open(f"{OUT}/desk.json", "w"))

@@ -9,11 +9,13 @@ import './laptop.css';
 
 export const SCREEN_W = 960, SCREEN_H = 600; // the display's own 16:10
 export type Glass = { left: number; top: number; width: number };
+const TAPE_SPEED = 48; // px a second: every name can be read as it passes
 const OPENS_MS = 820; // the laptop opens and the view moves in on it, in both views
 
 export default function LaptopPopup({ t, label, glass, focusId, onClose }: { t: (key: string) => string; label: string; /** where the display is in the window, px (none: too small to read there) */ glass?: Glass; focusId?: string; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null), slot = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState(false);
+  const [held, setHeld] = useState(false); // the skills stand still
   const [playing, setPlaying] = useState(false);
   const [played, setPlayed] = useState(false); // (its stickers light up once, not after every round)
   const onPlaying = useCallback((p: boolean) => {
@@ -43,17 +45,35 @@ export default function LaptopPopup({ t, label, glass, focusId, onClose }: { t: 
     node.before(home);
     slot.current.append(node);
     node.querySelectorAll<HTMLElement>('.sticker').forEach((s, i) => s.style.setProperty('--i', String(i)));
-    const picked = focusId && focusId !== 'coursework' ? document.getElementById(focusId) : null; // a sticker's own line
+    // the skills glide by like a stock ticker, round and round (owner, 2026-12-23): the real list, then two copies for the
+    // eye alone, so the end is never seen; the one that was clicked on the lid starts in the middle
+    const list = node.querySelector<HTMLElement>('.skill-list')!, tape = document.createElement('div'), roll = document.createElement('div');
+    tape.className = 'lap-tape';
+    roll.className = 'lap-roll';
+    list.before(tape);
+    tape.append(roll);
+    roll.append(list);
+    for (let i = 0; i < 2; i++) {
+      const copy = list.cloneNode(true) as HTMLElement;
+      copy.ariaHidden = 'true';
+      copy.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+      roll.append(copy);
+    }
+    const long = list.offsetWidth, picked = focusId && focusId !== 'coursework' ? document.getElementById(focusId) : null; // a sticker's own line
     if (picked) picked.dataset.picked = '';
+    const at = picked ? picked.offsetLeft + picked.offsetWidth / 2 - tape.clientWidth / 2 : 0;
+    roll.style.setProperty('--secs', `${long / TAPE_SPEED}s`);
+    roll.style.setProperty('--from', `${-(((at % long) + long) % long) / TAPE_SPEED}s`);
     return () => {
       if (picked) delete picked.dataset.picked;
+      tape.replaceWith(list);
       home.replaceWith(node);
     };
   }, [focusId]);
 
   const style: CSSProperties | undefined = glass && { left: glass.left, top: glass.top, width: SCREEN_W, height: SCREEN_H, transform: `scale(${glass.width / SCREEN_W})` };
   return (
-    <div ref={root} className={placed ? 'lap-popup is-placed' : 'lap-popup'} style={style} role="dialog" aria-label={label} tabIndex={-1} data-lit={lit || undefined} data-playing={playing || undefined} data-played={played || undefined}>
+    <div ref={root} className={placed ? 'lap-popup is-placed' : 'lap-popup'} style={style} role="dialog" aria-label={label} tabIndex={-1} data-lit={lit || undefined} data-held={held || undefined} data-playing={playing || undefined} data-played={played || undefined}>
       <div className="lap-top">
         <span className="lap-dots" aria-hidden="true"><i /><i /><i /></span>
         <button type="button" className="lap-close" onClick={onClose}>
@@ -62,7 +82,9 @@ export default function LaptopPopup({ t, label, glass, focusId, onClose }: { t: 
       </div>
       <div className="lap-desk">
         {lit ? <LaptopScreen /> : <div className="lap-editor" />}
-        <div ref={slot} className="lap-words" />
+        <div ref={slot} className="lap-words">
+          <button type="button" className="lap-close lap-hold" aria-pressed={held} onClick={() => setHeld(!held)}>{t('tape.pause')}</button>
+        </div>
         <PlantGame t={t} onPlaying={onPlaying} />
       </div>
       <div className="lap-sheen" aria-hidden="true" />

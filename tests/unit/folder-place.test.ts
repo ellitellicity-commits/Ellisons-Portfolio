@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { READABLE, SHEET_W, TAB_H, SIDE_H, held, sheets, wider } from '../../src/house/folder-place';
+import { FOLDERS, READABLE, SHEET_W, TAB_H, SIDE_H, floating, held, sheets } from '../../src/house/folder-place';
 
 // The words of a folder open in the 3D room lie on its two sheets (#100): the same numbers place both.
 describe('the open folder', () => {
@@ -14,7 +14,22 @@ describe('the open folder', () => {
     expect(files.width).toBeGreaterThanOrEqual(READABLE);
     expect(vw - (readme.left + readme.width)).toBeCloseTo(files.left); // in the middle
   });
-  it('keeps the name buttons on their folders in the wider view', () => {
-    expect(wider({ a: [500, 500, 600, 0] }).a).toEqual([500, 500, 588, 60]);
+});
+
+describe('the folders floating over their box (owner, 2026-12-23)', () => {
+  it.each([[1920, 950], [1440, 860], [1280, 600], [1024, 768], [820, 1180]])('in a %i x %i window: each whole, big enough to press, apart from the others, the box in view under them', (vw, vh) => {
+    const { cols, at } = floating(vw, vh);
+    expect(at).toHaveLength(FOLDERS);
+    expect(FOLDERS % cols).toBe(0);
+    for (const f of at) {
+      expect(f.w).toBeGreaterThanOrEqual(96);
+      expect(f.x - f.w / 2).toBeGreaterThan(0);
+      expect(f.x + f.w / 2).toBeLessThan(vw);
+      expect(f.y - f.h / 2).toBeGreaterThanOrEqual(125); // under the top bar and the way back
+      expect(f.y + f.h / 2).toBeLessThanOrEqual(vh * 0.8);
+    }
+    for (const [i, a] of at.entries()) for (const b of at.slice(i + 1)) expect(Math.abs(a.x - b.x) >= a.w || Math.abs(a.y - b.y) >= a.h + 12).toBe(true);
+    // in rows: never a staircase
+    for (const [i, f] of at.entries()) expect(f.y).toBeCloseTo(at[i - (i % cols)]!.y);
   });
 });

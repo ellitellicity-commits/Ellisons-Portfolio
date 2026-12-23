@@ -2,7 +2,7 @@
 // The canvas fills the 2D house's stage box and starts at the 2D house's own camera
 // (CAM_house2d_desktop), so the room lines up with the house's DOM over it: the wall sign's text,
 // the object buttons, the hover labels and the keyboard list all keep working on top of it.
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
@@ -18,6 +18,8 @@ import { TrainMotion } from './train';
 import { RoomLife } from './room-life';
 import { CeilingLight } from './ceiling';
 import { Breeze, Curtains } from './window';
+import { Ring, Things } from './things';
+import { Pace, Still } from './pace';
 import { FlaskTalk } from './flask-talk';
 import { BlockShow } from './block-show';
 import { Haze, type Held } from './held';
@@ -58,6 +60,10 @@ export type HouseState = {
   rattle: number;
 };
 
+/** Which of these objects is under this point of the window (null: none), by the real things in the room. */
+export type Aim = (x: number, y: number, ids: string[]) => string | null;
+
+const RING_PX = 3;
 const GLANCE_MS = 2300; // the way up (0.7 s) and a look at it
 
 export type Room3DProps = {
@@ -75,6 +81,8 @@ export type Room3DProps = {
   onPhysical?: (ids: string[]) => void;
   /** object 7: the hand, the toys away from their pads, the toys put in the box by hand, the pile's sounds */
   hands?: { current: Hands | null };
+  /** filled while the room is on */
+  aim?: { current: Aim | null };
   onMoved?: (id: string, at: MovedToy | null) => void;
   onBoxed?: (id: string) => void;
   onSound?: (name: string, opts?: { tier?: 0 | 1 | 2 }) => void;
@@ -84,7 +92,8 @@ export default function Room3D(props: Room3DProps) {
   // Leaving the room makes the renderer drop its context half a second later, on purpose. That is not
   // a failure: reported as one, it threw out a visitor who had already opened the room again (#80).
   const here = useRef(true);
-  useEffect(() => {
+  // (a layout effect: it is marked as left the moment it goes, before the renderer lets go; turning a tablet does both at once)
+  useLayoutEffect(() => {
     here.current = true;
     return () => void (here.current = false);
   }, []);
@@ -111,7 +120,7 @@ export default function Room3D(props: Room3DProps) {
   );
 }
 
-function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhysical, ...play }: Room3DProps) {
+function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhysical, aim, ...play }: Room3DProps) {
   const { gl, scene, camera, size, viewport } = useThree();
   const [loaded, setLoaded] = useState<{ room: LoadedRoom; agx: AgxPass } | null>(null);
 
@@ -176,13 +185,15 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     addEventListener('pointermove', on, { passive: true });
     return () => removeEventListener('pointermove', on);
   }, [rig]);
+  const full = useRef<[number, number]>([1, 1]);
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     cam.aspect = size.width / Math.max(1, size.height);
     cam.near = 0.02;
     rig.update(cam, 0); // (the view's height follows from it)
     cam.updateProjectionMatrix();
-    loaded?.agx.setSize(size.width * viewport.dpr, size.height * viewport.dpr);
+    full.current = [size.width * viewport.dpr, size.height * viewport.dpr];
+    loaded?.agx.setSize(...full.current);
   }, [camera, size, viewport.dpr, loaded, rig]);
 
   // every clickable object by its id, for the focus shots. Only the toy box's file carries pf_id: the photo
@@ -306,9 +317,11 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     else above.press(false);
     // preview builds: the window and the ceiling light, for the tests
     const inspect = (window as unknown as { __room3d?: object }).__room3d;
-    if (inspect) Object.assign(inspect, { window: { get drawn() { return hang.drawn; }, get wind() { return breeze.current?.wind; }, soon: () => breeze.current?.soon() }, ceiling: { get on() { return above.on; } } });
+    if (inspect) Object.assign(inspect, { full, pace, window: { get drawn() { return hang.drawn; }, get wind() { return breeze.current?.wind; }, soon: () => breeze.current?.soon() }, ceiling: { get on() { return above.on; } } });
     if (hung.current) void loaded!.room.dim(mood).then(() => hang.draw(true, true), () => undefined);
     setHaze(new Haze(scene));
+    const made = (things.current = new Things(root));
+    ring.current = new Ring(scene, made);
     setInHand([new FlaskTalk(groups.get('toy-flasks'), groups.get('flasks-fine'), scene), new BlockShow(groups.get('toy-blocks'), groups.get('blocks-fine'), scene), new ControllerShow(groups.get('toy-controller'), groups.get('controller-fine'), scene), new TrophyShow(groups.get('extras'), scene)]);
     void fetch(`${BASE}engine-path.json`)
       .then((r) => r.json())
@@ -319,8 +332,23 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     setBox(b);
     const w = window as unknown as { __room3d?: { box?: ToyBox } };
     if (w.__room3d) w.__room3d.box = b;
-    return () => b.dispose();
+    return () => {
+      b.dispose();
+      ring.current?.dispose();
+      made.dispose();
+      ring.current = things.current = null;
+    };
   }, [loaded]);
+  // ---- what is pointed at, and the ring round it
+  const things = useRef<Things | null>(null), ring = useRef<Ring | null>(null);
+  useEffect(() => {
+    if (!aim) return;
+    aim.current = (x, y, ids) => (rig.away || !things.current ? null : things.current.at(x, y, ids, camera, gl.domElement.getBoundingClientRect()));
+    return () => void (aim.current = null);
+  }, [aim, rig, camera, gl]);
+  const ringColor = useMemo(() => new THREE.Color().setStyle(getComputedStyle(document.documentElement).getPropertyValue('--focus').trim() || '#fff', THREE.LinearSRGBColorSpace), [mood]);
+  const still = useMemo(() => new Still(), []), pace = useMemo(() => new Pace(), []);
+  const drew = useRef(false); // the frame before this one was drawn too
   const lidWas = useRef(house.lid);
   useEffect(() => {
     box?.setLid(lidWas.current, house.lid);
@@ -363,7 +391,24 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     }
     restMs.current = moving || house.focus !== 'photo_prints' ? 0 : restMs.current + ms;
     if (restMs.current > 1200) return;
-    loaded.agx.render(gl, scene, camera, inHand.find((h) => h.up)?.up ?? haze?.up);
+    const held = inHand.find((h) => h.up)?.up ?? haze?.up;
+    ring.current?.round(house.focus || held ? null : house.hot);
+    const marked = ring.current?.update();
+    // ---- drawn only if it is not the same picture again; a little smaller while it moves, if the machine needs that
+    const { agx, room } = loaded, [w, h] = full.current, small = agx.target.width < Math.round(w);
+    if (still.same(scene, camera as THREE.PerspectiveCamera, dt * 1000, [w, h, room.light, agx.busy ? performance.now() : 0, held?.k ?? 0, ringColor.getHex(), marked ? 1 : 0])) {
+      const settled = small && !drew.current; // (it came to rest: once more, in full)
+      drew.current = false;
+      if (!settled) return;
+      agx.setSize(w, h);
+    } else {
+      if (drew.current) pace.frame(dt * 1000);
+      drew.current = true;
+      agx.setSize(w * pace.size, h * pace.size);
+    }
+    const { width, height } = gl.domElement.getBoundingClientRect();
+    agx.ring(marked ? ringColor : null, RING_PX / width, RING_PX / height);
+    agx.render(gl, scene, camera, held);
   }, 1);
   useEffect(() => () => void delete document.documentElement.dataset.room3dAway, []);
 

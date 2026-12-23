@@ -6,6 +6,7 @@ it asks for, and what it wears in bloom. All in a scene of its own, "PlantGame":
 Safe to run again: it rebuilds its own scene. Saves scene.blend (not with --dry). render_plant_game.py renders it.
 Every sprite is an empty GAME_<name> with its parts under it, all at the origin:
 - pot, plant_0..5 (0 a sprout, 5 full bloom), wear_sunglasses, wear_scarf   share one frame: they stack
+- face_pot_<mood>, face_4_<mood>, face_5_<mood>   its face, in the same frame: on the pot until it flowers, then on the flower
 - milk, song, coffee, story, sunglasses, joke, scarf                        each in a square frame
 """
 import math
@@ -190,6 +191,14 @@ def solid(o, t):
 FACE = Matrix.Rotation(math.radians(80), 4, "X")  # the head looks at the visitor, a little up
 
 
+HONEY = mat("honey", (0.62, 0.3, 0.075), 0.55)
+
+
+def plate(r, q):
+    """How far out the smooth round of a head of radius r is, q from its middle."""
+    return 0.2 * r - 0.1 * r * (q / (0.5 * r)) ** 2.2
+
+
 def head(g, at, r, lift, seeds=True):
     top = Matrix.Translation(at) @ FACE
     for name, n, turn, length, width, li, m in (("petals_back", 17, 0.5, 0.98, 0.17, lift - 0.06, PETAL_IN), ("petals", 17, 0.0, 0.92, 0.165, lift + 0.1, PETAL)):
@@ -208,9 +217,13 @@ def head(g, at, r, lift, seeds=True):
         z = 0.17 * r - 0.1 * r * (q / (0.5 * r)) ** 2.2
         s = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.026 * r, matrix=Matrix.Translation((q * cos(a), q * sin(a), z)))
         for f in {f for v in s["verts"] for f in v.link_faces}:
-            f.material_index = 1 if q < 0.24 * r else 0
+            f.material_index = 0 if q > 0.485 * r else 1
     bm.transform(top)
     obj("seeds", g, bm, [SEED, SEED_IN])
+    # its face is on a smooth round in the middle, the seeds all round it
+    bm = lathe([(0, plate(r, 0))] + [(0.44 * r * k / 10, plate(r, 0.44 * r * k / 10)) for k in range(1, 11)] + [(0.455 * r, plate(r, 0.455 * r) - 0.035 * r)], 48)
+    bm.transform(top)
+    obj("plate", g, bm, [HONEY])
     bm = bmesh.new()  # green sepals behind
     petals(bm, 11, r * 0.4, r * 0.34, r * 0.11, lift + 0.05, 0.25, 0.02)
     bm.transform(top @ Matrix.Translation((0, 0, -0.09 * r)))
@@ -298,10 +311,125 @@ def scarf(g, at, s, loop=0.3):
             obj(f"{name}_fringe_{i}", g, bm, [CREAM])
 
 
-sunglasses(group("wear_sunglasses"), BLOOM + Vector((0, -0.16, 0.07)), 0.62, math.radians(-10))
+sunglasses(group("wear_sunglasses"), BLOOM + Vector((0, -0.2, 0.1)), 0.52, math.radians(-10))
 scarf(group("wear_scarf"), stem_at(STAGES[5][0], 0.5), 0.6)
 sunglasses(group("sunglasses"), Vector((0, 0, 0)), 0.98, math.radians(-6))
 scarf(group("scarf"), Vector((0, 0, 0.2)), 0.98, 0.32)
+
+# ------------------------------------------------------------------ its face (owner, 2026-12-23: "an expressive face")
+# Drawn flat, one unit from its middle to its side, then laid on the pot's round front or on the flower's smooth middle.
+INK, SPARK = mat("ink", (0.022, 0.012, 0.012), 0.12), mat("spark", (1, 0.98, 0.92), 0.3)
+BLUSH, MOUTH, TONGUE, TEAR = mat("blush", (0.86, 0.17, 0.14), 0.6), mat("mouth", (0.13, 0.012, 0.018), 0.4), mat("tongue", (0.8, 0.17, 0.17), 0.35), mat("tear", (0.25, 0.62, 0.95), 0.05)
+
+
+def on_pot(x, out, z):
+    s, z = 0.37, 0.305 + 0.35 * z
+    r = 0.385 + (z - 0.02) * 0.09 / 0.54 + out * s
+    a = x * s / 0.44
+    return Vector((r * sin(a), -r * cos(a), z))
+
+
+def on_head(at, r):
+    top = Matrix.Translation(at) @ FACE
+
+    def place(x, out, z):
+        s = 0.37 * r
+        return top @ Vector((x * s, z * s, plate(r, s * math.hypot(x, z)) + out * s))
+    return place
+
+
+def face(name, place, mood):
+    g, n = group(name), [0]
+
+    def part(bm, m):  # a flat part, laid on
+        for v in bm.verts:
+            v.co = place(v.co.x, -v.co.y, v.co.z)
+        n[0] += 1
+        obj(f"part_{n[0]}", g, bm, [m])
+
+    def ball(x, z, w, h, m, out=0.0, deep=0.07, turn=0.0):
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=20, radius=1, matrix=Matrix.Translation((x, -out, z)) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Diagonal((w, deep, h, 1)))
+        part(bm, m)
+
+    def line(pts, thick=0.052, m=INK, out=0.02):
+        P = [Vector((x, -out, z)) for x, z in pts]
+        part(tube(P, lambda t: thick * (0.62 + 0.38 * sin(pi * t))), m)
+        for p in (P[0], P[-1]):
+            ball(p.x, p.z, thick * 0.64, thick * 0.64, m, out, thick * 0.64)
+
+    def arc(x, z, w, h, k=14):  # up in the middle by h (minus: down)
+        return [(x + w * (2 * i / k - 1), z + h * (1 - (2 * i / k - 1) ** 2)) for i in range(k + 1)]
+
+    def shape(pts, m, out, thick=0.05):
+        part(slab(pts, thick, -out), m)
+
+    def laugh(z, w, h, tongue=0.62):  # an open mouth, its top a gentle curve
+        up = arc(0, z, w, -0.07, 20)
+        low = [(w * cos(a), z - h * sin(a) ** 0.8) for a in (pi * i / 24 for i in range(1, 24))]
+        shape(up + low, MOUTH, 0.03)
+        t = [(w * tongue * cos(a), z - h * 0.93 + h * 0.36 * max(0, sin(a))) if sin(a) > 0 else (w * tongue * cos(a), z - h * 0.93 + h * 0.02 * sin(a)) for a in (2 * pi * i / 28 for i in range(28))]
+        t = [(x, max(q, z - h * max(0.0, 1 - (x / w) ** 2) ** 0.4 + 0.02)) for x, q in t]
+        shape(t, TONGUE, 0.055, 0.03)
+
+    def eyes(w=0.17, h=0.25, look=0.0, z=0.16):
+        for x in (-0.47, 0.47):
+            ball(x, z, w, h, INK, 0.0, 0.1)
+            ball(x + look * 0.5 - 0.05, z + h * 0.42, w * 0.4, w * 0.44, SPARK, 0.095, 0.03)
+            ball(x + look * 0.5 + 0.06, z - h * 0.38, w * 0.2, w * 0.22, SPARK, 0.09, 0.03)
+
+    def brows(z, slant, w=0.17, lift=0.05):  # slant: their inner ends up (plus) or down
+        for s in (-1, 1):
+            line([(s * (0.47 + w * (1 - 2 * i / 10)), z + slant * (2 * i / 10 - 1) + lift * (1 - (2 * i / 10 - 1) ** 2)) for i in range(11)], 0.042)
+
+    def cheeks(k=1.0):
+        for x in (-0.84, 0.84):
+            ball(x, -0.17, 0.15 * k, 0.1 * k, BLUSH, 0.0, 0.03)
+
+    cheeks(1.25 if mood in ("happy", "wow") else 1.0)
+    if mood == "ask":
+        eyes(look=0.05)
+        brows(0.55, 0.05)
+        laugh(-0.24, 0.19, 0.22)
+    elif mood == "blink":
+        for x in (-0.47, 0.47):
+            line(arc(x, 0.12, 0.17, -0.09))
+        laugh(-0.24, 0.19, 0.22)
+    elif mood == "ooh":
+        eyes(0.18, 0.27, 0.07, 0.18)
+        brows(0.63, 0.03)
+        ball(0, -0.36, 0.1, 0.13, MOUTH, 0.0, 0.05)
+    elif mood == "happy":
+        for x in (-0.47, 0.47):
+            line(arc(x, 0.06, 0.2, 0.2), 0.06)
+        laugh(-0.16, 0.34, 0.42)
+    elif mood == "yuck":
+        for s in (-1, 1):
+            line([(s * 0.63, 0.3), (s * 0.34, 0.14), (s * 0.63, -0.02)], 0.055)
+        brows(0.5, -0.09, lift=0.0)
+        line([(-0.3 + 0.6 * i / 24, -0.32 + 0.045 * sin(i / 24 * 4 * pi)) for i in range(25)], 0.05)
+        ball(0.13, -0.45, 0.1, 0.15, TONGUE, 0.03, 0.05)
+    elif mood == "sad":
+        eyes(0.165, 0.22, -0.04, 0.1)
+        brows(0.48, 0.1, lift=0.0)
+        line(arc(0, -0.46, 0.2, 0.13), 0.05)
+        ball(0.66, -0.2, 0.06, 0.09, TEAR, 0.05, 0.05)
+        ball(0.66, -0.12, 0.03, 0.07, TEAR, 0.05, 0.035)
+    else:  # wow: stars in its eyes
+        for x in (-0.47, 0.47):
+            ball(x, 0.18, 0.21, 0.28, INK, 0.0, 0.1)
+            star = [(x + (0.15 if k % 2 == 0 else 0.066) * cos(pi / 2 + k * pi / 5), 0.2 + (0.15 if k % 2 == 0 else 0.066) * sin(pi / 2 + k * pi / 5)) for k in range(10)]
+            shape(star, mat("star", (1, 0.72, 0.1), 0.3), 0.115, 0.03)
+            ball(x + 0.08, 0.02, 0.035, 0.04, SPARK, 0.09, 0.03)
+        brows(0.68, 0.03)
+        laugh(-0.16, 0.38, 0.5)
+
+
+MOODS = ("ask", "blink", "ooh", "happy", "yuck", "sad", "wow")
+FACES = {"pot": on_pot, "4": on_head(stem_at(STAGES[4][0], 1) + Vector((0, -0.05, 0.08)), 0.4), "5": on_head(stem_at(STAGES[5][0], 1) + Vector((0, -0.07, 0.12)), 0.66)}
+for where, place in FACES.items():
+    for mood in MOODS:
+        face(f"face_{where}_{mood}", place, mood)
 
 # ------------------------------------------------------------------ milk
 g = group("milk")

@@ -8,6 +8,10 @@
 // Loaded on demand. Back to the room (or Escape, with the house's other keys) goes back.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { HouseObject } from './objects';
+import { HERO } from './folder-place';
+import Pelari from './Pelari';
+import Replay from './Replay';
+import { sailsDue } from './sails-due';
 
 export type FolderCarouselProps = {
   /** the folders, front of the box to back */
@@ -22,9 +26,16 @@ export type FolderCarouselProps = {
   onPick: (o: HouseObject, el: HTMLElement) => void;
   onBack: () => void;
   onMove?: () => void;
+  t: (key: string) => string;
+  /** a panel is open over it */
+  busy: boolean;
+  /** the sails are playing: Pelari is with them */
+  sailing: boolean;
+  /** play the Runonrise folder's opening again, over this card */
+  onReplay: (card: HTMLElement) => void;
 };
 
-export default function FolderCarousel({ items, dir, startId, label, back, prev, next, onPick, onBack, onMove }: FolderCarouselProps) {
+export default function FolderCarousel({ items, dir, startId, label, back, prev, next, onPick, onBack, onMove, t, busy, sailing, onReplay }: FolderCarouselProps) {
   const [index, setIndex] = useState(() => Math.max(0, items.findIndex((o) => o.id === startId)));
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
   const wheel = useRef(0);
@@ -89,7 +100,7 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
                   cards.current[i] = el;
                 }}
                 type="button"
-                className="house-carousel-card"
+                className={`house-carousel-card${o.id === HERO ? ' is-hero' : ''}`}
                 tabIndex={d === 0 ? 0 : -1}
                 aria-current={d === 0 || undefined}
                 onClick={(e) => (d === 0 ? onPick(o, e.currentTarget) : go(i))}
@@ -98,9 +109,12 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
                   <source type="image/avif" srcSet={`${dir}/${o.id}-640.avif?v=${__ART_V__}`} />
                   <img src={`${dir}/${o.id}-640.webp?v=${__ART_V__}`} alt="" draggable={false} decoding="async" loading={Math.abs(d) > 2 ? 'lazy' : 'eager'} />
                 </picture>
+                {o.id === HERO && <span className="house-carousel-gleam" aria-hidden="true" />}
                 <span className="house-carousel-name">{short}</span>
                 <span className="sr-only">{`${name.slice(short.length)} · ${rest} (${i + 1} of ${n})`}</span>
               </button>
+              {/* (Pelari comes with the sails: before they have played it is not there yet) */}
+              {o.id === HERO && d === 0 && !sailing && !sailsDue() && <Pelari t={t} className="is-over" m={64} quiet={busy} />}
             </li>
           );
         })}
@@ -111,6 +125,17 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
       <button type="button" className="btn btn-house house-carousel-step is-next" aria-label={next} disabled={index === n - 1} onClick={() => go(index + 1)}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
+      {items[index]?.id === HERO && !busy && !sailing && !sailsDue() && (
+        <Replay
+          t={t}
+          className="is-count"
+          onClick={() => {
+            const card = cards.current[index]!;
+            card.focus({ preventScroll: true }); // (the button goes)
+            onReplay(card);
+          }}
+        />
+      )}
       <p className="house-carousel-count" aria-live="polite">
         {index + 1} / {n}
       </p>

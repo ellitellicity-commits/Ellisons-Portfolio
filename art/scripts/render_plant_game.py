@@ -3,7 +3,7 @@ transparent film. Reads scene.blend and never saves it.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b scene.blend --python art/scripts/render_plant_game.py -- [--samples 96] [--only milk,pot]
 
-Out: art/exports/plant-game/raw/<name>.png: 640 x 800 for the pot, the plant and what it wears (one shared
+Out: art/exports/plant-game/raw/<name>.png: 640 x 800 for the pot, the plant, its faces and what it wears (one shared
 frame, so they stack), 384 x 384 for the seven things, 1536 x 656 for the meadow behind the game. scripts/compose-plant-game.ts encodes them.
 """
 import math
@@ -34,10 +34,13 @@ for g in sorted((o for o in sc.objects if o.type == "EMPTY"), key=lambda o: o.na
     name = g.name.removeprefix("GAME_")
     if ONLY and name not in ONLY:
         continue
+    # (a face throws its shadow on what it is on, which itself is not in the picture)
+    base = sc.objects[f"GAME_{'pot' if name[5:8] == 'pot' else 'plant_' + name[5]}"] if name.startswith("face_") else None
     for o in sc.objects:
         if o.type in ("MESH", "FONT"):
-            o.hide_render = o.parent != g
-    tall = name in ("pot", "meadow") or name.startswith(("plant_", "wear_"))
+            o.hide_render = o.parent != g and o.parent != base
+            o.is_shadow_catcher = base is not None and o.parent == base
+    tall = name in ("pot", "meadow") or name.startswith(("plant_", "wear_", "face_"))
     mid = Vector((0, 0, 1.4 if tall else 0.0))
     cam.data.ortho_scale = 3.1 if tall else 1.34  # the frame's longer side
     r.resolution_x, r.resolution_y = (640, 800) if tall else (384, 384)

@@ -64,7 +64,7 @@ export type Publication = {
   links: { label: string; url: Url }[];
 };
 
-export type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card';
+export type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card' | 'retainiq-card';
 
 export type HackathonLinkLabel = 'Code' | 'Devpost' | 'Original deployment (sign-in only)';
 
@@ -134,10 +134,10 @@ export type PhotoEntry = {
 
 export type ThumbnailEntry = {
   id: ThumbnailId;
-  entry: 'ascent' | 'forest-you-forgot' | 'vault';
+  entry: 'ascent' | 'forest-you-forgot' | 'vault' | 'retainiq';
   role: 'primary' | 'extra';
   alt: string;
-  credit: 'Team: Bytes of the Round Table';
+  credit: 'Team: Bytes of the Round Table' | null;
 };
 
 export type SectionId =

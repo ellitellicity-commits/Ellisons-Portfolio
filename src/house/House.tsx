@@ -24,6 +24,7 @@ import { flipbook, LID_FRAMES, LID_TIMES } from './motion';
 type ToyMotion = typeof import('./toys-motion');
 type Hands = import('../room3d/ToyPhysics').Hands;
 type MovedToy = import('../room3d/ToyPhysics').MovedToy;
+type Aim = import('../room3d/Room3D').Aim;
 let toyMotion: ToyMotion | null = null;
 const loadToyMotion = () => import('./toys-motion').then((m) => (toyMotion = m));
 import './house.css';
@@ -89,16 +90,14 @@ export function fitStage(size: [number, number], safe: Rect, vw: number, vh: num
 }
 
 function useStage(ab: Artboard) {
-  const safe = useMemo(() => safeRect(ab), [ab]);
-  const measure = () => fitStage(ab.size, safe, window.innerWidth, window.innerHeight);
-  const [box, setBox] = useState(measure);
+  const [view, setView] = useState([window.innerWidth, window.innerHeight] as const);
   useEffect(() => {
-    const on = () => setBox(measure());
+    const on = () => setView([window.innerWidth, window.innerHeight]);
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ab, safe]);
-  return box;
+  }, []);
+  // (worked out with the render it is for: turning the screen changes both)
+  return useMemo(() => fitStage(ab.size, safeRect(ab), view[0], view[1]), [ab, view]);
 }
 
 function servedWidth(name: ArtboardName, stageWidth: number): number {
@@ -245,7 +244,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const theme = useStore(store, (s) => s.theme);
   const muted = useStore(store, (s) => s.muted);
   const mood: Mood = theme;
-  const stage = useStage(ab ?? { size: [16, 10] } as Artboard);
+  const stage = useStage(ab);
   const switchOff = stage.left + ONLY_3D.light_switch!.rect[0] * stage.width < 0; // a narrow window crops the wall it is on
   const width = servedWidth(artboard, stage.width);
   const ui = data.ui;
@@ -261,9 +260,15 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // thrown or knocked off their pads are now: their buttons, labels and outlines follow them
   const hands = useRef<Hands | null>(null);
   const [moved, setMoved] = useState<Record<string, MovedToy>>({});
+  // in the 3D room, what the pointer is on is the real thing there, whichever button it is over: the camera sways a
+  // little with the pointer, the buttons do not (owner, 2026-12-23: "the Toy Box highlight goes around the Flask")
+  const aim = useRef<Aim | null>(null);
   useEffect(() => {
     if (room3d !== 'on') setMoved({}); // the flat house draws every toy on its pad
   }, [room3d]);
+  useEffect(() => {
+    if (artboard === 'phone') setRoom3d('off'); // never on a phone's shape
+  }, [artboard]);
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
@@ -298,6 +303,23 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [sealed, setSealed] = useState(true); // in the 3D room: the Runonrise folder has its mark
   // the folder carousel over the blurred room (#50; owner, 2026-12-12), and the folder it opened on
   const [carousel, setCarousel] = useState<string | null>(null);
+  /** The sails come to the mark on this card of the carousel's. */
+  const sail = (from: HTMLElement, then: () => void) => {
+    const card = from.querySelector('img')!.getBoundingClientRect();
+    setSails({ at: { x: card.left + card.width * 0.5005, y: card.top + card.height * 0.6055, h: card.height * 0.3128 }, then });
+  };
+  // the folder box stays open from one view to the other, each with its own way to show it: the real folders in 3D, the
+  // carousel in the flat house
+  useEffect(() => {
+    if (room3d === 'on' && carousel) {
+      setCarousel(null);
+      setCloseup('folder_box');
+    } else if (room3d === 'off' && closeup === 'folder_box' && ab?.carousels?.folder_box) {
+      setCloseup(null);
+      setCarousel('folder_box');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room3d]);
   const [drawn3d, setDrawn3d] = useState(false); // the 3D room's curtains are drawn (owner, 2026-12-22, #101)
   const [lamp3d, setLamp3d] = useState(false); // its ceiling light is on (owner, 2026-12-23, #101)
   const switchLamp = () => {
@@ -326,6 +348,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const allToys = useMemo(() => data.objects.filter((o) => o.toy).map((o) => o.group), [data.objects]);
 
   const layers = (ab?.layers[mood] ?? ab?.layers.lamplit ?? {}) as Record<string, LayerEntry>;
+  const layersNow = useRef(layers); // (the frames below outlive a turn of the screen)
+  layersNow.current = layers;
   const base = `/art/house2d/${mood}/${artboard}`;
   // toys only once they are out; the nameplate only while the lid is shut (it is on the lid's front,
   // so once the lid swings up it is no longer there, #50)
@@ -336,9 +360,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const objects = useMemo(
     () =>
       data.objects.filter(
-        // a small part with a close-up (each folder, each sticker) is reached there, not in the crowded room
+        // a part with a close-up (a folder, a sticker, the papers on the desk) is reached there, not in the crowded room
         // the note on the wall is a button only while it is there (not popped out)
-        (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(o.mask && (cuOf(o.id) || carouselOf(o.id))) && !(o.id === 'welcome_note' && note === 'up') &&
+        (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(cuOf(o.id) ? cuOf(o.id) !== o.id : o.mask && carouselOf(o.id)) && !(o.id === 'welcome_note' && note === 'up') &&
           (!ONLY_3D[o.id] || (room3d === 'on' && !(o.id === 'light_switch' && switchOff))), // (the flat house's are a picture)
       ),
     [data.objects, toysOut, lid, ab, note, room3d, switchOff],
@@ -475,11 +499,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       }
       // the Runonrise folder, the first time in a visit: the sails bring its mark, then it opens (in the 3D room the
       // folder does this itself, once it is in the visitor's hands: FolderPopup.tsx)
-      const card = o.id === HERO && carousel && from?.querySelector('img')?.getBoundingClientRect();
-      if (card && sailsDue()) {
-        setSails({ at: { x: card.left + card.width * 0.5005, y: card.top + card.height * 0.6055, h: card.height * 0.3128 }, then: () => open(o, from) });
-        return;
-      }
+      if (o.id === HERO && carousel && from?.querySelector('img') && sailsDue()) return sail(from, () => open(o, from));
       const a = o.action;
       if (a.kind === 'box') {
         // the open box closes on a click too: any toys still out go back in first (#50)
@@ -661,9 +681,33 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     }, tidyLength(out.length));
   };
 
+  /** What is really under the pointer (`o`: the button it is over). From the keyboard, or in the flat house: the button's. */
+  const under = (o: HouseObject | null, e: { clientX: number; clientY: number; detail?: number }) => {
+    if (!aim.current || e.detail === 0) return o;
+    const id = aim.current(e.clientX, e.clientY, objects.map((x) => x.id));
+    return data.objects.find((x) => x.id === id) ?? null;
+  };
+  const point = (o: HouseObject | null) => {
+    if ((o?.id ?? null) === hot) return;
+    setHot(o?.id ?? null);
+    if (!o) return;
+    warm(o);
+    sound.hover(o.id);
+  };
+  const aiming = useRef(0);
+  const onAim = (e: React.PointerEvent) => {
+    if (!aim.current || panel || closeup || carousel || (e.type === 'pointermove' && e.buttons)) return;
+    const { clientX, clientY } = e;
+    cancelAnimationFrame(aiming.current);
+    aiming.current = requestAnimationFrame(() => pointRef.current(under(null, { clientX, clientY })));
+  };
+  const pointRef = useRef(point);
+  pointRef.current = point;
+
   // drag a spilled toy back into the box (the rim lights up)
   const onToyDown = (o: HouseObject, e: React.PointerEvent<HTMLButtonElement>) => {
     suppressClick.current = false; // a drag by touch ends with no click to ignore: never the next tap
+    if (aim.current) o = under(o, { clientX: e.clientX, clientY: e.clientY }) ?? o;
     if (!o.toy || e.button !== 0) return;
     if (hands.current) {
       if (hands.current.down(o.group, e.nativeEvent)) e.currentTarget.setPointerCapture(e.pointerId);
@@ -725,7 +769,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   useEffect(() => {
     if (!toyMotion) return;
     frames.current ??= new toyMotion.ToyFrames((g, s) => setToyAt((was) => ({ ...was, [g]: s })), toyEl, (g) => {
-      const h = layers[`${g}__rest`]?.hit, r = stageEl.current?.getBoundingClientRect();
+      const h = layersNow.current[`${g}__rest`]?.hit, r = stageEl.current?.getBoundingClientRect();
       return h && r ? [r.left + ((h[0] + h[2]) / 2) * r.width, r.top + ((h[1] + h[3]) / 2) * r.height] : null;
     });
     const out = (g: string | null | undefined) => (flat && g && toysOut.includes(g) && !tidying.length ? g : null);
@@ -850,12 +894,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // preload the states an object can show next
   const warm = (o: HouseObject) => {
     if (o.id === 'photo_prints') void import('./photo-stories').then((m) => m.warm());
-    for (const [id, l] of Object.entries(layers)) if (l.group === o.group && !id.startsWith('mask__')) preload(l.file, width);
+    for (const [id, l] of Object.entries(layers)) if (l.group === o.group && !id.startsWith('mask__')) preload(l.group === 'desk' ? l.cov! : l.file, width); // (the desk is in the plate: only its outline)
   };
 
   if (!ab) return <p className="house-missing">{data.name}</p>;
 
-  const hotObject = dropHot ? (data.objects.find((o) => o.id === 'toybox') ?? null) : hot ? data.objects.find((o) => o.id === hot) : null;
+  const hotObject = dropHot ? (data.objects.find((o) => o.id === 'toybox') ?? null) : data.objects.find((o) => o.id === (hot ?? lean)); // (nothing pointed at: the one with the keyboard's focus)
   const hotLayer = hotObject ? (hotObject.mask ? layers[`mask__${hotObject.mask}`] : layerOf(hotObject.group)) : null;
   const ringLayer = hotLayer && !hotObject?.mask && !hotLayer.cov ? layers[`${hotObject!.group}__rest`] : hotLayer; // (a hover frame keeps the outline it has at rest)
   const outlineFile = hotObject?.mask ? ringLayer?.file : ringLayer?.cov;
@@ -987,12 +1031,21 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       <div
         className="house-stage"
         ref={stageEl}
+        data-miss={(room3d === 'on' && !hot) || undefined}
         style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
+        onPointerDown={onAim}
+        onPointerMove={onAim}
+        onPointerLeave={() => aim.current && point(null)}
         onClick={(e) => {
           // a tap that missed every button: the nearest object within NEAR_TAP px takes it
           if ((e.target as HTMLElement).closest('button, a, .house-panel, .lap-popup, .mb-popup, .fold-popup, .house-note-pop')) return;
           const s = stageEl.current?.getBoundingClientRect();
           if (!s) return;
+          if (aim.current && !panel && !closeup) {
+            const hit = under(null, e);
+            if (hit) open(hit, buttons.current.get(hit.id) ?? null);
+            return;
+          }
           const x = e.clientX - s.left, y = e.clientY - s.top;
           let best: HouseObject | null = null, bestD = NEAR_TAP;
           for (const o of objects) {
@@ -1020,7 +1073,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ drawn: drawn3d, lamp: lamp3d, lid, hot, lean, toysOut, tidying, rattle, panel, closeup, sealed, lap: engine === 'parked' ? 0 : ENGINE_LAP.length * LAP_STEP, atTrack: engine !== 'parked' || asking, toots }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ drawn: drawn3d, lamp: lamp3d, lid, hot: hot ?? lean, lean, toysOut, tidying, rattle, panel, closeup, sealed, lap: engine === 'parked' ? 0 : ENGINE_LAP.length * LAP_STEP, atTrack: engine !== 'parked' || asking, toots }} physical={physical.current} onLand={landed} aim={aim} hands={hands} onSound={sound.play}
               onMoved={(id, at) => setMoved(({ [id]: _, ...m }) => (at ? { ...m, [id]: at } : m))}
               onBoxed={(id) => {
                 sound.play('tidy-thunk');
@@ -1035,14 +1088,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             // one layer per group, whatever its state: the old frame stays until the new one is
             // decoded, so the toy box's lid (and every other swap) never blinks (owner, 2026-12-13:
             // "the box also keeps flickering a little bit when opening"; again 2026-12-17)
-            <Layer key={l.group} l={l} width={width} className="house-layer" onDone={artDone} box={TOY_GROUPS.has(l.group) ? layers[`${l.group}__rest`] : undefined} />
+            <Layer key={artboard + l.group} l={l} width={width} className="house-layer" onDone={artDone} box={TOY_GROUPS.has(l.group) ? layers[`${l.group}__rest`] : undefined} />
           ))}
-          {hotObject && (moved[hotObject.group] || ONLY_3D[hotObject.id]) && (
-            <svg className="house-ring" viewBox="0 0 1 1" preserveAspectRatio="none">
-              <polygon points={(moved[hotObject.group] ?? ONLY_3D[hotObject.id]!).shape!.join(' ')} />
-            </svg>
-          )}
-          {ringLayer && outlineFile && !moved[hotObject!.group] && <Img file={outlineFile} width={width} className="house-outline" rect={ringLayer.rect} z={500} />}
+          {/* (the 3D room draws its own ring, round the real thing: room3d/things.ts) */}
+          {room3d !== 'on' && ringLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={ringLayer.rect} z={500} />}
           {/* a narrow highlight crosses the brass once (400 ms), clipped to the plate's own shape */}
           {hotObject?.id === 'nameplate' && hotLayer && !reducedMotion() && (
             <div className="house-glint" style={{ ...pct(hotLayer.rect), zIndex: 501, ['--m' as string]: `url(${hotLayer.file}-${width}.webp?v=${__ART_V__})` }} />
@@ -1110,19 +1159,14 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   aria-pressed={o.action.kind === 'curtains' ? drawn3d : o.action.kind === 'lamp' ? lamp3d : undefined}
                   aria-expanded={o.action.kind === 'box' ? boxOpen : o.action.kind === 'note' ? false : undefined}
                   style={{ ...(!o.mask && entryOf(o)?.shape ? shapeArea(entryOf(o)!.shape!, sw, sh) : hitArea(r, sw, sh, Boolean(o.mask))), zIndex: stackOf(o) }}
-                  onPointerEnter={() => {
-                    setHot(o.id);
-                    warm(o);
-                    sound.hover(o.id);
-                  }}
-                  onPointerLeave={() => setHot((h) => (h === o.id ? null : h))}
+                  onPointerEnter={() => aim.current || point(o)}
+                  onPointerLeave={() => aim.current || setHot((h) => (h === o.id ? null : h))}
                   onFocus={(e) => {
                     settleNote();
                     setCurrent(i);
-                    setHot(o.id);
-                    if (e.currentTarget.matches(':focus-visible')) setLean(o.id);
-                    warm(o);
-                    sound.hover(o.id);
+                    const keys = e.currentTarget.matches(':focus-visible');
+                    if (keys) setLean(o.id);
+                    if (keys || !aim.current) point(o); // (in the 3D room a click's focus is not what is pointed at)
                   }}
                   onBlur={() => {
                     setHot((h) => (h === o.id ? null : h));
@@ -1138,7 +1182,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                       suppressClick.current = false;
                       return;
                     }
-                    open(o, e.currentTarget);
+                    const hit = under(o, e);
+                    if (hit) open(hit, buttons.current.get(hit.id) ?? e.currentTarget);
                   }}
                 >
                   <span className="sr-only">{labelOf(o)}</span>
@@ -1157,6 +1202,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               objects={data.objects}
               sw={sw}
               sh={sh}
+              left={stage.left}
+              top={stage.top}
               back={t('backToRoom')}
               onPick={(o, el) => open(o, el)}
               onBack={leaveCloseup}
@@ -1185,6 +1232,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               onPick={(o, el) => open(o, el)}
               onBack={leaveCloseup}
               onMove={() => sound.play('folder-lift')}
+              t={t}
+              busy={Boolean(panel)}
+              sailing={Boolean(sails)}
+              onReplay={(card) => sail(card, () => undefined)}
             />
           </Suspense>
         )}
@@ -1252,6 +1303,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             label={labelOf(data.objects.find((o) => o.id === blockOpen) ?? data.objects[0]!)}
             vw={vw}
             vh={typeof window === 'undefined' ? 0 : window.innerHeight}
+            mood={mood}
             art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/blocks`, from: liesAt() }}
             all={BLOCKS.map(([b]) => ({ id: b, name: (data.objects.find((o) => o.id === b)?.label ?? '').replace(/ block · .*/, '') }))}
             onGo={(next) => {
