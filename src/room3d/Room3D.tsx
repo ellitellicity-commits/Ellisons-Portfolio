@@ -16,6 +16,7 @@ import { FolderMotion, isFolder } from './folders';
 import { MailboxMotion } from './mailbox';
 import { TrainMotion } from './train';
 import { RoomLife } from './room-life';
+import { Breeze, Curtains } from './window';
 import { FlaskTalk } from './flask-talk';
 import { BlockShow } from './block-show';
 import { Haze, type Held } from './held';
@@ -48,6 +49,8 @@ export type HouseState = {
   atTrack: boolean;
   /** how many times it has tooted */
   toots: number;
+  /** the curtains are drawn over the window */
+  drawn: boolean;
   /** the inviting rattle: odd while the lid is lifted */
   rattle: number;
 };
@@ -143,12 +146,21 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   // ---- mood: lightmaps, sheen, backdrops and the toys' cube map
   useEffect(() => {
     if (!loaded) return;
-    if ((loaded as { ready?: boolean }).ready && !matchMedia('(prefers-reduced-motion: reduce)').matches) loaded.agx.hold(gl);
-    loaded.room.setMood(mood);
+    let live = true;
+    const ready = (loaded as { ready?: boolean }).ready;
+    const change = () => {
+      if (!live) return;
+      if (ready && !matchMedia('(prefers-reduced-motion: reduce)').matches) loaded.agx.hold(gl);
+      loaded.room.setMood(mood);
+    };
+    // (with the curtains drawn, the new light needs its own maps for that first)
+    if (house.drawn && ready) void loaded.room.dim(mood).catch(() => undefined).then(change);
+    else change();
     if (!(loaded as { ready?: boolean }).ready) {
       (loaded as { ready?: boolean }).ready = true;
       onReady?.({ ...loaded.room.stats, colliders: loaded.room.colliders.length });
     }
+    return () => void (live = false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, mood]);
 
@@ -212,6 +224,20 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   useEffect(() => mailbox?.hot(house.hot), [mailbox, house.hot]);
   // ---- object 18: the room itself
   const life = useRef<RoomLife | null>(null);
+  // ---- the window: the wind outside it, and its curtains (their light is fetched when a hand comes near them)
+  const breeze = useRef<Breeze | null>(null);
+  const curtains = useRef<Curtains | null>(null);
+  const hung = useRef(house.drawn);
+  useEffect(() => void (house.hot === 'curtains' && loaded?.room.dim(mood).catch(() => undefined)), [house.hot, loaded, mood]);
+  useEffect(() => {
+    if (!loaded || hung.current === house.drawn) return;
+    hung.current = house.drawn;
+    let live = true;
+    const go = () => live && curtains.current?.draw(house.drawn);
+    loaded.room.dim(mood).then(go, () => undefined); // (without its light the linen stays where it is)
+    return () => void (live = false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [house.drawn, loaded]);
   // ---- object 17: the toy engine
   const [train, setTrain] = useState<TrainMotion | null>(null);
   useEffect(() => train?.hot(house.hot), [train, house.hot]);
@@ -237,6 +263,12 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     setMailbox(new MailboxMotion(loaded!.room.groups.get('mailbox'), loaded!.room.groups.get('mailbox-fine')));
     const { groups, root } = loaded!.room;
     life.current = new RoomLife(root);
+    breeze.current = new Breeze();
+    const hang = (curtains.current = new Curtains(root, loaded!.room.setDrawn));
+    // preview builds: the window, for the tests
+    const inspect = (window as unknown as { __room3d?: object }).__room3d;
+    if (inspect) Object.assign(inspect, { window: { get drawn() { return hang.drawn; }, get wind() { return breeze.current?.wind; }, soon: () => breeze.current?.soon() } });
+    if (hung.current) void loaded!.room.dim(mood).then(() => hang.draw(true, true), () => undefined);
     setHaze(new Haze(scene));
     setInHand([new FlaskTalk(groups.get('toy-flasks'), groups.get('flasks-fine'), scene), new BlockShow(groups.get('toy-blocks'), groups.get('blocks-fine'), scene), new ControllerShow(groups.get('toy-controller'), groups.get('controller-fine'), scene), new TrophyShow(groups.get('extras'), scene)]);
     void fetch(`${BASE}engine-path.json`)
@@ -276,7 +308,10 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     haze?.update(ms);
     for (const h of inHand) h.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);
     train?.update(ms);
-    life.current?.update(ms, !moving && !rig.away && !house.focus && !house.closeup && !house.atTrack && document.documentElement.dataset.room3d === 'on', camera, gl.domElement);
+    const idle = !moving && !rig.away && !house.focus && !house.closeup && !house.atTrack && document.documentElement.dataset.room3d === 'on';
+    life.current?.update(ms, idle, camera, gl.domElement);
+    breeze.current?.update(ms, idle);
+    curtains.current?.update(ms);
     loaded.agx.update(ms);
     folders?.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);
     if (rig.away !== awayWas.current) {

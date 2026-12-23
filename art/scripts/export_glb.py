@@ -295,7 +295,7 @@ def export_group(group):
     flat = flatten_mixed_colours(sel)
     with bpy.context.temp_override(window=win, selected_objects=sel, active_object=sel[0]):
         bpy.ops.export_scene.gltf(
-            filepath=path, export_format="GLB", use_selection=True, use_visible=False,
+            filepath=path, export_format="GLB", use_selection=True, use_active_scene=True, use_visible=False,
             export_extras=True, export_cameras=False, export_lights=False, export_yup=True,
             export_apply=True, export_texcoords=True, export_normals=True, export_tangents=False,
             export_materials="EXPORT", export_image_format="AUTO",

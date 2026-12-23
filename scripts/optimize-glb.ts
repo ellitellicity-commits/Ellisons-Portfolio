@@ -41,7 +41,7 @@ const LIGHTMAP_BUDGET_KB = 10600;
 const SCENE_BUDGET_KB = 22000;
 /** Served sizes per map kind (DESIGN.md: the light at the bake's full 2048, owner 2026-12-15: smooth
  * and clean, never fuzzy; the sheen at 1024, #75: it is soft, and 1024 looked the same as 2048). */
-const LIGHTMAP_SIZE: Record<string, number> = { lightmap: 2048, glossmap: 1024 };
+const LIGHTMAP_SIZE: Record<string, number> = { lightmap: 2048, glossmap: 1024, drawnlight: 2048, drawnsheen: 1024 };
 
 /**
  * Per group: the side each map is served at (the bake may be larger). normal 0 drops the normal map
@@ -146,7 +146,14 @@ async function optimizeGlb(group: string): Promise<number> {
   if (!sizes.normal) for (const m of doc.getRoot().listMaterials()) m.setNormalTexture(null);
   await doc.transform(dedup(), prune({ keepExtras: true, keepAttributes: true, keepLeaves: true }), weld());
   await encodeTextures(doc, sizes);
-  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
+  // the island's own numbers (its light, its sway), all 0 .. 1: one byte each
+  if (group === 'outside')
+    for (const p of doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()))
+      for (const k of p.listSemantics().filter((s) => s.startsWith('_'))) {
+        const a = p.getAttribute(k)!;
+        a.setArray(Uint8Array.from(a.getArray()!, (v) => Math.round(Math.min(1, Math.max(0, v)) * 255))).setNormalized(true);
+      }
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high', ...(group === 'outside' ? { quantizePosition: 16 } : {}) }));
   const out = join(OUT, `${group}.glb`);
   await io.write(out, doc);
   return statSync(out).size;
@@ -156,7 +163,7 @@ async function encodeLightmaps(): Promise<Record<string, number>> {
   const dir = join(OUT, 'lightmaps');
   mkdirSync(dir, { recursive: true });
   const sizes: Record<string, number> = {};
-  for (const f of readdirSync(BAKE).filter((n) => /^(lightmap|glossmap)_[a-z]+_[a-z]+\.png$/.test(n))) {
+  for (const f of readdirSync(BAKE).filter((n) => /^(lightmap|glossmap|drawnlight|drawnsheen)_[a-z]+_[a-z]+\.png$/.test(n))) {
     const name = basename(f, '.png'); // lightmap_<set>_<mood> or glossmap_<set>_<mood> (the sheen)
     const size = LIGHTMAP_SIZE[name.split('_')[0] ?? ''] ?? 1024;
     const tmp = join(BAKE, `${name}_${size}.tmp.png`);
@@ -172,27 +179,6 @@ async function encodeLightmaps(): Promise<Record<string, number>> {
   return sizes;
 }
 
-/** The outside backdrops (build_outside_backdrop.py): one image per opening and mood, sRGB colour. */
-async function encodeBackdrops(): Promise<Record<string, number>> {
-  const dir = join(OUT, 'outside');
-  mkdirSync(dir, { recursive: true });
-  const sizes: Record<string, number> = {};
-  for (const f of readdirSync(BAKE).filter((n) => /^outside_[a-z]+_[a-z]+\.png$/.test(n))) {
-    const name = basename(f, '.png');
-    const meta = await sharp(join(BAKE, f)).metadata();
-    const w = Math.ceil((meta.width ?? 4) / 4) * 4;
-    const h = Math.ceil((meta.height ?? 4) / 4) * 4;
-    const tmp = join(BAKE, `${name}.tmp.png`);
-    await sharp(join(BAKE, f)).removeAlpha().resize(w, h, { fit: 'fill', kernel: 'lanczos3' }).png().toFile(tmp);
-    const out = join(dir, `${name}.ktx2`);
-    execFileSync('ktx', ['create', '--generate-mipmap', '--format', 'R8G8B8_SRGB', '--assign-tf', 'srgb',
-      '--encode', 'basis-lz', '--qlevel', '255', '--clevel', '2', tmp, out], { stdio: 'pipe' });
-    rmSync(tmp);
-    sizes[name] = statSync(out).size;
-  }
-  return sizes;
-}
-
 async function main(): Promise<void> {
   mkdirSync(OUT, { recursive: true });
   const groups = readdirSync(RAW).filter((f) => f.endsWith('.glb')).map((f) => basename(f, '.glb'))
@@ -202,11 +188,10 @@ async function main(): Promise<void> {
     const bytes = await optimizeGlb(g);
     rows.push([`${g}.glb`, kb(bytes), BUDGET[g] ?? null]);
   }
-  const lm = only ? {} : await encodeLightmaps();
-  const lmTotal = Object.values(lm).reduce((a, b) => a + b, 0);
-  for (const [n, b] of Object.entries(lm)) rows.push([`lightmaps/${n}.ktx2`, kb(b), null]);
-  const bd = only ? {} : await encodeBackdrops();
-  for (const [n, b] of Object.entries(bd)) rows.push([`outside/${n}.ktx2`, kb(b), null]);
+  const lm = only && !process.argv.includes('--lightmaps') ? {} : await encodeLightmaps();
+  // (the maps with the curtains drawn are fetched only when a visitor draws them: not part of the first load)
+  const lmTotal = Object.entries(lm).reduce((a, [n, b]) => a + (n.startsWith('drawn') ? 0 : b), 0);
+  for (const [n, b] of Object.entries(lm)) if (!n.startsWith('drawn')) rows.push([`lightmaps/${n}.ktx2`, kb(b), null]);
   for (const f of ['engine-path.json', 'structure.json', 'pile-instances.json']) {
     if (existsSync(join(RAW, f))) copyFileSync(join(RAW, f), join(OUT, f));
   }
@@ -216,24 +201,25 @@ async function main(): Promise<void> {
   const mapEntries = (meta: Record<string, unknown>, prefix: string) => Object.fromEntries(Object.entries(meta).map(([k, v]) => {
     const m = v as Record<string, unknown>;
     return [k, { file: `lightmaps/${prefix}_${k}.ktx2`, set: m.set, mood: m.mood, groups: m.groups, scale: Number((m.scale as number).toPrecision(6)),
-      encoding: m.encoding, uv: 'TEXCOORD_1' }];
+      encoding: m.encoding, uv: 'TEXCOORD_1', ...(m.toys ? { toys: Number((m.toys as number).toPrecision(4)) } : {}) }];
   }));
   // whole scene: every file in public/art/room3d
   const all = readdirSync(OUT, { recursive: true }) as string[];
   const sceneBytes = all.map((f) => join(OUT, f)).filter((p) => statSync(p).isFile()).reduce((a, p) => a + statSync(p).size, 0);
+  // --only: every other file keeps its line
+  const was = only ? (JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8')) as { files: Record<string, number> }).files : {};
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify({
     note: 'Built by scripts/optimize-glb.ts (Step 4, #44). Lightmaps: KTX2 data (NoColorSpace) on TEXCOORD_1; '
       + 'light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png). '
       + 'glossmaps: the sheen as seen from the 2D camera (glossy direct + indirect with its colour, art/scripts/bake_lightmaps.py --pass gloss), '
       + 'same encoding and UV; added to the lightmapped surfaces as it is (no surface colour), in place of environment reflections. '
-      + 'outside.glb: unlit backdrops (pf_unlit), one sRGB image per mood on TEXCOORD_0. '
+      + 'drawn: the same maps with the curtains drawn, fetched when they are (toys: how much light the rug keeps). '
+      + 'outside.glb: the island beyond the window, its light in its corners (_lamp, _day, art/scripts/build_outside_3d.py). '
       + 'pile.glb: each prototype node matrix is its dequantization; piece matrix = piece TRS x node matrix.',
-    files: Object.fromEntries(rows.map(([n, k]) => [n, k])),
+    files: { ...was, ...Object.fromEntries(rows.map(([n, k]) => [n, k])) },
     lightmaps: mapEntries(lmMeta, 'lightmap'),
     glossmaps: mapEntries(glossMeta, 'glossmap'),
-    outside: existsSync(join(BAKE, 'outside.json')) ? Object.fromEntries(Object.entries(
-      JSON.parse(readFileSync(join(BAKE, 'outside.json'), 'utf8')) as Record<string, { images: Record<string, string> }>,
-    ).map(([k, v]) => [k, Object.fromEntries(Object.entries(v.images).map(([m, f]) => [m, `outside/${f}.ktx2`]))])) : {},
+    drawn: { lightmaps: mapEntries(readMeta('drawnlights.json'), 'drawnlight'), glossmaps: mapEntries(readMeta('drawnsheens.json'), 'drawnsheen') },
   }, null, 1));
 
   let failed = false;

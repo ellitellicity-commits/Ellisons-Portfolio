@@ -487,8 +487,7 @@ const siteData = {
     'label.controller': 'Controller · {section}',
     'label.prints': 'Photo prints · Photos',
     'label.shelf': 'Trophy shelf · Achievements',
-    'label.door': 'Front door · Go outside', // new 2026-12-12, for the owner's OK
-    goInside: 'Go inside', // new 2026-12-12, for the owner's OK
+    'label.curtains': 'Curtains · Change the light', // new 2026-12-22 (#101), for the owner's OK
     'photos.next': 'Next photo', // new 2026-12-12, for the owner's OK
     'photos.prev': 'Previous photo', // new 2026-12-12, for the owner's OK
     'photos.count': 'Photo {n} of {total}', // new 2026-12-12, for the owner's OK
