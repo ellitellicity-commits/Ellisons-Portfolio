@@ -3,6 +3,7 @@
 // and Blender's own AgX applied in a last pass, so the room matches the 2D renders. Plain three.js;
 // the r3f scene (Room3D.tsx) owns the canvas and calls into this.
 import * as THREE from 'three';
+import { LAMP_MATERIALS } from './ceiling';
 import { islandMaterial, setIsland } from './window';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -20,13 +21,19 @@ export const CAM_ASPECT = 2560 / 1600;
 export const CAM_HFOV = 78.5788;
 
 // ---------------------------------------------------------------- manifest
-type MapEntry = { file: string; set: string; mood: Mood; groups: string[]; scale: number; /** the curtains drawn: how much of its light the rug keeps */ toys?: number };
+type MapEntry = { file: string; set: string; mood: Mood; groups: string[]; scale: number };
+/** Where the things that are in no light map lie (bake_lightmaps.py, PLACES): the share of its light that spot keeps
+ *  with the curtains drawn, and what the ceiling light gives it. */
+type Place = 'rug' | 'desk' | 'shelf' | 'folder_box' | 'door';
 export type Manifest = {
   files: Record<string, number>;
   lightmaps: Record<string, MapEntry>;
   glossmaps?: Record<string, MapEntry>;
   /** the same maps with the curtains drawn, fetched only when they are */
-  drawn?: { lightmaps: Record<string, MapEntry>; glossmaps: Record<string, MapEntry> };
+  drawn: { lightmaps: Record<string, MapEntry>; glossmaps: Record<string, MapEntry> };
+  /** the ceiling light alone, fetched when it may be needed: it adds to either mood */
+  ceiling: { lightmaps: Record<string, MapEntry>; glossmaps: Record<string, MapEntry> };
+  places: Record<Place, { drawn: Record<Mood, number>; lamp: [number, number, number] }>;
 };
 
 // ---------------------------------------------------------------- Blender's AgX, as a last pass
@@ -219,18 +226,26 @@ BLACK.needsUpdate = true;
 
 /** The loose toys' light per mood, matched to the 2D renders' toy layers (2026-12-16). */
 export const TOY_GAIN: Record<Mood, number> = { lamplit: 6.0, daylight: 3.2 };
+/** The ceiling light over each mood (daylight's pictures are taken half a stop brighter). */
+const LAMP_POWER: Record<Mood, number> = { lamplit: 2.2, daylight: 3.6 };
+const PLACES: Place[] = ['rug', 'desk', 'shelf', 'folder_box', 'door'];
+const PLACE_OF: Record<string, Place> = { desk: 'desk', extras: 'desk', trophies: 'shelf', folderbox: 'folder_box', 'folders-fine': 'folder_box', 'runonrise-fine': 'folder_box', lights: 'door' };
+/** What is open is looked at closely, and the eye gets used to the dark: in a shady room it keeps this much light. */
+const READING = 0.2;
+const at = Object.fromEntries(PLACES.map((p) => [p, { gain: { value: TOY_GAIN.lamplit }, lamp: { value: new THREE.Vector3() }, near: 0 }])) as Record<Place, { gain: { value: number }; lamp: { value: THREE.Vector3 }; near: number }>;
 const U = {
-  toyGain: { value: TOY_GAIN.lamplit },
   toySat: { value: 0.5 }, // the cube map sees the orange floor; the toys sit on the white rug
   toySpecGain: { value: 1.0 },
   toySheen: { value: 0.5 },
   litSheen: { value: 1.0 },
   glossOn: { value: 1 },
   drawn: { value: 0 }, // 0: the curtains open .. 1: drawn (window.ts)
+  lamp: { value: 0 }, // the ceiling light: 0 off .. its power in this mood (ceiling.ts)
 };
 
-/** Loose toys and the pile: lit by the room cube map, boosted per mood; half its reflection on paint and wood. */
-function patchLoose(mat: THREE.MeshStandardMaterial) {
+/** Loose toys and the pile: lit by the room cube map, boosted per mood; half its reflection on paint and wood. The
+ *  ceiling light comes on top, from above and off the walls. */
+function patchLoose(mat: THREE.MeshStandardMaterial, place: Place) {
   const prev = mat.onBeforeCompile;
   const tinted = mat.customProgramCacheKey() === 'pf_pile_tint';
   mat.onBeforeCompile = (sh, r) => {
@@ -247,42 +262,42 @@ function patchLoose(mat: THREE.MeshStandardMaterial) {
       THREE.ShaderChunk.lights_fragment_maps
         .replace(
           'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
-          'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * mix( pfSheen, 1.0, metalnessFactor ) * mix( 1.0, pfToyGain, pfSpecGain * smoothstep( 0.35, 0.5, material.roughness ) );',
+          'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * mix( pfSheen, 1.0, metalnessFactor ) * mix( 1.0, pfToyGain, pfSpecGain * smoothstep( 0.35, 0.5, material.roughness ) ) + pfLamp * 0.14 * mix( pfSheen, 1.0, metalnessFactor );',
         )
         .replace(
           'iblIrradiance += getIBLIrradiance( geometryNormal );',
-          'vec3 pfIrr = getIBLIrradiance( geometryNormal );\n\tpfIrr = mix( vec3( dot( pfIrr, vec3( 0.2126, 0.7152, 0.0722 ) ) ), pfIrr, pfToySat );\n\tiblIrradiance += pfIrr * pfToyGain;',
+          'vec3 pfIrr = getIBLIrradiance( geometryNormal );\n\tpfIrr = mix( vec3( dot( pfIrr, vec3( 0.2126, 0.7152, 0.0722 ) ) ), pfIrr, pfToySat );\n\tiblIrradiance += pfIrr * pfToyGain + pfLamp * ( 0.62 + 0.38 * inverseTransformDirection( geometryNormal, viewMatrix ).y );',
         ),
     );
-    Object.assign(sh.uniforms, { pfSheen: U.toySheen, pfToyGain: U.toyGain, pfToySat: U.toySat, pfSpecGain: U.toySpecGain });
-    sh.fragmentShader = 'uniform float pfSheen;\nuniform float pfToyGain;\nuniform float pfToySat;\nuniform float pfSpecGain;\n' + sh.fragmentShader;
+    Object.assign(sh.uniforms, { pfSheen: U.toySheen, pfToyGain: at[place].gain, pfLamp: at[place].lamp, pfToySat: U.toySat, pfSpecGain: U.toySpecGain });
+    sh.fragmentShader = 'uniform float pfSheen;\nuniform vec3 pfLamp;\nuniform float pfToyGain;\nuniform float pfToySat;\nuniform float pfSpecGain;\n' + sh.fragmentShader;
   };
   mat.customProgramCacheKey = () => 'pf_loose_' + (tinted ? 'tint' : 'plain');
   mat.needsUpdate = true;
 }
 
 type Tex = { value: THREE.Texture };
-type GlossUniforms = { tex: Tex; scale: { value: number }; /** the same with the curtains drawn, and that light */ tex2: Tex; scale2: { value: number }; light2: Tex; lightScale2: { value: number } };
+type GlossUniforms = { tex: Tex; scale: { value: number }; /** the same with the curtains drawn, and that light */ tex2: Tex; scale2: { value: number }; light2: Tex; lightScale2: { value: number }; /** the ceiling light's own */ lampTex: Tex; lampScale: { value: number }; lampGloss: Tex; lampGlossScale: { value: number } };
 /** Lightmapped room surfaces: light = scale * texel^4; the baked sheen added on top. As the curtains are drawn, both
  *  become the ones baked behind them. */
 function patchLightmapped(mat: THREE.MeshStandardMaterial): GlossUniforms {
-  const gloss: GlossUniforms = { tex: { value: BLACK }, scale: { value: 0 }, tex2: { value: BLACK }, scale2: { value: 0 }, light2: { value: BLACK }, lightScale2: { value: 0 } };
+  const gloss: GlossUniforms = { tex: { value: BLACK }, scale: { value: 0 }, tex2: { value: BLACK }, scale2: { value: 0 }, light2: { value: BLACK }, lightScale2: { value: 0 }, lampTex: { value: BLACK }, lampScale: { value: 0 }, lampGloss: { value: BLACK }, lampGlossScale: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <lights_fragment_maps>',
       'vec3 pfG = vec3( 0.0 );\n' +
         THREE.ShaderChunk.lights_fragment_maps
-          .replace('lightMapTexel.rgb * lightMapIntensity', 'mix( pow( lightMapTexel.rgb, vec3( 4.0 ) ) * lightMapIntensity, pow( texture2D( pfLight2, vLightMapUv ).rgb, vec3( 4.0 ) ) * pfLightScale2, pfDrawn )')
-          .replace('vec3 lightMapIrradiance', 'pfG = mix( pfGlossScale * pow( texture2D( pfGloss, vLightMapUv ).rgb, vec3( 4.0 ) ), pfGlossScale2 * pow( texture2D( pfGloss2, vLightMapUv ).rgb, vec3( 4.0 ) ), pfDrawn );\n\tvec3 lightMapIrradiance')
+          .replace('lightMapTexel.rgb * lightMapIntensity', 'mix( pow( lightMapTexel.rgb, vec3( 4.0 ) ) * lightMapIntensity, pow( texture2D( pfLight2, vLightMapUv ).rgb, vec3( 4.0 ) ) * pfLightScale2, pfDrawn ) + pfLampOn * pfLampScale * pow( texture2D( pfLampTex, vLightMapUv ).rgb, vec3( 4.0 ) )')
+          .replace('vec3 lightMapIrradiance', 'pfG = mix( pfGlossScale * pow( texture2D( pfGloss, vLightMapUv ).rgb, vec3( 4.0 ) ), pfGlossScale2 * pow( texture2D( pfGloss2, vLightMapUv ).rgb, vec3( 4.0 ) ), pfDrawn ) + pfLampOn * pfLampGlossScale * pow( texture2D( pfLampGloss, vLightMapUv ).rgb, vec3( 4.0 ) );\n\tvec3 lightMapIrradiance')
           .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
           .replace(
             'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
             'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * mix( pfSheen, 1.0, metalnessFactor ) * ( 1.0 - pfGlossOn );',
           ),
     );
-    Object.assign(sh.uniforms, { pfSheen: U.litSheen, pfGlossOn: U.glossOn, pfGloss: gloss.tex, pfGlossScale: gloss.scale, pfDrawn: U.drawn, pfGloss2: gloss.tex2, pfGlossScale2: gloss.scale2, pfLight2: gloss.light2, pfLightScale2: gloss.lightScale2 });
+    Object.assign(sh.uniforms, { pfSheen: U.litSheen, pfGlossOn: U.glossOn, pfGloss: gloss.tex, pfGlossScale: gloss.scale, pfDrawn: U.drawn, pfGloss2: gloss.tex2, pfGlossScale2: gloss.scale2, pfLight2: gloss.light2, pfLightScale2: gloss.lightScale2, pfLampOn: U.lamp, pfLampTex: gloss.lampTex, pfLampScale: gloss.lampScale, pfLampGloss: gloss.lampGloss, pfLampGlossScale: gloss.lampGlossScale });
     sh.fragmentShader =
-      'uniform float pfSheen;\nuniform float pfGlossOn;\nuniform sampler2D pfGloss;\nuniform float pfGlossScale;\nuniform float pfDrawn;\nuniform sampler2D pfGloss2;\nuniform float pfGlossScale2;\nuniform sampler2D pfLight2;\nuniform float pfLightScale2;\n' +
+      'uniform float pfSheen;\nuniform float pfGlossOn;\nuniform sampler2D pfGloss;\nuniform float pfGlossScale;\nuniform float pfDrawn;\nuniform sampler2D pfGloss2;\nuniform float pfGlossScale2;\nuniform sampler2D pfLight2;\nuniform float pfLightScale2;\nuniform float pfLampOn;\nuniform sampler2D pfLampTex;\nuniform float pfLampScale;\nuniform sampler2D pfLampGloss;\nuniform float pfLampGlossScale;\n' +
       sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += pfG * pfGlossOn;\n#include <opaque_fragment>');
   };
   mat.customProgramCacheKey = () => 'pf_lightmap_pow4';
@@ -306,6 +321,12 @@ export type LoadedRoom = {
   dim: (mood: Mood) => Promise<void>;
   /** how far the curtains are drawn, 0 .. 1 */
   setDrawn: (k: number) => void;
+  /** fetches the ceiling light's own light */
+  lamp: () => Promise<void>;
+  /** how far the ceiling light is on, 0 .. 1 */
+  setLamp: (k: number) => void;
+  /** the object the visitor has open: it keeps enough light to be read in a shady room */
+  near: (id: string | null, dt: number) => void;
   dispose: () => void;
   stats: { bytes: number; pieces: number };
 };
@@ -406,7 +427,7 @@ export async function loadRoom(
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       for (const mat of ([] as THREE.Material[]).concat(mesh.material) as THREE.MeshStandardMaterial[]) {
-        if (mat.emissiveIntensity > 0 && mat.emissive?.getHex() && mat.name !== 'MAT_controller_light') emissive.push({ mat, intensity: mat.emissiveIntensity });
+        if (mat.emissiveIntensity > 0 && mat.emissive?.getHex() && mat.name !== 'MAT_controller_light' && !LAMP_MATERIALS.includes(mat.name)) emissive.push({ mat, intensity: mat.emissiveIntensity });
         if (set && /^MAT_rt_/.test(mat.name) && mesh.geometry.attributes.uv1) {
           if (!mat.userData.pfLit) {
             mat.userData.pfLit = true;
@@ -414,7 +435,7 @@ export async function loadRoom(
           }
         } else if (!mat.userData.pfLoose) {
           mat.userData.pfLoose = true;
-          patchLoose(mat);
+          patchLoose(mat, PLACE_OF[group] ?? 'rug');
           loose.push(mat);
         }
       }
@@ -476,7 +497,7 @@ export async function loadRoom(
           };
           mat.customProgramCacheKey = () => 'pf_pile_tint';
         }
-        patchLoose(mat);
+        patchLoose(mat, 'rug');
         loose.push(mat);
         const inst = new THREE.InstancedMesh(mesh.geometry, mat, list.length);
         inst.name = `pile:${type}`;
@@ -519,8 +540,9 @@ export async function loadRoom(
   let envTex: THREE.Texture | null = null;
   const captureRoom = () => {
     // (always with the curtains open: how much less the toys get when they are drawn is a number of its own)
-    const k = U.drawn.value;
-    U.drawn.value = 0;
+    // (and so is what the ceiling light adds)
+    const k = U.drawn.value, lit3 = U.lamp.value;
+    U.drawn.value = U.lamp.value = 0;
     const was = looseRoots.map((o) => o.visible);
     for (const o of looseRoots) o.visible = false;
     for (const g of envOnly) if (!looseRoots.includes(groups.get(g)!)) groups.get(g)!.visible = true;
@@ -534,6 +556,7 @@ export async function loadRoom(
     looseRoots.forEach((o, i) => (o.visible = was[i]!));
     for (const g of envOnly) groups.get(g)!.visible = false;
     U.drawn.value = k;
+    U.lamp.value = lit3;
     envTex?.dispose();
     envTex = pmrem.fromCubemap(cubeRT.texture).texture;
   };
@@ -551,22 +574,41 @@ export async function loadRoom(
       gloss.scale2.value = g?.scale ?? 0;
     }
   };
+  let lampAt = 0;
   const toyLight = () => {
-    const left = manifest.drawn?.lightmaps[`shell_${now}`]?.toys ?? 1;
-    U.toyGain.value = TOY_GAIN[now] * (1 + (left - 1) * U.drawn.value);
+    U.lamp.value = lampAt * LAMP_POWER[now];
+    for (const p of PLACES) {
+      const { drawn, lamp } = manifest.places[p], left = Math.max(drawn[now], READING * at[p].near);
+      at[p].gain.value = TOY_GAIN[now] * (1 + (left - 1) * U.drawn.value);
+      at[p].lamp.value.fromArray(lamp).multiplyScalar(Math.PI * U.lamp.value);
+    }
+  };
+  const near = (id: string | null, dt: number) => {
+    const here: Place | null = !id ? null : /^(papers|desk)/.test(id) ? 'desk' : /^trophy/.test(id) ? 'shelf' : /^folder/.test(id) ? 'folder_box' : 'rug';
+    let moved = false;
+    for (const p of PLACES) {
+      const to = p === here ? 1 : 0, was = at[p].near;
+      at[p].near = to > was ? Math.min(to, was + dt / 700) : Math.max(to, was - dt / 700);
+      moved ||= at[p].near !== was;
+    }
+    if (moved) toyLight();
+  };
+  /** a set of maps that comes later, onto the graphics card now and not in the middle of the change */
+  const ready = (...sets: (typeof lightmaps)[]) => {
+    for (const set of sets)
+      for (const byMood of Object.values(set))
+        for (const { tex } of Object.values(byMood)) {
+          if (all.has(tex)) continue;
+          tex.anisotropy = aniso;
+          all.add(tex);
+          gl.initTexture(tex);
+        }
   };
   const dim = (mood: Mood) =>
     (dimming[mood] ??= (async () => {
-      const of = (m?: Record<string, MapEntry>) => Object.values(m ?? {}).filter((e) => e.mood === mood);
-      await Promise.all([maps(of(manifest.drawn?.lightmaps), darkLight, true), maps(of(manifest.drawn?.glossmaps), darkGloss, false)]);
-      for (const set of [darkLight, darkGloss])
-        for (const byMood of Object.values(set)) {
-          const t = byMood[mood]?.tex;
-          if (!t) continue;
-          t.anisotropy = aniso;
-          all.add(t);
-          gl.initTexture(t); // (on the graphics card now, not in the middle of the move)
-        }
+      const of = (m: Record<string, MapEntry>) => Object.values(m).filter((e) => e.mood === mood);
+      await Promise.all([maps(of(manifest.drawn.lightmaps), darkLight, true), maps(of(manifest.drawn.glossmaps), darkGloss, false)]);
+      ready(darkLight, darkGloss);
       useDrawn();
     })().catch((e) => {
       delete dimming[mood]; // (tried again the next time)
@@ -574,6 +616,29 @@ export async function loadRoom(
     }));
   const setDrawn = (k: number) => {
     U.drawn.value = k;
+    toyLight();
+  };
+
+  // ---- the ceiling light: what it adds
+  let lamping: Promise<void> | null = null;
+  const lamp = () =>
+    (lamping ??= (async () => {
+      const light: typeof lightmaps = {}, gloss: typeof glossmaps = {};
+      await Promise.all([maps(Object.values(manifest.ceiling.lightmaps), light, true), maps(Object.values(manifest.ceiling.glossmaps), gloss, false)]);
+      ready(light, gloss);
+      for (const { mat, set, gloss: u } of lit) {
+        const l = Object.values(light[set] ?? {})[0], g = mat.userData.pf_matte ? undefined : Object.values(gloss[set] ?? {})[0];
+        u.lampTex.value = l?.tex ?? BLACK;
+        u.lampScale.value = l ? l.scale * Math.PI : 0;
+        u.lampGloss.value = g?.tex ?? BLACK;
+        u.lampGlossScale.value = g?.scale ?? 0;
+      }
+    })().catch((e) => {
+      lamping = null; // (tried again the next time)
+      throw e;
+    }));
+  const setLamp = (k: number) => {
+    lampAt = k;
     toyLight();
   };
 
@@ -624,7 +689,7 @@ export async function loadRoom(
   };
 
   const agx = new AgxPass(await lutP);
-  return { room: { root, groups, colliders, clips, pile: pileData, setMood, dim, setDrawn, dispose, stats: { bytes, pieces } }, agx };
+  return { room: { root, groups, colliders, clips, pile: pileData, setMood, dim, setDrawn, lamp, setLamp, near, dispose, stats: { bytes, pieces } }, agx };
 }
 
 /** Everything that only shows later (the toys out of the box, the glint and letter overlays) is

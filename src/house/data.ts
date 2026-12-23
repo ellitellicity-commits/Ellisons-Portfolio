@@ -33,6 +33,7 @@ export const HOUSE_UI_KEYS = [
   'live.boxOpen',
   'live.allAway',
   // the 3D room (Step 5, #80)
+  'lampOn', 'lampOnly', 'lampOff',
   'see3d', 'flatHouse', 'loading', 'loaded', 'smoother',
 ] as const;
 

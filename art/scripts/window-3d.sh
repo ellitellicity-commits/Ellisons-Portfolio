@@ -7,7 +7,7 @@ set -e
 cd "$(dirname "$0")/../.."
 B=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}
 run() { script=$1; shift; "$B" -b scene.blend --scene Room --python "art/scripts/$script" -- "$@" 2>&1 \
-  | grep -E "^(LIGHTMAP|GLOSSMAP|DRAWN|LID|HIDDEN|ENCODED|  .*rug|EXPORTED|ISLAND|TRIS|PANO|BAKED|SAVED)|Error|Traceback" || true; }
+  | grep -E "^(LIGHTMAP|GLOSSMAP|DRAWN|LID|HIDDEN|ENCODED|  .*rug|EXPORTED|ISLAND|TRIS|PLACE|PANO|BAKED|SAVED)|Error|Traceback" || true; }
 
 for state in "" "--drawn"; do
   for pass in light gloss; do
@@ -23,6 +23,7 @@ for f in art/textures/bake/*.noisy.exr; do [ -e "$f" ] && mv "$f" art/textures/b
 "$B" -b --factory-startup --python art/scripts/denoise_lightmaps.py 2>&1 | grep -E "DENOISED|Error|Traceback|moved" || true
 for state in "" "--drawn"; do for pass in light gloss; do run bake_lightmaps.py --encode-only $state --pass $pass; done; done
 echo "== files"
+run bake_lightmaps.py --places
 run export_glb.py --only room-shell
 run build_outside_3d.py --samples 256
 run build_outside_3d.py --export --save

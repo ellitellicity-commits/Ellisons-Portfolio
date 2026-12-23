@@ -293,6 +293,10 @@ html[data-view='house'] body {
   bottom: 16px;
   z-index: 450;
 }
+.house-dim {
+  right: auto;
+  left: 16px;
+}
 
 /* ---------- panels: the real sections, on linen ---------- */
 .house-panel {

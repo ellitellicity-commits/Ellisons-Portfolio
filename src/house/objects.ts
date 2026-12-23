@@ -13,6 +13,7 @@ export type HouseAction =
   | { kind: 'section'; section: string; focus?: string; one?: boolean } // opens a panel (focus: an element id inside it; one: only that item, with See all)
   | { kind: 'leave'; url: string; title: string } // the bridge: the leave dialog
   | { kind: 'note' } // the welcome note on the wall: pops it out (#46)
+  | { kind: 'lamp' } // the 3D room's ceiling light, at its switch by the front door (owner, 2026-12-23, #101)
   | { kind: 'curtains' }; // the 3D room's curtains: drawn over the window, or open again (owner, 2026-12-22, #101)
 
 export type HouseObject = {
@@ -101,6 +102,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
   // the curtains, in the 3D room only: they change its light, there is nothing to read behind them, so the plain HTML
   // needs no equivalent. (The front door is shut and no longer an object: owner, 2026-12-22, #101)
   objects.push({ id: 'curtains', label: t('label.curtains'), action: { kind: 'curtains' }, group: 'curtains' });
+  objects.push({ id: 'light_switch', label: t('label.lightSwitch'), action: { kind: 'lamp' }, group: 'light_switch' });
   return objects;
 }
 

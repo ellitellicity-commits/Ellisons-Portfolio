@@ -1,5 +1,5 @@
 {
- "note": "Built by scripts/optimize-glb.ts (Step 4, #44). Lightmaps: KTX2 data (NoColorSpace) on TEXCOORD_1; light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png). glossmaps: the sheen as seen from the 2D camera (glossy direct + indirect with its colour, art/scripts/bake_lightmaps.py --pass gloss), same encoding and UV; added to the lightmapped surfaces as it is (no surface colour), in place of environment reflections. drawn: the same maps with the curtains drawn, fetched when they are (toys: how much light the rug keeps). outside.glb: the island beyond the window, its light in its corners (_lamp, _day, art/scripts/build_outside_3d.py). pile.glb: each prototype node matrix is its dequantization; piece matrix = piece TRS x node matrix.",
+ "note": "Built by scripts/optimize-glb.ts (Step 4, #44). Lightmaps: KTX2 data (NoColorSpace) on TEXCOORD_1; light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png). glossmaps: the sheen as seen from the 2D camera (glossy direct + indirect with its colour, art/scripts/bake_lightmaps.py --pass gloss), same encoding and UV; added to the lightmapped surfaces as it is (no surface colour), in place of environment reflections. drawn: the same maps with the curtains drawn, fetched when they are. ceiling: the ceiling light alone, to add to either mood. places: what the things that lie there get, as they are in no map: the share of the light left with the curtains drawn, and the ceiling light. outside.glb: the island beyond the window, its light in its corners (_lamp, _day, art/scripts/build_outside_3d.py). pile.glb: each prototype node matrix is its dequantization; piece matrix = piece TRS x node matrix.",
  "files": {
   "blocks-fine.glb": 548,
   "controller-fine.glb": 273,
@@ -23,18 +23,19 @@
   "toy-prints.glb": 132,
   "toybox.glb": 394,
   "trophies.glb": 502,
-  "lightmaps/glossmap_props_daylight.ktx2": 724,
+  "lightmaps/glossmap_props_daylight.ktx2": 725,
   "lightmaps/glossmap_props_lamplit.ktx2": 734,
-  "lightmaps/glossmap_shell_daylight.ktx2": 690,
-  "lightmaps/glossmap_shell_lamplit.ktx2": 733,
-  "lightmaps/lightmap_props_daylight.ktx2": 1764,
+  "lightmaps/glossmap_shell_daylight.ktx2": 633,
+  "lightmaps/glossmap_shell_lamplit.ktx2": 682,
+  "lightmaps/lightmap_props_daylight.ktx2": 1765,
   "lightmaps/lightmap_props_lamplit.ktx2": 2049,
-  "lightmaps/lightmap_shell_daylight.ktx2": 1832,
-  "lightmaps/lightmap_shell_lamplit.ktx2": 2126,
+  "lightmaps/lightmap_shell_daylight.ktx2": 1674,
+  "lightmaps/lightmap_shell_lamplit.ktx2": 1957,
   "outside/outside_door_daylight.ktx2": 206,
   "outside/outside_door_lamplit.ktx2": 167,
   "outside/outside_window_daylight.ktx2": 29,
-  "outside/outside_window_lamplit.ktx2": 17
+  "outside/outside_window_lamplit.ktx2": 17,
+  "lights.glb": 26
  },
  "lightmaps": {
   "shell_lamplit": {
@@ -60,7 +61,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 4.08155,
+   "scale": 4.08105,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },
@@ -87,7 +88,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 57.2592,
+   "scale": 57.2578,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   }
@@ -127,7 +128,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 1.71711,
+   "scale": 1.7729,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   },
@@ -143,7 +144,7 @@
     "mailbox",
     "bridge"
    ],
-   "scale": 5.95366,
+   "scale": 6.00059,
    "encoding": "pow4",
    "uv": "TEXCOORD_1"
   }
@@ -173,7 +174,7 @@
      "mailbox",
      "bridge"
     ],
-    "scale": 4.35229,
+    "scale": 4.38867,
     "encoding": "pow4",
     "uv": "TEXCOORD_1"
    },
@@ -200,7 +201,7 @@
      "mailbox",
      "bridge"
     ],
-    "scale": 85.0114,
+    "scale": 84.9844,
     "encoding": "pow4",
     "uv": "TEXCOORD_1"
    }
@@ -229,7 +230,7 @@
      "mailbox",
      "bridge"
     ],
-    "scale": 1.08605,
+    "scale": 1.15767,
     "encoding": "pow4",
     "uv": "TEXCOORD_1"
    },
@@ -256,10 +257,127 @@
      "mailbox",
      "bridge"
     ],
-    "scale": 2.78837,
+    "scale": 2.83213,
     "encoding": "pow4",
     "uv": "TEXCOORD_1"
    }
+  }
+ },
+ "ceiling": {
+  "lightmaps": {
+   "shell_on": {
+    "file": "lightmaps/ceilinglight_shell_on.ktx2",
+    "set": "shell",
+    "mood": "on",
+    "groups": [
+     "room-shell"
+    ],
+    "scale": 2.53887,
+    "encoding": "pow4",
+    "uv": "TEXCOORD_1"
+   },
+   "props_on": {
+    "file": "lightmaps/ceilinglight_props_on.ktx2",
+    "set": "props",
+    "mood": "on",
+    "groups": [
+     "furniture",
+     "extras",
+     "toybox",
+     "folderbox",
+     "mailbox",
+     "bridge"
+    ],
+    "scale": 3.98672,
+    "encoding": "pow4",
+    "uv": "TEXCOORD_1"
+   }
+  },
+  "glossmaps": {
+   "shell_on": {
+    "file": "lightmaps/ceilingsheen_shell_on.ktx2",
+    "set": "shell",
+    "mood": "on",
+    "groups": [
+     "room-shell"
+    ],
+    "scale": 0.125162,
+    "encoding": "pow4",
+    "uv": "TEXCOORD_1"
+   },
+   "props_on": {
+    "file": "lightmaps/ceilingsheen_props_on.ktx2",
+    "set": "props",
+    "mood": "on",
+    "groups": [
+     "furniture",
+     "extras",
+     "toybox",
+     "folderbox",
+     "mailbox",
+     "bridge"
+    ],
+    "scale": 0.651636,
+    "encoding": "pow4",
+    "uv": "TEXCOORD_1"
+   }
+  }
+ },
+ "places": {
+  "rug": {
+   "drawn": {
+    "lamplit": 0.5071,
+    "daylight": 0.2829
+   },
+   "lamp": [
+    0.2783,
+    0.2347,
+    0.1849
+   ]
+  },
+  "desk": {
+   "drawn": {
+    "lamplit": 0.8057,
+    "daylight": 0.0809
+   },
+   "lamp": [
+    0.7429,
+    0.6396,
+    0.5239
+   ]
+  },
+  "shelf": {
+   "drawn": {
+    "lamplit": 0.6318,
+    "daylight": 0.1158
+   },
+   "lamp": [
+    1.0723,
+    0.9219,
+    0.7495
+   ]
+  },
+  "folder_box": {
+   "drawn": {
+    "lamplit": 0.5615,
+    "daylight": 0.1198
+   },
+   "lamp": [
+    0.1559,
+    0.107,
+    0.0721
+   ]
+  },
+  "door": {
+   "drawn": {
+    "lamplit": 0.5103,
+    "daylight": 0.275
+   },
+   "lamp": [
+    0.177,
+    0.1422,
+    0.1094
+   ]
   }
  }
 }

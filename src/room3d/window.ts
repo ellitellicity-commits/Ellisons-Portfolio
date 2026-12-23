@@ -16,16 +16,23 @@ export function islandMaterial(lamp: number, day: number) {
   return new THREE.ShaderMaterial({
     uniforms: { ...isle, peaks: { value: new THREE.Vector2(lamp, day) } },
     vertexShader: `attribute vec3 _lamp; attribute vec3 _day; attribute float _sway;
-      uniform float day; uniform float wind; uniform float clock; uniform vec2 peaks; varying vec3 vLight;
+      uniform float day; uniform float wind; uniform float clock; uniform vec2 peaks; varying vec3 vLight; varying vec3 vAt;
       void main() {
         vLight = mix(_lamp * _lamp * peaks.x, _day * _day * peaks.y, day);
         vec4 at = modelMatrix * vec4(position, 1.0);
         float by = at.x * 0.55 + at.z * 0.8;
         at.x += _sway * wind * (0.7 + 0.3 * sin(clock * 2.3 + by * 2.1)) * sin(clock * 1.15 + by) * 0.05;
         at.z += _sway * wind * sin(clock * 0.9 + by * 1.4) * 0.03;
+        vAt = at.xyz;
         gl_Position = projectionMatrix * viewMatrix * at;
       }`,
-    fragmentShader: 'varying vec3 vLight; void main() { gl_FragColor = vec4(vLight, 1.0); }',
+    // only where the visitor looks at it through the window, never in a hairline gap between two walls
+    fragmentShader: `varying vec3 vLight; varying vec3 vAt;
+      void main() {
+        vec3 p = mix(cameraPosition, vAt, (-0.05 - cameraPosition.x) / (vAt.x - cameraPosition.x));
+        if (p.y < 0.93 || p.y > 2.07 || p.z < -3.17 || p.z > -2.25) discard;
+        gl_FragColor = vec4(vLight, 1.0);
+      }`,
     side: THREE.DoubleSide,
     toneMapped: false,
   });
