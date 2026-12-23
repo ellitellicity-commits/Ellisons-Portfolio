@@ -54,7 +54,7 @@ export default function PadPopup({ title, t, label, vw, vh, art, onClose }: Prop
   }, []);
   const go = (n: number) => {
     if (n === at || !all[n]) return;
-    sound.play('theme-chain-tick');
+    sound.play('controller-click');
     does(n < at ? 1 : -1);
     setAt(n);
   };
