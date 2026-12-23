@@ -19,8 +19,8 @@ ONLY = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv
 OUT = "/Users/eldigardonaz/Portfolio-Forge/art/exports/house2d/raw/papers"
 # name: (object, turn (degrees), width and height (m), px wide, middle's height (m))
 SHOTS = {
-    "soccer": ("soccer", (16, 0, -20), 0.205, 0.145, 760, 0.045),
-    "volleyball": ("volleyball", (12, 0, -20), 0.205, 0.17, 760, 0.066),
+    "soccer": ("soccer", (16, 0, -20), 0.225, 0.15, 760, 0.042),
+    "volleyball": ("volleyball", (12, 0, -20), 0.225, 0.172, 760, 0.066),
     "hci": ("hci", (0, 0, 8), 0.19, 0.17, 760, 0.012),
     "uiux": ("uiux", (10, 0, 16), 0.205, 0.15, 760, 0.004),
     "friends": ("friends", (12, 0, -6), 0.18, 0.12, 760, 0.044),
@@ -35,7 +35,7 @@ for g in ("education", "interests"):
     inv = Matrix.Rotation(math.pi / 2, 4, "X") @ root.matrix_world.inverted()  # from above: what was up faces us
     sets = {f"{g}_folder": ("__folder", "__tab_label", "__tab_text"), "clip": ("__clip", "__clip_handles")}
     if g == "education":
-        sets.update({f"crest_{s}": tuple(k.name[len(root.name):] for k in root.children_recursive if k.name.startswith(f"{root.name}__print_{s}_") and "_lines" not in k.name and "_school" not in k.name) for s in ("york", "algoma")})
+        sets.update({f"crest_{s}": tuple(k.name[len(root.name):] for k in root.children_recursive if k.name.startswith((f"{root.name}__print_{s}_shield", f"{root.name}__print_{s}_emblem"))) for s in ("york", "algoma")})
     for name, ends in sets.items():
         if f"paperprop__{name}" in D:
             continue

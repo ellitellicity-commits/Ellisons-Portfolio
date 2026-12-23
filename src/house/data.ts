@@ -13,7 +13,7 @@ export const HOUSE_UI_KEYS = [
   'putBack',
   'mail.hello', 'mail.write', 'mail.writing', 'mail.again', 'mail.fields', 'mail.full', 'mail.failed',
   'papers.pick', 'papers.list', 'papers.next', 'papers.count',
-  'project.golazo', 'project.next', 'project.prev', 'project.count',
+  'project.golazo', 'project.all',
   'flask.more', 'flask.again', 'flask.wake', 'flask.paper.1', 'flask.paper.2', 'flask.paper.3', 'flask.ra.1', 'flask.ra.2', 'flask.ra.3', 'flask.ra.4',
   'seeAll',
   'label.toyboxClose',
