@@ -124,7 +124,7 @@ export default function CloseUp({ file, width, parts: flat, objects, sw, sh, bac
         />
       )}
       {/* (while the part moves, its outline at rest would stand empty: it comes back as the part settles) */}
-      {ring && !frame?.startsWith(hot!) && !laptop && (
+      {ring && !live && !frame?.startsWith(hot!) && !laptop && (
         <img
           key={`ring-${hot}`}
           className="house-closeup-ring"

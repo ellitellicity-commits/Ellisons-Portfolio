@@ -59,11 +59,13 @@ export class ContactShadows {
   private readonly s = new THREE.Vector3();
   private readonly at = new THREE.Vector3();
   private changed = false;
+  private readonly was: Float32Array; // where each was when its shadow was last worked out
 
   constructor(
     count: number,
     private readonly floorY: (x: number, z: number) => number,
   ) {
+    this.was = new Float32Array(count * 8).fill(-1);
     const geometry = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     this.shape = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute('shape', this.shape);
@@ -98,6 +100,11 @@ export class ContactShadows {
 
   /** Thing number `i` is here now; no box: it is not seen, so it has no shadow. */
   set(i: number, box: Bounds | null, p?: THREE.Vector3, q?: THREE.Quaternion) {
+    // (nothing moved: nothing is worked out or sent to the graphics card again)
+    const k = i * 8, was = this.was;
+    const now = box && p && q ? [1, p.x, p.y, p.z, q.x, q.y, q.z, q.w] : [0, 0, 0, 0, 0, 0, 0, 0];
+    if (now.every((x, j) => was[k + j] === Math.fround(x))) return;
+    was.set(now, k);
     this.changed = true;
     if (!box || !p || !q) return void this.shape.setW(i, 0);
     // (its own place is near enough its middle to tell the rug from the boards)

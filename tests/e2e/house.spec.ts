@@ -1,6 +1,6 @@
 // The 2D house (Step 3, #41) against the built site. ?view=house works before and after the
 // house ships (HOUSE_SHIPPED), so these run either way.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Locator } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 /** Open the house and wait until the loading screen has blurred away. */
@@ -1426,10 +1426,13 @@ test.describe('2D house on phones @phone', () => {
  *  over a second, and the room moves on by at most 100 ms with each. Only what happens is checked, never how it looks. */
 const drawSmall = (page: Page) =>
   page.evaluate(() => {
-    const r = (window as unknown as { __room3d: { gl: { setPixelRatio(n: number): void }; agx: { setSize(w: number, h: number): void } } }).__room3d;
+    const r = (window as unknown as { __room3d: { gl: { setPixelRatio(n: number): void }; full: { current: [number, number] } } }).__room3d;
     r.gl.setPixelRatio(0.1);
-    r.agx.setSize(96, 60);
+    r.full.current = [96, 60];
   });
+
+/** What it fades in with is over: a colour is only itself at full strength. */
+const settled = (el: Locator) => expect.poll(() => el.evaluate((n) => n.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity).length)).toBe(0);
 
 test.describe('3D room (preview builds)', () => {
   test('"See it in 3D" loads the room over the house, and "Flat house" goes back', async ({ page }) => {
@@ -1533,6 +1536,7 @@ test.describe('3D room (preview builds)', () => {
     expect(readme!.x).toBeGreaterThan(files!.x + files!.width); // side by side, on the folder's two sheets
     await popup.locator('.dir > summary', { hasText: 'assets/' }).first().click();
     await expect(popup.getByText('GOLAZO26_Banner.png')).toBeVisible();
+    await settled(popup);
     const axe = await new AxeBuilder({ page }).include('.fold-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(axe.violations).toEqual([]);
     await popup.getByRole('button', { name: 'Put it back' }).click();
@@ -1553,6 +1557,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(popup.locator('.title')).toHaveText('Runonrise (R.I.S.E CRM)');
     await expect(popup.locator('.rr-parts > p')).toHaveCount(4);
     await expect(popup.getByRole('link', { name: /Visit Runonrise/ })).toBeVisible();
+    await settled(popup);
     const heroAxe = await new AxeBuilder({ page }).include('.fold-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(heroAxe.violations).toEqual([]);
     await popup.getByRole('button', { name: 'Put it back' }).click();
@@ -1595,6 +1600,8 @@ test.describe('3D room (preview builds)', () => {
     await expect.poll(async () => (await real()).seen, slow).toBe(false);
     await expect.poll(() => shows('face_eyes_happy'), slow).toBe(true);
     await page.keyboard.press('Escape');
+    await expect(objectButton(page, /^Paper flask/)).toBeFocused(slow);
+    await objectButton(page, /^Toy box/).focus(); // (with the keyboard's focus on it, it leans)
     await expect.poll(real, slow).toEqual(lay);
     expect(await shows('fine_flask_paper')).toBe(false);
   });

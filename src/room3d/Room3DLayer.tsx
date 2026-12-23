@@ -44,7 +44,7 @@ export default function Layer({
   /** filled with the toys the room flies with real physics (their landing sounds come from here) */
   physical: Set<string>;
   onLand: (toy: string, bounce: number) => void;
-} & Pick<Room3DProps, 'hands' | 'onMoved' | 'onBoxed' | 'onSound'>) {
+} & Pick<Room3DProps, 'aim' | 'hands' | 'onMoved' | 'onBoxed' | 'onSound'>) {
   // the camera frames the object whose panel is open; the index is the nameplate's
   const { panel, ...rest } = house;
   const focus = panel ? (panel.kind === 'section' ? panel.by : 'nameplate') : null;

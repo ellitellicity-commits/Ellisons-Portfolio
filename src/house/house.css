@@ -81,9 +81,9 @@ html[data-view='house'] body {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* its focus ring is its own silhouette (.house-outline; in the 3D room, room3d/things.ts), never a box round it */
 .house-object:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .house-label.is-name {
@@ -1260,34 +1260,9 @@ html[data-room3d='on'] .house-backdrop {
 html[data-room3d='on']:not([data-outside]) .house {
   background: #0b0b10;
 }
-/* the hover and focus outline stays: at the home camera the room is the same Blender view, so the
-   2D silhouette sits on the 3D object (it is the visible focus ring too) */
-html[data-room3d='on'] .house-outline {
-  visibility: visible;
-}
-html[data-room3d-away] .house-outline {
-  visibility: hidden;
-}
-/* a toy thrown or knocked off its pad in the 3D room (#80, object 7): its outline where it lies now */
-.house-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  visibility: visible;
-  pointer-events: none;
-  z-index: 500;
-}
-.house-ring polygon {
-  fill: none;
-  stroke: var(--focus);
-  stroke-width: 3px;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-html[data-room3d-away] .house-ring {
-  visibility: hidden;
+/* what is pointed at has its ring in the picture itself (room3d/things.ts): between the objects, no hand */
+html[data-room3d='on'] .house-stage[data-miss] .house-object {
+  cursor: default;
 }
 /* the toys are picked up by touch too: the page must not scroll or zoom under the finger */
 html[data-room3d='on'] .house-object {
