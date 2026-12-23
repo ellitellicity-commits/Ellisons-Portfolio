@@ -339,6 +339,106 @@ test.describe('2D house', () => {
     await expect(box).toBeFocused();
   });
 
+  test('on the desk an opened paper slides out from under its clip, and back (#80)', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Interests papers/).focus(); // (the welcome note lies over it at first)
+    await page.keyboard.press('Enter');
+    const closeup = page.locator('.house-closeup'), shown = closeup.locator('.house-closeup-frame[data-on]');
+    const papers = closeup.getByRole('button', { name: /^Interests papers/ });
+    await expect(papers).toBeFocused();
+    await expect(shown).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-panel #interests')).toBeVisible();
+    await expect(shown).toHaveAttribute('data-frame', 'papers_interests__slid_3');
+    await page.keyboard.press('Escape');
+    await expect(shown).toHaveCount(0);
+    await expect(papers).toBeFocused();
+  });
+
+  test('the laptop opens, its screen types real Java, its coursework is on it too, and it shuts again (#80, #100)', async ({ page }) => {
+    await enter(page);
+    const laptop = objectButton(page, /^Laptop/);
+    await laptop.focus();
+    await page.keyboard.press('Enter');
+    const closeup = page.locator('.house-closeup'), screen = page.locator('.lap-popup');
+    await expect(closeup.locator('[data-id="desk_laptop"]')).toBeFocused();
+    await expect(screen).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-panel')).toHaveCount(0); // no panel at the side (#100): the words are on the laptop itself
+    await expect(screen.locator('#coursework .sticker')).toHaveCount(8);
+    await expect(closeup.locator('[data-frame="desk_laptop__open"]')).toHaveAttribute('data-on', 'true');
+    await expect(screen.locator('.lap-editor[aria-hidden="true"]')).toBeVisible();
+    await expect(screen).toContainText('package pomodorocritter;');
+    // it lies on the laptop's own display, all of it in the window, and is large enough to read
+    const a = (await screen.boundingBox())!, [w, h] = [page.viewportSize()!.width, page.viewportSize()!.height];
+    expect(a.width / a.height).toBeCloseTo(1.6, 1);
+    expect(a.width).toBeGreaterThan(w * 0.5);
+    expect(a.y).toBeGreaterThan(0);
+    expect(a.y + a.height).toBeLessThan(h);
+    const sizes = await screen.evaluate((el) => { const k = el.getBoundingClientRect().width / 960; return ['.lap-code pre', '.used-in', '.sticker', '.pg-line', '.pg-play'].map((q) => parseFloat(getComputedStyle(el.querySelector(q)!).fontSize) * k); });
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+    await page.keyboard.press('Escape');
+    await expect(screen).toHaveCount(0);
+    await expect(closeup.locator('.house-closeup-frame[data-on]')).toHaveCount(0);
+    await expect(closeup.locator('[data-id="desk_laptop"]')).toBeFocused();
+  });
+
+  test('the plant game on the laptop: a round by keyboard, a wrong guess, the best time, and Escape (#97)', async ({ page }) => {
+    await enter(page);
+    await objectButton(page, /^Laptop/).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-closeup [data-id="desk_laptop"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    const game = page.getByRole('group', { name: 'Planty Foods' }), said = game.getByRole('status');
+    const play = game.getByRole('button', { name: 'Play' });
+    await play.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.lap-editor')).toBeHidden();
+    await expect(game.getByRole('button', { name: 'Pour milk on it' })).toBeFocused();
+    for (const b of await game.locator('.pg-grid button').all()) expect(Math.min((await b.boundingBox())!.width, (await b.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('ArrowRight');
+    await expect(game.getByRole('button', { name: 'Play it a song' })).toBeFocused();
+    // Escape ends the round, and only the round
+    await page.keyboard.press('Escape');
+    await expect(play).toBeFocused();
+    await expect(page.locator('.lap-popup')).toBeVisible();
+    await page.keyboard.press('Enter');
+    // both bars are there; a wrong thing lowers them, full bloom fills them
+    const health = game.getByRole('meter', { name: 'Health' }), happy = game.getByRole('meter', { name: 'Happiness' });
+    await expect(health).toHaveAttribute('aria-valuenow', '40');
+    await expect(happy).toBeVisible();
+    const gives: Record<string, string> = { 'some milk': 'Pour milk on it', 'a song': 'Play it a song', 'a cup of coffee': 'Give it a cup of coffee', 'a bedtime story': 'Read it a bedtime story', sunglasses: 'Put sunglasses on it', 'a joke': 'Tell it a joke', 'a tiny scarf': 'Knit it a tiny scarf' };
+    for (let i = 0; i < 5; i++) {
+      await expect(said).toHaveText(/^It's in the mood for /);
+      const thing = (await said.textContent())!.replace("It's in the mood for ", '');
+      if (i === 1) {
+        await game.getByRole('button', { name: Object.entries(gives).find(([k]) => k !== thing)![1] }).press('Enter');
+        await expect(said).toHaveText(`Not now! It wants ${thing}`);
+        await expect(health).toHaveAttribute('aria-valuenow', '42'); // 40, 12 more for the first, 10 less for this
+        await expect(game.locator('.pg-plant')).toHaveAttribute('data-stage', '1');
+        await expect(said).toHaveText(`It's in the mood for ${thing}`);
+      }
+      await game.getByRole('button', { name: gives[thing]! }).press('Enter');
+      await expect(game.locator('.pg-plant')).toHaveAttribute('data-stage', String(i + 1));
+    }
+    await expect(said).toHaveText(/^Full bloom in \d+\.\d seconds!$/);
+    await expect(game.getByRole('button', { name: 'Play again' })).toBeFocused();
+    await expect(page.locator('.lap-editor')).toBeVisible();
+    expect(Number(await page.evaluate(() => localStorage.getItem('pf:plant-best')))).toBeGreaterThan(1000);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.lap-popup')).toHaveCount(0);
+  });
+
+  test('under reduced motion the laptop is simply open, its code already there (#80)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await objectButton(page, /^Laptop/).click();
+    await expect(page.locator('.house-closeup [data-id="desk_laptop"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.lap-editor')).toHaveAttribute('data-typed', 'true');
+    await expect(page.locator('.lap-popup')).toContainText('public void resetTo(int seconds)');
+  });
+
   test('the trophy shelf cuts to its close-up; each trophy opens its own achievement (#50)', async ({ page }) => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note covers the shelf until it goes back on the wall
@@ -401,7 +501,7 @@ test.describe('2D house', () => {
       expect(hit, `sticker_${id} takes the tap at its centre`).toBe(true);
     }
     await closeup.getByRole('button', { name: 'PyTorch · Coursework and extras' }).click();
-    const panel = page.locator('.house-panel');
+    const panel = page.locator('.lap-popup');
     await expect(panel.locator('#skill-pytorch')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
@@ -412,7 +512,7 @@ test.describe('2D house', () => {
     await objectButton(page, /^Education papers/).click();
     await expect(closeup.locator('[data-id="papers_education"]')).toBeFocused();
     await closeup.getByRole('button', { name: 'Education papers · Education' }).click();
-    await expect(panel.locator('#education')).toBeVisible();
+    await expect(page.locator('.house-panel').locator('#education')).toBeVisible();
   });
 
   test('choosing a toy section in All sections leaves the toy box shut (#50)', async ({ page }) => {
@@ -926,6 +1026,32 @@ test.describe('2D house on phones @phone', () => {
     expect(cap.y + cap.height).toBeLessThanOrEqual(bar.y);
   });
 
+  test('on a phone the laptop\'s popup fills the screen: the typing, the coursework, the game (#80, #100) @phone', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape'); // the welcome note goes back on the wall
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await objectButton(page, /^Laptop/).click();
+    const laptop = page.locator('.house-closeup [data-id="desk_laptop"]');
+    await expect(laptop).toBeFocused();
+    await page.keyboard.press('Enter');
+    const screen = page.locator('.lap-popup');
+    await expect(screen).toContainText('package');
+    await expect(page.locator('.house-panel')).toHaveCount(0);
+    await expect(screen.locator('.lap-editor')).toBeInViewport({ ratio: 0.9 });
+    await expect(screen.locator('#coursework .sticker').first()).toBeInViewport();
+    // the plant game (#97): a whole round fits the screen, its buttons large enough to tap
+    await screen.getByRole('button', { name: 'Play' }).click();
+    await expect(screen.locator('.pg-grid button')).toHaveCount(8);
+    for (const b of await screen.locator('.pg-grid button').all()) expect(Math.min((await b.boundingBox())!.width, (await b.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+    await expect(screen.locator('.pg')).toBeInViewport({ ratio: 0.99 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await screen.getByRole('button', { name: 'Stop' }).click();
+    await expect(screen.getByRole('button', { name: 'Play' })).toBeFocused();
+    await expect(screen.getByRole('button', { name: 'Play' })).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(screen).toHaveCount(0);
+  });
+
   test('the photos lift off the prints into the gallery, and fly back (#80, #94) @phone', async ({ page }) => {
     await checkPhotoFlight(page);
   });
@@ -988,6 +1114,33 @@ test.describe('3D room (preview builds)', () => {
     await page.keyboard.press('Escape');
     await expect(closeup).toHaveCount(0, slow);
     await expect(shelf).toBeFocused(slow);
+  });
+
+  test('in 3D the camera leans over the desk; a paper opens there, and the laptop with its live screen (#80)', async ({ page }) => {
+    test.setTimeout(300000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    const slow = { timeout: 30000 };
+    await objectButton(page, /^Education papers/).focus();
+    await page.keyboard.press('Enter');
+    const closeup = page.locator('.house-closeup.is-live');
+    await expect(closeup.locator('.house-closeup-part')).toHaveCount(11, slow);
+    await expect(closeup.locator('.house-closeup-art, .house-closeup-frame')).toHaveCount(0); // the real ones, no picture over them
+    const education = closeup.locator('[data-id="papers_education"]');
+    await expect(education).toBeFocused(slow);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.house-panel #education')).toBeVisible(slow);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-panel')).toHaveCount(0, slow);
+    await expect(education).toBeFocused(slow);
+    await closeup.locator('[data-id="desk_laptop"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.lap-popup')).toContainText('package', { timeout: 120000 }); // (at under one frame a second, the typing itself comes late)
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.lap-popup')).toHaveCount(0, slow);
   });
 
   test('the workbench shows the trophies on their own, in 3D and as the flat house frames (#80)', async ({ page }) => {

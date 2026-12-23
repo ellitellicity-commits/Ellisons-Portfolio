@@ -17,6 +17,10 @@ type Pose = { pos: THREE.Vector3; target: THREE.Vector3; h: number };
  *  axes): the same place and lens as the render, so the close-up's buttons lie on the real things. */
 export const SHOTS: Record<string, Pose> = {
   trophy_shelf: { pos: new THREE.Vector3(2.73, 1.52, -2.28), target: new THREE.Vector3(2.73, 1.44, -3.4), h: 48.4555 }, // 40 mm
+  desk: { pos: new THREE.Vector3(2.73, 1.56, -2.6), target: new THREE.Vector3(2.73, 1.56 - 0.78564, -2.6 - 0.61869), h: 50.6924 }, // 38 mm, leaning over it
+  // straight at the open laptop's display (render_laptop_frames.py prints it): an upright rectangle in the view,
+  // so the live screen that lies on it stays sharp
+  desk_laptop: { pos: new THREE.Vector3(2.99, 1.0888, -2.9596), target: new THREE.Vector3(2.99, 0.839, -3.3923), h: 50.6924 },
 };
 const half = (deg: number) => Math.tan(THREE.MathUtils.degToRad(deg / 2));
 /** The stage keeps the render's 16:10, so this is the render's own vertical view; at any other aspect the
@@ -54,13 +58,14 @@ export class CameraRig {
    * Frame `obj` (its bounding box) from the 2D house camera's side of it, filling about `fill` of
    * the view's height, and shifted so it sits in the middle of the room left of a panel `panelFrac`
    * of the view wide. `camera` gives the field of view and aspect.
+   *  `from`: looked at from a close-up's own side (SHOTS), not from the middle of the room.
    */
-  focus(obj: THREE.Object3D | null, camera: THREE.PerspectiveCamera, panelFrac = 0, fill = 0.42) {
+  focus(obj: THREE.Object3D | null, camera: THREE.PerspectiveCamera, panelFrac = 0, fill = 0.42, from?: Pose) {
     if (!obj && !this.to && this.t >= 1) return; // home already: the house's buttons stay where they are
     if (!obj) {
       this.go(null);
     } else {
-      const h = this.to?.h ?? CAM_HFOV; // through the lens it has now
+      const h = from?.h ?? this.to?.h ?? CAM_HFOV; // through the lens it has now
       const box = new THREE.Box3().setFromObject(obj);
       const centre = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
@@ -68,8 +73,8 @@ export class CameraRig {
       const vfov = THREE.MathUtils.degToRad(heightOf(h, camera.aspect));
       const dist = Math.max(0.35, radius / Math.tan((vfov * fill) / 2));
       // look at it along the 2D camera's own direction, a little more from above
-      const dir = centre.clone().sub(CAM_POS).normalize();
-      dir.y = Math.min(dir.y, -0.38);
+      const dir = from ? from.target.clone().sub(from.pos) : centre.clone().sub(CAM_POS).normalize();
+      if (!from) dir.y = Math.min(dir.y, -0.38);
       dir.normalize();
       const pos = centre.clone().addScaledVector(dir, -dist);
       // set the object left of the panel: aim the camera right of it by half the panel's width

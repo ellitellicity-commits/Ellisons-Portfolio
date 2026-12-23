@@ -44,6 +44,7 @@ FACES = [
     ("fredoka-600", "Fredoka[wdth,wght].ttf", {"wght": 600, "wdth": 100}, LATIN, None),
     ("jetbrains-mono-500", "JetBrainsMono[wght].ttf", {"wght": 500}, LATIN, None),
     ("kalam-coming-soon", "Kalam-Regular.ttf", None, None, "COMING SOON!"),
+    ("forge-arcade", "PressStart2P-Regular.ttf", None, None, "PLANTY FOODS"),  # the arcade title of the laptop's game (#97)
     ("forge-pencil", "Gaegu-Bold.ttf", None, PENCIL_CHARS, None),  # the photo stories (#94)
 ]
 
@@ -65,6 +66,8 @@ def build(name, src, limits, unicodes, text):
     sub.subset(font)
     if limits:  # after subsetting: fewer glyphs to instance
         font = instancer.instantiateVariableFont(font, limits)
+    if name == "forge-arcade":
+        rename(font, "Forge Arcade")  # (its licence keeps the name for the whole, unchanged font)
     if name == "forge-pencil":
         roughen(font, step=0.02, wear=0.009, flecks=0.55)
         rename(font, "Forge Pencil")

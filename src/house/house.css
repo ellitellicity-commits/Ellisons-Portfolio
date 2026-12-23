@@ -1180,3 +1180,24 @@ html[data-room3d-away] .house-objects {
     display: none;
   }
 }
+
+/* ---------- the open laptop (Step 5, #80, object 13) ---------- */
+
+/* the view that moves in on the open laptop fades over the close-up; the desk's own buttons and names wait */
+.house-closeup-frame[data-frame='desk_laptop__open'][data-on] {
+  animation: pf-fade-in 180ms ease-out;
+}
+.house-closeup[data-laptop] :is(.house-closeup-parts, .house-closeup-ring) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-closeup-frame[data-frame='desk_laptop__open'][data-on] {
+    animation: none;
+  }
+}
+
+/* the open laptop fills the view: only All sections and the sound stay beside it */
+.house.has-laptop .house-left > :nth-child(n + 2),
+.house.has-laptop .house-right > :not(:last-child) {
+  visibility: hidden;
+}

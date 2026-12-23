@@ -312,9 +312,9 @@ const spot = (size: number) =>
     depthWrite: false,
   });
 
-/** A print's paper rolling up at one corner. Its mesh is a few long strips, so a copy of it cut finer
+/** Paper rolling up at one corner (the prints', the desk's: `peel` metres of it, `turn` radians at the tip). Its mesh is a few long strips, so a copy of it cut finer
  *  takes its place (made on the first hover); only the corner's points move. */
-class Curl {
+export class Curl {
   readonly flat: THREE.BufferGeometry;
   private readonly bent: THREE.BufferGeometry;
   /** the points past the fold, and how far past it */
@@ -323,17 +323,22 @@ class Curl {
   private readonly out = new THREE.Vector3();
   private readonly len: number;
   private at = 0;
+  /** the height of its face */
+  private readonly top: number;
 
-  constructor(readonly mesh: THREE.Mesh) {
+  constructor(readonly mesh: THREE.Mesh, peel = PEEL_M, private readonly turn = PEEL_TURN) {
     mesh.updateWorldMatrix(true, false);
-    this.len = PEEL_M / new THREE.Vector3().setFromMatrixScale(mesh.matrixWorld).x;
+    this.len = peel / new THREE.Vector3().setFromMatrixScale(mesh.matrixWorld).x;
     this.flat = cutFine(mesh.geometry, this.len / 9);
     this.bent = this.flat.clone();
     this.flat.computeBoundingBox();
+    this.top = this.flat.boundingBox!.max.y;
     const corner = nearCorner(mesh, this.flat);
     this.out.set(Math.sign(corner.x), 0, Math.sign(corner.z)).normalize();
     const pos = this.flat.getAttribute('position');
-    const fold = corner.dot(this.out) - this.len;
+    let tip = -Infinity; // (its own furthest point: a round sticker does not reach its box's corner)
+    for (let i = 0; i < pos.count; i++) tip = Math.max(tip, pos.getX(i) * this.out.x + pos.getZ(i) * this.out.z);
+    const fold = tip - this.len;
     for (let i = 0; i < pos.count; i++) {
       const d = pos.getX(i) * this.out.x + pos.getZ(i) * this.out.z - fold;
       if (d > 0) this.past.push({ i, d });
@@ -346,12 +351,14 @@ class Curl {
     this.at = k;
     const [p0, n0] = [this.flat.getAttribute('position'), this.flat.getAttribute('normal')];
     const [p, n] = [this.bent.getAttribute('position'), this.bent.getAttribute('normal')];
-    const turn = PEEL_TURN * k, { x: ox, z: oz } = this.out;
+    const turn = this.turn * k, { x: ox, z: oz } = this.out;
     for (const { i, d } of this.past) {
       // rolled round a cylinder that lies along the fold: tighter the further it curls
       const a = (d / this.len) * turn, R = this.len / (turn || 1);
       const along = turn ? R * Math.sin(a) - d : 0, up = turn ? R * (1 - Math.cos(a)) : 0;
-      p.setXYZ(i, p0.getX(i) + ox * along, p0.getY(i) + up, p0.getZ(i) + oz * along);
+      // its thickness turns with it, so its back stays behind its face past upright
+      const h = p0.getY(i) - this.top, side = along - h * Math.sin(a);
+      p.setXYZ(i, p0.getX(i) + ox * side, this.top + up + h * Math.cos(a), p0.getZ(i) + oz * side);
       const [nx, ny, nz] = [n0.getX(i), n0.getY(i), n0.getZ(i)];
       const flat = nx * ox + nz * oz, f = flat * Math.cos(a) - ny * Math.sin(a);
       n.setXYZ(i, nx + ox * (f - flat), ny * Math.cos(a) + flat * Math.sin(a), nz + oz * (f - flat));
