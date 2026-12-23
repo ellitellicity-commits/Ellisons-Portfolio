@@ -125,25 +125,32 @@ for i, (m, h) in enumerate(((LIGHT, 0.052), (MID, 0.046), (DEEP, 0.040))):
     part(f"sea_{i + 1}", bm, [m, LINEN], 35)
 
 # ---------- PomodoroCritter: the critter three ways, and a star
-def critter(name, mood):
+def critter(name, mood, side=1, paws=None, feet=None, ears=None, eyes=None, mouth=None):
+    """`side`: where its band is knotted (1 right, -1 left); `paws`, `feet`: (left, right), each in its own sizes from its middle."""
     bm = bmesh.new()
     S = 40 * MM
     lift = {"sleepy": -0.05, "awake": 0.0, "glowing": 0.06}[mood]
     add(bm, ball, (0, 0, 0), (S, S * 0.9, S * (0.92 + lift)), None, 0)  # the hood, all round
     for s in (-1, 1):  # ears, folded down when it is sleepy
-        tilt = {"sleepy": 62, "awake": 22, "glowing": 12}[mood]
+        tilt = ears if ears is not None else {"sleepy": 62, "awake": 22, "glowing": 12}[mood]
         add(bm, ball, (s * S * (0.70 if mood == "sleepy" else 0.56), 0, S * (0.62 if mood == "sleepy" else 0.84)), (S * 0.24, S * 0.14, S * 0.34), Matrix.Rotation(math.radians(s * tilt), 4, "Y"), 0)
-        add(bm, ball, (s * S * 0.36, -S * 0.42, -S * 0.80), (S * 0.26, S * 0.30, S * 0.17), None, 0)  # feet
+        f = feet[(s + 1) // 2] if feet else (s * 0.36, -0.42, -0.80)
+        add(bm, ball, tuple(S * v for v in f), (S * 0.26, S * 0.30, S * 0.17), None, 0)  # feet
+        if paws:
+            hand = Vector(paws[(s + 1) // 2]) * S
+            hip = Vector((s * 0.72, -0.30, -0.18)) * S
+            rod(bm, hip, hand, S * 0.15, 0)
+            add(bm, ball, tuple(hand), (S * 0.21,) * 3, None, 0)
     # the face shows in the hood's opening
     fy = -S * 0.36
     add(bm, ball, (0, fy, -S * 0.02), (S * 0.74, S * 0.60, S * 0.40), None, 2)
     # the ninja's band, over the brow, its knot and tails at the side
     ring = lambda t: bmesh.ops.create_cone(t, cap_ends=False, segments=64, radius1=1, radius2=0.96, depth=1)
     add(bm, ring, (0, 0, S * 0.44), (S * 0.93, S * 0.85, S * 0.22), None, 1)
-    add(bm, ball, (S * 0.86, -S * 0.18, S * 0.42), (S * 0.13,) * 3, None, 1)
+    add(bm, ball, (side * S * 0.86, -S * 0.18, S * 0.42), (S * 0.13,) * 3, None, 1)
     for a, l in ((24, 0.62), (-16, 0.52)) if mood != "sleepy" else ((-58, 0.55), (-76, 0.5)):
         d = Vector((math.cos(math.radians(a)), 0, math.sin(math.radians(a))))
-        rounded(bm, (S * l, S * 0.05, S * 0.17), (S * 0.9 + d.x * S * l / 2, -S * 0.16, S * 0.42 + d.z * S * l / 2), S * 0.022, 1, Matrix.Rotation(-math.radians(a), 4, "Y"))
+        rounded(bm, (S * l, S * 0.05, S * 0.17), (side * (S * 0.9 + d.x * S * l / 2), -S * 0.16, S * 0.42 + d.z * S * l / 2), S * 0.022, 1, Matrix.Rotation(-side * math.radians(a), 4, "Y"))
     y = lambda x, z: fy - S * 0.60 * math.sqrt(max(0.0, 1 - (x / 0.74) ** 2 - ((z + 0.02) / 0.40) ** 2)) - 0.6 * MM
 
     def line(pts, r=0.028, idx=3):
@@ -156,7 +163,10 @@ def critter(name, mood):
     arc = lambda cx, cz, w, h, n=10: [(cx + w * (2 * i / n - 1), cz + h * (1 - (2 * i / n - 1) ** 2)) for i in range(n + 1)]
     for s in (-1, 1):
         ex = s * 0.32
-        if mood == "sleepy":
+        if eyes == "wide":
+            add(bm, ball, (ex * S, y(ex, 0.03) + S * 0.01, 0.03 * S), (S * 0.135, S * 0.045, S * 0.155), None, 5)
+            add(bm, ball, (ex * S, y(ex, 0.03) - S * 0.035, 0.03 * S), (S * 0.075, S * 0.03, S * 0.09), None, 3)
+        elif mood == "sleepy":
             line(arc(ex, 0.03, 0.12, -0.07))
         elif mood == "glowing":
             line(arc(ex, -0.02, 0.12, 0.11), 0.034)
@@ -164,7 +174,9 @@ def critter(name, mood):
             add(bm, ball, (ex * S, y(ex, 0.02), 0.02 * S), (S * 0.085, S * 0.045, S * 0.115), None, 3)
             add(bm, ball, ((ex - 0.025) * S, y(ex, 0.02) - S * 0.04, 0.065 * S), (S * 0.028, S * 0.015, S * 0.034), None, 5)
         add(bm, ball, (s * 0.50 * S, y(s * 0.50, -0.12) + 0.6 * MM, -0.12 * S), (S * 0.09, S * 0.03, S * 0.055), None, 4)
-    if mood == "sleepy":
+    if mouth:
+        add(bm, ball, (0, y(0, -0.20), -0.20 * S), (S * mouth, S * 0.03, S * mouth * 1.15), None, 3)
+    elif mood == "sleepy":
         line([(-0.04, -0.15), (0.04, -0.15)], 0.024)
     elif mood == "awake":
         line(arc(0, -0.13, 0.09, -0.06), 0.026)
@@ -176,6 +188,19 @@ def critter(name, mood):
 
 for mood in ("sleepy", "awake", "glowing"):
     critter(f"critter_{mood}", mood)
+# the same critter on its block (owner, 2026-12-23: "it should actually be on the block, and it should slip off the block,
+# while trying to come back onto it and sleep again"); render_block_frames.py puts each where it belongs
+REST = ((-0.62, -0.72, -0.42), (0.10, -0.98, -0.44))
+critter("on_sleep", "sleepy", -1, REST)
+critter("on_yawn", "sleepy", -1, ((-0.45, -0.92, -0.30), (0.95, -0.35, 0.95)), ears=30, mouth=0.13)
+critter("on_jolt", "awake", -1, ((-1.25, -0.2, 0.55), (1.25, -0.2, 0.55)), ears=6, eyes="wide", mouth=0.09)
+critter("on_slide_0", "awake", -1, ((-1.15, -0.3, 0.85), (1.2, -0.3, 0.7)), ((-0.5, -0.85, -0.62), (0.4, -0.95, -0.55)), 40, "wide", 0.11)
+critter("on_slide_1", "awake", -1, ((-1.3, -0.3, 0.35), (1.05, -0.3, 1.0)), ((-0.4, -0.95, -0.5), (0.5, -0.8, -0.68)), 48, "wide", 0.13)
+critter("on_hang_0", "awake", -1, ((0.62, -0.62, 1.30), (0.98, -0.10, 1.26)), ((-0.42, -0.35, -0.92), (0.36, -0.5, -0.74)), 34, "wide", 0.07)
+critter("on_hang_1", "awake", -1, ((0.62, -0.62, 1.30), (0.98, -0.10, 1.26)), ((-0.34, -0.5, -0.72), (0.44, -0.3, -0.94)), 40, "wide", 0.09)
+critter("on_climb_0", "awake", -1, ((-0.75, -1.05, 0.30), (0.75, -0.80, -0.25)), ((-0.42, -0.2, -0.86), (0.42, -0.62, -0.74)))
+critter("on_climb_1", "awake", -1, ((-0.75, -0.80, -0.25), (0.75, -1.05, 0.30)), ((-0.42, -0.62, -0.74), (0.42, -0.2, -0.86)))
+critter("on_glow", "glowing", -1, ((-1.12, -0.25, 0.80), (1.12, -0.25, 0.80)))
 bm = bmesh.new()
 plate(bm, star(13 * MM, 0.56), 5 * MM, 0, 1.6 * MM, 2.5 * MM)
 part("star", bm, [STAR], 70)

@@ -3,7 +3,7 @@
 // intro, with its own ball, door, dials and waves; what flies around it is the popup's (src/house/BlockPopup.tsx), on the
 // same clock (src/house/block-intro.ts). Its close-up model: art/scripts/export_blocks.py.
 import * as THREE from 'three';
-import { blockPose, heldBlock, since, VIEW } from '../house/block-intro';
+import { block, blockPose, heldBlock, since, tippedBy, VIEW } from '../house/block-intro';
 import type { BlockId } from '../house/blocks';
 import { facing, Held, reduced, type InHand } from './held';
 
@@ -17,6 +17,7 @@ const HOW: Record<BlockId, { mid: THREE.Vector3; pose: THREE.Quaternion }> = {
 };
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const SLOPE = new THREE.Vector3(0, Math.SQRT1_2, -Math.SQRT1_2); // what the tomato dial turns about (blocks.ts)
+const PEAK = 0.0875; // how high PomodoroCritter's block is, m, and how deep: its slope goes from there to its other foot
 const WAVES = ['flood_wave_back', 'flood_wave_end_a', 'flood_wave_end_b', 'flood_wave_front', 'flood_wave_front_low'];
 
 export class BlockShow extends Held {
@@ -24,6 +25,7 @@ export class BlockShow extends Held {
   private clock = 0;
   private readonly turned = new THREE.Quaternion();
   private readonly by = new THREE.Quaternion();
+  private readonly point = new THREE.Vector3();
 
   protected place(id: string) {
     const r = heldBlock(innerWidth, innerHeight), { mid, pose } = HOW[id as BlockId];
@@ -39,10 +41,19 @@ export class BlockShow extends Held {
     const r = this.part(h, name);
     if (r) r.o.quaternion.copy(this.by.setFromAxisAngle(axis, deg(degrees))).multiply(r.q);
   }
+  update(dt: number, camera: THREE.PerspectiveCamera, canvas: Element) {
+    super.update(dt, camera, canvas);
+    const h = this.held;
+    block.slope = h?.id !== 'block_pomodorocritter' ? null : (down, off) => {
+      const r = canvas.getBoundingClientRect(), p = this.point.set(0, PEAK - (down - off) * Math.SQRT1_2, PEAK / 2 - (down + off) * Math.SQRT1_2);
+      p.applyMatrix4(h.body.matrixWorld).project(camera);
+      return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+    };
+  }
   protected act(h: InHand, dt: number, k: number) {
     const still = reduced(), id = h.id as BlockId;
     if (!still) this.clock += dt;
-    const p = blockPose(id, still ? Infinity : since(performance.now()), this.clock);
+    const now = performance.now(), p = blockPose(id, still ? Infinity : since(now), this.clock, still ? 0 : tippedBy(id, now));
     if (id === 'block_golazo26') this.spin(h, 'golazo_ball', Y, p.ball);
     else if (id === 'block_vault') {
       this.spin(h, 'vault_dial', Z, -p.dial);

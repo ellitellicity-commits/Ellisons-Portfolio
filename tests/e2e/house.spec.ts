@@ -365,12 +365,35 @@ test.describe('2D house', () => {
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
     const pelari = page.locator('.house-carousel').getByRole('button', { name: /^Pelari/ }); // it came with the sails, and stays
+    await expect(pelari.locator('.rise.is-seated')).toHaveCount(1); // sitting on its edge (owner, 2026-12-23)
     await pelari.click();
     await expect(page.locator('.pelari-says')).toContainText(/Pelari|Runonrise|co-founder/);
     await expect(panel).toHaveCount(0); // (only Pelari was pressed)
     await card.click(); // the second time it simply opens
     await expect(panel.locator('.card-runonrise .title')).toBeVisible();
     await expect(sails).toHaveCount(0);
+  });
+
+  test("PomodoroCritter's critter sleeps on its block, slips off when the timer rings, and gets back on (#100)", async ({ page }) => {
+    test.slow();
+    await enter(page);
+    const open = async () => {
+      if (!(await objectButton(page, /^PomodoroCritter block/).count())) await objectButton(page, /^Toy box/).first().click();
+      await objectButton(page, /^PomodoroCritter block/).click({ timeout: 20000 });
+    };
+    await open();
+    const critter = page.locator('.bl-popup .bl-critter'), pose = (p: RegExp) => expect(critter).toHaveAttribute('data-pose', p, { timeout: 15000 });
+    await expect(page.locator('.bl-popup #project-pomodorocritter')).toBeVisible(); // its words are there from the start
+    await pose(/^hang/);
+    await pose(/^climb/);
+    await pose(/^sleep$/);
+    await page.keyboard.press('Escape');
+    await expect(critter).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open();
+    await pose(/^sleep$/);
+    await page.waitForTimeout(2600); // (past the moment the timer would ring)
+    await expect(critter).toHaveAttribute('data-pose', 'sleep');
   });
 
   test('under reduced motion the Runonrise folder opens with no sails (#80)', async ({ page }) => {

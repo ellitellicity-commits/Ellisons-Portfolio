@@ -28,41 +28,36 @@
 .rise[data-pose='wave_1'] [data-is='wave_1'] {
   opacity: 1;
 }
-/* standing: it breathes, and waves twice every few seconds */
-.rise.is-waving {
-  animation: pf-rise-breathe 2.6s ease-in-out infinite;
+/* seated on the folder: lit by the room, so no light of its own; it breathes, and slips now and then */
+.rise.is-seated {
+  transition: transform 150ms cubic-bezier(0.3, 0.7, 0.4, 1);
+  animation: pf-rise-breathe 2.8s ease-in-out infinite;
 }
-.rise.is-waving [data-is='wave_0'] {
-  animation: pf-rise-wave 5.2s steps(1) infinite;
+.rise.is-seated::before {
+  content: none;
 }
-.rise.is-waving [data-is='wave_1'] {
-  opacity: 0;
-  animation: pf-rise-wave-2 5.2s steps(1) infinite;
+.rise [data-on] {
+  opacity: 1;
+}
+.rise[data-pose='sit_slip_0'] {
+  transform: rotate(-4deg);
+}
+.rise[data-pose='sit_slip_1'] {
+  transform: translate(3%, 5%) rotate(5deg);
+  transition-duration: 110ms;
 }
 @keyframes pf-rise-breathe {
   50% {
-    transform: scale(1.025, 0.975);
+    scale: 1.012 0.982;
   }
-}
-@keyframes pf-rise-wave-2 {
-  0%, 9%, 18%, 27%, 36% { opacity: 0; }
-  4.5%, 13.5%, 22.5%, 31.5% { opacity: 1; }
-}
-@keyframes pf-rise-wave {
-  0%, 9%, 18%, 27%, 36% { opacity: 1; }
-  4.5%, 13.5%, 22.5%, 31.5% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rise.is-waving,
-  .rise.is-waving img {
+  .rise.is-seated {
     animation: none;
+    transition: none;
   }
 }
-.rise.is-waving[data-pose='cheer'] [data-is^='wave'] {
-  animation: none;
-  opacity: 0;
-}
-/* Pelari where it stands (Pelari.tsx): a button at its feet's place, and what it says beside it */
+/* Pelari where it sits (Pelari.tsx): a button over it, its middle on the folder's edge, and what it says beside it */
 .pelari {
   position: absolute;
   width: 0;
@@ -71,7 +66,6 @@
 }
 .pelari-button {
   position: absolute;
-  bottom: 0;
   left: 0;
   transform: translateX(-50%);
   min-width: 44px;

@@ -3,8 +3,9 @@
 // visit, while the project's real words are on the page beside it from the first moment: nobody has to wait for it, and any
 // key or click ends it. Under the page, the names of all the projects, to go straight to each. What happens when: block-intro.ts.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { block, blockFrame, blockPose, FRAMES, heldBlock, LASTS, PART, props, since } from './block-intro';
+import { block, blockFrame, blockPose, FRAMES, heldBlock, LASTS, PART, props, RINGS, since, sinceUp, tippedBy, VIEW } from './block-intro';
 import type { BlockId } from './blocks';
+import { BOX, CRITTER, critterAt, FROM_CORNER, HOME } from './critter';
 import { FLY_MS } from './flask-pose';
 import { sound } from './sound';
 import './block.css';
@@ -20,6 +21,7 @@ export type BlockPopupProps = {
   label: string;
   vw: number;
   vh: number;
+  mood: 'lamplit' | 'daylight';
   /** the flat house's pictures of it: <base>/<block>_<frame>; none in the 3D room, which holds up the real one */
   art?: { base: string; /** where it lies on the rug, px */ from?: { x: number; y: number; h: number } };
   /** every project, by its block: all their names are always in sight */
@@ -28,9 +30,9 @@ export type BlockPopupProps = {
   onClose: () => void;
 };
 
-export default function BlockPopup({ id, cardId, t, label, vw, vh, art, all: projects, onGo, onClose }: BlockPopupProps) {
+export default function BlockPopup({ id, cardId, t, label, vw, vh, mood, art, all: projects, onGo, onClose }: BlockPopupProps) {
   const slot = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null), word = useRef<HTMLParagraphElement>(null);
-  const els = useRef(new Map<string, HTMLImageElement>());
+  const els = useRef(new Map<string, HTMLImageElement>()), critter = useRef<HTMLDivElement>(null), over = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState('rest');
   const [playing, setPlaying] = useState(false);
   const { props: all, cues } = useMemo(() => props(id, vw, vh), [id, vw, vh]);
@@ -41,7 +43,7 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, art, all: pro
   useLayoutEffect(() => {
     const play = !seen.has(id) && !still();
     seen.add(id);
-    Object.assign(block, { id, began: play ? performance.now() : null });
+    Object.assign(block, { id, began: play ? performance.now() : null, taken: performance.now(), rounds: { rings: play ? RINGS : null, stop: null } });
     setPlaying(play);
     let raf = 0, clock = 0, last = performance.now(), was = '';
     const cue = [...cues];
@@ -54,11 +56,24 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, art, all: pro
         block.began = null;
         setPlaying(false);
       }
-      const p = blockPose(id, still() ? Infinity : t, clock), f = blockFrame(id, p);
+      const p = blockPose(id, still() ? Infinity : t, clock, still() ? 0 : tippedBy(id, now)), f = blockFrame(id, p);
       if (f !== was) setFrame((was = f));
       if (body.current) {
         const s = heldBlock(innerWidth, innerHeight).side;
-        body.current.style.transform = `translateY(${-p.hop * s * 4.3}px) perspective(${s * 3}px) rotateX(${-p.nod}deg) rotate(${-p.lean}deg)`;
+        const moved = `translateY(${-p.hop * s * (art ? 4.3 : 1 / VIEW[id])}px) perspective(${s * 3}px) rotateX(${-p.nod}deg) rotate(${-p.lean}deg)`;
+        body.current.style.transform = moved;
+        if (over.current && art) over.current.style.transform = moved;
+      }
+      if (critter.current) {
+        const c = critterAt(still() ? Infinity : sinceUp(now), block.rounds), [x, y] = HOME[c.pose], on = critter.current;
+        const h = heldBlock(innerWidth, innerHeight), seen = art ? undefined : block.slope?.(...(c.on ?? [0.1237, 0] as const));
+        on.dataset.pose = c.pose;
+        // (the 3D room's block says where its slope is; a picture's middle goes there, or its paws to the corner)
+        const [cx, cy] = seen ? [(seen.x - h.x) / h.side + 0.5 + (c.on ? 0 : FROM_CORNER[0] + c.x), (seen.y - h.y) / h.side + 0.5 + (c.on ? 0 : FROM_CORNER[1] + c.y)] : [x + c.x + BOX / 2, y + c.y + BOX / 2];
+        on.style.left = `${(cx - BOX / 2) * 100}%`;
+        on.style.top = `${(cy - BOX / 2) * 100}%`;
+        on.style.transform = `rotate(${c.turn - (seen ? p.lean : 0)}deg) scale(${2 - c.tall}, ${c.tall})`;
+        if (!art) on.style.opacity = String(still() ? 1 : Math.min(1, Math.max(0, (sinceUp(now) + 90) / 180))); // (the real block is still on its way up)
       }
       for (const x of live.current) {
         const el = els.current.get(x.key), at = el && x.at(t);
@@ -80,13 +95,26 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, art, all: pro
     look(performance.now());
     return () => {
       cancelAnimationFrame(raf);
-      Object.assign(block, { id: null, began: null });
+      Object.assign(block, { id: null, began: null, rounds: { rings: null, stop: null } });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   // any key or click ends it (and still does what it does)
   const skip = useCallback(() => {
     if (block.began !== null && performance.now() - block.began > 250) block.began = -LASTS[id] - FLY_MS - 1e6;
+  }, [id]);
+  // ...and once the critter is back on its block, it sleeps on, for whoever is reading
+  useEffect(() => {
+    if (id !== 'block_pomodorocritter') return;
+    const calm = () => {
+      if (sinceUp(performance.now()) > 0) block.rounds.stop ??= sinceUp(performance.now());
+    };
+    addEventListener('pointerdown', calm, true);
+    addEventListener('keydown', calm, true);
+    return () => {
+      removeEventListener('pointerdown', calm, true);
+      removeEventListener('keydown', calm, true);
+    };
   }, [id]);
   useEffect(() => {
     if (!playing) return;
@@ -127,10 +155,10 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, art, all: pro
     <div className={art ? 'bl-popup' : 'bl-popup is-live'} role="dialog" aria-label={label} data-block={id} data-playing={playing || undefined}>
       <div className="bl-stage" aria-hidden="true">
         {all.filter((x) => x.behind).map((x) => prop(x, els.current))}
-        {art && (
+        {(art || id === 'block_pomodorocritter') && (
           <div ref={flight} className="bl-body" style={{ left: c.x - c.side / 2, top: c.y - c.side / 2, width: c.side, height: c.side }}>
             <div ref={body} className="bl-art">
-              {FRAMES[id].map((f) => {
+              {art && FRAMES[id].map((f) => {
                 // (a part lies over the first picture, which then stays)
                 const part = f !== 'rest' ? PART[id] : undefined, on = frame === f || (f === 'rest' && PART[id]);
                 return (
@@ -141,6 +169,19 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, art, all: pro
                 );
               })}
             </div>
+            {/* (moved as its block is, beside it: the block's soft shadow is not drawn anew for each of its breaths) */}
+            {id === 'block_pomodorocritter' && (
+              <div ref={over} className="bl-art is-over">
+                <div ref={critter} className="bl-critter" style={{ width: `${BOX * 100}%`, height: `${BOX * 100}%` }}>
+                  {CRITTER.map((c) => (
+                    <picture key={c}>
+                      <source type="image/avif" srcSet={`/art/house2d/${mood}/critter/${c}.avif?v=${__ART_V__}`} />
+                      <img data-is={c} src={`/art/house2d/${mood}/critter/${c}.webp?v=${__ART_V__}`} alt="" draggable={false} />
+                    </picture>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
         {id === 'block_golazo26' && (

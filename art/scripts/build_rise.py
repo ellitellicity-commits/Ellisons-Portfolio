@@ -96,13 +96,15 @@ oval = lambda a, z, wa, hz, n=32: [(a + wa * math.cos(2 * math.pi * j / n), z + 
 def face(bm, eyes, mouth, look):
     for s in (-1, 1):
         a = 0.36 * s
-        if eyes == "open":
+        if eyes in ("open", "wide"):
+            big = 1.17 if eyes == "wide" else 1
             p, n = skin(a, 0.70)
             turn = n.to_track_quat("Z", "Y").to_matrix()
-            ball(bm, p, (0.088, 0.118, 0.034), "white", turn)
+            ball(bm, p, (0.088 * big, 0.118 * big, 0.034), "white", turn)
             q, n = skin(a + look[0], 0.695 + look[1], 0.022)
             turn = n.to_track_quat("Z", "Y").to_matrix()
-            ball(bm, q, (0.054, 0.078, 0.022), "dark", turn)
+            small = 0.78 if eyes == "wide" else 1
+            ball(bm, q, (0.054 * small, 0.078 * small, 0.022), "dark", turn)
             q, _ = skin(a + look[0] + 0.05, 0.728 + look[1], 0.046)
             ball(bm, q, (0.019, 0.019, 0.010), "white", turn, 14)
         else:  # shut, for joy
@@ -110,6 +112,9 @@ def face(bm, eyes, mouth, look):
             for u, w in zip(pts, pts[1:]):
                 tube(bm, u, (u + w) / 2, w, 0.018, 0.018, "white", 10, 2)
         patch(bm, oval(0.80 * s, 0.565, 0.135, 0.042), 0.004, "cheek", 0.006)
+    if mouth in ("hm", "oh"):
+        patch(bm, oval(0.0 if mouth == "oh" else -0.09, 0.545, *((0.085, 0.05) if mouth == "oh" else (0.075, 0.017))), 0.006, "dark")
+        return
     w, d = (0.23, 0.115) if mouth == "wide" else (0.17, 0.075)
     top = 0.575
     edge = [(-w + 2 * w * i / 12, top + 0.012 * (2 * i / 12 - 1) ** 2) for i in range(13)] + [(w * math.cos(g), top - d * math.sin(g)) for g in (math.pi * i / 16 for i in range(1, 16))]
@@ -161,6 +166,23 @@ POSES = {
     "wave_0": dict(foot=((0.02, 0.08, 0.0), (0.02, 0.08, 0.0)), hand=((0.50, 0.10, 0.98), (0.44, 0.06, 0.34)), up=0.0, lean=0.0, yaw=-14, sweep=0.35),
     "wave_1": dict(foot=((0.02, 0.08, 0.0), (0.02, 0.08, 0.0)), hand=((0.58, 0.10, 0.86), (0.44, 0.06, 0.34)), up=-0.01, lean=0.0, yaw=-14, sweep=0.45, eyes="shut"),
 }
+# sitting on the folder's top edge, the edge at z 0 and its front at y -0.12: legs over it, the hands beside him on it
+SEAT, REST = -0.165, (0.43, 0.06, 0.215)
+HANG = ((0.44, -0.19, 0.45), (0.44, -0.19, 0.45))
+KICK = ((0.60, -0.10, 0.05), (0.38, -0.21, 0.75))
+sit = lambda **k: {"foot": HANG, "hand": (REST, REST), "up": SEAT, "lean": 0.0, "yaw": -6, "sweep": 0.3, "seat": True, **k}
+POSES |= {
+    "sit_0": sit(),
+    "sit_1": sit(foot=KICK, sweep=0.34),
+    "sit_2": sit(foot=KICK[::-1], sweep=0.26),
+    "sit_blink": sit(eyes="shut", lean=0.05),
+    "sit_think_0": sit(hand=((0.21, 0.44, 0.47), REST), roll=0.10, look=(0.05, 0.035), mouth="hm", sweep=0.4),
+    "sit_think_1": sit(hand=((0.21, 0.44, 0.47), REST), foot=KICK, roll=0.13, look=(-0.05, 0.03), mouth="hm", sweep=0.42),
+    "sit_slip_0": sit(hand=((0.56, 0.10, 0.62), (0.52, 0.16, 0.52)), foot=KICK, roll=-0.20, eyes="wide", mouth="oh", sweep=0.6),
+    "sit_slip_1": sit(hand=((0.52, 0.14, 0.98), (0.58, 0.10, 0.80)), foot=((0.62, -0.18, -0.2), (0.52, -0.30, 0.2)), up=SEAT - 0.07, lean=-0.16, roll=0.17, eyes="wide", mouth="oh", sweep=0.05),
+    "sit_wave": sit(hand=((0.55, 0.10, 1.05), REST), roll=-0.05, foot=KICK, mouth="wide"),
+    "sit_cheer": sit(hand=((0.50, 0.06, 1.12), (0.50, 0.06, 1.12)), foot=KICK[::-1], mouth="wide", eyes="shut", sweep=0.2),
+}
 for name, p in POSES.items():
     bm = bmesh.new()
     rows = []
@@ -171,15 +193,17 @@ for name, p in POSES.items():
     for r in (rows[0], rows[-1]):
         bm.faces.new([bm.verts.new(q) for q in r]).material_index = 0
     patch(bm, oval(0, 0.345, 0.62, 0.135), 0.004, "belly", 0.012)
-    face(bm, p.get("eyes", "open"), p.get("mouth", "smile"), (0.03, 0.0))
+    face(bm, p.get("eyes", "open"), p.get("mouth", "smile"), p.get("look", (0.03, 0.0)))
     crest(bm, p["sweep"], 0.13)
-    lean = Matrix.Translation((0, 0, p["up"])) @ Matrix.Translation((0, 0, 0.2)) @ Matrix.Rotation(p["lean"], 4, "X") @ Matrix.Translation((0, 0, -0.2))
+    lean = Matrix.Translation((0, 0, p["up"])) @ Matrix.Translation((0, 0, 0.2)) @ Matrix.Rotation(p.get("roll", 0), 4, "Y") @ Matrix.Rotation(p["lean"], 4, "X") @ Matrix.Translation((0, 0, -0.2))
     bm.transform(lean)
     for i, s in enumerate((1, -1)):
         fwd, z, pitch = p["foot"][i]
         hip, foot = lean @ V((0.15 * s, 0, 0.24)), V((0.17 * s, -fwd, z))
         ankle = foot + Euler((pitch, 0, 0)).to_matrix() @ V((0, 0.03, 0.06))
         knee = (hip + ankle) / 2 + V((0.02 * s, -0.10 if abs(fwd) > 0.1 or pitch > 0.5 else -0.02, 0.03))
+        if p.get("seat"):  # over the edge, and down
+            knee = V((0.17 * s, -fwd - 0.06, 0.14))
         tube(bm, hip, knee, ankle, 0.075, 0.055, "body")
         shoe(bm, foot, pitch, 0.10 * s)
         out, hf, hz = p["hand"][i]

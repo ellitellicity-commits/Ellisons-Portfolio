@@ -1286,6 +1286,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             label={labelOf(data.objects.find((o) => o.id === blockOpen) ?? data.objects[0]!)}
             vw={vw}
             vh={typeof window === 'undefined' ? 0 : window.innerHeight}
+            mood={mood}
             art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/blocks`, from: liesAt() }}
             all={BLOCKS.map(([b]) => ({ id: b, name: (data.objects.find((o) => o.id === b)?.label ?? '').replace(/ block · .*/, '') }))}
             onGo={(next) => {
