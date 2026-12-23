@@ -310,8 +310,8 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     train?.update(ms);
     const idle = !moving && !rig.away && !house.focus && !house.closeup && !house.atTrack && document.documentElement.dataset.room3d === 'on';
     life.current?.update(ms, idle, camera, gl.domElement);
-    breeze.current?.update(ms, idle);
-    curtains.current?.update(ms);
+    breeze.current?.update(dt * 1000, idle); // these two keep the clock's time, however slowly the room is drawn
+    curtains.current?.update(dt * 1000);
     loaded.agx.update(ms);
     folders?.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);
     if (rig.away !== awayWas.current) {
