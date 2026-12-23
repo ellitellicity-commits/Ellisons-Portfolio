@@ -1533,9 +1533,16 @@ test.describe('3D room (preview builds)', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('.house-carousel')).toHaveCount(0); // the real folders, not the flat house's carousel
     await expect(page.locator('.house-closeup-part').first()).toBeFocused(slow);
-    const y = () => page.evaluate(() => (window as unknown as { __room3d: { scene: { getObjectByName(n: string): { children: { name: string; visible: boolean; position: { y: number } }[] } } } }).__room3d.scene.getObjectByName('folder_box').children.filter((c) => c.name === 'folder_11' && c.visible).map((c) => c.position.y)[0]!);
-    const low = await y();
-    await expect.poll(async () => (await y()) - low, slow).toBeGreaterThanOrEqual(0); // (already on its way up)
+    // they float over it in level rows (owner, 2026-12-23: no staircase), each with its name; the last one, too, has left the box
+    const far = () => page.evaluate(() => {
+      const w = window as unknown as { __room3d: { scene: { getObjectByName(n: string): { children: { name: string; visible: boolean; position: { x: number; y: number; z: number } }[] } } } };
+      return w.__room3d.scene.getObjectByName('folder_box').children.filter((c) => c.name === 'folder_11' && c.visible).map((c) => Math.hypot(c.position.x, c.position.y, c.position.z))[0] ?? 0;
+    });
+    await expect.poll(far, slow).toBeGreaterThan(0.5);
+    const tops = await page.locator('.house-closeup-part').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(tops).toHaveLength(12);
+    expect(new Set(tops).size).toBeLessThanOrEqual(4);
+    await expect(folder.locator('.house-closeup-name')).toBeVisible();
     await folder.focus();
     await page.keyboard.press('Enter');
     await expect(popup).toHaveAttribute('data-lit', 'true', slow);

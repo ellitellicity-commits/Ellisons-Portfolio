@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { HouseObject } from './objects';
 import type { TrophyFrames } from './trophies-motion';
-import { wider } from './folder-place';
+import { floating } from './folder-place';
 
 export type CloseUpProps = {
   /** /art/house2d/<mood>/<artboard>/closeup_<name>, without the width and extension */
@@ -18,6 +18,9 @@ export type CloseUpProps = {
   objects: HouseObject[];
   sw: number;
   sh: number;
+  /** where the stage is in the window, px */
+  left?: number;
+  top?: number;
   back: string;
   onPick: (o: HouseObject, el: HTMLElement) => void;
   onBack: () => void;
@@ -40,10 +43,20 @@ export type CloseUpProps = {
   onHot?: (id: string | null) => void;
 };
 
-export default function CloseUp({ file, width, parts: flat, objects, sw, sh, back, onPick, onBack, focusId, masks: flatMasks, maskBase, namesBelow, frames, frameBase, open = null, live, onHot }: CloseUpProps) {
+export default function CloseUp({ file, width, parts: flat, objects, sw, sh, left = 0, top = 0, back, onPick, onBack, focusId, masks: flatMasks, maskBase, namesBelow, frames, frameBase, open = null, live, onHot }: CloseUpProps) {
   const list = useRef<HTMLUListElement>(null);
   const box = live && Boolean(flat.folder_01); // the folder box in the 3D room
-  const parts = useMemo(() => (box ? wider(flat) : flat), [box, flat]), masks = useMemo(() => (box && flatMasks ? wider(flatMasks) : flatMasks), [box, flatMasks]);
+  // (there the real folders float over it in rows, and their buttons with them)
+  const rows = useMemo(() => (box ? floating(innerWidth, innerHeight) : null), [box, sw, sh, left, top]);
+  const parts = useMemo(() => {
+    if (!rows) return flat;
+    const at = (x: number, y: number) => [((x - left) / sw) * 1000, ((y - top) / sh) * 1000];
+    return Object.fromEntries(Object.keys(flat).sort().map((id, k) => {
+      const f = rows.at[k]!;
+      return [id, [...at(f.x - f.w / 2, f.y - f.h / 2), ...at(f.x + f.w / 2, f.y + f.h / 2)]];
+    }));
+  }, [rows, flat, sw, sh, left, top]);
+  const masks = flatMasks;
   const [hot, setHot] = useState<string | null>(null);
   useEffect(() => onHot?.(hot), [hot, onHot]);
   useEffect(() => () => onHot?.(null), [onHot]);
@@ -93,11 +106,12 @@ export default function CloseUp({ file, width, parts: flat, objects, sw, sh, bac
     e.preventDefault();
     const all = [...(list.current?.querySelectorAll('button') ?? [])];
     const i = all.indexOf(document.activeElement as HTMLButtonElement);
-    all[(i + keys[e.key]! + all.length) % all.length]?.focus();
+    const by = keys[e.key]! * (rows && /Up|Down/.test(e.key) ? rows.cols : 1); // (in rows, up and down go to the row above or below)
+    all[(i + by + all.length) % all.length]?.focus();
   };
 
   return (
-    <div className={live ? 'house-closeup is-live' : 'house-closeup'} data-laptop={laptop || undefined} onKeyDown={onKey}>
+    <div className={`house-closeup${live ? ' is-live' : ''}${rows ? ' is-rows' : ''}`} data-laptop={laptop || undefined} onKeyDown={onKey}>
       {!live && <picture>
         <source type="image/avif" srcSet={`${file}-${width}.avif?v=${__ART_V__}`} />
         <img className="house-closeup-art" src={`${file}-${width}.webp?v=${__ART_V__}`} alt="" draggable={false} decoding="async" />
@@ -145,7 +159,7 @@ export default function CloseUp({ file, width, parts: flat, objects, sw, sh, bac
           // where its name goes: above a part that holds others (the laptop, clear of its stickers);
           // only on hover or focus for a part inside another (a sticker: too small to name them all)
           const holds = rects.some((q) => inside(q, r));
-          const tag = holds ? 'is-above' : rects.some((q) => inside(r, q)) ? 'is-hover' : namesBelow ? (stagger && byX.indexOf(r) % 2 === 1 ? 'is-below is-up' : 'is-below') : '';
+          const tag = rows ? 'is-front' : holds ? 'is-above' : rects.some((q) => inside(r, q)) ? 'is-hover' : namesBelow ? (stagger && byX.indexOf(r) % 2 === 1 ? 'is-below is-up' : 'is-below') : '';
           // the laptop's name steps aside while one of its stickers shows its own there
           const quiet = holds && hot && hot !== o.id && parts[hot] && inside(parts[hot]!, r) ? ' is-quiet' : '';
           return (
@@ -153,7 +167,7 @@ export default function CloseUp({ file, width, parts: flat, objects, sw, sh, bac
               <button
                 type="button"
                 data-id={o.id}
-                className={`house-closeup-part ${tag}${quiet}${masks?.[o.id] ? ' has-shape' : ''}`}
+                className={`house-closeup-part ${tag}${quiet}${masks?.[o.id] || live ? ' has-shape' : ''}`}
                 onPointerEnter={() => setHot(o.id)}
                 onPointerLeave={() => setHot((h) => (h === o.id ? null : h))}
                 onFocus={() => setHot(o.id)}

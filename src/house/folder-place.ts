@@ -22,8 +22,24 @@ export const HERO = 'folder_00_runonrise';
 export const liftMs = (hero: boolean) => (hero ? 550 : 240);
 /** The supplied mark on the Runonrise folder's shut cover, px (build_hero_folder.py, MARK_H). */
 export const markOn = (h: Held) => ({ x: h.x, y: h.y, h: 0.17 * h.px });
-/** The 3D view of the box is a little wider than the flat one its buttons were measured in (room3d/camera.ts, SHOTS.folder_box). */
-export const WIDER = 0.88;
-export const wider = (rects: Record<string, number[]>) => Object.fromEntries(Object.entries(rects).map(([id, r]) => [id, r.map((v) => 500 + (v - 500) * WIDER)]));
+/** A folder as it hangs in the box, metres, its tab and hooks with it (art/scripts/build_folder_box.py). */
+export const HANGS_W = 0.332, HANGS_H = 0.304;
+export const FOLDERS = 12;
+export type Float = { /** its middle, px from the window's top left */ x: number; y: number; w: number; h: number };
+/** Where the box's twelve folders float in front of the visitor in the 3D room, the Runonrise folder first (owner,
+ *  2026-12-23: "the camera should zoom to the folder box, giving the user a clear indicator of each project, with it
+ *  floating"): rows, as large as the window lets them be, the box itself still in view under them. The room places the
+ *  real folders by this (room3d/folders.ts), and the page their buttons and names (CloseUp.tsx). */
+export function floating(vw: number, vh: number): { cols: number; at: Float[] } {
+  const top = 126, tall = vh * 0.78 - top, wide = vw * 0.94;
+  let best = { cols: 6, w: 0 };
+  for (const cols of [6, 4, 3]) {
+    const rows = FOLDERS / cols, w = Math.min((wide / cols) * 0.88, ((tall / rows - 26) * HANGS_W) / HANGS_H);
+    if (w > best.w) best = { cols, w };
+  }
+  const { cols, w } = best, h = (w * HANGS_H) / HANGS_W, rows = FOLDERS / cols;
+  const dx = Math.min(wide / cols, w * 1.22), dy = Math.min(tall / rows, h + 44), y0 = top + (tall - dy * rows) / 2;
+  return { cols, at: Array.from({ length: FOLDERS }, (_, k) => ({ x: vw / 2 + ((k % cols) - (cols - 1) / 2) * dx, y: y0 + Math.floor(k / cols) * dy + h / 2, w, h })) };
+}
 /** Narrower than this, a sheet is no longer comfortable to read: the popup fills the window instead. */
 export const READABLE = 300;

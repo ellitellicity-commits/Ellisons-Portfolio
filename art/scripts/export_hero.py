@@ -21,10 +21,16 @@ mark = bpy.data.images.load("/Users/eldigardonaz/Portfolio-Forge/assets/brand/ru
 w, h = mark.size
 px = np.array(mark.pixels[:], dtype=np.float32).reshape(h, w, 4)
 a = px[:, :, 3:4]
-a[[0, -1], :], a[:, [0, -1]] = 0, 0  # outside the picture the cover goes on
 srgb = np.array([0x1B, 0x15, 0x8F], dtype=np.float32) / 255
 flat = np.concatenate([px[:, :, :3] * a + srgb * (1 - a), np.ones_like(a)], axis=2)
-img = bpy.data.images.new("runonrise_brand_cover", w, h)  # (_brand_: optimize-glb.ts never quantises its colours)
+# (outside the picture the cover goes on: a wide margin of it, or the mark's edge would run on across the folder)
+PAD = 0.25
+pw, ph = round(w * PAD), round(h * PAD)
+wide = np.ones((h + 2 * ph, w + 2 * pw, 4), dtype=np.float32)
+wide[:, :, :3] = srgb
+wide[ph:ph + h, pw:pw + w] = flat
+flat = wide
+img = bpy.data.images.new("runonrise_brand_cover", w + 2 * pw, h + 2 * ph)  # (_brand_: optimize-glb.ts never quantises its colours)
 img.pixels[:] = flat.ravel()
 img.filepath_raw, img.file_format = OUT.replace("runonrise-fine.glb", "runonrise-cover.png"), "PNG"
 img.save()
@@ -64,6 +70,10 @@ for o in bpy.data.collections["FOLDER_hero_open"].objects:
     parts.append((o.name, o.data.copy(), list(o.data.materials)))
     o.name = f"src_{o.name}"
 for name, me, mats in parts:
+    if name == "hero_box__folder":
+        for uv in me.uv_layers:
+            for d in uv.data:
+                d.uv = ((d.uv[0] * w + pw) / (w + 2 * pw), (d.uv[1] * h + ph) / (h + 2 * ph))
     me.materials.clear()
     for m in mats:
         me.materials.append(m if m.name == "MAT_hero_mark" else plain(m))
