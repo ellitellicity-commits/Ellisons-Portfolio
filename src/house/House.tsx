@@ -13,6 +13,7 @@ import { useStore } from 'zustand';
 import { store } from '../state/store';
 import { openLeave } from '../ui/leave';
 import type { HouseData } from './data';
+import type { TrophyId } from './trophy-held';
 import type { HouseObject } from './objects';
 import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
@@ -38,6 +39,7 @@ const FlaskPopup = lazy(() => import('./FlaskPopup'));
 const BlockPopup = lazy(() => import('./BlockPopup'));
 const PaperPopup = lazy(() => import('./PaperPopup'));
 const PadPopup = lazy(() => import('./PadPopup'));
+const TrophyPopup = lazy(() => import('./TrophyPopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
@@ -885,6 +887,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const papersOpen = panel?.kind === 'section' && (panel.by === 'papers_education' || panel.by === 'papers_interests') ? panel.by : null;
   // the controller is, under its game menu
   const padOpen = panel?.kind === 'section' && panel.by === 'controller';
+  // a trophy is, off its shelf
+  const trophies = data.objects.filter((o) => o.group === 'trophy_shelf' && o.mask);
+  const trophyOpen = panel?.kind === 'section' ? trophies.find((o) => o.id === panel.by) : undefined;
   const projectOf = (id: string) => {
     const a = data.objects.find((o) => o.id === id)?.action;
     return (a?.kind === 'section' && a.focus) || '';
@@ -903,7 +908,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen || trophyOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} data-trophy={trophyOpen?.id} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -1255,6 +1260,28 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
+      {trophyOpen?.action.kind === 'section' && (
+        <Suspense fallback={null}>
+          <TrophyPopup
+            id={trophyOpen.id as TrophyId}
+            entryId={trophyOpen.action.focus ?? ''}
+            title={data.sections.find((s) => s.id === 'achievements')?.title ?? ''}
+            t={t}
+            label={labelOf(trophyOpen)}
+            vw={vw}
+            vh={typeof window === 'undefined' ? 0 : window.innerHeight}
+            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/trophies-held`, from: opener.current?.closest('.house-closeup') ? opener.current.getBoundingClientRect() : undefined }}
+            all={trophies.map((o) => ({ id: o.id as TrophyId, name: (o.action.kind === 'section' && document.getElementById(o.action.focus ?? '')?.querySelector('.label')?.textContent) || o.label }))}
+            onGo={(next) => {
+              const o = trophies.find((x) => x.id === next);
+              if (o?.action.kind !== 'section') return;
+              opener.current = document.querySelector<HTMLElement>(`.house-closeup [data-id="${next}"]`) ?? opener.current; // (put back, the focus is on the one last seen)
+              setPanel({ kind: 'section', section: 'achievements', focus: o.action.focus, by: next });
+            }}
+            onClose={closePanel}
+          />
+        </Suspense>
+      )}
       {padOpen && (
         <Suspense fallback={null}>
           <PadPopup
@@ -1305,9 +1332,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
-      {panel && !laptopOpen && !folderOpen && !flaskOpen && !blockOpen && !papersOpen && !padOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
+      {panel && !laptopOpen && !folderOpen && !flaskOpen && !blockOpen && !papersOpen && !padOpen && !trophyOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
         // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
-        const obj = data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
+        // (Achievements: the first trophy, not their shelf)
+        const obj = id === 'achievements' ? trophies[0] : data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
         setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
       }} />}
     </div>
