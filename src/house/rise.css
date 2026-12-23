@@ -1,0 +1,79 @@
+/* Runonrise's mascot (Rise.tsx): one picture at a time, and a soft gold light of its own. */
+.rise {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: 50% var(--sole);
+}
+.rise::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(247 193 58 / 0.42), rgb(247 75 113 / 0.16) 58%, transparent);
+}
+.rise img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.rise[data-pose='run_0'] [data-is='run_0'],
+.rise[data-pose='run_1'] [data-is='run_1'],
+.rise[data-pose='run_2'] [data-is='run_2'],
+.rise[data-pose='run_3'] [data-is='run_3'],
+.rise[data-pose='leap'] [data-is='leap'],
+.rise[data-pose='cheer'] [data-is='cheer'],
+.rise[data-pose='wave_0'] [data-is='wave_0'],
+.rise[data-pose='wave_1'] [data-is='wave_1'] {
+  opacity: 1;
+}
+/* standing: it breathes, and waves twice every few seconds */
+.rise.is-waving {
+  animation: pf-rise-breathe 2.6s ease-in-out infinite;
+}
+.rise.is-waving [data-is='wave_0'] {
+  animation: pf-rise-wave 5.2s steps(1) infinite;
+}
+.rise.is-waving [data-is='wave_1'] {
+  opacity: 0;
+  animation: pf-rise-wave-2 5.2s steps(1) infinite;
+}
+@keyframes pf-rise-breathe {
+  50% {
+    transform: scale(1.025, 0.975);
+  }
+}
+@keyframes pf-rise-wave-2 {
+  0%, 9%, 18%, 27%, 36% { opacity: 0; }
+  4.5%, 13.5%, 22.5%, 31.5% { opacity: 1; }
+}
+@keyframes pf-rise-wave {
+  0%, 9%, 18%, 27%, 36% { opacity: 1; }
+  4.5%, 13.5%, 22.5%, 31.5% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise.is-waving,
+  .rise.is-waving img {
+    animation: none;
+  }
+}
+/* on the Runonrise folder's top edge in the flat house's carousel; while the sails play it is with them */
+.house:has(.sails) .house-carousel-rise {
+  visibility: hidden;
+}
+.house-carousel-rise {
+  position: absolute;
+  left: 74%;
+  top: 15%;
+  animation: pf-fade-in 220ms ease 160ms both;
+}
+.fold-rise {
+  opacity: 1;
+  transition: opacity 200ms ease;
+}
+@starting-style {
+  .fold-rise {
+    opacity: 0;
+  }
+}

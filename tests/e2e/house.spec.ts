@@ -356,8 +356,9 @@ test.describe('2D house', () => {
     await card.click();
     await expect(sails).toHaveAttribute('data-on', 'true');
     // the supplied file sits exactly on the folder's own emblem
-    const [mark, box] = [await sails.locator('.sails-file').boundingBox(), await card.locator('img').boundingBox()];
+    const [mark, box] = [await sails.locator('.sails-file').boundingBox(), await card.locator(':scope > picture img').boundingBox()];
     expect(mark!.x + mark!.width / 2).toBeCloseTo(box!.x + box!.width * 0.5005, -1);
+    await expect(sails.locator('.rise')).toHaveCount(1); // Runonrise's mascot runs in with them (owner, 2026-12-23)
     await page.keyboard.press('Escape'); // skips the sails, and only them
     await expect(sails).toHaveCount(0);
     await expect(panel.locator('.card-runonrise .title')).toBeVisible();
@@ -1572,6 +1573,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(popup).toHaveAttribute('data-lit', 'true', slow);
     await expect(popup.locator('.title')).toHaveText('Runonrise (R.I.S.E CRM)');
     await expect(popup.locator('.rr-parts > p')).toHaveCount(4);
+    await expect(popup.locator('.fold-rise[aria-hidden="true"]')).toHaveCount(1); // the mascot, on the folder's edge
     await expect(popup.getByRole('link', { name: /Visit Runonrise/ })).toBeVisible();
     await settled(popup);
     const heroAxe = await new AxeBuilder({ page }).include('.fold-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
