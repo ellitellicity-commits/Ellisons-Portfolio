@@ -24,9 +24,10 @@ os.makedirs(OUT, exist_ok=True)
 D, C = bpy.data.objects, bpy.data.collections
 sc = bpy.data.scenes["House2D"]
 bpy.context.window.scene = sc
-for m in ("lamplit", "daylight"):
-    for o in C[f"LIGHT_{m}"].all_objects:
-        o.hide_render = m != MOOD
+# the mood, as render_2d.py does it (build_lighting.py's set_mood: the lights, the world, the exposure)
+_src = open("/Users/eldigardonaz/Portfolio-Forge/art/scripts/build_lighting.py").read()
+exec(_src.replace('set_mood(H2D, "lamplit")\nprint("lighting built; mood = lamplit")', ""))
+set_mood(sc, MOOD)  # noqa: F821
 SPOT = Vector((1.5, -0.1, 0.95))
 SLOPE = Vector((0, 1, 1)).normalized()
 # view (m), middle's height, down, right, which way its front is; its frames
