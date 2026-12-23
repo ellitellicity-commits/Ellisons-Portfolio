@@ -533,7 +533,7 @@ const siteData = {
     'flask.wake': 'Wake it up',
     'flask.paper.1': "Eee, you picked me! I'm the paper flask, and guess what? I got accepted! I'm going to be a poster at PSB 2027!",
     'flask.paper.2': "Want to know my secret recipe? GraphTCR-Mamba! It predicts which immune cells grab onto which targets. Like finding the one key that fits. Click!",
-    'flask.paper.3': "It took four authors to mix me, and Ellison's name comes first! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!",
+    'flask.paper.3': "It took four authors to mix me, and Ellison is one of them! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!",
     'flask.ra.1': "Mmf. Five more minutes. Oh, hello. I'm the research assistant flask. I worked all summer at the GenTensor Lab.",
     'flask.ra.2': "It started with a leak. Answers were dripping between training and test, so the scores looked far too good. Ellison followed the drip and sealed it.",
     'flask.ra.3': "Then came three public benchmarks, one small, one enormous, all poured through the same pipeline. I got dizzy just watching.",
