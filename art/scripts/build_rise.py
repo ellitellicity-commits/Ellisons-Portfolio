@@ -1,4 +1,4 @@
-"""Runonrise's mascot for the hero folder's opening (owner, 2026-12-23: "its OWN MASCOT, based on Runonrise's name, colour
+"""Pelari, Runonrise's mascot, for the hero folder's opening (owner, 2026-12-23: "its OWN MASCOT, based on Runonrise's name, colour
 schematics and idea"; #80, #100).
 
     /Applications/Blender.app/Contents/MacOS/Blender -b scene.blend --scene Room --python art/scripts/build_rise.py [-- --sheet DIR]

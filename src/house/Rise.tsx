@@ -1,4 +1,4 @@
-// Runonrise's mascot (owner, 2026-12-23: "its own mascot, based on Runonrise's name, colour schematics and idea"): a little
+// Pelari, Runonrise's mascot (owner, 2026-12-23: "its own mascot, based on Runonrise's name, colour schematics and idea"): a little
 // runner with one sail for a crest. A Blender render a pose (art/scripts/build_rise.py, render_rise.py).
 // It runs up the sails in the hero folder's opening (SailCutscene.tsx), and stands and waves beside the folder after that.
 import type { CSSProperties } from 'react';
