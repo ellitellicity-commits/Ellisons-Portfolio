@@ -289,7 +289,7 @@ html[data-view='house'] body {
 
 .house-tidy {
   position: absolute;
-  right: 16px;
+  right: max(16px, calc(100% - 100vw + 16px)); /* on a phone the room is wider than the screen */
   bottom: 16px;
   z-index: 450;
 }
