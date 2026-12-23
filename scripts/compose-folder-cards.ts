@@ -25,7 +25,14 @@ for (const mood of ['lamplit', 'daylight'] as const) {
   mkdirSync(pub, { recursive: true });
   let bytes = 0;
   for (const f of m.folders) {
-    const img = sharp(join(dir, `${f}.png`)).resize({ width: 640 }).toColourspace('srgb');
+    let img = sharp(join(dir, `${f}.png`)).resize({ width: 640 }).toColourspace('srgb');
+    if (f === 'folder_00_runonrise') {
+      // its foil mark went dark in the room's light: the supplied file lies on it, in its own colours (#120), where the sails
+      // leave it (House.tsx has the same numbers)
+      const h = Math.round(0.3128 * 640), mark = await sharp('assets/brand/runonrise-mark.png').resize({ height: h }).png().toBuffer({ resolveWithObject: true });
+      const under = await img.png().toBuffer();
+      img = sharp(await sharp(under).composite([{ input: mark.data, left: Math.round(0.5005 * 640 - mark.info.width / 2), top: Math.round(0.6055 * 640 - h / 2) }]).png().toBuffer());
+    }
     const base = join(pub, `${f}-640`);
     const a = await img.clone().avif({ quality: 55, effort: 6 }).toFile(`${base}.avif`);
     await img.clone().webp({ quality: 80, alphaQuality: 90 }).toFile(`${base}.webp`);

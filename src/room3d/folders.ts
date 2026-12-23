@@ -10,6 +10,7 @@
 //   its mark (src/house/SailCutscene.tsx), the first time in a visit
 // Its words are the house's own DOM on its two sheets (src/house/FolderPopup.tsx), once it is open.
 import * as THREE from 'three';
+import { HeroShine } from './hero-shine';
 import { COVER_MS, FLY_MS, HANGS_W, HERO, SIDE_W, floating, held, liftMs } from '../house/folder-place';
 
 const RIPPLE_MS = 34, RISE_MS = 620, HOT = 0.1; // one after the other; how long each is on its way; how much nearer
@@ -33,6 +34,8 @@ export class FolderMotion {
   private readonly box: THREE.Object3D | undefined;
   private readonly all: Hanging[] = [];
   private readonly books: { repo?: Book; hero?: Book } = {};
+  private readonly coverAt = new THREE.Vector3();
+  private shine: HeroShine | undefined; // the Runonrise folder's own light, which no other has
   private sealed = true; // the mark is on the Runonrise folder: it may open
   private near = false;
   private on: string | null = null;
@@ -69,6 +72,13 @@ export class FolderMotion {
         this.box.add(near);
       }
       this.all.push({ id, k, far, near, farY: far?.position.y ?? 0, nearP: near?.position.clone() ?? new THREE.Vector3(), nearS: near?.scale.clone() ?? new THREE.Vector3(1, 1, 1), middle, up: 0, hot: 0, home: RISE_MS, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 });
+    }
+    const cover = this.all[0]?.id === HERO && this.all[0].near?.getObjectByName('hero_box__folder');
+    if (cover) {
+      const card = new THREE.Box3().setFromBufferAttribute((cover as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute).applyMatrix4(cover.matrix), size = card.getSize(new THREE.Vector3());
+      this.shine = new HeroShine(size.x, size.y, size.z / 2);
+      this.coverAt.copy(card.getCenter(new THREE.Vector3())).sub(this.all[0]!.middle);
+      root!.parent?.add(this.shine.all);
     }
     this.books.repo = this.bind(parts.filter((p) => p.name.startsWith('open_folder__')), root!);
   }
@@ -170,6 +180,15 @@ export class FolderMotion {
     }
     if (out) this.float(camera, canvas.getBoundingClientRect());
     for (const b of [this.books.repo, this.books.hero]) if (b) b.all.visible = false;
+    const hero = this.all[0]!, on = out && this.taken?.id !== HERO ? hero.up : 0; // (its opening has a glow of its own)
+    if (this.shine) {
+      this.shine.show(on, hero.hot, this.clock, reduced());
+      if (on) {
+        this.shine.all.quaternion.copy(hero.q);
+        this.shine.all.scale.setScalar(hero.s);
+        this.shine.all.position.copy(this.coverAt).multiplyScalar(hero.s).applyQuaternion(hero.q).add(hero.p);
+      }
+    }
     if (this.taken) this.carry(this.taken, camera, canvas.getBoundingClientRect());
   }
 

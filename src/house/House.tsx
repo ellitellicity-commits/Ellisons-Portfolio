@@ -302,6 +302,18 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const [sealed, setSealed] = useState(true); // in the 3D room: the Runonrise folder has its mark
   // the folder carousel over the blurred room (#50; owner, 2026-12-12), and the folder it opened on
   const [carousel, setCarousel] = useState<string | null>(null);
+  // the folder box stays open from one view to the other, each with its own way to show it: the real folders in 3D, the
+  // carousel in the flat house
+  useEffect(() => {
+    if (room3d === 'on' && carousel) {
+      setCarousel(null);
+      setCloseup('folder_box');
+    } else if (room3d === 'off' && closeup === 'folder_box' && ab?.carousels?.folder_box) {
+      setCloseup(null);
+      setCarousel('folder_box');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room3d]);
   const [drawn3d, setDrawn3d] = useState(false); // the 3D room's curtains are drawn (owner, 2026-12-22, #101)
   const [lamp3d, setLamp3d] = useState(false); // its ceiling light is on (owner, 2026-12-23, #101)
   const switchLamp = () => {

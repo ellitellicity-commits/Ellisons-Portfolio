@@ -757,12 +757,10 @@ html[data-room3d='on'] .leave-dialog[data-train] {
 .house-closeup.is-rows .house-closeup-parts {
   animation-delay: 980ms;
 }
-/* the name is a paper label stuck on the folder's front, under the Runonrise folder's mark */
-.house-closeup-part.is-front {
-  align-items: flex-end;
-  padding-bottom: 8px;
-}
+/* the name is a paper label over the folder's lower edge, under its patch or mark: longer names grow down, off the folder */
 .house-closeup-part.is-front .house-closeup-name {
+  position: absolute;
+  top: calc(100% - 20px);
   box-sizing: border-box;
   max-width: 95%;
   padding: 6px 9px;
@@ -803,11 +801,29 @@ html[data-room3d='on'] .leave-dialog[data-train] {
 }
 .house-carousel {
   --card: min(54vh, 62vw, 520px);
+  --mid: 52%;
   position: fixed;
   inset: 0;
   z-index: 500;
   touch-action: pan-y;
   animation: pf-fade-in 160ms steps(2, jump-end) both;
+}
+/* a short phone: lower, so that Pelari's words over the folder clear the buttons */
+@media (max-height: 700px) and (orientation: portrait) {
+  .house-carousel {
+    --mid: calc(52% + 56px);
+  }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .house-carousel {
+    --card: min(50vh, 60vw);
+    --mid: calc(52% + 78px);
+  }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .house-carousel {
+    --mid: calc(52% + 26px);
+  }
 }
 .house-carousel-track {
   margin: 0;
@@ -817,7 +833,7 @@ html[data-room3d='on'] .leave-dialog[data-train] {
 .house-carousel-item {
   position: absolute;
   left: 50%;
-  top: 52%;
+  top: var(--mid);
   width: var(--card);
   height: var(--card);
   transform: translate(-50%, -50%) translateX(calc(var(--d) * var(--card) * 0.66)) scale(0.7);
@@ -859,6 +875,9 @@ html[data-room3d='on'] .leave-dialog[data-train] {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.house-carousel-card picture {
+  position: relative;
+}
 .house-carousel-card img {
   display: block;
   width: 100%;
@@ -869,6 +888,46 @@ html[data-room3d='on'] .leave-dialog[data-train] {
 .house-carousel-card:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 4px;
+}
+/* the Runonrise folder shines, and no other does (owner, 2026-12-23, #122): a light of its own behind it, in its opening's
+   colours, and a gleam over its glossy cover every few seconds. Its cover is this part of its picture. */
+.house-carousel-card.is-hero::before,
+.house-carousel-gleam {
+  content: '';
+  position: absolute;
+  inset: 13.6% 8% 7.6%;
+}
+.house-carousel-card.is-hero::before {
+  border-radius: 6px;
+  box-shadow: 0 0 18px 4px rgb(255 206 92 / 0.95), 0 0 54px 16px rgb(247 75 113 / 0.62), 0 0 110px 42px rgb(74 60 246 / 0.6);
+  animation: pf-hero-light 4.4s ease-in-out infinite;
+}
+.house-carousel-gleam {
+  overflow: hidden;
+}
+.house-carousel-gleam::before {
+  content: '';
+  position: absolute;
+  inset: -20% 0;
+  background: linear-gradient(105deg, transparent 34%, rgb(214 224 255 / 0.16) 40%, rgb(236 240 255 / 0.36) 49%, transparent 56%, rgb(214 224 255 / 0.22) 60%, transparent 63%);
+  transform: translateX(-110%);
+  animation: pf-hero-gleam 5.2s ease-in-out 600ms infinite;
+}
+.house-carousel-item:not([data-d='0']) .house-carousel-gleam::before {
+  animation: none;
+}
+@keyframes pf-hero-light {
+  50% { opacity: 0.72; }
+}
+@keyframes pf-hero-gleam {
+  0% { transform: translateX(-110%); }
+  24%, 100% { transform: translateX(110%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-carousel-card.is-hero::before,
+  .house-carousel-gleam::before {
+    animation: none;
+  }
 }
 .house-carousel-name {
   position: absolute;
@@ -888,7 +947,7 @@ html[data-room3d='on'] .leave-dialog[data-train] {
 }
 .house-carousel-step {
   position: fixed;
-  top: 52%;
+  top: var(--mid);
   z-index: 4;
   display: grid;
   place-items: center;

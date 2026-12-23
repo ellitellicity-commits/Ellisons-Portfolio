@@ -374,6 +374,20 @@ test.describe('2D house', () => {
     await expect(sails).toHaveCount(0);
   });
 
+  test('the Runonrise folder shines and no other does, and with reduced motion its light keeps still (#122)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page);
+    await objectButton(page, /^Folder box/).first().click();
+    const hero = page.locator('.house-carousel-card.is-hero');
+    await expect(hero).toHaveCount(1);
+    await expect(hero).toContainText('Runonrise');
+    await expect(page.locator('.house-carousel-gleam')).toHaveCount(1);
+    const look = () => hero.evaluate((e) => [getComputedStyle(e, '::before').boxShadow !== 'none', getComputedStyle(e, '::before').animationName, getComputedStyle(e.querySelector('.house-carousel-gleam')!, '::before').animationName]);
+    expect(await look()).toEqual([true, 'none', 'none']);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await look()).toEqual([true, 'pf-hero-light', 'pf-hero-gleam']);
+  });
+
   test("PomodoroCritter's critter sleeps on its block, slips off when the timer rings, and gets back on (#100)", async ({ page }) => {
     test.slow();
     await enter(page);
@@ -1650,7 +1664,24 @@ test.describe('3D room (preview builds)', () => {
     await expect(objectButton(page, /^Paper flask/)).toBeFocused(slow);
     await objectButton(page, /^Toy box/).focus(); // (with the keyboard's focus on it, it leans)
     await expect.poll(real, slow).toEqual(lay);
-    expect(await shows('fine_flask_paper')).toBe(false);
+    await expect.poll(() => shows('fine_flask_paper'), slow).toBe(false); // (put away in the next picture the room draws)
+  });
+
+  test('the folder box stays open from one view to the other, each its own way: the carousel, the floating folders (#100)', async ({ page }) => {
+    test.setTimeout(240000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await objectButton(page, /^Folder box/).first().click();
+    await expect(page.locator('.house-carousel')).toBeVisible();
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await expect(page.locator('.house-closeup.is-rows')).toBeVisible();
+    await expect(page.locator('.house-carousel')).toHaveCount(0);
+    await page.locator('.house-topbar').getByRole('button', { name: 'Flat house' }).click();
+    await expect(page.locator('.house-carousel')).toBeVisible();
+    await expect(page.locator('.house-closeup')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-carousel')).toHaveCount(0);
   });
 
   test('in 3D the real controller comes up under its game menu, its stick leaning with the keys; closed, it lies on the rug again (#80, #100)', async ({ page }) => {

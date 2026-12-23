@@ -146,6 +146,20 @@
   bottom: -17px;
   border-top-color: #fffaf0;
 }
+/* a low window has no room over its head: its words are beside it, clear of the buttons at the top */
+@media (max-height: 760px) and (orientation: landscape) {
+  .pelari.is-over .pelari-says {
+    right: 44px;
+    bottom: 0;
+    width: min(270px, 27vw);
+  }
+  .pelari.is-over .pelari-bubble::after {
+    right: -17px;
+    bottom: 14px;
+    border-color: transparent;
+    border-left-color: #fffaf0;
+  }
+}
 @keyframes pf-pelari-hop {
   0%, 100% { transform: translateX(-50%); }
   14% { transform: translateX(-50%) scale(1.08, 0.88); }
