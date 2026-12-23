@@ -28,6 +28,10 @@ export const flutter = (t: number) => (t <= 0 || t >= FLUTTER_MS ? 0 : t < FLUTT
 const SHADE_M = 0.007; // the soft shadow each sheet throws on what it lies on: how far it reaches past the edge
 const SHADE = 0.93, SHADE_UP = 0.3; // SHADE_UP: under the corner's tip, lifted (black over linear light above 1: less than this hardly shows)
 
+// It lies 0.2 mm under its sheet: from across the room that is too little for the depth buffer to tell the two apart, and it
+// came through the paper in flickering stripes (owner, 2026-12-23). Too fine to be seen from there, it is only drawn close by (metres)
+const SHADE_NEAR = 1.5, SHADE_FAR = 2.2;
+
 /** A sheet's own soft shadow, just under it: without one, white paper on white paper has no edge. */
 function shadeUnder(sheet: THREE.Mesh) {
   sheet.geometry.computeBoundingBox();
@@ -37,8 +41,8 @@ function shadeUnder(sheet: THREE.Mesh) {
     new THREE.ShaderMaterial({
       // uCorner: the way to the corner that lifts (x, z), where its fold is, and how far past it the tip is; uUp: how far up
       uniforms: { uHalf: { value: new THREE.Vector2(size.x / 2, size.z / 2) }, uCorner: { value: new THREE.Vector4(0, 0, 0, 1) }, uUp: { value: 0 } },
-      vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
-      fragmentShader: `uniform vec2 uHalf; uniform vec4 uCorner; uniform float uUp; varying vec2 vP; void main() { float d = length( max( abs( vP ) - uHalf + ${SHADE_M.toFixed(4)} * 0.3, 0.0 ) ) / ${(SHADE_M * 1.3).toFixed(4)}; float k = 1.0 - smoothstep( 0.0, 1.0, d ); float open = uUp * smoothstep( 0.0, 0.75, ( dot( vP, uCorner.xy ) - uCorner.z ) / uCorner.w ); gl_FragColor = vec4( 0.0, 0.0, 0.0, mix( ${SHADE.toFixed(2)}, ${SHADE_UP.toFixed(2)}, open ) * k * k ); }`,
+      vertexShader: 'varying vec2 vP; varying float vAway; void main() { vP = position.xz; vec4 v = modelViewMatrix * vec4( position, 1.0 ); vAway = length( v.xyz ); gl_Position = projectionMatrix * v; }',
+      fragmentShader: `uniform vec2 uHalf; uniform vec4 uCorner; uniform float uUp; varying vec2 vP; varying float vAway; void main() { float by = 1.0 - smoothstep( ${SHADE_NEAR.toFixed(1)}, ${SHADE_FAR.toFixed(1)}, vAway ); if ( by <= 0.0 ) discard; float d = length( max( abs( vP ) - uHalf + ${SHADE_M.toFixed(4)} * 0.3, 0.0 ) ) / ${(SHADE_M * 1.3).toFixed(4)}; float k = 1.0 - smoothstep( 0.0, 1.0, d ); float open = uUp * smoothstep( 0.0, 0.75, ( dot( vP, uCorner.xy ) - uCorner.z ) / uCorner.w ); gl_FragColor = vec4( 0.0, 0.0, 0.0, mix( ${SHADE.toFixed(2)}, ${SHADE_UP.toFixed(2)}, open ) * k * k * by ); }`,
       transparent: true,
       depthWrite: false,
     }),
