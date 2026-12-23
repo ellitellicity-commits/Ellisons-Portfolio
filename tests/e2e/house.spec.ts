@@ -1389,6 +1389,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-note-pop')).toHaveCount(0);
     await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
     const slow = { timeout: 60000 }, talk = page.locator('.fl-popup');
     await objectButton(page, /^Toy box/).click();
     await expect(objectButton(page, /^Paper flask/)).toBeVisible(slow);
