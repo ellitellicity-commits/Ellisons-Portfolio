@@ -65,6 +65,7 @@ export class TrainMotion {
   private lapMs = 4000;
   private lastPuff = 0;
   private swing = -1;
+  private wasZ = 0;
   private on = false;
   private rock = 0;
   private toots = 0;
@@ -207,7 +208,9 @@ export class TrainMotion {
     }
     // ---- the flag, as it goes by
     if (!this.flag) return;
-    if (running && this.engine.position.x < POLE.x && Math.abs(this.engine.position.z - POLE.z) < 0.03 && this.swing < 0) this.swing = 0;
+    const { x, z } = this.engine.position; // (between two pictures it may go right past: what counts is that it did)
+    if (running && x < POLE.x && (this.wasZ - POLE.z) * (z - POLE.z) <= 0 && this.swing < 0) this.swing = 0;
+    this.wasZ = z;
     if (this.swing >= 0) this.swing += dt;
     if (this.swing > SWING_MS) this.swing = -1;
     const s = this.swing < 0 ? 0 : this.swing / SWING_MS, angle = this.swing < 0 ? 0 : SWING * Math.sin(s * Math.PI * 5) * (1 - s) ** 1.4 * 1.25;
