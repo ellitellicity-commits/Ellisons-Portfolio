@@ -14,6 +14,8 @@
  * --toys: only trim the toys' shapes in the committed layout (the last step below), from the raw
  * renders; everything else in the layout stays as it is. With --again they are traced afresh first (a toy
  * has moved, so its neighbours' margins have too).
+ * --desk: only the desk as one object (owner, 2026-12-23): its shape, its button and its hover outline, from
+ * `render_2d.py --only desk`. It is a part of the plate, so it has no picture of its own.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -171,6 +173,26 @@ for (const artboard of ['desktop', 'phone'] as const) {
     // tap shape; whole numbers keep the layout small). The loader turns them into fractions.
     return poly && grow(simplify(poly), PAD * W).flatMap(([x, y]) => [Math.round((x / W) * 1e3), Math.round((y / H) * 1e3)]);
   };
+  if (process.argv.includes('--desk')) {
+    const src = join(raw, 'desk__C.png');
+    const { rect } = JSON.parse(readFileSync(join(raw, 'desk.json'), 'utf8')) as { rect: Rect };
+    const { a, w, h } = await alpha(src);
+    layout.shapes!.desk__rest = grow(simplify(outline(a, w, h, [rect[0], rect[1]])!), PAD * W).flatMap(([x, y]) => [Math.round((x / W) * 1e3), Math.round((y / H) * 1e3)]);
+    for (const [mood, layers] of Object.entries(layout.layers)) {
+      // (as near as the laptop that lies on it: the folder box and the toys stand in front)
+      layers.desk__rest = { rect: rect.map((v, i) => +(v / (i % 2 ? H : W)).toFixed(4)), z: (layers.desk_laptop__rest as unknown as Entry).z, cov: 1 } as never;
+      for (const width of artboard === 'desktop' ? [2560, 1920] : [1080]) {
+        const cov = sharp({ create: { width: w, height: h, channels: 3, background: '#fff' } }).joinChannel(a, { raw: { width: w, height: h, channels: 1 } });
+        const img = sharp(await cov.png().toBuffer()).resize(Math.round((w * width) / W), null, { kernel: 'lanczos3' });
+        const base = `public/art/house2d/${mood}/${artboard}/desk__rest__cov-${width}`;
+        await img.clone().avif({ quality: 66, effort: 6 }).toFile(`${base}.avif`);
+        await img.clone().webp({ quality: 80, alphaQuality: 90 }).toFile(`${base}.webp`);
+      }
+    }
+    writeFileSync(layoutPath, JSON.stringify(layout));
+    console.log(`${artboard}: the desk's outline`);
+    continue;
+  }
   if (process.argv.includes('--toys')) {
     delete layout.shapes!.photo_prints__fanned; // (the old placeholder fan, #42)
     if (process.argv.includes('--again'))

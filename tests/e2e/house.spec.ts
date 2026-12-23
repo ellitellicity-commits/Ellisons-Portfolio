@@ -12,6 +12,15 @@ async function enter(page: Page, url = '/?view=house') {
 }
 
 const objectButton = (page: Page, name: RegExp | string) => page.locator('.house-objects').getByRole('button', { name });
+/** The desk is one object in the room (owner, 2026-12-23): to its close-up by the keyboard, and onto this part of it. */
+async function toDesk(page: Page, part: string) {
+  await objectButton(page, /^Desk/).focus(); // (the welcome note lies over it at first)
+  await page.keyboard.press('Enter');
+  const el = page.locator(`.house-closeup-part[data-id="${part}"]`);
+  await expect(page.locator('.house-closeup-part').first()).toBeFocused({ timeout: 30000 });
+  await el.focus();
+  return el;
+}
 
 /** The island of the loading screen, held on screen: the room's renders take their time. */
 async function onTheIsland(page: Page) {
@@ -421,8 +430,7 @@ test.describe('2D house', () => {
 
   test('on the desk an opened paper slides out from under its clip, and back (#80)', async ({ page }) => {
     await enter(page);
-    await objectButton(page, /^Interests papers/).focus(); // (the welcome note lies over it at first)
-    await page.keyboard.press('Enter');
+    await toDesk(page, 'papers_interests');
     const closeup = page.locator('.house-closeup'), shown = closeup.locator('.house-closeup-frame[data-on]');
     const papers = closeup.getByRole('button', { name: /^Interests papers/ });
     await expect(papers).toBeFocused();
@@ -437,8 +445,7 @@ test.describe('2D house', () => {
 
   test('the Interests papers come up: the list in front, a sheet for each interest behind it with the owner\'s words (#100)', async ({ page }) => {
     await enter(page);
-    await objectButton(page, /^Interests papers/).focus();
-    await page.keyboard.press('Enter');
+    await toDesk(page, 'papers_interests');
     await page.locator('.house-closeup').getByRole('button', { name: /^Interests papers/ }).click();
     const popup = page.locator('.pp-popup'), top = popup.locator('.pp-sheet[data-state="top"]');
     await expect(page.locator('.house-panel')).toHaveCount(0); // no panel at the side
@@ -468,8 +475,7 @@ test.describe('2D house', () => {
       const axe = await new AxeBuilder({ page }).include('.pp-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
     };
-    await objectButton(page, /^Education papers/).focus(); // (the welcome note lies over it at first)
-    await page.keyboard.press('Enter');
+    await toDesk(page, 'papers_education');
     await page.locator('.house-closeup').getByRole('button', { name: /^Education papers/ }).click();
     await expect(popup.locator('.card .title')).toHaveText(['York University Lassonde School of Engineering', 'Algoma University Brampton Campus']);
     for (const card of await popup.locator('.card').all()) await expect(card).toBeInViewport({ ratio: 1 });
@@ -483,9 +489,7 @@ test.describe('2D house', () => {
 
   test('the laptop opens, its screen types real Java, its coursework is on it too, and it shuts again (#80, #100)', async ({ page }) => {
     await enter(page);
-    const laptop = objectButton(page, /^Laptop/);
-    await laptop.focus();
-    await page.keyboard.press('Enter');
+    await toDesk(page, 'desk_laptop');
     const closeup = page.locator('.house-closeup'), screen = page.locator('.lap-popup');
     await expect(closeup.locator('[data-id="desk_laptop"]')).toBeFocused();
     await expect(screen).toHaveCount(0);
@@ -511,8 +515,7 @@ test.describe('2D house', () => {
 
   test('the plant game on the laptop: a round by keyboard, a wrong guess, the best time, and Escape (#97)', async ({ page }) => {
     await enter(page);
-    await objectButton(page, /^Laptop/).focus();
-    await page.keyboard.press('Enter');
+    await toDesk(page, 'desk_laptop');
     await expect(page.locator('.house-closeup [data-id="desk_laptop"]')).toBeFocused();
     await page.keyboard.press('Enter');
     const game = page.getByRole('group', { name: 'Planty Foods' }), said = game.getByRole('status');
@@ -558,8 +561,7 @@ test.describe('2D house', () => {
   test('under reduced motion the laptop is simply open, its code already there (#80)', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await enter(page);
-    await objectButton(page, /^Laptop/).click();
-    await expect(page.locator('.house-closeup [data-id="desk_laptop"]')).toBeFocused();
+    await toDesk(page, 'desk_laptop');
     await page.keyboard.press('Enter');
     await expect(page.locator('.lap-editor')).toHaveAttribute('data-typed', 'true');
     await expect(page.locator('.lap-popup')).toContainText('public void resetTo(int seconds)');
@@ -646,16 +648,18 @@ test.describe('2D house', () => {
     await expect(closeup.locator('.house-closeup-frame[data-on]')).toHaveCount(0);
   });
 
-  test('the desk cuts to its close-up from the papers or the laptop; every sticker is a big target (#50)', async ({ page }) => {
+  test('the desk is one object: it cuts to its close-up, where the papers, the laptop and every sticker are big targets (#50)', async ({ page }) => {
     await enter(page);
     await expect(objectButton(page, /^PyTorch ·/)).toHaveCount(0); // reached in the close-up, not the crowded room
-    const laptop = objectButton(page, /^Laptop/);
-    await laptop.focus();
+    for (const part of [/^Education papers/, /^Interests papers/, /^Laptop/]) await expect(objectButton(page, part)).toHaveCount(0);
+    const desk = objectButton(page, /^Desk/);
+    await desk.focus();
+    await expect(page.locator('.house-outline')).toBeVisible(); // round the whole desk
     await page.keyboard.press('Enter');
     const closeup = page.locator('.house-closeup');
     await expect(closeup).toBeVisible();
     await expect(closeup.locator('.house-closeup-part')).toHaveCount(11); // two papers, the laptop, eight stickers
-    await expect(closeup.locator('[data-id="desk_laptop"]')).toBeFocused(); // lands on what was clicked
+    await expect(closeup.locator('.house-closeup-part').first()).toBeFocused();
     const sizes = await closeup.locator('.house-closeup-part').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
     expect(Math.min(...sizes.map((r) => Math.min(r.width, r.height)))).toBeGreaterThanOrEqual(44);
     // every sticker can be tapped where it shows: nothing else sits on its centre
@@ -671,12 +675,10 @@ test.describe('2D house', () => {
     await expect(panel.locator('#skill-pytorch')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
-    await page.keyboard.press('Escape'); // back in the room, on the laptop
+    await page.keyboard.press('Escape'); // back in the room, on the desk
     await expect(closeup).toHaveCount(0);
-    await expect(laptop).toBeFocused();
-    // the papers go the same way, landing on themselves; there they open their own section
-    await objectButton(page, /^Education papers/).click();
-    await expect(closeup.locator('[data-id="papers_education"]')).toBeFocused();
+    await expect(desk).toBeFocused();
+    await desk.click();
     await closeup.getByRole('button', { name: 'Education papers · Education' }).click();
     await expect(page.locator('.pp-popup .card')).toHaveCount(2);
   });
@@ -1384,9 +1386,9 @@ test.describe('2D house on phones @phone', () => {
     await enter(page);
     await page.keyboard.press('Escape'); // the welcome note goes back on the wall
     await expect(page.locator('.house-note-pop')).toHaveCount(0);
-    await objectButton(page, /^Laptop/).click();
+    await objectButton(page, /^Desk/).tap();
     const laptop = page.locator('.house-closeup [data-id="desk_laptop"]');
-    await expect(laptop).toBeFocused();
+    await laptop.focus();
     await page.keyboard.press('Enter');
     const screen = page.locator('.lap-popup');
     await expect(screen).toContainText('package');
@@ -1687,7 +1689,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
     await drawSmall(page);
     const slow = { timeout: 30000 };
-    await objectButton(page, /^Education papers/).focus();
+    await objectButton(page, /^Desk/).focus();
     await page.keyboard.press('Enter');
     const closeup = page.locator('.house-closeup.is-live');
     await expect(closeup.locator('.house-closeup-part')).toHaveCount(11, slow);

@@ -340,9 +340,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const objects = useMemo(
     () =>
       data.objects.filter(
-        // a small part with a close-up (each folder, each sticker) is reached there, not in the crowded room
+        // a part with a close-up (a folder, a sticker, the papers on the desk) is reached there, not in the crowded room
         // the note on the wall is a button only while it is there (not popped out)
-        (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(o.mask && (cuOf(o.id) || carouselOf(o.id))) && !(o.id === 'welcome_note' && note === 'up') &&
+        (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(cuOf(o.id) ? cuOf(o.id) !== o.id : o.mask && carouselOf(o.id)) && !(o.id === 'welcome_note' && note === 'up') &&
           (!ONLY_3D[o.id] || (room3d === 'on' && !(o.id === 'light_switch' && switchOff))), // (the flat house's are a picture)
       ),
     [data.objects, toysOut, lid, ab, note, room3d, switchOff],
@@ -878,7 +878,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // preload the states an object can show next
   const warm = (o: HouseObject) => {
     if (o.id === 'photo_prints') void import('./photo-stories').then((m) => m.warm());
-    for (const [id, l] of Object.entries(layers)) if (l.group === o.group && !id.startsWith('mask__')) preload(l.file, width);
+    for (const [id, l] of Object.entries(layers)) if (l.group === o.group && !id.startsWith('mask__')) preload(l.group === 'desk' ? l.cov! : l.file, width); // (the desk is in the plate: only its outline)
   };
 
   if (!ab) return <p className="house-missing">{data.name}</p>;
