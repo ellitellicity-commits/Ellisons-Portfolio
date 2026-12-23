@@ -1,6 +1,6 @@
 // The 3D room's place in the 2D house (Step 5, #80): the canvas fills the stage box under the house's
 // DOM. Kept in the room's lazy chunk so the 2D house carries only its button (house budget 80 KB).
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Room3D from './Room3D';
 import type { Mood } from './look';
 import type { HouseState, Room3DProps } from './Room3D';
@@ -44,7 +44,7 @@ export default function Layer({
   /** filled with the toys the room flies with real physics (their landing sounds come from here) */
   physical: Set<string>;
   onLand: (toy: string, bounce: number) => void;
-} & Pick<Room3DProps, 'hands' | 'onMoved' | 'onBoxed' | 'onSound'>) {
+} & Pick<Room3DProps, 'aim' | 'hands' | 'onMoved' | 'onBoxed' | 'onSound'>) {
   // the camera frames the object whose panel is open; the index is the nameplate's
   const { panel, ...rest } = house;
   const focus = panel ? (panel.kind === 'section' ? panel.by : 'nameplate') : null;
@@ -65,7 +65,7 @@ export default function Layer({
   const [opening, setOpening] = useState(0);
   const failures = useRef<number[]>([]);
   const gone = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     gone.current = false;
     return () => void (gone.current = true);
   }, []);

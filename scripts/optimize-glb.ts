@@ -34,7 +34,7 @@ const KB = 1024;
 const BUDGET: Record<string, number> = {
   'room-shell': 4300, furniture: 3170, pile: 330, toybox: 460,
   'toy-blocks': 810, 'toy-flasks': 1430, 'toy-controller': 460, 'toy-prints': 200,
-  mailbox: 150, 'mailbox-fine': 190, 'folders-fine': 220, 'runonrise-fine': 220, 'engine-fine': 120, 'flasks-fine': 1600, 'blocks-fine': 700, 'controller-fine': 280, bridge: 460, folderbox: 360, extras: 850, trophies: 520, desk: 600, lights: 40,
+  mailbox: 150, 'mailbox-fine': 190, 'folders-fine': 420, 'runonrise-fine': 220, 'engine-fine': 120, 'flasks-fine': 1600, 'blocks-fine': 700, 'controller-fine': 280, bridge: 460, folderbox: 360, extras: 850, trophies: 520, desk: 600, lights: 40,
 };
 // Owner 2026-12-16 (#75, option B): lightmaps and sheen maps in UASTC, which made them ~5x larger.
 const LIGHTMAP_BUDGET_KB = 10600;

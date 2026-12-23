@@ -4,7 +4,7 @@
 // (BlockPopup.tsx; render_block_intros.py) all keep to the same moment. The words are on their page from the start.
 import { FLY_MS } from './flask-pose';
 import type { BlockId } from './blocks';
-
+import { tips, type Rounds } from './critter';
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k); };
@@ -13,7 +13,9 @@ const out = (x: number) => 1 - (1 - clamp(x)) ** 3;
 const settle = (t: number, ms: number, n: number) => (t <= 0 || t >= ms ? 0 : Math.sin((t / ms) * Math.PI * 2 * n) * (1 - t / ms) ** 2);
 
 /** The block whose popup is open, and when its intro began (null: over, or already seen in this visit). */
-export const block: { id: BlockId | null; began: number | null } = { id: null, began: null };
+export const block: { id: BlockId | null; began: number | null; /** when it was taken up, and what its critter does since (critter.ts) */ taken: number; rounds: Rounds; /** the 3D room's block: where a point of its slope is on the screen, px (m down it, m off it) */ slope: ((down: number, off: number) => { x: number; y: number }) | null } = { id: null, began: null, taken: 0, rounds: { rings: null, stop: null }, slope: null };
+/** ms since it was up, whether its intro plays or not. */
+export const sinceUp = (now: number) => now - block.taken - FLY_MS;
 export const LASTS: Record<BlockId, number> = { block_golazo26: 2800, block_vault: 3520, 'block_floodnet-jamaica': 3600, block_pomodorocritter: 3520 };
 /** ms since it was up; Infinity once the intro is over. */
 export const since = (now: number) => (block.began === null ? Infinity : now - block.began >= FLY_MS + LASTS[block.id!] ? Infinity : now - block.began - FLY_MS);
@@ -23,8 +25,11 @@ export const since = (now: number) => (block.began === null ? Infinity : now - b
  *  (degrees). */
 export type BlockPose = { ball: number; dial: number; door: number; tide: number; swell: number; wound: number; hop: number; lean: number; nod: number };
 export const DOOR_OPEN = 112;
-const HIT = 520, OPENS_AT = 950, RINGS = 1560;
-export function blockPose(id: BlockId, t: number, clock = 0): BlockPose {
+export const RINGS = 1560;
+const HIT = 520, OPENS_AT = 950;
+/** What the block is tipped by now. */
+export const tippedBy = (id: BlockId, now: number) => (id === 'block_pomodorocritter' ? tips(sinceUp(now), block.rounds) : 0);
+export function blockPose(id: BlockId, t: number, clock = 0, /** degrees it is tipped by its critter */ tipped = 0): BlockPose {
   const p: BlockPose = { ball: 0, dial: 0, door: 0, tide: clock / 420, swell: 0, wound: 0, hop: 0, lean: 0, nod: 0 };
   if (id === 'block_golazo26') {
     // the ball thumps it: it is knocked back and rocks upright again
@@ -44,7 +49,7 @@ export function blockPose(id: BlockId, t: number, clock = 0): BlockPose {
     // wound all the way, it ticks back a step at a time, then rings
     p.wound = t === Infinity ? 0 : t < 0 ? 60 : 60 - 10 * Math.min(6, Math.floor(t / 250));
     const ring = t - RINGS;
-    p.lean = ring > 0 && ring < 520 ? 3.2 * Math.sin(ring / 11) * (1 - ring / 520) : 0;
+    p.lean = tipped + (ring > 0 && ring < 520 ? 3.2 * Math.sin(ring / 11) * (1 - ring / 520) : 0);
     p.hop = 0.016 * Math.max(0, settle(ring, 620, 1.5));
   }
   return p;
@@ -135,19 +140,13 @@ export function props(id: BlockId, vw: number, vh: number): { props: Prop[]; cue
     } };
     return { props: [...rain, sat, ...rows], cues: [[0, 'flask-blup'], [160, 'flask-blup'], [330, 'flask-blup'], [420, 'sail-fwip'], [900, 'plastic-clack'], [1300, 'flask-blup'], [2500, 'sail-fwip']] };
   }
-  // the critter dozes on top of its timer; it rings: awake; then it glows
-  const seat = { x: c.x + s * 0.25, y: c.y - s * 0.4 };
-  const critter: Prop = { key: 'critter', src: 'critter_sleepy', w: s * 0.44, at: (t) => {
-    const ring = t - RINGS, mood = ring < 0 ? 'sleepy' : ring < 620 ? 'awake' : 'glowing';
-    if (t === Infinity) return { ...seat, src: 'critter_glowing' };
-    const hop = ring < 0 ? 0 : s * 0.2 * Math.max(0, Math.sin((ring / 420) * Math.PI)) * (ring < 420 ? 1 : ring < 840 ? 0.45 : 0);
-    return { x: seat.x, y: seat.y - hop + (ring < 0 ? Math.sin(t / 420) * s * 0.006 : 0), turn: ring < 0 ? 5 + 2 * Math.sin(t / 420) : 0, size: 0.6 + 0.4 * out((t + 300) / 300), show: clamp((t + 300) / 160), src: `critter_${mood}` };
-  } };
+  // (the critter itself is on the block: critter.ts) stars, as the timer rings and it jumps
+  const seat = { x: c.x + s * 0.09, y: c.y - s * 0.2 };
   const stars = Array.from({ length: 12 }, (_, i): Prop => ({ key: `s${i}`, src: 'star', w: s * (0.06 + 0.035 * rnd(i)), behind: i % 3 === 0, at: (t) => {
-    const u = (t - RINGS - 560 - 30 * i) / 1000;
+    const u = (t - RINGS - 30 * i) / 1000;
     if (u < 0 || u > 1.05) return null;
     const a = (i / 12) * Math.PI * 2 + 0.3, far = s * (0.3 + 0.34 * out(u / 0.7));
     return { x: seat.x + Math.cos(a) * far * 1.1, y: seat.y + Math.sin(a) * far * 0.85, turn: u * 160 * (i % 2 ? 1 : -1), size: Math.min(1, u * 6), show: Math.min(1, (1.05 - u) / 0.3) };
   } }));
-  return { props: [critter, ...stars], cues: [...Array.from({ length: 6 }, (_, i): Cue => [250 * (i + 1), 'nameplate-tick']), [RINGS, 'mailbox-tap'], [RINGS + 110, 'mailbox-tap'], [RINGS + 220, 'mailbox-tap'], [RINGS + 640, 'plant-bloom']] };
+  return { props: stars, cues: [...Array.from({ length: 6 }, (_, i): Cue => [250 * (i + 1), 'nameplate-tick']), [RINGS, 'mailbox-tap'], [RINGS + 110, 'mailbox-tap'], [RINGS + 220, 'mailbox-tap'], [RINGS + 430, 'sail-fwip'], [RINGS + 1000, 'mailbox-tap']] };
 }

@@ -7,6 +7,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
+  // GitHub's machines have no graphics card and draw the 3D room in software: the same checks, with more patience
+  expect: { timeout: process.env.CI ? 45_000 : 5_000 },
   use: { baseURL: 'http://localhost:4173', trace: 'off' },
   webServer: {
     command: 'npx tsx scripts/serve.ts',

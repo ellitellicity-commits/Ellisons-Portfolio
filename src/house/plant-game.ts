@@ -7,7 +7,9 @@ export type Method = (typeof METHODS)[number];
 export const ASKS = 5; // stages from sprout to full bloom
 export const DROOP_MS = 1000;
 export const TREAT_MS = 620; // the right thing tips over the plant before it asks for the next
-export const BEST_KEY = 'pf:plant-best';
+export const SCORES_KEY = 'pf:plant-scores', SCORES = 5;
+export const BEST_KEY = 'pf:plant-best'; // the one best time it kept before 2026-12-23: still read, never written
+export const SPIN_MS = 460; // what it wants spins by, like a fruit machine, before it lands
 export const HEALTH = { start: 40, right: 12, wrong: -10, least: 10 };
 export const HAPPY = { start: 60, right: 30, wrong: -30, perSecond: -5, sulks: 25 };
 
@@ -48,26 +50,41 @@ export function give(r: Round, what: Method, now: number): [Round, 'right' | 'wr
   return [{ ...r, grown, until: now + TREAT_MS, ms: bloom ? now - r.start : null, health: bloom ? 100 : clamp(r.health + HEALTH.right), happy: bloom ? 100 : clamp(happy + HAPPY.right), at: now }, 'right'];
 }
 
+// Its face (owner, 2026-12-23): on the pot while it grows, on the flower once it has one (art/scripts/build_plant_game.py)
+export type Look = 'ask' | 'blink' | 'ooh' | 'happy' | 'yuck' | 'sad' | 'wow';
+const GROWING: Look[] = ['ask', 'blink', 'ooh', 'happy', 'yuck', 'sad'];
+export const FACES: Record<string, Look[]> = { pot: GROWING, '4': GROWING, '5': ['happy', 'wow'] };
+/** Where its face is at a stage. */
+export const faceAt = (stage: number) => (stage >= 4 ? String(stage) : 'pot');
+/** The face it makes: what it just got comes first, then how it feels, then what it is up to. */
+export function lookOf(o: { bloomed: boolean; mood: 'wants' | 'right' | 'wrong'; happy: number; spinning: boolean; blink: boolean }): Look {
+  if (o.bloomed) return o.blink ? 'happy' : 'wow';
+  if (o.mood !== 'wants') return o.mood === 'right' ? 'happy' : 'yuck';
+  if (o.happy < HAPPY.sulks) return 'sad';
+  return o.spinning ? 'ooh' : o.blink ? 'blink' : 'ask';
+}
+
 export const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
-/** The best time on this device, ms (null: none yet, or storage is closed). */
-export function readBest(): number | null {
+/** The best times on this device, ms, the best first (none: no bloom yet, or storage is closed). */
+export function readScores(): number[] {
   try {
-    const n = Number(localStorage.getItem(BEST_KEY));
-    return Number.isFinite(n) && n > 0 ? n : null;
+    const kept: unknown = JSON.parse(localStorage.getItem(SCORES_KEY) ?? 'null') ?? [Number(localStorage.getItem(BEST_KEY))];
+    return Array.isArray(kept) ? kept.filter((n): n is number => Number.isFinite(n) && n > 0).sort((a, b) => a - b).slice(0, SCORES) : [];
   } catch {
-    return null;
+    return [];
   }
 }
 
-/** Keeps `ms` if it beats the best; true if it does. */
-export function keepBest(ms: number): boolean {
-  const best = readBest();
-  if (best !== null && best <= ms) return false;
+/** Puts `ms` among them: them all, and its place (0 is the best; -1: not one of the best). */
+export function keepScore(ms: number): [number[], number] {
+  const was = readScores(), mine = Math.round(ms), at = was.filter((n) => n <= mine).length;
+  if (at >= SCORES) return [was, -1];
+  const all = [...was.slice(0, at), mine, ...was.slice(at)].slice(0, SCORES);
   try {
-    localStorage.setItem(BEST_KEY, String(Math.round(ms)));
+    localStorage.setItem(SCORES_KEY, JSON.stringify(all));
   } catch {
-    /* private mode: no best time is kept */
+    /* private mode: they last as long as the popup */
   }
-  return true;
+  return [all, at];
 }

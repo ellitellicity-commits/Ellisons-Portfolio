@@ -57,6 +57,13 @@
   cursor: pointer;
 }
 .lap-close:hover { background: #fff; }
+/* filling the window, it leaves the house's sound button in sight: the game makes sounds */
+.house:has(.lap-popup:not(.is-placed)) .house-topbar { z-index: 710; }
+.house:has(.lap-popup:not(.is-placed)) .house-left { visibility: hidden; }
+.lap-popup:not(.is-placed) .lap-top { min-height: 64px; box-sizing: border-box; padding-right: 128px; }
+@media (max-width: 479px) {
+  .lap-popup:not(.is-placed) .lap-top { padding-right: 104px; }
+}
 .lap-popup button:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
 .lap-desk { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 760px; margin: 0 auto; padding: 14px; }
 
@@ -100,12 +107,20 @@
   --heading: #f3ecdf;
   --heading-extrude: transparent;
 }
-.lap-words .title { margin: 0 0 10px; color: #f3ecdf; font-size: 1.25em; text-shadow: none; }
-.lap-words .skill-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.lap-words li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; padding: 10px 12px; border-radius: 10px; background: #1f2833; }
-.lap-words li[data-picked] { background: #33414f; box-shadow: 0 0 0 3px #f0b46a; }
-.lap-words .used-in { color: #e6dfd1; font-size: 0.95em; line-height: 1.3; }
-.lap-words .used-in-colon { display: none; } /* (its line stands under the sticker here) */
+.lap-words { position: relative; min-width: 0; }
+.lap-words .title { display: flex; align-items: center; min-height: 44px; margin: 0 0 8px; padding-right: 110px; color: #f3ecdf; font-size: 1.25em; text-shadow: none; }
+.lap-hold { position: absolute; z-index: 1; right: 0; top: 0; min-width: 92px; }
+.lap-hold[aria-pressed='true'] { background: #f0b46a; }
+/* a stock ticker of skills: it comes in at the right, goes out at the left, and round again (LaptopPopup.tsx) */
+.lap-tape { overflow: hidden; border-radius: 14px; background: #1f2833; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.lap-roll { display: flex; width: max-content; animation: lap-rolls var(--secs, 40s) linear var(--from, 0s) infinite; }
+@keyframes lap-rolls { to { transform: translateX(calc(-100% / 3)); } }
+.lap-tape:hover .lap-roll, .lap-popup[data-held] .lap-roll { animation-play-state: paused; }
+.lap-words .skill-list { position: relative; display: flex; flex: none; gap: 0; margin: 0; padding: 14px 0; list-style: none; }
+.lap-words li { display: flex; align-items: center; margin: 0; }
+.lap-words li::after { content: ''; width: 7px; height: 7px; margin: 0 18px; border-radius: 50%; background: #f0b46a; } /* (between one and the next) */
+.lap-words .sticker { font-size: 1.125rem; padding: 6px 16px; white-space: nowrap; }
+.lap-words li[data-picked] .sticker { box-shadow: 0 0 0 4px #f0b46a, 0 0 22px 6px rgb(240 180 106 / 0.6); }
 .lap-popup[data-lit]:not([data-played]) .lap-words .sticker { animation: lap-light 520ms ease-out backwards; animation-delay: calc(200ms + var(--i, 0) * 90ms); }
 @keyframes lap-light {
   0% { opacity: 0.35; transform: scale(0.94); }
@@ -116,19 +131,20 @@
 /* ---- on the laptop itself: 960 x 600 of its own pixels, shown at 0.75 of that or more */
 .is-placed .lap-top { padding: 5px 12px; }
 .is-placed .lap-close { min-height: 58px; font-size: 19px; }
-.is-placed .lap-desk { flex: 1; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 372px; gap: 10px; max-width: none; min-height: 0; padding: 10px; }
-.is-placed .lap-editor { height: auto; font-size: 19px; }
-.is-placed .lap-words { grid-area: 2 / 1 / 3 / 3; }
-.is-placed .lap-words .title { margin-bottom: 6px; font-size: 21px; line-height: 1.1; }
-.is-placed .lap-words .skill-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-.is-placed .lap-words li { gap: 4px; padding: 7px 9px; }
-.is-placed .lap-words .sticker { font-size: 16px; padding: 2px 9px; white-space: nowrap; }
-.is-placed .lap-words .used-in { font-size: 16.5px; line-height: 1.18; }
+.is-placed .lap-desk { flex: 1; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr) 166px; gap: 10px; max-width: none; min-height: 0; padding: 10px; }
+.is-placed .lap-editor { height: auto; border-radius: 18px; font-size: 16px; }
+.is-placed .lap-words { grid-area: 2 / 1 / 3 / 4; }
+.is-placed .lap-words .title { min-height: 58px; margin-bottom: 6px; padding-right: 130px; font-size: 24px; line-height: 1.1; }
+.is-placed .lap-hold { min-width: 112px; }
+.is-placed .lap-words .skill-list { padding: 18px 0; }
+.is-placed .lap-words .sticker { font-size: 25px; padding: 7px 20px; border-radius: 15px; }
 
 /* a round of the game has it all to itself */
 .lap-popup[data-playing] :is(.lap-editor, .lap-words) { display: none; }
-.lap-popup[data-playing] .lap-desk { padding: 0; gap: 0; }
-.is-placed[data-playing] .lap-desk { display: flex; }
+.lap-popup[data-playing] .lap-desk { flex: 1; padding: 0; gap: 0; }
+.is-placed[data-playing] .lap-desk { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 178px; }
+.is-placed[data-playing] .pg-scores { margin: 10px 10px 10px 0; border-radius: 18px; }
+.lap-popup[data-playing]:not(.is-placed) .pg-scores { display: none; } /* (they come back with the result) */
 
 /* the glass: one soft light across it, over nothing that is read */
 .lap-sheen { display: none; }
@@ -136,5 +152,12 @@
 @media (prefers-reduced-motion: reduce) {
   .lap-popup.is-placed[data-lit],
   .lap-popup[data-lit]:not([data-played]) .lap-words .sticker,
+  .lap-roll,
   .lap-caret { animation: none; }
+  /* they stand still, all of them in view */
+  .lap-tape { -webkit-mask-image: none; mask-image: none; }
+  .lap-roll { width: auto; }
+  .lap-roll > [aria-hidden], .lap-hold { display: none; }
+  .lap-words .skill-list { flex: 1; flex-wrap: wrap; justify-content: center; gap: 10px 14px; padding: 12px; }
+  .lap-words li::after { display: none; }
 }

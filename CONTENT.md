@@ -107,7 +107,7 @@ type HackathonEntry = {
   thumbnails?: { primary: ThumbnailId; extra: ThumbnailId[] };   // team screenshots, see "Thumbnails"
   source: Source[];
 };
-type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card';   // content/thumbnails.config.ts
+type ThumbnailId = 'ascent-title' | 'ascent-play' | 'forest-play' | 'forest-menu' | 'vault-card' | 'retainiq-card';   // content/thumbnails.config.ts
 type Achievement = { id: string; text: string; trophy: 'cup' | 'bolt' | 'plaque' | 'medal'; label: string; engraving: string[] };   // engraving: owner-approved lines (#33)
 type Education = { school: string; degree: string; dates: string; gpa?: string };
 type BrandBadge = {
@@ -263,20 +263,7 @@ Every skill on the resume, in its wording and grouping. "Used in" lists are deri
 
 ### Coursework and extras (the desk laptop)
 
-Panel title: "Coursework and extras". One line each, resume facts only.
-
-| Sticker | Note |
-|---|---|
-| RISC-V Assembly | Listed under Languages & Databases on the resume |
-| MySQL | JOINs, Subqueries, Normalization |
-| CUDA | Listed under Frameworks & Tools on the resume |
-| Stanford CS224W | Listed under ML & Research on the resume |
-| PyTorch | Listed under Frameworks & Tools on the resume |
-| PyTorch Geometric | Listed under Frameworks & Tools on the resume |
-| Graph Attention Networks | Listed under ML & Research on the resume |
-| Recharts | Listed under Frameworks & Tools on the resume |
-
-(The resume gives detail only for MySQL. The other notes say where the skill is listed rather than invent context. The owner can add a line per skill later.)
+Panel title: "Coursework and extras". The eight names alone, no line for any of them (owner, 2026-12-23: "Let's keep it simple for now, and only highlight the Coursework and Extras without any descriptions"): RISC-V Assembly, MySQL, Recharts, PyTorch, PyTorch Geometric, CUDA, Graph Attention Networks, Stanford CS224W. The button that stops them: "Pause" (`tape.pause`).
 
 ---
 
@@ -345,7 +332,7 @@ Sources: the resume (event names and the prize wording, kept verbatim), the publ
   - **Why the label:** the sign-in page loads, but the CRM behind it is no longer accessible (the team moved on from it). The label and note say so, so nobody expects a working app.
   - **Leaving:** the leave-the-site rule, like every outbound link: the leave dialog first ("Open RetainIQ's original deployment?"), then a new tab with `noopener,noreferrer`; never an iframe. In the plain view it is an ordinary link with "(opens in new tab)" and the same note.
   - **Checked:** 2026-12-02, the URL answers HTTP 200 (status only). Nobody signs in, and no build step or test ever does.
-  - No thumbnail.
+  - Thumbnail: `retainiq-card` (owner, 2026-12-23). No credit line: the team of that hackathon is not on record here.
 
 ### ThunderHacks II 2026 (Team: Bytes of the Round Table)
 - **Result (resume, verbatim):** Game Jam and CBN Note Sponsor Challenge Winner (Team: Bytes of the Round Table).
@@ -378,7 +365,7 @@ The panel order is: ThunderHacks II 2026, ThunderHacks 2026, Bram-Hacks 2025 (ne
 
 ### Thumbnails (team screenshots, approved 2026-12-02)
 
-Five screenshots of the team's own ThunderHacks II projects: one **primary** thumbnail per entry, the others as optional second images. They are team projects, so each is credited **"Team: Bytes of the Round Table"** under the image, and on the credits page (`credits.images`). The owner gives the teammates a heads-up before launch (not a blocker).
+Five screenshots of the team's own ThunderHacks II projects, and RetainIQ's title card (owner, 2026-12-23): one **primary** thumbnail per entry, the others as optional second images. The five are team projects, so each is credited **"Team: Bytes of the Round Table"** under the image, and on the credits page (`credits.images`). The owner gives the teammates a heads-up before launch (not a blocker).
 
 | Id | Entry | Role | Alt text |
 |---|---|---|---|
@@ -387,6 +374,7 @@ Five screenshots of the team's own ThunderHacks II projects: one **primary** thu
 | `forest-play` | Forest You Forgot | primary | Forest You Forgot gameplay in pixel art: a red squirrel with acorns on a dirt path in an autumn park of orange trees, benches and lamps, a "Space" prompt above it, and a season bar with "Year 1" across the top. |
 | `forest-menu` | Forest You Forgot | extra | Forest You Forgot title screen in pixel art: a park with trees, lamps and a fence around a brown menu panel reading "Bury acorns. Survive the year. Every stash you forget becomes a tree.", with Play, How to play, Settings and Quit, the keyboard controls, and a red squirrel on the panel's top edge. |
 | `vault-card` | V.A.U.L.T. | primary | V.A.U.L.T. project card on navy: a magnifying glass over a small red and blue node graph, beside the text "OLG · AML" and "Anti-Money Laundering". |
+| `retainiq-card` | RetainIQ | primary | RetainIQ title card on near-black: a green rounded tile with a white lightning bolt beside the name RetainIQ, and under it the line "Know who's leaving, before they leave." |
 
 - **Uncropped, everywhere:** each image keeps its own aspect ratio (`object-fit: contain`, `width` and `height` set), on the panel, in the lightbox and in the plain view.
 - **Panel:** the primary thumbnail sits with its entry; a second image follows it, smaller. Either opens full size in the gallery lightbox (Escape closes and returns focus). **Plain view:** the same images inline under each entry, with their alt text and credit; works with no JavaScript.
@@ -468,13 +456,21 @@ Held back (never in the repo, the build or this file's data): two photos named i
 - **Button:** Seal & send
 - **Success:** Your letter is in the mailbox. Ellison will reply by email.
 - **Rate limited:** The mailbox is full for now. Try again in a few minutes.
-- **What the mailbox says** (`ui['mail.*']`, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100); drafts for the owner's OK, its name included):
-  - hello, once a visit: "Hi! I'm Letty, and I look after the mail. Do you want to send some to the owner of this house?" with the button "Write a letter"
-  - as the letter opens: "Lovely! Take your time. I'm all ears. Well, all envelope."; on a later visit to it: "You came back! Here is a fresh sheet of paper."
-  - something missing: "Hmm, something is missing. Could you check the letter once more?"
-  - not sent: "Oh no, it slipped right out of me. Your words are safe. Try once more?"; full: "Oof, I'm stuffed! Give me a few minutes." (the approved messages stand on the letter itself)
+- **What the mailbox says** (`ui['mail.*']`, [#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100); lines approved by the owner 2026-12-23):
+  (reworded 2026-12-23, after the owner's "it should be saying 'Want to send a letter'")
+  - a box left empty or wrong, since 2026-12-23 (owner: "don't make it a default pop up, let's add our own textbox and letters that give it a spark"; wording approved by the owner the same day), a note under the box itself: "Knock knock! Who is this letter from?", "Psst! Which address should the reply go to?", "Whoops! Check this email address.", "Uh oh! The page is still blank."; Letty adds "So close! That address looks a little off. Could you check it for me?" when only the address is wrong
+  - hello, once a visit: "Hi! I'm Letty, and I look after the mail. Want to send a letter to the owner of this house?" with the button "Write a letter"
+  - as the letter opens: "Wonderful! Take your time. I'm all ears. Well, all envelope."; on a later visit to it: "You're back! Want to send another letter? Here's a fresh sheet."
+  - something missing: "Hold on, I can't deliver this yet. Something is missing. Could you check it once more?"
+  - not sent: "Oh no, your letter slipped right out of my slot! Every word is safe. Want to send it again?"; full: "Oof, I'm stuffed with letters! Could you try again in a few minutes?" (the approved messages stand on the letter itself)
   - sent: the approved success line above
 - **Errors:** "Error:" followed by the problem, under the field
+
+- **After an intro** (`ui['intro.again']`, worded by the owner 2026-12-23): "Play the intro again?", on the Runonrise folder and the four project blocks
+- **What Pelari, Runonrise's mascot, says** (`ui['pelari.*']`, approved by the owner 2026-12-23): button "Pelari · Say hi"; "Hi, I'm Pelari! It means runner. I never met a hill I didn't like." / "At Runonrise we spot customers who are about to leave, before they go. So I have to be quick!" / "Ellison is a co-founder. I'm in charge of running up sails. Again? Again!"
+- **What the flasks say** (`ui['flask.*']`, reworded 2026-12-23 so each has a voice of its own; approved by the owner 2026-12-23; facts from the resume and the paper only):
+  - the paper flask (purple; it is thrilled with itself): "Eee, you picked me! I'm the paper flask, and guess what? I got accepted! I'm going to be a poster at PSB 2027!" / "Want to know my secret recipe? GraphTCR-Mamba! It predicts which immune cells grab onto which targets. Like finding the one key that fits. Click!" / "It took four authors to mix me, and Ellison is one of them! My manuscript is right there on the page. Go on, peek! I'll be here, fizzing!"
+  - the research assistant flask (green; half asleep and dry): "Mmf. Five more minutes. Oh, hello. I'm the Research Assistant flask. I worked all summer at the GenTensor Lab." / "It started with a leak. Answers were dripping between training and test, so the scores looked far too good. Ellison followed the drip and sealed it." / "Then came three public benchmarks, one small, one enormous, all poured through the same pipeline. I got dizzy just watching." / "After that, we helped build GraphTCR-Mamba. The purple flask never stops talking about it. I do. Good night."
 
 No email address or phone number is shown anywhere.
 
@@ -500,11 +496,12 @@ No email address or phone number is shown anywhere.
 | `label.welcomeNote` | Welcome note · Read it (the note on the wall; new 2026-12-12, #46, **for the owner's OK**) |
 | `pinNote` | Pin the note back on the wall (keyboard only, shown when focused; new 2026-12-12, #46, **for the owner's OK**) |
 | `carousel.prev` / `carousel.next` | Previous folder / Next folder (the carousel's arrows, their accessible names; new 2026-12-12, #50, **for the owner's OK**) |
+| `label.desk` | Desk · Education, Interests and Coursework (the desk is one object, in both views; approved by the owner 2026-12-23) |
 | `label.lightSwitch` | Light switch · Ceiling light (the 3D room's switch by the front door; new 2026-12-23, #101, **for the owner's OK**) |
 | `lampOn`, `lampOnly`, `lampOff` | Too dark? Turn on the light / Turn on the light / Turn off the light (the 3D room; new 2026-12-23, #101, **for the owner's OK**) |
 | `label.curtains` | Curtains · Change the light (the 3D room's curtains; new 2026-12-22, #101, **for the owner's OK**) |
 | `photos.prev` / `photos.next` | Previous photo / Next photo (the photo pile's buttons; new 2026-12-12, **for the owner's OK**) |
-| `plant.*` | The laptop's plant game ([#97](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/97); the methods are the owner's choice, the wording is new 2026-12-22, **for the owner's OK**): "Planty Foods" (the owner's name for it), "Grow me a sunflower", Health, Happiness, Play, Play again, Stop; "It's in the mood for {thing}", "It loved that!", "Not now! It wants {thing}", "Full bloom in {s} seconds!", "Your best: {s} seconds", "Your best yet!"; and each method's word, button name and thing (`content/site.ts`) |
+| `plant.*` | The laptop's plant game ([#97](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/97); the methods are the owner's choice, the wording is new 2026-12-22; the plant's remarks, thanks, "Yuck" line and score column approved by the owner 2026-12-23, the rest **for the owner's OK**): "Planty Foods" (the owner's name for it), Health, Happiness, Play, Play again, Leave game (it was Stop until 2026-12-23; approved by the owner); "It's in the mood for {thing}", "Yuck, not now! It wants {thing}!", "Full bloom in {s} seconds!", "{s} seconds", "Best times", "No blooms yet", "Your best yet!"; and each method's word, button name and thing, and since 2026-12-23 what the plant adds to each wish ("It's in the mood for some milk. Shaken, not stirred.") and says when it gets it ("Too cool for soil!") (`content/site.ts`) |
 | `photos.count` | Photo {n} of {total} (under the pile, read out as it changes; new 2026-12-12, **for the owner's OK**) |
 | `sign` (loading) | Ellison's House, 1.3KM Away |
 | `loading` / `loaded` | Loading / Loaded |

@@ -10,31 +10,69 @@
 .pg button { border: 0; font: inherit; cursor: pointer; touch-action: manipulation; }
 
 /* ---- the cover: an old arcade game's title screen */
-.pg-cover { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; height: 300px; overflow: hidden; padding: 16px 12px; border-radius: 10px; background: #12395c; box-shadow: 0 0 0 1px #2d3743; text-align: center; }
-.pg-cover > picture { position: absolute; inset: 0; }
-.pg-cover > picture img { object-fit: cover; object-position: 50% 100%; }
-.pg-pixels { image-rendering: pixelated; }
-.pg-cover:not(:has(.pg-plant))::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgb(0 0 0 / 0.16) 0 2px, transparent 2px 4px); } /* the old screen's lines */
+.pg-cover { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; height: 300px; overflow: hidden; padding: 16px 12px; border-radius: 18px; background: #12395c; box-shadow: 0 0 0 1px #2d3743; text-align: center; }
+.pg-cover::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgb(0 0 0 / 0.13) 0 2px, transparent 2px 4px); } /* the old screen's lines */
+.pg-demo { position: absolute; inset: 0; container-type: size; }
+.pg-demo img, .pg-demo i { image-rendering: pixelated; }
+.pg-field { position: absolute; inset: 0; object-fit: cover; object-position: 50% 100%; }
+/* its own 124 x 110 big pixels (scripts/compose-plant-game.ts), as large as the cover allows */
+.pg-toy { --u: min(100cqw / 124, 100cqh / 110); position: absolute; left: 50%; bottom: 0; width: calc(124 * var(--u)); height: calc(110 * var(--u)); transform: translateX(-50%); }
+.pg-toy i { position: absolute; background-repeat: no-repeat; }
+.pg-sprout { left: calc(34 * var(--u)); bottom: calc(24 * var(--u)); width: calc(56 * var(--u)); height: calc(68 * var(--u)); background-size: 600% 100%; background-position-x: 100%; animation: pg-sprout 10s step-end infinite; }
+.pg-hop { left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(30 * var(--u)); height: calc(30 * var(--u)); background-size: 500% 100%; background-position-x: calc(var(--i) * 25%); animation: pg-hop 10s infinite; animation-delay: calc(var(--i) * 1.2s - 10s); }
+.pg-hop[data-what='milk'] { --x: 3; --y: 58; --dx: 44; --dy: -16; }
+.pg-hop[data-what='song'] { --x: 92; --y: 29; --dx: -44; --dy: 12; }
+.pg-hop[data-what='coffee'] { --x: 91; --y: 60; --dx: -44; --dy: -24; }
+.pg-hop[data-what='scarf'] { --x: 3; --y: 28; --dx: 44; --dy: 4; }
+.pg-hop[data-what='sunglasses'] { --x: 47; --y: -34; --dx: 0; --dy: 54; } /* (from above the picture, clear of the title) */
+/* each hops over after 0.6 s of its own ten, 1.2 s after the one before; the plant is a stage on as it lands */
+@keyframes pg-hop {
+  0%, 2% { transform: none; animation-timing-function: steps(2); }
+  4% { transform: translateY(calc(3 * var(--u))) scaleY(0.88); animation-timing-function: steps(5); }
+  9% { transform: translate(calc(var(--dx) * 0.55 * var(--u)), calc((var(--dy) - 20) * var(--u))); animation-timing-function: steps(4); }
+  13% { opacity: 1; transform: translate(calc(var(--dx) * var(--u)), calc(var(--dy) * var(--u))) scale(0.8); }
+  13.1%, 52% { opacity: 0; transform: translateY(calc(6 * var(--u))) scale(0.5); animation-timing-function: steps(4); }
+  56% { opacity: 1; transform: translateY(calc(-4 * var(--u))); animation-timing-function: steps(2); }
+  58%, 100% { opacity: 1; transform: none; }
+}
+@keyframes pg-sprout {
+  0% { background-position-x: 0; }
+  13% { background-position-x: 20%; }
+  25% { background-position-x: 40%; }
+  37% { background-position-x: 60%; }
+  49% { background-position-x: 80%; }
+  61% { background-position-x: 100%; transform: translateY(calc(-3 * var(--u))); }
+  63% { background-position-x: 100%; transform: none; }
+  70% { background-position-x: 100%; transform: translateY(calc(-3 * var(--u))) rotate(-3deg); }
+  73% { background-position-x: 100%; transform: rotate(3deg); }
+  76% { background-position-x: 100%; transform: translateY(calc(-3 * var(--u))) rotate(-3deg); }
+  79%, 96% { background-position-x: 100%; transform: none; }
+}
 .pg-cover > :is(p, button) { position: relative; z-index: 1; }
-.pg-title { font-size: 21px; font-weight: 800; text-wrap: balance; }
-.pg-title[data-pixels] { color: #ffe14d; font: 400 25px/1.35 'Forge Arcade', ui-monospace, monospace; text-transform: uppercase; white-space: nowrap; text-shadow: 3px 0 #14181f, -3px 0 #14181f, 0 3px #14181f, 0 -3px #14181f, 3px 3px #14181f, -3px -3px #14181f, 3px -3px #14181f, -3px 3px #14181f, 0 7px #a3281b; }
-.pg-cover .pg-line, .pg-cover .pg-title:not([data-pixels]) { padding: 3px 14px; border-radius: 8px; background: #14181f; }
-.pg-cover .pg-line { margin-top: auto; }
-.pg-play { min-width: 8em; min-height: 60px; padding: 0 1.2em; border-radius: 6px; background: #ffe14d; color: #14181f; font-size: 24px !important; font-weight: 800 !important; box-shadow: 0 0 0 3px #14181f, inset 0 -6px #d99a17, inset 0 4px #fff6b8; }
+.pg-title { color: #ffe14d; font: 400 25px/1.35 'Forge Arcade', ui-monospace, monospace; text-transform: uppercase; white-space: nowrap; text-shadow: 3px 0 #14181f, -3px 0 #14181f, 0 3px #14181f, 0 -3px #14181f, 3px 3px #14181f, -3px -3px #14181f, 3px -3px #14181f, -3px 3px #14181f, 0 7px #a3281b; }
+.pg-cover .pg-play { margin-top: auto; }
+.pg-play { min-width: 8em; min-height: 52px; padding: 0 1.4em; border-radius: 99px; background: #ffe14d; color: #14181f; font-size: 24px !important; font-weight: 800 !important; box-shadow: 0 0 0 3px #14181f, inset 0 -6px #d99a17, inset 0 4px #fff6b8; }
 .pg-play:hover { background: #fff07f; box-shadow: 0 0 0 3px #14181f, inset 0 -6px #d99a17, inset 0 4px #fff6b8, 0 0 22px 6px rgb(255 225 77 / 0.75); }
 .pg-play:active { transform: translateY(2px); }
 .pg-play[aria-busy] { opacity: 0.75; }
-.pg-cover .pg-plant { height: 54%; bottom: 27%; left: 50%; }
 
 /* ---- the plant. The meadow's picture is 3.18 high in the plant's units, the plant's own frame 3.1 (render_plant_game.py) */
-.pg-plant { position: absolute; z-index: 1; bottom: 3.3%; left: 50%; height: 97.5%; aspect-ratio: 4 / 5; transform: translateX(-50%); }
-.pg-plant > picture, .pg-grows, .pg-stage, .pg-stage > picture { position: absolute; inset: 0; }
+.pg-plant { position: absolute; z-index: 1; bottom: 3.3%; left: var(--px, 50%); height: 97.5%; aspect-ratio: 4 / 5; transform: translateX(-50%); }
+.pg-plant > picture, .pg-grows, .pg-stage, .pg-stage > picture, .pg-face { position: absolute; inset: 0; }
 .pg-grows { transform-origin: 50% 71%; transition: transform 260ms cubic-bezier(0.3, 1.4, 0.5, 1), filter 200ms; }
 .pg-stage { opacity: 0; transform: scale(0.86); transform-origin: 50% 71%; transition: opacity 160ms, transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1); }
 .pg-stage[data-on] { opacity: 1; transform: none; }
+.pg-face { opacity: 0; } /* (one at a time, and at once: a face does not fade) */
+.pg-face[data-on] { opacity: 1; }
+/* in full bloom it dances, until the visitor plays again or leaves */
+.pg-plant { transform-origin: 50% 100%; }
+.pg-plant[data-over] { transform: translateX(-50%) scale(0.92); }
+.pg-bars[data-over] { opacity: 0; transform: translateY(-120%); } /* (both are full: out of its way) */
+.pg-plant[data-over] .pg-grows { animation: pg-dances 1.5s ease-in-out infinite; }
+@keyframes pg-dances { 0%, 100% { transform: rotate(-4deg); } 25%, 75% { transform: scaleY(0.965); } 50% { transform: rotate(4deg); } }
 .pg-plant[data-sulks] .pg-grows { filter: saturate(0.6) brightness(0.9); }
 .pg-plant[data-mood='wrong'] .pg-grows { transform: rotate(11deg) scaleY(0.93); filter: saturate(0.4) brightness(0.8); }
-.pg-plant { transition: filter 180ms; }
+.pg-plant { transition: filter 180ms, transform 420ms cubic-bezier(0.3, 1.4, 0.5, 1); }
 .pg-plant:hover { filter: drop-shadow(0 0 10px #fff3a0) drop-shadow(0 0 26px #8ee35a); }
 .pg-treat { position: absolute; left: 33%; top: 4%; width: 34%; aspect-ratio: 1; animation: pg-treat 620ms ease-in-out both; }
 .pg-treat:is([data-what='milk'], [data-what='coffee']) { --tip: -14deg; }
@@ -46,28 +84,57 @@
 }
 
 /* ---- a round: the meadow, the light on the plant, its bars, what it wants */
-.pg[data-playing] { flex: 1; display: flex; flex-direction: column; background: #16321f; }
-.pg-stage-area { position: relative; flex: none; height: clamp(300px, 100dvh - 290px, 460px); overflow: hidden; }
+.pg[data-playing] { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #3d2617; }
+.pg-stage-area { --px: 32%; position: relative; flex: none; height: clamp(300px, 100dvh - 290px, 620px); overflow: hidden; }
 .pg-stage-area > picture { position: absolute; inset: 0; }
 .pg-meadow { object-fit: cover; object-position: 50% 100%; }
 .pg-light { position: absolute; inset: 0; background:
-  radial-gradient(ellipse 17em 5em at 50% 91%, rgb(255 255 214 / 0.75), transparent 70%),
-  conic-gradient(from 162deg at 50% -18%, transparent 0deg, rgb(255 255 224 / 0.42) 8deg, rgb(255 255 224 / 0.58) 18deg, rgb(255 255 224 / 0.42) 28deg, transparent 36deg),
-  radial-gradient(ellipse at 50% 60%, transparent 34%, rgb(6 26 40 / 0.42)); }
-.pg-bars { position: absolute; z-index: 2; left: 10px; top: 10px; display: grid; gap: 6px; width: 172px; }
-.pg-bar { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; padding: 6px 10px 8px; border-radius: 10px; background: #14181f; font-size: 15px; line-height: 1.1; }
+  radial-gradient(ellipse 17em 5em at var(--px) 91%, rgb(255 255 214 / 0.75), transparent 70%),
+  conic-gradient(from 162deg at var(--px) -18%, transparent 0deg, rgb(255 255 224 / 0.42) 8deg, rgb(255 255 224 / 0.58) 18deg, rgb(255 255 224 / 0.42) 28deg, transparent 36deg),
+  radial-gradient(ellipse at var(--px) 60%, transparent 34%, rgb(6 26 40 / 0.42)); }
+.pg-bars { position: absolute; z-index: 2; left: 10px; right: 10px; top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pg-bars { transition: opacity 240ms, transform 420ms ease-in; }
+.pg-bar { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; padding: 7px 16px 9px; border-radius: 22px; background: #14181f; font-size: 15px; line-height: 1.1; }
 .pg-bar b { font-variant-numeric: tabular-nums; }
-.pg-bar > i { grid-column: 1 / 3; height: 11px; overflow: hidden; border-radius: 6px; background: #46525f; }
-.pg-bar > i > i { display: block; height: 100%; border-radius: 6px; background: #62d26f; transition: width 220ms ease-out; }
+.pg-bar > i { grid-column: 1 / 3; height: 11px; overflow: hidden; border-radius: 9px; background: #46525f; }
+.pg-bar > i > i { display: block; height: 100%; border-radius: 9px; background: #62d26f; transition: width 220ms ease-out; }
 .pg-bar[data-kind='happy'] > i > i { background: #ffd24a; }
 .pg-bar[data-low] > i > i { background: #ff7d6b; }
-.pg-mood { position: absolute; z-index: 2; right: 10px; top: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 128px; padding: 8px; border-radius: 14px; background: #fffaf0; color: #14181f; text-align: center; }
-.pg-mood picture { width: 64px; height: 64px; padding: 4px; border-radius: 10px; background: #3b4756; }
-.pg-mood[data-mood='wrong'] { background: #ffcfc4; }
+
+/* ---- what it says: a bubble of its own words, never a box */
+.pg-mood { position: absolute; z-index: 2; left: calc(var(--px) + 15%); right: 10px; top: 84px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 14px 16px; border-radius: 44px 52px 48px 40px / 48px 44px 52px 42px; background: #fffaf0; color: #14181f; text-align: center; font-size: 16px; line-height: 1.15; filter: drop-shadow(0 5px 0 rgb(20 24 31 / 0.28)); transform-origin: 0 78%; animation: pg-says 420ms cubic-bezier(0.3, 1.7, 0.5, 1) backwards, pg-bobs 2.6s 420ms ease-in-out infinite; }
+.pg-mood::after { content: ''; position: absolute; left: -17px; bottom: 12px; width: 44px; height: 34px; background: inherit; clip-path: path('M22,0 C20,14 12,26 0,33 C16,34 32,31 44,22 L44,0 Z'); }
+.pg-mood > * { position: relative; z-index: 1; }
+.pg-mood b { display: block; font-size: 1.32em; font-weight: 800; color: #9c2f14; animation: pg-wish 520ms cubic-bezier(0.3, 1.9, 0.5, 1); }
+.pg-mood small { font-size: 0.92em; font-weight: 700; color: #3b4756; }
+.pg-mood strong { font-size: 1.28em; font-weight: 800; text-wrap: balance; }
+.pg-mood em { margin-top: 4px; padding: 3px 16px; border-radius: 99px; background: #14181f; color: #ffe14d; font-style: normal; font-weight: 800; animation: pg-wish 520ms 200ms cubic-bezier(0.3, 1.9, 0.5, 1) backwards; }
+.pg-mood picture { width: 66px; height: 66px; }
+.pg-mood img { filter: drop-shadow(0 2px 0 rgb(20 24 31 / 0.35)); }
+.pg-mood .is-spinning { animation: pg-spins 76ms linear infinite; }
+.pg-mood .is-landed { animation: pg-lands 520ms cubic-bezier(0.3, 1.9, 0.5, 1), pg-wags 1.5s 520ms ease-in-out infinite; }
+.pg-mood .is-no { animation: pg-no 360ms linear 2; }
+.pg-mood[data-mood='wrong'] { background: #ffcfc4; animation: pg-no 300ms linear 2; }
 .pg-mood[data-mood='right'] { background: #d4f0b2; }
-.pg-grid { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px; }
-.pg-pick { --glow: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 88px; padding: 4px 0; border-radius: 12px; background: #22303d; color: #fff; transition: transform 140ms, box-shadow 140ms, background 140ms; }
-.pg-pick picture { width: 56px; height: 56px; transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1), filter 140ms; }
+@keyframes pg-says { from { opacity: 0; transform: scale(0.3) rotate(-14deg); } }
+@keyframes pg-bobs { 50% { transform: translateY(-5px) rotate(1.4deg); } }
+@keyframes pg-wish { from { transform: scale(0.4); } }
+@keyframes pg-spins { from { transform: translateY(-34%); opacity: 0.35; } 50% { opacity: 1; } to { transform: translateY(34%); opacity: 0.35; } }
+@keyframes pg-lands { from { transform: translateY(-50%) scale(1.35, 0.7); } 60% { transform: scale(0.86, 1.16); } }
+@keyframes pg-wags { 0%, 60%, 100% { transform: none; } 15%, 45% { transform: rotate(-9deg); } 30% { transform: rotate(9deg); } }
+@keyframes pg-no { 25% { transform: translateX(-7px) rotate(-2deg); } 75% { transform: translateX(7px) rotate(2deg); } }
+
+/* ---- the seven things lie on the soil it grows in, like seeds */
+.pg-grid { position: relative; z-index: 1; flex: 1; display: grid; align-content: start; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px 10px 10px; background: #3d2617; }
+.pg-grid::before { content: ''; position: absolute; left: -4%; right: -4%; top: -15px; height: 34px; border-radius: 50%; background: #3d2617; }
+.pg-pick { --glow: #fff; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 90px; padding: 5px 4px 8px; border-radius: 30px 25px 28px 23px / 27px 30px 24px 28px; background: color-mix(in srgb, var(--glow) 26%, #fffaf0); color: #14181f; line-height: 1.15; box-shadow: inset 0 -5px color-mix(in srgb, var(--glow) 60%, #7a5a3c); transition: transform 140ms, box-shadow 140ms, background 140ms; }
+.pg-pick:nth-child(even) { border-radius: 24px 30px 23px 29px / 29px 25px 28px 24px; } /* (seeds, but what is on them never leaves them: tests/e2e) */
+.pg-pick[data-what='sunglasses'] span { font-size: 0.86em; letter-spacing: -0.02em; }
+.pg-pick picture { flex: none; width: 48px; height: 48px; transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1), filter 140ms; }
+@media (max-width: 360px) {
+  .pg-grid { gap: 7px; padding-inline: 8px; }
+  .pg-pick[data-what='sunglasses'] span { font-size: 0.78em; }
+}
 /* pointed at (or focused), each glows in its own colour */
 .pg-pick[data-what='milk'] { --glow: #9fd0ff; }
 .pg-pick[data-what='song'] { --glow: #ffd34d; }
@@ -76,28 +143,54 @@
 .pg-pick[data-what='sunglasses'] { --glow: #ff6a5e; }
 .pg-pick[data-what='joke'] { --glow: #ff8a5c; }
 .pg-pick[data-what='scarf'] { --glow: #ff9aa8; }
-.pg-pick:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--glow) 26%, #1b2631); box-shadow: 0 0 0 3px var(--glow), 0 0 26px 4px color-mix(in srgb, var(--glow) 75%, transparent); transform: translateY(-3px); }
-.pg-pick:is(:hover, :focus-visible) picture { transform: scale(1.12) rotate(-4deg); filter: drop-shadow(0 0 9px var(--glow)); }
+.pg-pick:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--glow) 42%, #fffaf0); box-shadow: inset 0 -5px color-mix(in srgb, var(--glow) 60%, #7a5a3c), 0 0 0 3px var(--glow), 0 0 26px 4px color-mix(in srgb, var(--glow) 75%, transparent); transform: translateY(-4px) rotate(-1.5deg); }
+.pg-pick:is(:hover, :focus-visible) picture { transform: scale(1.06) rotate(-4deg); filter: drop-shadow(0 0 9px var(--glow)); }
 .pg-pick:active { transform: scale(0.96); }
-.pg-stop { background: #14181f; box-shadow: inset 0 0 0 2px #8794a5; }
+.pg-stop { background: #14181f; color: #fff; box-shadow: inset 0 0 0 2px #8794a5; }
+.pg-stop:is(:hover, :focus-visible) { background: #2b3644; }
 .pg-clock { font-size: 1.3em; font-variant-numeric: tabular-nums; }
+
+/* in full bloom the things have gone back into the soil: again, or back to the cover */
+.pg-grid[data-over] > .pg-pick { visibility: hidden; }
+.pg-end { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 14px 20px; padding: 10px; }
+.pg-end .pg-play { animation: pg-says 420ms cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+.pg-end .pg-leave { background: #fffaf0; box-shadow: 0 0 0 3px #14181f, inset 0 -6px #cdbfa6, inset 0 4px #fff; animation-delay: 90ms; }
+.pg-end .pg-leave:hover { background: #fff; box-shadow: 0 0 0 3px #14181f, inset 0 -6px #cdbfa6, inset 0 4px #fff, 0 0 22px 6px rgb(255 250 240 / 0.6); }
+
+/* ---- the best times */
+.pg-scores { min-width: 0; padding: 12px 14px; border-radius: 18px; background: #1f2833; color: #f3ecdf; font: 700 16px/1.25 var(--font-body, Nunito, system-ui, sans-serif); }
+.pg-scores h3 { margin: 0 0 8px; color: #ffe14d; font: 400 13px/1.4 'Forge Arcade', ui-monospace, monospace; text-transform: uppercase; }
+.pg-scores p { margin: 0; }
+.pg-scores ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pg-scores li { display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 5px; border-radius: 99px; background: #14181f; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pg-scores li b { flex: none; display: grid; place-items: center; width: 1.75em; height: 1.75em; border-radius: 50%; background: #3b4756; color: #fff; }
+.pg-scores li:nth-child(1):not(.is-free) b { background: #ffd24a; color: #14181f; }
+.pg-scores li:nth-child(2):not(.is-free) b { background: #dfe5ec; color: #14181f; }
+.pg-scores li:nth-child(3):not(.is-free) b { background: #e9a875; color: #14181f; }
+.pg-scores .is-free { color: #aeb8c4; background: #1a212b; }
+.pg-scores li[data-new] { background: #ffe14d; color: #14181f; animation: pg-new 620ms cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+@keyframes pg-new { from { opacity: 0; transform: translateX(40%) scale(0.8); } }
 
 /* on the laptop itself (laptop.css: its own pixels, shown at 0.75 of that or more) */
 .is-placed .pg-cover { height: 100%; }
-.is-placed .pg-line { font-size: 20px; }
-.is-placed .pg-play { font-size: 28px !important; }
-.is-placed .pg-title:not([data-pixels]) { font-size: 24px; }
+.is-placed .pg-cover { padding: 14px 10px 12px; }
+.is-placed .pg-play { font-size: 26px !important; }
 .is-placed .pg-stage-area { flex: 1; height: auto; min-height: 0; }
-.is-placed .pg-bars { left: 18px; top: 16px; gap: 9px; width: 262px; }
-.is-placed .pg-bar { padding: 9px 14px 12px; font-size: 21px; }
-.is-placed .pg-bar > i { height: 17px; border-radius: 9px; }
-.is-placed .pg-mood { right: 18px; top: 16px; gap: 8px; width: 236px; padding: 14px; font-size: 23px; }
-.is-placed .pg-mood picture { width: 108px; height: 108px; }
-.is-placed .pg-grid { flex: none; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; padding: 12px 10px 14px; }
-.is-placed .pg-pick { min-height: 124px; font-size: 19px; }
-.is-placed .pg-pick picture { width: 78px; height: 78px; }
+.is-placed .pg-bars { left: 14px; right: 14px; top: 12px; gap: 12px; }
+.is-placed .pg-bar { padding: 8px 22px 11px; border-radius: 30px; font-size: 20px; }
+.is-placed .pg-bar > i { height: 15px; }
+.is-placed .pg-mood { left: calc(var(--px) + 17%); right: 26px; top: 88px; gap: 4px; padding: 14px 22px 16px; font-size: 21px; }
+.is-placed .pg-mood picture { width: 88px; height: 88px; }
+.is-placed .pg-grid { flex: none; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px; padding: 12px 12px 16px; }
+.is-placed .pg-pick { min-height: 116px; padding: 8px 3px 11px; font-size: 17px; }
+.is-placed .pg-pick picture { width: 64px; height: 64px; }
+.is-placed .pg-scores { padding: 14px 9px; font-size: 16px; }
+.is-placed .pg-scores h3 { font-size: 14px; text-align: center; }
+.is-placed .pg-scores ol { gap: 8px; }
+.is-placed .pg-scores li { gap: 7px; padding-right: 8px; }
 @media (prefers-reduced-motion: reduce) {
-  .pg-grows, .pg-stage, .pg-pick, .pg-pick picture, .pg-bar > i > i { transition: none; }
+  .pg-sprout, .pg-hop, .pg-mood, .pg-mood *, .pg-mood[data-mood='wrong'], .pg-end .pg-play, .pg-plant[data-over] .pg-grows, .pg-scores li[data-new] { animation: none; }
+  .pg-plant, .pg-bars, .pg-grows, .pg-stage, .pg-pick, .pg-pick picture, .pg-bar > i > i { transition: none; }
   .pg-stage, .pg-plant[data-mood='wrong'] .pg-grows, .pg-pick:is(:hover, :focus-visible, :active), .pg-pick:is(:hover, :focus-visible) picture { transform: none; }
   .pg-treat { animation: none; }
 }

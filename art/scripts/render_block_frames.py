@@ -6,7 +6,9 @@
 A block held up in front of the visitor in the room's own light, alone on a clear ground: what the 3D room does with the
 real one (src/room3d/block-show.ts, with the same middles and turns). Every picture is a square VIEW metres wide
 (src/house/block-intro.ts has the same numbers). Writes art/exports/house2d/raw/blocks/<mood>/<block>_<frame>.png.
---sheet: small and quick, for a look. Reads scene.blend and never saves it.
+--sheet: small and quick, for a look. --critter: PomodoroCritter's critter on its block instead, each pose where it belongs:
+the block alone, both, and the critter alone cut by the block (scripts/compose-blocks.ts takes its shadow from the first two);
+prints what src/house/critter.ts needs to put them back. Reads scene.blend and never saves it.
 """
 import math
 import os
@@ -76,6 +78,56 @@ r.film_transparent, r.use_persistent_data = True, True
 r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.color_depth = "PNG", "RGBA", "8"
 about = lambda p, axis, deg: Matrix.Translation(p) @ Matrix.Rotation(math.radians(deg), 4, axis) @ Matrix.Translation(-Vector(p))
 t0 = time.time()
+if "--critter" in argv:
+    import json
+
+    from bpy_extras.object_utils import world_to_camera_view
+
+    b, K, BOX = "block_pomodorocritter", 1.6, 368  # a wider picture of the same place, 800 px to VIEW; a pose is BOX px of it
+    view, mid, down, right, front, _ = BLOCKS[b]
+    cam.location = SPOT - Vector((0, view / 2 / math.tan(math.radians(11)), 0))
+    cam.data.angle = 2 * math.atan(K * math.tan(math.radians(11)))
+    r.resolution_x = r.resolution_y = N = 1280
+    r.resolution_percentage = 100
+    at = Matrix.Translation(SPOT) @ Euler((math.radians(down), 0, math.radians(right))).to_matrix().to_4x4() @ Matrix.Rotation(math.radians(front), 4, "Z") @ Matrix.Translation((0, 0, -mid))
+    group = [D[b], *kids[b]]
+    for o in group:
+        o.visible_camera, o.parent = True, None
+        o.matrix_world = at @ (local[o.name] if o.name in local else Matrix())
+    H = math.sqrt(0.5)
+    on = lambda d, n=0.0: Vector((0, -0.0437 + (d + n) * H, 0.0875 - (d - n) * H))  # d down its slope from the peak, n off it (m)
+    BIG = 0.0175 / 0.040
+    # pose: (down the slope, off it), leaning (clockwise), turned to its right
+    WHERE = {
+        "sleep": ((0.029, 0.0150), 40, 0), "yawn": ((0.028, 0.0160), 24, 0), "jolt": ((0.027, 0.026), -6, 0), "glow": ((0.027, 0.0165), 0, 0),
+        "slide_0": ((0.100, 0.0160), -30, 0), "slide_1": ((0.100, 0.0160), -40, 0),
+        "hang_0": (None, 0, 0), "hang_1": (None, 6, 0), "climb_0": ((0.100, 0.0165), 4, 54), "climb_1": ((0.100, 0.0165), 12, 54),
+    }
+    px = lambda p: (lambda c: (c.x * N, (1 - c.y) * N))(world_to_camera_view(sc, cam, at @ p))
+    said, pick = {}, arg("--only")
+    bpy.context.view_layer.update()
+    r.use_border = r.use_crop_to_border = True
+    for name, (spot, lean, turn) in WHERE.items():
+        if pick and name not in pick.split(","):
+            continue
+        c = on(*spot) if spot else Vector((0, 0.0437 + 0.0150, -0.0205))
+        o = D[f"blockintro__on_{name}"]
+        sc.collection.objects.link(o)
+        o.matrix_world = at @ Matrix.Translation(c) @ Matrix.Rotation(math.radians(-90), 4, "Z") @ Matrix.Rotation(math.radians(lean), 4, "Y") @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Scale(BIG, 4)
+        x, y = (round(v) - BOX // 2 for v in px(c))
+        said[name] = [x, y]
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (x + 0.02) / N, (x + BOX + 0.02) / N, (N - y - BOX + 0.02) / N, (N - y + 0.02) / N
+        for what in ("both",) if SHEET else ("both", "alone", "block"):
+            o.hide_render = what == "block"
+            for q in group:
+                q.is_holdout = what == "alone"
+            r.filepath = f"{OUT}/critter/{name}_{what}.png"
+            bpy.ops.render.render(write_still=True, scene=sc.name)
+        sc.collection.objects.unlink(o)
+        print("DONE", MOOD, name, f"{time.time() - t0:.0f}s", flush=True)
+    a, z = px(on(0)), px(on(0.1))
+    print("CRITTER", json.dumps({"box": said, "slope100mm": [round(z[0] - a[0], 1), round(z[1] - a[1], 1)], "n": N, "view": N / K}), flush=True)
+    sys.exit(0)
 for b, (view, mid, down, right, front, frames) in BLOCKS.items():
     cam.location = SPOT - Vector((0, view / 2 / math.tan(math.radians(11)), 0))
     at = Matrix.Translation(SPOT) @ Euler((math.radians(down), 0, math.radians(right))).to_matrix().to_4x4() @ Matrix.Rotation(math.radians(front), 4, "Z") @ Matrix.Translation((0, 0, -mid))

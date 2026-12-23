@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: 640; /* under the top bar */
-  overflow: hidden;
+  overflow: clip; /* (hidden would still scroll sideways as a box takes the focus) */
   background: #17130f;
   animation: pf-fade-in 240ms ease both;
 }
@@ -131,6 +131,64 @@
 .mb-letter .letter .btn-secondary:hover {
   background: #2f4690;
 }
+.mb-letter .field {
+  align-content: start; /* (a note beside it never stretches a box) */
+}
+.mb-letter .field > .muted {
+  order: 1; /* the note comes right under its box */
+}
+.mb-letter #mb-message[aria-invalid] {
+  height: 92px; /* (blank anyway: room for all three notes and the button) */
+}
+/* Letty's note at a box that is empty or not right (MailboxPopup.tsx). Cream #fffaf0 on #b3261e 6.2:1, #ffe14d 5.0:1 */
+.mb-letter .field [aria-invalid] {
+  box-shadow: 0 0 0 3px #b3261e;
+  animation: mb-nudge 340ms ease-in-out;
+}
+.mb-letter .field-error {
+  position: relative;
+  justify-self: start;
+  margin-top: 9px;
+  padding: 6px 16px 7px;
+  border-radius: 18px 22px 20px 16px / 20px 18px 22px 18px;
+  background: #b3261e;
+  color: #fffaf0;
+  font-size: 1rem;
+  line-height: 1.25;
+  transform-origin: 24px 0;
+  animation: mb-pops 460ms cubic-bezier(0.3, 1.8, 0.5, 1) backwards;
+}
+.mb-letter .field-error::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: -9px;
+  border: 9px solid transparent;
+  border-top: 0;
+  border-bottom-color: #b3261e;
+}
+.mb-letter .field-error b {
+  margin-right: 0.2em;
+  color: #ffe14d;
+  font: 400 1.25em/1 'Bagel Fat One', Nunito, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.mb-letter .field-error i {
+  display: inline-block;
+  font-style: normal;
+  animation: mb-hop 520ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(200ms + var(--i) * 45ms) backwards;
+}
+@keyframes mb-nudge {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+@keyframes mb-pops {
+  from { opacity: 0; transform: scale(0.3) rotate(-5deg); }
+}
+@keyframes mb-hop {
+  from { opacity: 0; transform: translateY(70%) rotate(-24deg) scale(0.4); }
+  55% { opacity: 1; transform: translateY(-34%) rotate(8deg) scale(1.18); }
+}
 .mb-popup[data-step='hello'] .mb-letter,
 .mb-popup[data-step='sent'] .mb-letter {
   visibility: hidden;
@@ -222,7 +280,10 @@
 @media (prefers-reduced-motion: reduce) {
   .mb-popup,
   .mb-popup .mb-side,
-  .mb-popup .mb-letter {
+  .mb-popup .mb-letter,
+  .mb-letter .field [aria-invalid],
+  .mb-letter .field-error,
+  .mb-letter .field-error i {
     animation: none !important;
   }
 }

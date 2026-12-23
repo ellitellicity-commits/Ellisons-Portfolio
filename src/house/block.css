@@ -36,6 +36,10 @@
   transform-origin: 50% 78%;
   filter: drop-shadow(0 26px 22px rgb(8 6 10 / 0.45));
 }
+/* what is on it, moved with it: no shadow of its own (its pictures have theirs) */
+.bl-art.is-over {
+  filter: none;
+}
 .bl-frame {
   position: absolute;
   inset: 0;
@@ -45,6 +49,33 @@
   user-select: none;
 }
 .bl-frame[data-on] {
+  opacity: 1;
+}
+/* PomodoroCritter's critter, on its block (critter.ts): one picture at a time, with its shadow on the wood */
+.bl-critter {
+  position: absolute;
+  transform-origin: 50% 58%;
+}
+.bl-critter[data-pose^='hang'] {
+  transform-origin: 72% 24%; /* its paws, on the block's edge */
+}
+.bl-critter img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.bl-critter[data-pose='sleep'] [data-is='sleep'],
+.bl-critter[data-pose='yawn'] [data-is='yawn'],
+.bl-critter[data-pose='jolt'] [data-is='jolt'],
+.bl-critter[data-pose='glow'] [data-is='glow'],
+.bl-critter[data-pose='slide_0'] [data-is='slide_0'],
+.bl-critter[data-pose='slide_1'] [data-is='slide_1'],
+.bl-critter[data-pose='hang_0'] [data-is='hang_0'],
+.bl-critter[data-pose='hang_1'] [data-is='hang_1'],
+.bl-critter[data-pose='climb_0'] [data-is='climb_0'],
+.bl-critter[data-pose='climb_1'] [data-is='climb_1'] {
   opacity: 1;
 }
 .bl-prop {
