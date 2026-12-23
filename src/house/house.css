@@ -637,9 +637,7 @@ html[data-view='house'] body {
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
-  font-weight: 800;
-  font-size: 0.8125rem;
-  line-height: 1.2;
+  font: 800 0.8125rem/1.2 'Nunito', system-ui, sans-serif;
   box-shadow: 0 1px 0 rgb(8 12 18 / 0.25);
 }
 .house-closeup-part:hover .house-closeup-name {
@@ -754,6 +752,26 @@ html[data-room3d='on'] .leave-dialog[data-train] {
 }
 .house-closeup.is-live .house-closeup-parts {
   animation: pf-fade-in 200ms ease 620ms both;
+}
+/* the folders are up and in their rows a little later */
+.house-closeup.is-rows .house-closeup-parts {
+  animation-delay: 980ms;
+}
+/* the name is a paper label stuck on the folder's front, under the Runonrise folder's mark */
+.house-closeup-part.is-front {
+  align-items: flex-end;
+  padding-bottom: 8px;
+}
+.house-closeup-part.is-front .house-closeup-name {
+  box-sizing: border-box;
+  max-width: 95%;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #fffaf0;
+  color: #14181f;
+  font-size: clamp(0.75rem, 1.03vw, 1.125rem);
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 5px rgb(8 12 18 / 0.35);
 }
 .house-closeup.is-live .house-closeup-ring {
   animation: pf-fade-in 200ms ease 620ms both; /* (by then the medal and the bolt are nearly still, too) */

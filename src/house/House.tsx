@@ -1186,6 +1186,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
               objects={data.objects}
               sw={sw}
               sh={sh}
+              left={stage.left}
+              top={stage.top}
               back={t('backToRoom')}
               onPick={(o, el) => open(o, el)}
               onBack={leaveCloseup}
