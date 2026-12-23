@@ -19,8 +19,9 @@ export async function mountHouse(root: HTMLElement, hooks?: LoadHooks): Promise<
   const ab = data ? await loadArtboard(artboard) : undefined;
   if (!data || !ab) return false; // no data or no renders: the loader fails over
   const react = createRoot(root);
-  react.render(<House key={artboard} data={data} artboard={artboard} ab={ab} hooks={hooks} />);
-  // Turning the screen past the threshold swaps to the other render (its layout loads on demand).
+  react.render(<House data={data} artboard={artboard} ab={ab} hooks={hooks} />);
+  // Turning the screen past the threshold swaps to the other render (its layout loads on demand). It is the
+  // same house: a letter, a round of the game or a paper that is open stays open.
   let busy = false;
   addEventListener('resize', async () => {
     const next = artboardFor(innerWidth, innerHeight);
@@ -30,7 +31,7 @@ export async function mountHouse(root: HTMLElement, hooks?: LoadHooks): Promise<
     busy = false;
     if (!nextAb || artboardFor(innerWidth, innerHeight) !== next) return;
     artboard = next;
-    react.render(<House key={next} data={data} artboard={next} ab={nextAb} />);
+    react.render(<House data={data} artboard={next} ab={nextAb} hooks={hooks} />);
   });
   return true;
 }

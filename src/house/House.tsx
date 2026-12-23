@@ -90,16 +90,14 @@ export function fitStage(size: [number, number], safe: Rect, vw: number, vh: num
 }
 
 function useStage(ab: Artboard) {
-  const safe = useMemo(() => safeRect(ab), [ab]);
-  const measure = () => fitStage(ab.size, safe, window.innerWidth, window.innerHeight);
-  const [box, setBox] = useState(measure);
+  const [view, setView] = useState([window.innerWidth, window.innerHeight] as const);
   useEffect(() => {
-    const on = () => setBox(measure());
+    const on = () => setView([window.innerWidth, window.innerHeight]);
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ab, safe]);
-  return box;
+  }, []);
+  // (worked out with the render it is for: turning the screen changes both)
+  return useMemo(() => fitStage(ab.size, safeRect(ab), view[0], view[1]), [ab, view]);
 }
 
 function servedWidth(name: ArtboardName, stageWidth: number): number {
@@ -246,7 +244,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const theme = useStore(store, (s) => s.theme);
   const muted = useStore(store, (s) => s.muted);
   const mood: Mood = theme;
-  const stage = useStage(ab ?? { size: [16, 10] } as Artboard);
+  const stage = useStage(ab);
   const switchOff = stage.left + ONLY_3D.light_switch!.rect[0] * stage.width < 0; // a narrow window crops the wall it is on
   const width = servedWidth(artboard, stage.width);
   const ui = data.ui;
@@ -268,6 +266,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   useEffect(() => {
     if (room3d !== 'on') setMoved({}); // the flat house draws every toy on its pad
   }, [room3d]);
+  useEffect(() => {
+    if (artboard === 'phone') setRoom3d('off'); // never on a phone's shape
+  }, [artboard]);
   const [lid, setLid] = useState<string>('closed'); // a toy box frame: closed, open_f04 ... open
   const [toysOut, setToysOut] = useState<string[]>([]);
   const [engine, setEngine] = useState('parked');
@@ -347,6 +348,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const allToys = useMemo(() => data.objects.filter((o) => o.toy).map((o) => o.group), [data.objects]);
 
   const layers = (ab?.layers[mood] ?? ab?.layers.lamplit ?? {}) as Record<string, LayerEntry>;
+  const layersNow = useRef(layers); // (the frames below outlive a turn of the screen)
+  layersNow.current = layers;
   const base = `/art/house2d/${mood}/${artboard}`;
   // toys only once they are out; the nameplate only while the lid is shut (it is on the lid's front,
   // so once the lid swings up it is no longer there, #50)
@@ -766,7 +769,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   useEffect(() => {
     if (!toyMotion) return;
     frames.current ??= new toyMotion.ToyFrames((g, s) => setToyAt((was) => ({ ...was, [g]: s })), toyEl, (g) => {
-      const h = layers[`${g}__rest`]?.hit, r = stageEl.current?.getBoundingClientRect();
+      const h = layersNow.current[`${g}__rest`]?.hit, r = stageEl.current?.getBoundingClientRect();
       return h && r ? [r.left + ((h[0] + h[2]) / 2) * r.width, r.top + ((h[1] + h[3]) / 2) * r.height] : null;
     });
     const out = (g: string | null | undefined) => (flat && g && toysOut.includes(g) && !tidying.length ? g : null);
@@ -1085,7 +1088,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             // one layer per group, whatever its state: the old frame stays until the new one is
             // decoded, so the toy box's lid (and every other swap) never blinks (owner, 2026-12-13:
             // "the box also keeps flickering a little bit when opening"; again 2026-12-17)
-            <Layer key={l.group} l={l} width={width} className="house-layer" onDone={artDone} box={TOY_GROUPS.has(l.group) ? layers[`${l.group}__rest`] : undefined} />
+            <Layer key={artboard + l.group} l={l} width={width} className="house-layer" onDone={artDone} box={TOY_GROUPS.has(l.group) ? layers[`${l.group}__rest`] : undefined} />
           ))}
           {/* (the 3D room draws its own ring, round the real thing: room3d/things.ts) */}
           {room3d !== 'on' && ringLayer && outlineFile && <Img file={outlineFile} width={width} className="house-outline" rect={ringLayer.rect} z={500} />}
