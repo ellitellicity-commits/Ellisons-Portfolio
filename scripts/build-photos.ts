@@ -58,7 +58,7 @@ const THUMB_SOURCES: Record<ThumbnailId, string> = {
   'forest-menu': 'Screenshot 0008-12-02 at 19.03.47.png',
   'forest-play': 'Screenshot 0008-12-02 at 19.04.18.png',
   'vault-card': 'Screenshot 0008-12-02 at 19.05.31.png',
-  'retainiq-card': 'Screenshot 0008-12-23 at 10.06.49.png',
+  'retainiq-card': 'RetainIQ_Logo.png',
 };
 
 // ---------- Allowlist and held-back guards (before any file is opened) ----------
