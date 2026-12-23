@@ -1801,6 +1801,40 @@ test.describe('3D room (preview builds)', () => {
     expect(errors).toEqual([]);
   });
 
+  test('in 3D the ceiling light: the curtains leave the room dim, and the papers with it; the prompt or the switch by the door turns it on (#101)', async ({ page }) => {
+    test.setTimeout(300000);
+    const slow = { timeout: 60000 };
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const maps: string[] = [];
+    page.on('request', (q) => void (q.url().includes('/lightmaps/ceiling') && maps.push(q.url())));
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // (no glance up: the switch stays under the hand)
+    await page.goto('/?view=3d');
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
+    await page.keyboard.press('Escape'); // the welcome note
+    await page.evaluate(() => {
+      for (const [name, g] of (window as unknown as { __room3d: { room: { groups: Map<string, { visible: boolean }> } } }).__room3d.room.groups) if (!/^(room-shell|lights|extras)$/.test(name)) g.visible = false; // (drawn in software: only what this is about)
+    });
+    const on = () => page.evaluate(() => (window as unknown as { __room3d: { ceiling: { on: number } } }).__room3d.ceiling.on);
+    const light = objectButton(page, /^Light switch/), prompt = page.getByRole('button', { name: 'Too dark? Turn on the light' });
+    await expect(light).toHaveAttribute('aria-pressed', 'false');
+    const box = (await light.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    await expect(prompt).toHaveCount(0);
+    expect(maps).toEqual([]); // fetched only for those who may want it
+    await objectButton(page, /^Curtains/).click();
+    await prompt.click(slow);
+    await expect(light).toHaveAttribute('aria-pressed', 'true');
+    await expect(prompt).toHaveCount(0);
+    await expect.poll(on, slow).toBe(1);
+    expect(maps.length).toBe(4); // one light for both moods: light and sheen, walls and furniture
+    await light.focus();
+    await page.keyboard.press('Enter');
+    await expect(light).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(on, slow).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
   test('in 3D the curtains are drawn over the window and the light goes with them; the island outside moves only now and then (#101)', async ({ page }) => {
     test.setTimeout(420000);
     const slow = { timeout: 30000 };

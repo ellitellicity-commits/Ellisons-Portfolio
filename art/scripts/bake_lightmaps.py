@@ -35,6 +35,10 @@ Run headless after bake_realtime.py:
   the curtains drawn (owner, 2026-12-22, #101):  ... -- --drawn [--pass gloss]
       a second set, drawnlight_* and drawnsheen_*: the same room with the linen pulled across the window. The 3D room
       goes from one to the other as they are drawn (src/room3d/look.ts, U.drawn)
+  the ceiling light alone, every other light off (owner, 2026-12-23, #101; build_ceiling_light.py):  ... -- --ceiling [--pass gloss]
+      ceilinglight_<set>_on, ceilingsheen_<set>_on. Light adds up, so the 3D room lays it over either mood, with the
+      curtains open or drawn (U.lamp)
+  how much light the things that are not in the maps get, by where they lie (places.json; after any of the above):  ... -- --places
   the maps' own UVs stay as they are (nothing but the light changed):  ... -- --keep-uv
   re-encode the PNGs from the EXRs only:  ... bake_lightmaps.py -- --encode-only [--pass gloss]
 """
@@ -65,8 +69,10 @@ SAVE = "--save" in ARGS
 PASS = arg("--pass", "light")  # light: diffuse lightmaps; gloss: the sheen from the 2D camera
 assert PASS in ("light", "gloss"), PASS
 DRAWN = "--drawn" in ARGS  # the curtains across the window
-PREFIX = {"light": "drawnlight", "gloss": "drawnsheen"}[PASS] if DRAWN else {"light": "lightmap", "gloss": "glossmap"}[PASS]
-KEEP_UV = "--keep-uv" in ARGS or DRAWN
+CEILING = "--ceiling" in ARGS  # the ceiling light, and nothing else
+assert not (DRAWN and CEILING)
+PREFIX = {"light": "ceilinglight", "gloss": "ceilingsheen"}[PASS] if CEILING else {"light": "drawnlight", "gloss": "drawnsheen"}[PASS] if DRAWN else {"light": "lightmap", "gloss": "glossmap"}[PASS]
+KEEP_UV = "--keep-uv" in ARGS or DRAWN or CEILING
 VIEW_CAMERA = "CAM_house2d_desktop"
 # --objects REGEX: re-bake only these objects' texels into the existing lightmaps (their UV_lightmap
 # must be unchanged), e.g. after a shading change; everything else in the scene still casts light.
@@ -90,7 +96,7 @@ SETS = {
     "shell": dict(groups=["room-shell"], size=2048),
     "props": dict(groups=["furniture", "extras", "toybox", "folderbox", "mailbox", "bridge"], size=2048),
 }
-MOODS = ("lamplit", "daylight")
+MOODS = ("on",) if CEILING else ("lamplit", "daylight")
 ONLY_MOODS = set(filter(None, (arg("--moods") or "").split(",")))  # e.g. --moods daylight
 LIGHT_COLLECTIONS = ("LIGHT_lamplit", "LIGHT_daylight", "LIGHT_blockers", "ROOM_outside")
 OCCLUDERS = ()  # the toy pile moves now (#80): not baked in
@@ -99,6 +105,26 @@ OCCLUDERS = ()  # the toy pile moves now (#80): not baked in
 _src = open(os.path.join(REPO, "art", "scripts", "build_lighting.py")).read()
 _src = _src.replace('set_mood(H2D, "lamplit")\nprint("lighting built; mood = lamplit")', "")
 exec(_src)  # rebuilds the lighting (idempotent) and defines set_mood, EXPOSURE  # noqa: S102
+EXPOSURE["on"] = 0.0  # noqa: F821  (the 3D room sets how bright it is in each mood)
+FACE_STRENGTH = 60.0  # the ceiling light's white face
+
+
+def only_ceiling_light(sc):
+    """--ceiling: every other light off, the lamp's face on. Only for this run."""
+    assert not SAVE
+    for name in ("LIGHT_lamplit", "LIGHT_daylight"):
+        for o in bpy.data.collections[name].objects:
+            o.hide_render = True
+    for n in sc.world.node_tree.nodes:
+        if n.type == "BACKGROUND":
+            n.inputs["Strength"].default_value = 0.0
+    for m in bpy.data.materials:
+        if m.node_tree and m.name != "MAT_ceiling_face":
+            for n in m.node_tree.nodes:
+                if n.type in ("EMISSION", "BSDF_PRINCIPLED"):
+                    n.inputs["Strength" if n.type == "EMISSION" else "Emission Strength"].default_value = 0.0
+    br.principled(bpy.data.materials["MAT_ceiling_face"]).inputs["Emission Strength"].default_value = FACE_STRENGTH
+    log("CEILING: only the ceiling light is on")
 
 
 def log(*a):
@@ -124,7 +150,7 @@ def build_scene():
     for s in SETS.values():
         for g in s["groups"]:
             sc.collection.children.link(bpy.data.collections[f"RT_{g}"])
-    for c in (*LIGHT_COLLECTIONS, *OCCLUDERS):
+    for c in (*LIGHT_COLLECTIONS, *OCCLUDERS, *(["RT_lights"] if CEILING else [])):
         sc.collection.children.link(bpy.data.collections[c])
     if PASS == "gloss":
         cam = bpy.data.objects[VIEW_CAMERA]
@@ -217,12 +243,14 @@ def island_labels(name, size):
     if (name, size, "labels") in _MASKS:
         return _MASKS[name, size, "labels"]
     lab, look, n = np.full((size, size), -1, np.int32), np.zeros((size, size, 3), np.float32), 0
-    for o in set_objects(name):
+    owner = []  # which object each island is of
+    for i, o in enumerate(set_objects(name)):
         me = o.data
         me.uv_layers.active = me.uv_layers["UV_lightmap"]
         of = np.zeros(len(me.polygons), np.int32)
         for isle in mesh_linked_uv_islands(me):
             of[isle] = n
+            owner.append(i)
             n += 1
         me.uv_layers.active = me.uv_layers["UV_atlas"]
         uv = np.empty(len(me.loops) * 2, np.float32)
@@ -246,6 +274,7 @@ def island_labels(name, size):
             lab[y0:y1 + 1, x0:x1 + 1][on] = of[t.polygon_index]
             look[y0:y1 + 1, x0:x1 + 1][on] = t.normal
     _MASKS[name, size, "labels"] = lab, look
+    _MASKS[name, size, "owner"] = np.array(owner), [o.name for o in set_objects(name)]
     return lab, look
 
 
@@ -276,6 +305,37 @@ def fix_rims(rgb, mask, lab, look):
     return br.grow_rgb(rgb, mask & (lab >= 0), br.DILATE_PX), int(rim.sum())
 
 
+BOARDS = re.compile(r"floor|rail|skirting|beadboard|wallpaper")
+
+
+def calm_edges(rgb, lab, look, owner, names):
+    """The narrow sides of boards (islands one texel wide) take light from outside the room, through the seams, many
+    times what their object gets (2026-12-23). None is brighter than its object
+    is in general."""
+    inner = lab >= 0
+    for dy, dx in AROUND[:4]:
+        inner &= np.roll(np.roll(lab, dy, 0), dx, 1) == lab
+    wide = np.zeros(len(owner), bool)
+    wide[np.unique(lab[inner])] = True
+    lum, out, n = rgb.mean(2), rgb.copy(), 0
+    whose = np.where(lab >= 0, owner[np.clip(lab, 0, None)], -1)
+    thin = (lab >= 0) & ~wide[np.clip(lab, 0, None)] & (look[..., 2] < 0.7)  # (a narrow board's top is no edge)
+    for i, name in enumerate(names):
+        if not BOARDS.search(name):
+            continue
+        m = whose == i
+        if not (m & inner).any():
+            continue
+        cap = float(np.median(lum[m & inner]))
+        over = m & thin & (lum > cap)
+        out[over] *= (cap / lum[over])[:, None]
+        # and one with no light at all is not empty space, which encode_png fills from the islands around it (that
+        # was the brightest of the slivers: a seam that took the window frame's sunlight)
+        out[m & thin & (lum < 0.03 * cap)] = 0.03 * cap
+        n += int(over.sum())
+    return out, n
+
+
 def encode_png(img, name, mood, lit=None):
     size = img.size[0]
     d = np.empty(size * size * 4, dtype=np.float32)
@@ -285,7 +345,10 @@ def encode_png(img, name, mood, lit=None):
     if bad.any():
         log(f"  {name} {mood}: {int(bad.sum())} texels with NaN or infinite values set to 0")
         d[bad, :3] = 0.0
-    rgb, n = fix_rims(d[:, :3].reshape(size, size, 3), island_mask(name, size), *island_labels(name, size))
+    lab, look = island_labels(name, size)
+    calm, calmed = calm_edges(d[:, :3].reshape(size, size, 3), lab, look, *_MASKS[name, size, "owner"])
+    rgb, n = fix_rims(calm, island_mask(name, size), lab, look)
+    log(f"  {name} {mood}: {calmed} texels of narrow board sides calmed")
     d[:, :3] = rgb.reshape(-1, 3)
     log(f"  {name} {mood}: {n} island edge texels relit from inside")
     if lit is None:
@@ -346,16 +409,34 @@ def reencode():
         m["scale"] = encode_png(img, m["set"], m["mood"], rgb[rgb.max(1) > 0])
         write_exr(img, os.path.join(OUT, f"{PREFIX}_{key}.exr"))  # rewritten linear
         m["encoding"] = f"pow{POWER:g}"
-        if DRAWN and PASS == "light" and m["set"] == "shell":
-            # how much light is left on the rug, where the toys lie: they are lit by a picture of the room, which
-            # stays the one with the curtains open
-            rug = br.island_mask([bpy.data.objects["rug__rt"]], size, layer="UV_lightmap").ravel()
-            was, _ = read_exr(os.path.join(OUT, f"lightmap_{key}.exr"))
-            m["toys"] = float(rgb[rug].mean() / was[rug].mean())
-            log(f"  {key}: the rug keeps x{m['toys']:.3f} of its light")
         bpy.data.images.remove(img)
         log(f"ENCODED {key}: scale {m['scale']:.3f}")
     json.dump(manifest, open(path, "w"), indent=2)
+
+
+# The papers, the trophies, the folders and the toys are not in the maps: they are lit by a picture of the room with its
+# curtains open and the ceiling light off. How their own spot changes from that is measured on what they stand on.
+# (Papers kept at full daylight on a desk that had lost 92% of it looked lit from inside: owner, 2026-12-23.)
+PLACES = {"rug": ("shell", r"^rug$", True), "desk": ("props", r"^desk__top$", True),
+          "shelf": ("props", r"^trophy_shelf", True), "folder_box": ("props", r"^folder_box", False),
+          "door": ("shell", r"^door__casing$", False)}  # (the switch on the wall beside it)
+
+
+def measure_places():
+    out = {}
+    for place, (name, rx, up) in PLACES.items():
+        objs = [o for o in set_objects(name) if re.search(rx, o.get("rt_source", o.name))]
+        assert objs, place
+        size = SETS[name]["size"]
+        m = br.island_mask(objs, size, layer="UV_lightmap", faces=(lambda o, p: p.normal.z > 0.7) if up else None).ravel()
+
+        def of(prefix, mood):
+            return read_exr(os.path.join(OUT, f"{prefix}_{name}_{mood}.exr"))[0][m]
+        out[place] = dict(drawn={k: round(float(of("drawnlight", k).mean() / of("lightmap", k).mean()), 4) for k in ("lamplit", "daylight")},
+                          # (its lit part: what lies there also hides some of it)
+                          lamp=[round(float(v), 4) for v in np.percentile(of("ceilinglight", "on"), 75, axis=0)])
+        log(f"PLACE {place}: {out[place]}")
+    json.dump(out, open(os.path.join(OUT, "places.json"), "w"), indent=2)
 
 
 def as_one(sc, objs):
@@ -471,7 +552,9 @@ def bake_set(sc, name, mood):
     return stats
 
 
-if __name__ == "__main__" and "--encode-only" in ARGS:
+if __name__ == "__main__" and "--places" in ARGS:
+    measure_places()
+elif __name__ == "__main__" and "--encode-only" in ARGS:
     reencode()
 elif __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
@@ -501,7 +584,9 @@ elif __name__ == "__main__":
     for mood in MOODS:
         if ONLY_MOODS and mood not in ONLY_MOODS:
             continue
-        set_mood(sc, mood)  # noqa: F821
+        set_mood(sc, "daylight" if CEILING else mood)  # noqa: F821
+        if CEILING:
+            only_ceiling_light(sc)
         if DRAWN:
             bpy.data.objects[f"LIGHT_{mood}_fill"].data.energy *= SHADY[mood]
         for name in names:

@@ -137,8 +137,12 @@ function distToPoly(px: number, py: number, pts: [number, number][]): number {
   }
   return inside ? 0 : best;
 }
-/** The 3D room's curtains and the window between them, as its camera sees them (no layer of the flat house's). */
-const CURTAINS: LayerEntry = { rect: [0.2473, 0.0526, 0.3466, 0.622], z: 1, group: 'curtains', state: 'rest', file: '', shape: [0.2473, 0.0526, 0.3292, 0.1078, 0.3466, 0.521, 0.2822, 0.622] };
+/** What only the 3D room has, as its camera sees it (no layer of the flat house's): the curtains with the window between
+ *  them, and the light switch by the front door. */
+const ONLY_3D: Record<string, LayerEntry> = {
+  curtains: { rect: [0.2473, 0.0526, 0.3466, 0.622], z: 1, group: 'curtains', state: 'rest', file: '', shape: [0.2473, 0.0526, 0.3292, 0.1078, 0.3466, 0.521, 0.2822, 0.622] },
+  light_switch: { rect: [0.0207, 0.4261, 0.045, 0.4868], z: 1, group: 'light_switch', state: 'rest', file: '', shape: [0.0207, 0.4329, 0.0386, 0.4261, 0.045, 0.4782, 0.0276, 0.4868] },
+};
 const NEAR_TAP = 24; // px: a tap this close to an object, with nothing closer, counts for it (#50)
 
 /** A button clipped to its object's outline (hit-shapes.ts), never smaller than 44 x 44 px. */
@@ -242,6 +246,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const muted = useStore(store, (s) => s.muted);
   const mood: Mood = theme;
   const stage = useStage(ab ?? { size: [16, 10] } as Artboard);
+  const switchOff = stage.left + ONLY_3D.light_switch!.rect[0] * stage.width < 0; // a narrow window crops the wall it is on
   const width = servedWidth(artboard, stage.width);
   const ui = data.ui;
   const t = (k: string) => ui[k] ?? k;
@@ -294,6 +299,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // the folder carousel over the blurred room (#50; owner, 2026-12-12), and the folder it opened on
   const [carousel, setCarousel] = useState<string | null>(null);
   const [drawn3d, setDrawn3d] = useState(false); // the 3D room's curtains are drawn (owner, 2026-12-22, #101)
+  const [lamp3d, setLamp3d] = useState(false); // its ceiling light is on (owner, 2026-12-23, #101)
+  const switchLamp = () => {
+    sound.unlock();
+    sound.play('theme-chain-tick');
+    setLamp3d((l) => !l);
+  };
   // the island's ambience: night (crickets, owls) or day (birds, breeze, chimes), faint through the
   // window; nothing before the first click (sound.ts)
   useEffect(() => sound.ambience(mood === 'lamplit' ? 'ambience-night' : 'ambience-day', 0.2), [mood]);
@@ -328,9 +339,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         // a small part with a close-up (each folder, each sticker) is reached there, not in the crowded room
         // the note on the wall is a button only while it is there (not popped out)
         (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(o.mask && (cuOf(o.id) || carouselOf(o.id))) && !(o.id === 'welcome_note' && note === 'up') &&
-          (o.action.kind !== 'curtains' || room3d === 'on'), // (the flat house's are a picture)
+          (!ONLY_3D[o.id] || (room3d === 'on' && !(o.id === 'light_switch' && switchOff))), // (the flat house's are a picture)
       ),
-    [data.objects, toysOut, lid, ab, note, room3d],
+    [data.objects, toysOut, lid, ab, note, room3d, switchOff],
   );
 
   // which state each group shows
@@ -398,7 +409,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   // where each object's button sits
   const entryOf = (o: HouseObject): LayerEntry | undefined => {
-    if (o.id === 'curtains') return CURTAINS;
+    if (ONLY_3D[o.id]) return ONLY_3D[o.id];
     const e = o.mask ? layers[`mask__${o.mask}`] : layerOf(o.group);
     return e && { ...e, ...moved[o.group] };
   };
@@ -440,6 +451,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         return;
       }
       settleNote(); // anything else in the room: the note goes back on the wall first
+      if (o.action.kind === 'lamp') return switchLamp();
       if (o.action.kind === 'curtains') {
         setDrawn3d((d) => !d);
         sound.play('curtain-draw');
@@ -1008,7 +1020,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ drawn: drawn3d, lid, hot, lean, toysOut, tidying, rattle, panel, closeup, sealed, lap: engine === 'parked' ? 0 : ENGINE_LAP.length * LAP_STEP, atTrack: engine !== 'parked' || asking, toots }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ drawn: drawn3d, lamp: lamp3d, lid, hot, lean, toysOut, tidying, rattle, panel, closeup, sealed, lap: engine === 'parked' ? 0 : ENGINE_LAP.length * LAP_STEP, atTrack: engine !== 'parked' || asking, toots }} physical={physical.current} onLand={landed} hands={hands} onSound={sound.play}
               onMoved={(id, at) => setMoved(({ [id]: _, ...m }) => (at ? { ...m, [id]: at } : m))}
               onBoxed={(id) => {
                 sound.play('tidy-thunk');
@@ -1025,9 +1037,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             // "the box also keeps flickering a little bit when opening"; again 2026-12-17)
             <Layer key={l.group} l={l} width={width} className="house-layer" onDone={artDone} box={TOY_GROUPS.has(l.group) ? layers[`${l.group}__rest`] : undefined} />
           ))}
-          {hotObject && (moved[hotObject.group] || hotObject.id === 'curtains') && (
+          {hotObject && (moved[hotObject.group] || ONLY_3D[hotObject.id]) && (
             <svg className="house-ring" viewBox="0 0 1 1" preserveAspectRatio="none">
-              <polygon points={(moved[hotObject.group] ?? CURTAINS).shape!.join(' ')} />
+              <polygon points={(moved[hotObject.group] ?? ONLY_3D[hotObject.id]!).shape!.join(' ')} />
             </svg>
           )}
           {ringLayer && outlineFile && !moved[hotObject!.group] && <Img file={outlineFile} width={width} className="house-outline" rect={ringLayer.rect} z={500} />}
@@ -1094,8 +1106,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   type="button"
                   className={`house-object${o.mask ? ' is-part' : ''}`}
                   tabIndex={i === current ? 0 : -1}
-                  aria-haspopup={o.action.kind === 'curtains' || o.action.kind === 'box' || o.action.kind === 'note' ? undefined : 'dialog'}
-                  aria-pressed={o.action.kind === 'curtains' ? drawn3d : undefined}
+                  aria-haspopup={ONLY_3D[o.id] || o.action.kind === 'box' || o.action.kind === 'note' ? undefined : 'dialog'}
+                  aria-pressed={o.action.kind === 'curtains' ? drawn3d : o.action.kind === 'lamp' ? lamp3d : undefined}
                   aria-expanded={o.action.kind === 'box' ? boxOpen : o.action.kind === 'note' ? false : undefined}
                   style={{ ...(!o.mask && entryOf(o)?.shape ? shapeArea(entryOf(o)!.shape!, sw, sh) : hitArea(r, sw, sh, Boolean(o.mask))), zIndex: stackOf(o) }}
                   onPointerEnter={() => {
@@ -1195,6 +1207,16 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           </div>
         )}
       </div>
+
+      {/* the curtains leave the 3D room dim: a way to turn on its light, and where the switch by the door is outside the
+          view (a narrow window), the switch itself (owner, 2026-12-23, #101) */}
+      {room3d === 'on' && (switchOff || (drawn3d && !lamp3d)) && !panel && !closeup && !carousel && (
+        <div className="house-tidy house-dim">
+          <button type="button" className="btn btn-house btn-small" onClick={switchLamp}>
+            {t(lamp3d ? 'lampOff' : drawn3d ? 'lampOn' : 'lampOnly')}
+          </button>
+        </div>
+      )}
 
       {/* the mailbox speaks for its own section, and the laptop shows its own on its screen (#100); the others are in the panel, for now */}
       {folderOpen && (

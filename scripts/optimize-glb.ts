@@ -34,14 +34,14 @@ const KB = 1024;
 const BUDGET: Record<string, number> = {
   'room-shell': 4300, furniture: 3170, pile: 330, toybox: 460,
   'toy-blocks': 810, 'toy-flasks': 1430, 'toy-controller': 460, 'toy-prints': 200,
-  mailbox: 150, 'mailbox-fine': 190, 'folders-fine': 220, 'runonrise-fine': 220, 'engine-fine': 120, 'flasks-fine': 1600, 'blocks-fine': 700, 'controller-fine': 280, bridge: 460, folderbox: 360, extras: 850, trophies: 520, desk: 600,
+  mailbox: 150, 'mailbox-fine': 190, 'folders-fine': 220, 'runonrise-fine': 220, 'engine-fine': 120, 'flasks-fine': 1600, 'blocks-fine': 700, 'controller-fine': 280, bridge: 460, folderbox: 360, extras: 850, trophies: 520, desk: 600, lights: 40,
 };
 // Owner 2026-12-16 (#75, option B): lightmaps and sheen maps in UASTC, which made them ~5x larger.
 const LIGHTMAP_BUDGET_KB = 10600;
 const SCENE_BUDGET_KB = 22000;
 /** Served sizes per map kind (DESIGN.md: the light at the bake's full 2048, owner 2026-12-15: smooth
  * and clean, never fuzzy; the sheen at 1024, #75: it is soft, and 1024 looked the same as 2048). */
-const LIGHTMAP_SIZE: Record<string, number> = { lightmap: 2048, glossmap: 1024, drawnlight: 2048, drawnsheen: 1024 };
+const LIGHTMAP_SIZE: Record<string, number> = { lightmap: 2048, glossmap: 1024, drawnlight: 2048, drawnsheen: 1024, ceilinglight: 2048, ceilingsheen: 1024 };
 
 /**
  * Per group: the side each map is served at (the bake may be larger). normal 0 drops the normal map
@@ -159,11 +159,15 @@ async function optimizeGlb(group: string): Promise<number> {
   return statSync(out).size;
 }
 
+/** --maps <regex>: with --lightmaps, only these maps are encoded again. */
+const mapsOnly = process.argv.includes('--maps') ? new RegExp(process.argv[process.argv.indexOf('--maps') + 1]!) : null;
+const LATER = /^(drawn|ceiling)/; // fetched only when a visitor draws the curtains or turns on the ceiling light: not part of the first load
+
 async function encodeLightmaps(): Promise<Record<string, number>> {
   const dir = join(OUT, 'lightmaps');
   mkdirSync(dir, { recursive: true });
   const sizes: Record<string, number> = {};
-  for (const f of readdirSync(BAKE).filter((n) => /^(lightmap|glossmap|drawnlight|drawnsheen)_[a-z]+_[a-z]+\.png$/.test(n))) {
+  for (const f of readdirSync(BAKE).filter((n) => /^(lightmap|glossmap|drawnlight|drawnsheen|ceilinglight|ceilingsheen)_[a-z]+_[a-z]+\.png$/.test(n) && (!mapsOnly || mapsOnly.test(n)))) {
     const name = basename(f, '.png'); // lightmap_<set>_<mood> or glossmap_<set>_<mood> (the sheen)
     const size = LIGHTMAP_SIZE[name.split('_')[0] ?? ''] ?? 1024;
     const tmp = join(BAKE, `${name}_${size}.tmp.png`);
@@ -189,9 +193,8 @@ async function main(): Promise<void> {
     rows.push([`${g}.glb`, kb(bytes), BUDGET[g] ?? null]);
   }
   const lm = only && !process.argv.includes('--lightmaps') ? {} : await encodeLightmaps();
-  // (the maps with the curtains drawn are fetched only when a visitor draws them: not part of the first load)
-  const lmTotal = Object.entries(lm).reduce((a, [n, b]) => a + (n.startsWith('drawn') ? 0 : b), 0);
-  for (const [n, b] of Object.entries(lm)) if (!n.startsWith('drawn')) rows.push([`lightmaps/${n}.ktx2`, kb(b), null]);
+  const lmTotal = Object.entries(lm).reduce((a, [n, b]) => a + (LATER.test(n) ? 0 : b), 0);
+  for (const [n, b] of Object.entries(lm)) if (!LATER.test(n)) rows.push([`lightmaps/${n}.ktx2`, kb(b), null]);
   for (const f of ['engine-path.json', 'structure.json', 'pile-instances.json']) {
     if (existsSync(join(RAW, f))) copyFileSync(join(RAW, f), join(OUT, f));
   }
@@ -201,7 +204,7 @@ async function main(): Promise<void> {
   const mapEntries = (meta: Record<string, unknown>, prefix: string) => Object.fromEntries(Object.entries(meta).map(([k, v]) => {
     const m = v as Record<string, unknown>;
     return [k, { file: `lightmaps/${prefix}_${k}.ktx2`, set: m.set, mood: m.mood, groups: m.groups, scale: Number((m.scale as number).toPrecision(6)),
-      encoding: m.encoding, uv: 'TEXCOORD_1', ...(m.toys ? { toys: Number((m.toys as number).toPrecision(4)) } : {}) }];
+      encoding: m.encoding, uv: 'TEXCOORD_1' }];
   }));
   // whole scene: every file in public/art/room3d
   const all = readdirSync(OUT, { recursive: true }) as string[];
@@ -213,13 +216,16 @@ async function main(): Promise<void> {
       + 'light = scale * texel ** 4 (encoding pow4, art/scripts/bake_lightmaps.py encode_png). '
       + 'glossmaps: the sheen as seen from the 2D camera (glossy direct + indirect with its colour, art/scripts/bake_lightmaps.py --pass gloss), '
       + 'same encoding and UV; added to the lightmapped surfaces as it is (no surface colour), in place of environment reflections. '
-      + 'drawn: the same maps with the curtains drawn, fetched when they are (toys: how much light the rug keeps). '
+      + 'drawn: the same maps with the curtains drawn, fetched when they are. ceiling: the ceiling light alone, to add to either mood. '
+      + 'places: what the things that lie there get, as they are in no map: the share of the light left with the curtains drawn, and the ceiling light. '
       + 'outside.glb: the island beyond the window, its light in its corners (_lamp, _day, art/scripts/build_outside_3d.py). '
       + 'pile.glb: each prototype node matrix is its dequantization; piece matrix = piece TRS x node matrix.',
     files: { ...was, ...Object.fromEntries(rows.map(([n, k]) => [n, k])) },
     lightmaps: mapEntries(lmMeta, 'lightmap'),
     glossmaps: mapEntries(glossMeta, 'glossmap'),
     drawn: { lightmaps: mapEntries(readMeta('drawnlights.json'), 'drawnlight'), glossmaps: mapEntries(readMeta('drawnsheens.json'), 'drawnsheen') },
+    ceiling: { lightmaps: mapEntries(readMeta('ceilinglights.json'), 'ceilinglight'), glossmaps: mapEntries(readMeta('ceilingsheens.json'), 'ceilingsheen') },
+    places: JSON.parse(readFileSync(join(BAKE, 'places.json'), 'utf8')), // (no default: without it the papers glow in a dim room)
   }, null, 1));
 
   let failed = false;

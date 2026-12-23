@@ -106,7 +106,8 @@ def denoise(src, dst):
 
 
 # (drawnlight, drawnsheen: the room with its curtains drawn, bake_lightmaps.py --drawn)
-KEYS = {"lightmap": "", "glossmap": "gloss_", "drawnlight": "drawn_", "drawnsheen": "drawngloss_"}
+KEYS = {"lightmap": "", "glossmap": "gloss_", "drawnlight": "drawn_", "drawnsheen": "drawngloss_",
+        "ceilinglight": "ceiling_", "ceilingsheen": "ceilinggloss_"}  # (the ceiling light alone, --ceiling)
 
 
 def main():
