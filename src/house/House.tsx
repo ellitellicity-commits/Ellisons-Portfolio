@@ -908,7 +908,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen || trophyOpen ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} data-trophy={trophyOpen?.id} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen || trophyOpen || panel?.kind === 'index' ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} data-trophy={trophyOpen?.id} data-index={panel?.kind === 'index' || undefined} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -1425,14 +1425,14 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
 
   const labelledBy = panel.kind === 'index' ? 'house-index-title' : `${sectionId}-title`;
   return (
-    <div className={sectionId === 'photos' ? 'house-panel is-gallery' : 'house-panel'} role="dialog" aria-labelledby={labelledBy}>
+    <div className={sectionId === 'photos' ? 'house-panel is-gallery' : sectionId ? 'house-panel' : 'house-panel is-plate'} role="dialog" aria-labelledby={labelledBy}>
       <div className="house-panel-bar">
         {one && (
           <button type="button" className="btn btn-secondary btn-small" onClick={() => setAll(true)}>
             {t('seeAll')}
           </button>
         )}
-        <button type="button" className="btn btn-secondary btn-small" onClick={onClose}>
+        <button type="button" className={`btn btn-small ${panel.kind === 'index' ? 'btn-house' : 'btn-secondary'}`} onClick={onClose}>
           {t('backToRoom')}
         </button>
       </div>

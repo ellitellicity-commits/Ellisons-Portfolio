@@ -222,7 +222,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   const [inHand, setInHand] = useState<Held[]>([]);
   useEffect(() => inHand.forEach((h) => h.present(house.focus)), [inHand, house.focus]);
   const [haze, setHaze] = useState<Haze | null>(null);
-  useEffect(() => haze?.present(PAPERS.includes(house.focus ?? '')), [haze, house.focus]);
+  useEffect(() => haze?.present([...PAPERS, 'nameplate'].includes(house.focus ?? '')), [haze, house.focus]);
   // ---- object 15: the hanging folders
   const [folders, setFolders] = useState<FolderMotion | null>(null);
   useEffect(() => folders?.hot(house.hot), [folders, house.hot]);

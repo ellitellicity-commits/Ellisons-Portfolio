@@ -725,6 +725,26 @@ test.describe('2D house', () => {
     await expect(index).toHaveCount(0);
   });
 
+  test('the index is the brass nameplate, every section on it in sight at once, on a phone too (#100)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape');
+    for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
+      const plate = page.locator('.house-panel.is-plate');
+      await expect(plate).toHaveCSS('border-image-source', /plaque\.webp/);
+      await expect(plate).toContainText('welcome to my cozy little home');
+      for (const link of await plate.getByRole('link').all()) {
+        await expect(link).toBeInViewport({ ratio: 1 });
+        await expect.poll(async () => (await link.boundingBox())!.height).toBeGreaterThanOrEqual(44); // (once the plate has landed)
+      }
+      const axe = await new AxeBuilder({ page }).include('.is-plate').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+      await plate.getByRole('button', { name: 'Back to the room' }).click();
+      await expect(plate).toHaveCount(0);
+    }
+  });
+
   test('All sections is always visible and opens each section as a panel', async ({ page }) => {
     await enter(page);
     await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
