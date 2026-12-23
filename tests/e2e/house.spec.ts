@@ -505,7 +505,7 @@ test.describe('2D house', () => {
     expect(a.width).toBeGreaterThan(w * 0.5);
     expect(a.y).toBeGreaterThan(0);
     expect(a.y + a.height).toBeLessThan(h);
-    const sizes = await screen.evaluate((el) => { const k = el.getBoundingClientRect().width / 960; return ['.lap-code pre', '.used-in', '.sticker', '.pg-line', '.pg-play'].map((q) => parseFloat(getComputedStyle(el.querySelector(q)!).fontSize) * k); });
+    const sizes = await screen.evaluate((el) => { const k = el.getBoundingClientRect().width / 960; return ['.lap-code pre', '.used-in', '.sticker', '.pg-scores', '.pg-play'].map((q) => parseFloat(getComputedStyle(el.querySelector(q)!).fontSize) * k); });
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
     await page.keyboard.press('Escape');
     await expect(screen).toHaveCount(0);
