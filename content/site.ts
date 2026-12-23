@@ -497,6 +497,7 @@ const siteData = {
     'photos.count': 'Photo {n} of {total}', // new 2026-12-12, for the owner's OK
     'label.welcomeNote': 'Welcome note · Read it', // new 2026-12-12 (#46), for the owner's OK
     'label.trophy': '{name} trophy · Achievements',
+    'label.desk': 'Desk · Education, Interests and Coursework', // owner, 2026-12-23: the desk is one object; the wording is a draft for the owner's OK
     'label.papersEducation': 'Education papers · Education',
     'label.papersInterests': 'Interests papers · Interests',
     'label.laptop': 'Laptop · Coursework and extras',

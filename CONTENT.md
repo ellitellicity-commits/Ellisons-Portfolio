@@ -500,6 +500,7 @@ No email address or phone number is shown anywhere.
 | `label.welcomeNote` | Welcome note · Read it (the note on the wall; new 2026-12-12, #46, **for the owner's OK**) |
 | `pinNote` | Pin the note back on the wall (keyboard only, shown when focused; new 2026-12-12, #46, **for the owner's OK**) |
 | `carousel.prev` / `carousel.next` | Previous folder / Next folder (the carousel's arrows, their accessible names; new 2026-12-12, #50, **for the owner's OK**) |
+| `label.desk` | Desk · Education, Interests and Coursework (the desk is one object, in both views; new 2026-12-23, **for the owner's OK**) |
 | `label.lightSwitch` | Light switch · Ceiling light (the 3D room's switch by the front door; new 2026-12-23, #101, **for the owner's OK**) |
 | `lampOn`, `lampOnly`, `lampOff` | Too dark? Turn on the light / Turn on the light / Turn off the light (the 3D room; new 2026-12-23, #101, **for the owner's OK**) |
 | `label.curtains` | Curtains · Change the light (the 3D room's curtains; new 2026-12-22, #101, **for the owner's OK**) |

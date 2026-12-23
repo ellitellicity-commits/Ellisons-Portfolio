@@ -9,10 +9,10 @@ import * as THREE from 'three';
 /** The objects that are not simply the node of their own name. */
 const NODES: Record<string, string[]> = {
   nameplate: ['toybox__nameplate'],
-  desk: ['papers_education', 'papers_interests', 'desk_laptop', 'desk_pencil_cup'],
+  desk: ['papers_education', 'papers_interests', 'desk_laptop', 'desk_pencil_cup', 'desk_chair'],
 };
-/** The desk with the books on it is one mesh with the rest of the furniture: its part of the room, glTF metres. */
-const DESK = new THREE.Box3(new THREE.Vector3(2.0, -0.02, -3.52), new THREE.Vector3(3.44, 1.2, -2.68));
+/** The desk with its chair and the books on it is one mesh with the rest of the furniture: its part of the room, glTF metres. */
+const DESK = new THREE.Box3(new THREE.Vector3(2.28, -0.02, -3.52), new THREE.Vector3(3.2, 1.2, -2.6));
 /** The window between the curtains means them too (only they have the ring). */
 const PANE = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.16), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
 PANE.position.set(-0.02, 1.5, -2.7);
@@ -49,7 +49,7 @@ function part(mesh: THREE.Mesh, box: THREE.Box3): THREE.Mesh | null {
 
 export class Things {
   private readonly nodes = new Map<string, THREE.Object3D[]>();
-  private readonly desk: THREE.Mesh | null;
+  private readonly desk: THREE.Mesh[];
   private readonly walls: THREE.Mesh[] = [];
   private readonly ray = new THREE.Raycaster();
   private readonly v = new THREE.Vector2();
@@ -58,7 +58,7 @@ export class Things {
     const furniture: THREE.Mesh[] = [];
     root.getObjectByName('furniture')?.traverse((o) => (o as THREE.Mesh).isMesh && furniture.push(o as THREE.Mesh));
     this.walls = furniture;
-    this.desk = furniture.map((m) => part(m, DESK)).find(Boolean) ?? null;
+    this.desk = furniture.flatMap((m) => part(m, DESK) ?? []);
   }
 
   /** The meshes of this object that are to be seen now (its glints, its smoke and its colliders are not it). */
@@ -69,7 +69,7 @@ export class Things {
       this.root.traverse((o) => names.includes(o.name) && found.push(o));
       this.nodes.set(id, (nodes = found));
     }
-    const out: THREE.Mesh[] = id === 'desk' && this.desk ? [this.desk] : [];
+    const out: THREE.Mesh[] = id === 'desk' ? [...this.desk] : [];
     const walk = (o: THREE.Object3D) => {
       if (!o.visible) return;
       const mesh = o as THREE.Mesh, mat = mesh.material as THREE.Material | undefined;
@@ -104,7 +104,7 @@ export class Things {
 
   dispose() {
     // (its corners are the furniture's own: only the list of its triangles goes)
-    this.desk?.geometry.setIndex(null);
+    for (const d of this.desk) d.geometry.setIndex(null);
   }
 }
 

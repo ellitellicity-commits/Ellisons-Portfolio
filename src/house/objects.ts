@@ -87,6 +87,9 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
       action: { kind: 'section', section: 'skills', focus: `skill-${s.id}` },
     });
   }
+  // The desk is one object in the room (owner, 2026-12-23): it leads to its close-up, where the papers, the laptop and
+  // its stickers are each a button of their own (House.tsx, `inRoom`).
+  objects.push({ id: 'desk', label: t('label.desk'), action: { kind: 'section', section: 'education' }, group: 'desk' });
   objects.push({ id: 'folder_box', label: t('label.folderBox'), action: { kind: 'section', section: 'github' }, group: 'folder_box' });
   objects.push({ id: 'folder_00_runonrise', label: t('label.heroFolder'), action: { kind: 'section', section: 'experience', focus: 'runonrise', one: true }, group: 'folder_box', mask: 'folder_00_runonrise' }); // Runonrise alone, not the RA card too (owner, 2026-12-12)
   github.folders.slice(0, site.github.maxFolders - 1).forEach((f, i) => {
