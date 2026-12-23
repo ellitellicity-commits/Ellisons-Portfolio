@@ -20,6 +20,7 @@ import { FlaskTalk } from './flask-talk';
 import { BlockShow } from './block-show';
 import { Haze, type Held } from './held';
 import { TROPHIES, TrophyMotions } from './trophies';
+import { TrophyShow } from './trophy-show';
 import { TOY_GROUPS, ToyPhysics, type Hands, type MovedToy } from './ToyPhysics';
 
 
@@ -237,7 +238,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     const { groups, root } = loaded!.room;
     life.current = new RoomLife(root);
     setHaze(new Haze(scene));
-    setInHand([new FlaskTalk(groups.get('toy-flasks'), groups.get('flasks-fine'), scene), new BlockShow(groups.get('toy-blocks'), groups.get('blocks-fine'), scene), new ControllerShow(groups.get('toy-controller'), groups.get('controller-fine'), scene)]);
+    setInHand([new FlaskTalk(groups.get('toy-flasks'), groups.get('flasks-fine'), scene), new BlockShow(groups.get('toy-blocks'), groups.get('blocks-fine'), scene), new ControllerShow(groups.get('toy-controller'), groups.get('controller-fine'), scene), new TrophyShow(groups.get('extras'), scene)]);
     void fetch(`${BASE}engine-path.json`)
       .then((r) => r.json())
       .then((path: { points: { p: number[] }[] }) => setTrain(new TrainMotion(groups.get('bridge'), groups.get('engine-fine'), path.points)))

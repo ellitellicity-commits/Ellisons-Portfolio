@@ -580,12 +580,38 @@ test.describe('2D house', () => {
     await closeup.getByRole('button', { name: /^Algoma University trophy/ }).hover();
     await expect(closeup.locator('.house-glint')).toHaveCount(1);
     await closeup.getByRole('button', { name: /^York University trophy/ }).click();
-    await expect(page.locator('.house-panel')).toBeVisible();
+    await expect(page.locator('.tp-popup')).toBeVisible();
     await expect(shown).toHaveAttribute('data-frame', 'trophy_3_plaque__up_3');
     await page.keyboard.press('Escape');
-    await expect(page.locator('.house-panel')).toHaveCount(0);
+    await expect(page.locator('.tp-popup')).toHaveCount(0);
     await expect(shown).toHaveCount(0);
     await expect(closeup.getByRole('button', { name: /^York University trophy/ })).toBeFocused();
+  });
+
+  test('a trophy comes up over its plaque, engraved and in the resume\'s own words; the other three are a click away (#100)', async ({ page }) => {
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.house-note-pop')).toHaveCount(0);
+    await objectButton(page, /^Trophy shelf/).click();
+    const closeup = page.locator('.house-closeup'), popup = page.locator('.tp-popup'), plaque = popup.locator('.tp-plaque');
+    await closeup.getByRole('button', { name: /^ThunderHacks 2026 trophy/ }).click();
+    await expect(page.locator('.house-panel')).toHaveCount(0); // no panel at the side
+    await expect(popup.locator('.tp-confetti')).not.toHaveCount(0); // for the first one in a visit
+    await expect(plaque).toContainText('Struck gold.');
+    await expect(plaque.getByText('ThunderHacks 2026: Gold Sponsor Challenge Winner (Project: RetainIQ).')).toBeInViewport({ ratio: 1 });
+    await expect(popup.locator('.tp-nav button')).toHaveText(['ThunderHacks 2026', 'ThunderHacks II 2026', 'York University', 'Algoma University']);
+    await popup.getByRole('button', { name: 'Algoma University' }).click();
+    await expect(plaque).toBeFocused();
+    await expect(plaque.locator('.card')).toHaveCount(1);
+    await expect(plaque.getByText('Algoma University: Achievement Award for an 80%+ average across 30 credits (Fall/Winter 2025 to 2026).')).toBeVisible();
+    const axe = await new AxeBuilder({ page }).include('.tp-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+    await expect(closeup.getByRole('button', { name: /^Algoma University trophy/ })).toBeFocused(); // the one last seen
+    expect(await page.locator('#achievements .label').allTextContents()).toEqual(['ThunderHacks 2026', 'ThunderHacks II 2026', 'York University', 'Algoma University']); // home again, in order
+    await closeup.getByRole('button', { name: /^York University trophy/ }).click();
+    await expect(popup.locator('.tp-confetti')).toHaveCount(0); // (once is enough)
   });
 
   test('under reduced motion a trophy only stands lifted while it is open (#80)', async ({ page }) => {
@@ -637,6 +663,18 @@ test.describe('2D house', () => {
     await expect(closeup.locator('[data-id="papers_education"]')).toBeFocused();
     await closeup.getByRole('button', { name: 'Education papers · Education' }).click();
     await expect(page.locator('.pp-popup .card')).toHaveCount(2);
+  });
+
+  test('All sections brings up each object\'s own popup, with the toys still in the box (#100)', async ({ page }) => {
+    await enter(page);
+    for (const [section, popup] of [['Projects', '.bl-popup'], ['Hackathon Projects', '.pd-popup'], ['Achievements', '.tp-popup'], ['Education', '.pp-popup'], ['Interests', '.pp-popup']] as const) {
+      await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
+      await page.locator('#house-index').getByRole('link', { name: section, exact: true }).click();
+      await expect(page.locator(popup), section).toBeVisible();
+      await expect(page.locator('.house-panel'), section).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(page.locator(popup), section).toHaveCount(0);
+    }
   });
 
   test('choosing a toy section in All sections leaves the toy box shut (#50)', async ({ page }) => {
@@ -1421,9 +1459,10 @@ test.describe('3D room (preview builds)', () => {
     const york = closeup.getByRole('button', { name: /^York University trophy/ });
     await york.focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.house-panel')).toContainText('Engraved on the trophy', slow);
+    await expect(page.locator('.tp-popup')).toContainText('Merit-based transfer scholarship', slow);
+    await expect(page.locator('.tp-popup .tp-body')).toHaveCount(0); // the real one, not its picture
     await page.keyboard.press('Escape');
-    await expect(page.locator('.house-panel')).toHaveCount(0, slow);
+    await expect(page.locator('.tp-popup')).toHaveCount(0, slow);
     await expect(york).toBeFocused(slow);
     await page.keyboard.press('Escape');
     await expect(closeup).toHaveCount(0, slow);

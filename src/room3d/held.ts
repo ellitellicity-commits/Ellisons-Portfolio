@@ -47,6 +47,18 @@ export abstract class Held {
     this.want = id && this.bodies.has(id) ? id : null;
   }
 
+  /** Lamps of its own, for what is glossy: the room's light is baked, so nothing would show in it. What is held up is
+   *  drawn alone (look.ts, AgxPass.render): they light nothing else. */
+  protected lamps(h: InHand, at: readonly (readonly [x: number, y: number, z: number, power: number])[]) {
+    for (const [x, y, z, power] of at) {
+      const lamp = new THREE.PointLight(0xfff1e0, power, 0, 0);
+      lamp.position.set(x, y, z);
+      h.copy.add(lamp);
+    }
+  }
+  /** It has just been taken up. */
+  protected taken(_: InHand) {}
+
   private take(id: string) {
     const real = this.toys?.getObjectByName(id), body = this.bodies.get(id);
     if (!real || !body) return;
@@ -55,6 +67,7 @@ export abstract class Held {
     copy.add(body);
     this.scene.add(copy);
     this.held = { id, copy, body, real, lies: real.visible };
+    this.taken(this.held);
     this.t = 0;
   }
   private leave() {

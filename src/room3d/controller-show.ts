@@ -18,17 +18,13 @@ export class ControllerShow extends Held {
     const r = heldPad(innerWidth, innerHeight);
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, px: r.width / PAD_VIEW[0], anchor: MID, pose: POSE };
   }
+  protected override taken(h: InHand) {
+    this.lamps(h, [[-0.2, 0.34, -0.05, 1.7], [0.2, 0.34, -0.05, 1.7]]);
+  }
   protected act(h: InHand, dt: number, k: number) {
     if (!this.rest) {
       const [stick, south, light] = ['stick', 'south', 'light'].map((n) => h.body.getObjectByName(`controller_${n}`)!);
       this.rest = { stick: stick!, south: south!, p: south!.position.clone(), light: (light as THREE.Mesh).material as THREE.MeshStandardMaterial };
-      // its shine: glossy plastic needs lamps to show in it, and the room's light is baked. What is held up is drawn
-      // on its own (look.ts, AgxPass.render), so these two light nothing else
-      for (const [x, y, z, power] of [[-0.2, 0.34, -0.05, 1.7], [0.2, 0.34, -0.05, 1.7]] as const) {
-        const lamp = new THREE.PointLight(0xfff1e0, power, 0, 0);
-        lamp.position.set(x, y, z);
-        h.copy.add(lamp);
-      }
     }
     const { stick, south, p, light } = this.rest, near = 1 - Math.exp(-dt / 35);
     this.lean += (pad.lean - this.lean) * near;
