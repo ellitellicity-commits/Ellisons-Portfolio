@@ -389,7 +389,7 @@ type ThumbnailEntry = {
 | `forest-menu` | `Screenshot 0008-12-02 at 19.03.47.png` | 767 × 431 | Forest You Forgot, extra |
 | `forest-play` | `Screenshot 0008-12-02 at 19.04.18.png` | 754 × 423 | Forest You Forgot, primary |
 | `vault-card` | `Screenshot 0008-12-02 at 19.05.31.png` | 265 × 165 | V.A.U.L.T., primary |
-| `retainiq-card` | `Screenshot 0008-12-23 at 10.06.49.png` (owner, 2026-12-23; built alone with `--thumb retainiq-card --from <file>`, so copy it into `References/` before the next full run) | 854 × 429 | RetainIQ, primary; no credit line |
+| `retainiq-card` | `RetainIQ_Logo.png` (owner, 2026-12-23) | 854 × 429 | RetainIQ, primary; no credit line |
 
 1. **Allowlist only:** reads exactly these files by exact name. Nothing else in `References/` is touched (the design references there are never built).
 2. **Renamed:** each output is named by its id; the "Screenshot …" source names never appear in the repo, the generated files or the built HTML (the content validator checks).
