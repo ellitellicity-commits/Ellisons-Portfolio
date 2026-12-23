@@ -1642,8 +1642,13 @@ test.describe('2D house on phones @phone', () => {
     for (const sheet of [edu, fun]) expect(sheet.height).toBeGreaterThan(sheet.width * 1.2); // upright, not on its side
     expect(laptop.y).toBeGreaterThan(edu.y + edu.height);
     expect(laptop.width).toBeGreaterThan(laptop.height);
+    // the room is wider than the screen, and nothing can slide it aside (GitHub's machine did, by 29 px)
+    expect(await page.locator('.house').evaluate((e) => { e.scrollLeft = 50; e.scrollTop = 50; return [e.scrollLeft, e.scrollTop]; })).toEqual([0, 0]);
     const { width } = page.viewportSize()!;
-    for (const b of [edu, fun, laptop]) expect(b.x >= 0 && b.x + b.width <= width).toBe(true);
+    for (const b of [edu, fun, laptop]) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(width);
+    }
   });
 
   test('on a phone the laptop\'s popup fills the screen: the typing, the coursework, the game (#80, #100) @phone', async ({ page }) => {

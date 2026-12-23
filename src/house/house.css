@@ -12,6 +12,7 @@ html[data-view='house'] body {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  overflow: clip; /* the room is wider than the screen: hidden, the browser could still scroll it aside to reach a button */
   background: var(--room-paneling-deep);
   color: var(--text);
 }
