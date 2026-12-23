@@ -466,7 +466,8 @@ test.describe('2D house', () => {
       const axe = await new AxeBuilder({ page }).include('.pp-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
     };
-    await objectButton(page, /^Education papers/).click();
+    await objectButton(page, /^Education papers/).focus(); // (the welcome note lies over it at first)
+    await page.keyboard.press('Enter');
     await page.locator('.house-closeup').getByRole('button', { name: /^Education papers/ }).click();
     await expect(popup.locator('.card .title')).toHaveText(['York University Lassonde School of Engineering', 'Algoma University Brampton Campus']);
     for (const card of await popup.locator('.card').all()) await expect(card).toBeInViewport({ ratio: 1 });

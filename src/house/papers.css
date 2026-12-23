@@ -164,6 +164,7 @@
   list-style: none;
 }
 .pp-entry > .interest {
+  max-width: none;
   margin: 8px 0 0;
   padding: 0;
   border: 0;
@@ -262,7 +263,7 @@
   filter: blur(7px) brightness(0.62);
   transition: filter 420ms ease;
 }
-.house[data-papers] :is(.house-objects, .house-tidy, .house-label, .house-outline, .house-closeup-parts, .house-closeup-ring, .house-glint, .house-closeup > .house-closeup-back) {
+.house[data-papers] :is(.house-objects, .house-tidy, .house-label, .house-outline, .house-closeup-parts, .house-closeup-ring, .house-glint) {
   visibility: hidden;
 }
 @media (max-aspect-ratio: 4 / 5) {
@@ -272,6 +273,13 @@
   .pp-list button {
     min-height: 48px;
     gap: 10px;
+    padding-block: 3px;
+  }
+  .pp-thumb {
+    height: 46px;
+  }
+  .pp-school .pp-art {
+    display: none; /* (no room for it: the words come first) */
   }
 }
 @media (prefers-reduced-motion: reduce) {
