@@ -328,6 +328,15 @@ export const soundCredits: CreditRow[] = [
     "added": "2026-12-14"
   },
   {
+    "name": "curtain-draw",
+    "files": "curtain-draw.webm (and .m4a)",
+    "sourceUrl": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0",
+    "author": "Kenney",
+    "changes": "from Kenney RPG Audio: clothBelt2; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family, pitched down",
+    "added": "2026-12-05"
+  },
+  {
     "name": "door-open",
     "files": "door-open.webm (and .m4a)",
     "sourceUrl": "https://kenney.nl/assets/rpg-audio",

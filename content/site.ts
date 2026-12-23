@@ -435,6 +435,9 @@ const siteData = {
     visitAnyway: 'Visit the house anyway',
     hintBox: 'Click the toy box (or press Enter)',
     tidyUp: 'Tidy up',
+    lampOn: 'Too dark? Turn on the light', // these three new 2026-12-23 (#101, the 3D room), for the owner's OK
+    lampOnly: 'Turn on the light',
+    lampOff: 'Turn off the light',
     putBack: 'Put it back',
     backToRoom: 'Back to the room',
     seeAll: 'See all', // approved 2026-12-12 (#50): a block or folder opens its own card alone
@@ -487,8 +490,8 @@ const siteData = {
     'label.controller': 'Controller · {section}',
     'label.prints': 'Photo prints · Photos',
     'label.shelf': 'Trophy shelf · Achievements',
-    'label.door': 'Front door · Go outside', // new 2026-12-12, for the owner's OK
-    goInside: 'Go inside', // new 2026-12-12, for the owner's OK
+    'label.curtains': 'Curtains · Change the light', // new 2026-12-22 (#101), for the owner's OK
+    'label.lightSwitch': 'Light switch · Ceiling light', // new 2026-12-23 (#101), for the owner's OK
     'photos.next': 'Next photo', // new 2026-12-12, for the owner's OK
     'photos.prev': 'Previous photo', // new 2026-12-12, for the owner's OK
     'photos.count': 'Photo {n} of {total}', // new 2026-12-12, for the owner's OK

@@ -1,3 +1,4 @@
+// NOT IN USE since 2026-12-22 (#101: the owner shut the front door "for now"); kept for when that changes.
 // Going outside (owner, 2026-12-12; planned on #50: "when you hover over the door, and click it, you
 // go outside!"). The view pushes toward the doorway in four choppy steps, as if walking out, then
 // the island from the loading scene shows (the same DOM, already on the page; by night in the Lamplit

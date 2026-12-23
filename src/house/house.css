@@ -289,9 +289,13 @@ html[data-view='house'] body {
 
 .house-tidy {
   position: absolute;
-  right: 16px;
+  right: max(16px, calc(100% - 100vw + 16px)); /* on a phone the room is wider than the screen */
   bottom: 16px;
   z-index: 450;
+}
+.house-dim {
+  right: auto;
+  left: 16px;
 }
 
 /* ---------- panels: the real sections, on linen ---------- */
@@ -468,6 +472,127 @@ html[data-view='house'] body {
 @keyframes pf-fade-in {
   from {
     opacity: 0;
+  }
+}
+
+/* The index is the toy box's own brass nameplate, up in front of the visitor with every section cut into it (#100;
+   the plate is a Blender render, art/scripts/render_trophy_held.py --plaque) */
+.house-panel.is-plate {
+  --cut: #2f1b06;
+  inset: 72px 0 16px;
+  box-sizing: border-box;
+  width: min(94vw, 900px);
+  height: fit-content;
+  max-height: calc(100dvh - 88px);
+  margin: auto;
+  border: 24px solid transparent;
+  border-image: url(/art/house2d/trophies/plaque.webp) 110 fill / 40px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 24px 50px rgb(8 6 10 / 0.5);
+  color: var(--cut);
+  animation: pf-plate-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+@keyframes pf-plate-in {
+  from { opacity: 0; transform: perspective(1600px) translateY(26vh) scale(0.3) rotateX(50deg); }
+}
+.is-plate .house-panel-bar {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  padding: 0;
+  background: none;
+  animation: pf-fade-in 150ms 420ms ease-out backwards; /* once the plate has landed: until then it would move with it */
+}
+.is-plate .house-index {
+  padding: 4px 26px 8px;
+}
+.is-plate .headline {
+  margin: 0;
+  color: var(--cut);
+  font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem);
+  text-align: center;
+  text-shadow: 0 1.5px 0 rgb(255 240 200 / 0.75);
+}
+.is-plate .house-index-about {
+  max-width: none;
+  margin: 8px 0 0;
+  color: var(--cut);
+  font-weight: 700;
+  text-align: center;
+  text-wrap: pretty;
+}
+.is-plate .house-index ul {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px 18px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1.5px solid rgb(70 42 10 / 0.45);
+}
+.is-plate .house-index a {
+  position: relative;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 52px;
+  color: var(--cut);
+  font: 400 clamp(1.0625rem, 0.95rem + 0.5vw, 1.4375rem) / 1.15 'Bagel Fat One', Nunito, system-ui, sans-serif;
+  text-shadow: 0 1px 0 rgb(255 240 200 / 0.75);
+  text-align: center;
+}
+.is-plate .house-index a:is(:hover, :focus-visible) {
+  background: rgb(255 243 208 / 0.6);
+}
+.is-plate .house-index a:focus-visible {
+  outline: 3px solid var(--cut);
+  outline-offset: -3px;
+}
+/* a light crosses the one pointed at */
+.is-plate .house-index a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 240 / 0.8) 50%, transparent 60%);
+  translate: -110% 0;
+}
+.is-plate .house-index a:is(:hover, :focus-visible)::after {
+  translate: 110% 0;
+  transition: translate 420ms ease-out;
+}
+.house[data-index] :is(.house-art, .house-sign, .house-closeup-art, .house-closeup-frame) {
+  filter: blur(7px) brightness(0.62);
+  transition: filter 420ms ease;
+}
+.house[data-index] :is(.house-objects, .house-tidy, .house-label, .house-outline, .house-closeup-parts, .house-closeup-ring, .house-glint, .house-note-pop) {
+  visibility: hidden;
+}
+@media (max-width: 767px) {
+  .house-panel.is-plate {
+    inset: 128px 0 12px;
+    max-height: calc(100dvh - 140px);
+    border-width: 18px;
+    border-image-width: 32px;
+  }
+  .is-plate .house-index {
+    padding: 4px 6px;
+  }
+  .is-plate .house-index ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 8px;
+  }
+  .is-plate .house-index a {
+    min-height: 46px;
+    padding: 0 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-panel.is-plate {
+    animation: pf-fade-in 150ms ease-out;
+  }
+  .is-plate .house-index a::after {
+    display: none;
+  }
+  .house[data-index] .house-art {
+    transition: none;
   }
 }
 
