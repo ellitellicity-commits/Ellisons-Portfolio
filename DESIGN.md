@@ -578,6 +578,7 @@ Decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 - **When:** after 80ms of hover; immediately on keyboard focus (with a hint line "Enter to open"); on tap (`pointerdown`), held until the tap finishes. One hover label at a time, plus the focused one.
 - **Placement:** projected from the object's bounding box top; flips below when it would leave the viewport or overlap the HUD or an open panel; never covers another clickable object's label.
 - **Motion:** fades and rises 4px over 120ms; in reduced motion it simply appears.
+- **The outline in the 3D room** (owner, 2026-12-23: "make sure that highlight goes perfectly around"): it is drawn round the object itself as the camera sees it (`src/room3d/things.ts`, `look.ts`), so it stays on it as the view sways, and what stands in front is never outlined. What is pointed at is the nearest real surface, not the flat house's button; up to 12 px beside a thing still counts for it. The curtains' outline is each panel's own; the window between them means them too.
 - **Decoration has no labels.** Props and pile pieces never show a hover label, cursor change or outline.
 
 ### Theme switch and mute toggle (HUD)
@@ -1358,7 +1359,8 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
   - **Tier 1:** DPR 1, no realtime shadows (blob shadows), 30 Hz physics, 100 pile instances, pile pool 16, no post-processing.
   - **Tier 2:** DPR ≤ 1.5, 220 pile instances, pool 40. **Tier 3:** DPR ≤ 2, 320 pile instances, pool 64.
 - **Runtime guard:** if average frame rate stays under 45 fps for 3s, step down one tier automatically (drei `PerformanceMonitor`) and say so in a small HUD note. Below tier 1, offer the flat house: "The flat house will run smoother here."
-- **Idle cost:** render on demand once physics sleeps and nothing animates; pause entirely when the tab is hidden.
+- **Idle cost** (built 2026-12-23, `src/room3d/pace.ts`): the room is drawn only when its picture changes, and once a second at rest; pause entirely when the tab is hidden.
+- **What made it choppy** (owner, 2026-12-23): clear glass (the marbles, the folder box's front) was drawn with `transmission`, which draws the whole room a second time in every frame: 17.4 ms a frame of the 16.7 there are, on an M4 at 2880 x 1800. Never use it: `plainGlass` (`look.ts`) makes such glass simply see-through (7.2 ms). The ceiling light and the curtains cost no more than the rest. On a machine that still falls behind, the picture gets a little smaller while things move, and is in full again at rest.
 - **Loading screen** (2D house and 3D room): loads before everything else. 2D / phone version ≤ 120 KB (phones ≤ 70 KB); 3D scene version ≤ 450 KB on top of the renderer core. Skipped entirely when everything is cached. See Components, Loading screen.
 
 ## Honesty, Privacy and Credits
