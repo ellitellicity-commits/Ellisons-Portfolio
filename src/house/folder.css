@@ -178,6 +178,15 @@
 .fold-popup .card-runonrise a.rr-link:not(.sticker) {
   color: var(--rr-obsidian);
 }
+/* the way there, and its intro again (FolderPopup.tsx), side by side or one under the other */
+.fold-popup .card-runonrise p:has(> .rr-link) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.fold-popup .card-runonrise .rr-again {
+  display: contents;
+}
 .fold-popup .card-runonrise .rr-link:hover {
   background: var(--rr-gold-text);
 }
