@@ -600,15 +600,39 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     requestAnimationFrame(() => buttons.current.get(cuFrom.current)?.focus());
   }, []);
 
-  /** A section from the index or the blueprint, brought up by its own object. */
-  const go = (id: string) => {
-    // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
-    // (Achievements: the first trophy, not their shelf)
-    const o = id === 'achievements' ? trophies[0] : data.objects.find((x) => (id === 'linkedin' ? x.id === 'bridge' : x.action.kind === 'section' && x.action.section === id));
+  /** A section from the index or the blueprint, brought up by its own object, the way a click on it does (trip.ts). */
+  const openNow = useRef(open);
+  openNow.current = open;
+  const trip = useRef(() => {});
+  useEffect(() => () => trip.current(), [room3d, artboard]);
+  const go = (id: string, plan = false) => {
+    const own: Record<string, string> = { experience: HERO, achievements: 'trophy_1_cup', linkedin: 'bridge' };
+    const o = data.objects.find((x) => (own[id] ? x.id === own[id] : x.action.kind === 'section' && x.action.section === id));
+    trip.current();
     if (o?.action.kind === 'leave') {
       setPanel(null);
-      ride(o.action.url, opener.current);
-    } else setPanel({ kind: 'section', section: id, by: o?.id ?? 'index' });
+      return ride(o.action.url, opener.current);
+    }
+    const a = o?.action.kind === 'section' ? o.action : undefined;
+    const direct = () => setPanel({ kind: 'section', section: id, focus: a?.focus, one: a?.one, by: o?.id ?? 'index' });
+    // what it is in, and what is open now
+    const shown = carousel ? carouselOf(carousel) : closeup, out = toysOut.includes(o?.group ?? '');
+    const within = o && (o.toy ? (out ? undefined : 'toybox') : (room3d !== 'on' && carouselOf(o.id)) || cuOf(o.id));
+    const steps = [...new Set([within, o?.id])].filter((x): x is string => Boolean(x) && x !== shown);
+    // (from All sections a toy comes without tipping the toy box out: owner, 2026-12-12, #50. And what this view does not show has no way to it)
+    if (!o || (o.toy && !out && (!plan || boxOpen)) || (within !== shown && !objects.some((x) => x.id === steps[0]))) return direct();
+    find(id);
+    setPanel(null);
+    if (shown && shown !== within) {
+      setCloseup(null);
+      setCarousel(null);
+    }
+    if (!steps.length) return;
+    let off = false;
+    trip.current = () => (off = true);
+    void import('./trip').then((m) => {
+      if (!off) trip.current = m.travel({ steps, press: (x, el) => openNow.current(data.objects.find((y) => y.id === x)!, el), lost: direct }, (x) => buttons.current.get(x));
+    }, direct);
   };
   useEffect(() => {
     if (panel?.kind === 'section') find(panel.section);
@@ -1439,7 +1463,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       )}
       {planOpen && (
         <Suspense fallback={null}>
-          <BlueprintPopup tour={invited} t={t} title={labelOf(data.objects.find((o) => o.id === 'door_folder') ?? data.objects[0]!)} onGo={go} onClose={closePanel} />
+          <BlueprintPopup tour={invited} t={t} title={labelOf(data.objects.find((o) => o.id === 'door_folder') ?? data.objects[0]!)} onGo={(id) => go(id, true)} onClose={closePanel} />
         </Suspense>
       )}
       {frameOpen && (
