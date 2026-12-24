@@ -505,6 +505,7 @@ const siteData = {
     'label.doorFolder': 'Portfolio Forge folder · The Blueprint', // these two new 2026-12-23 (#125), for the owner's OK
     'label.framedPhoto': 'Framed photo · Where it all began',
     // the blueprint (#125): drafts for the owner's OK
+    'plan.start': 'Start here · The Blueprint', // over the shining folder on the door (owner's idea, 2026-12-24; wording for their OK)
     'plan.where': 'Where everything is',
     'plan.built': 'How the house was built',
     'plan.found': '{n} of {total} found',
