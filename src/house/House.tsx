@@ -166,15 +166,14 @@ function shapeArea(shape: number[], sw: number, sh: number) {
 
 /** The folder on the front door as it is drawn (traced from its render), the same in both views: its button is wider. */
 const DOOR = [0.1017, 0.2766, 0.1084, 0.2766, 0.1111, 0.2822, 0.1435, 0.2772, 0.1447, 0.2885, 0.1478, 0.2916, 0.1545, 0.3866, 0.1322, 0.396, 0.1006, 0.4091, 0.0951, 0.4091, 0.0826, 0.2853, 0.0857, 0.2785];
-/** Light round an object's outline, and none on the object itself. */
-function Shine({ area: { clipPath = 'polygon(0 0)', ...at } }: { area: ReturnType<typeof shapeArea> }) {
-  const pts = clipPath.slice(8, -1), far = 'calc(100% + 90px)';
+/** An object's own outline in light: a strong line along it, and a faint glow round that. */
+function Shine({ area: { clipPath = '', ...at } }: { area: ReturnType<typeof shapeArea> }) {
+  const points = clipPath.slice(8, -1).replaceAll('px', '');
   return (
-    <div className="house-invite" aria-hidden="true" style={{ ...at, clipPath: `polygon(evenodd, -90px -90px, ${far} -90px, ${far} ${far}, -90px ${far}, -90px -90px, ${pts}, ${pts.split(',')[0]}, -90px -90px)` }}>
-      <div>
-        <i style={{ clipPath }} />
-      </div>
-    </div>
+    <svg className="house-invite" aria-hidden="true" style={at}>
+      <polygon points={points} />
+      <polygon points={points} />
+    </svg>
   );
 }
 
