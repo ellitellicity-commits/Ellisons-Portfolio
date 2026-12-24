@@ -30,6 +30,8 @@ type Aim = import('../room3d/Room3D').Aim;
 let toyMotion: ToyMotion | null = null;
 const loadToyMotion = () => import('./toys-motion').then((m) => (toyMotion = m));
 import './house.css';
+import '../generated/signs.css';
+import './signs.css';
 
 // the folder box's close-up loads when it is first opened (#50)
 const CloseUp = lazy(() => import('./CloseUp'));
@@ -1045,7 +1047,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen || trophyOpen || planOpen || frameOpen || panel?.kind === 'index' ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} data-trophy={trophyOpen?.id} data-index={panel?.kind === 'index' || undefined} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen || trophyOpen || planOpen || frameOpen || panel?.kind === 'index' ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} data-trophy={trophyOpen?.id} data-index={panel?.kind === 'index' || undefined} onClick={within} onClickCapture={(e) => (sound.unlock(), (e.target as Element).closest('.btn-house') && sound.play('wood-knock', { tier: 0 }))} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -1120,7 +1122,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         className="house-stage"
         ref={stageEl}
         data-miss={(room3d === 'on' && !hot) || undefined}
-        style={{ left: stage.left, top: stage.top, width: sw, height: sh }}
+        style={{ left: stage.left, top: stage.top, width: sw, height: sh, '--label-top': `${104 - stage.top}px` } as React.CSSProperties}
         onPointerDown={onAim}
         onPointerMove={onAim}
         onPointerLeave={() => aim.current && point(null)}
@@ -1329,7 +1331,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
         {names && !closeup && !carousel && (
           <Suspense fallback={null}>
-            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} />
+            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} min={104 - stage.top} />
           </Suspense>
         )}
         {invite && door && entryOf(door)?.shape && artboard !== 'phone' && (
@@ -1344,7 +1346,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           </>
         )}
         {hotObject && hotAnchor && !closeup && !carousel && (
-          <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
+          <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: `max(${hotAnchor[1] * sh}px, var(--label-top))` }}>
             {labelOf(hotObject)}
           </div>
         )}

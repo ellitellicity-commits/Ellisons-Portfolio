@@ -174,10 +174,6 @@
   padding-inline: 12px;
   text-align: center;
 }
-.bl-nav .btn[aria-current] {
-  background: var(--tone);
-  color: #fff;
-}
 /* the room behind it, out of focus; the one on the rug is not there: it is in front of you */
 .house.has-panel[data-block] .house-art,
 .house.has-panel[data-block] .house-sign {

@@ -1,0 +1,234 @@
+/* The house's buttons and labels as wooden signs (owner, 2026-12-23, #125, #68): oak boards with their words carved and
+   stained dark, the ones at the top hung by brass eyes from one walnut rail. Modelled in Blender (art/scripts/
+   build_signs.py); the pictures' addresses are in src/generated/signs.css. The words are real text. */
+.house {
+  --sign-stain: #240f04;
+  --sign-lit: rgb(255 236 206 / 0.6); /* the light on a carved letter's lower edge */
+  --sign-drop: 0 7px 12px rgb(8 12 18 / 0.36), 0 2px 3px rgb(8 12 18 / 0.3);
+}
+.btn-house,
+.house-panel-bar .btn,
+.house-theme,
+.house-label,
+.house-closeup-name,
+.house-carousel-name,
+.house-carousel-count,
+.photo-story-count {
+  border: 0 solid transparent;
+  border-radius: 7px;
+  border-image-source: var(--board-m);
+  border-image-slice: 36 fill;
+  border-image-width: 12px;
+  background: var(--wood);
+  color: var(--sign-stain);
+  text-shadow:
+    0 1px 0 var(--sign-lit),
+    0 -1px 0 rgb(43 21 8 / 0.25);
+  box-shadow: var(--sign-drop);
+}
+:where(.btn-house, .house-panel-bar .btn) {
+  position: relative; /* (unless it has a place of its own: the way back, the folders' arrows) */
+}
+:is(.btn-house, .house-panel-bar .btn) {
+  isolation: isolate; /* the light on the wood stays under the words */
+  font-weight: 800;
+}
+/* boards of about their own length, so no grain is pulled out of shape */
+.house-theme,
+.house-closeup-back,
+.house-tidy .btn-house {
+  border-image-source: var(--board-l);
+  border-image-slice: 24 fill;
+}
+.house-right > .btn-house:last-child,
+.room-settings-menu .btn-house {
+  border-image-source: var(--board-s);
+}
+/* what lies over it on hover and while pressed: light, then shade (the wood itself stays) */
+:is(.btn-house, .house-panel-bar .btn)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 7px;
+  pointer-events: none;
+  opacity: 0;
+  background: #fff3dc;
+  mix-blend-mode: soft-light;
+  transition: opacity 0.18s ease;
+}
+:is(.btn-house, .house-panel-bar .btn):hover {
+  background: var(--wood);
+}
+:is(.btn-house, .house-panel-bar .btn):hover::after {
+  opacity: 0.75;
+}
+/* on: let into the wood, like the light that is chosen beside it */
+.btn-house:is([aria-pressed='true'], [aria-expanded='true'], [aria-current='true'])::after {
+  opacity: 1;
+  background: rgb(255 243 220 / 0.42);
+  mix-blend-mode: normal;
+  box-shadow:
+    inset 0 2px 5px rgb(43 21 8 / 0.55),
+    inset 0 -1px 0 rgb(255 243 220 / 0.7);
+}
+:is(.btn-house, .house-panel-bar .btn, .house-theme .seg):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #14181f; /* between the board and the ring: seen on a pale wall and a dark one */
+}
+.btn-house[disabled] {
+  opacity: 1;
+  filter: saturate(0.6) brightness(0.82);
+}
+
+/* ---------- the rail across the top, and what hangs from it ---------- */
+.house .house-topbar {
+  padding-top: 15px;
+}
+.house-topbar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 9px;
+  background: var(--rail) 50% 0 / 1600px 9px repeat-x;
+  box-shadow: 0 3px 6px rgb(8 12 18 / 0.4);
+}
+.house-topbar :is(.btn-house, .house-theme)::before,
+.house-closeup-back::before,
+:is(.is-plate, .is-gallery) .house-panel-bar .btn::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  top: -13px;
+  height: 17px;
+  pointer-events: none;
+  background:
+    var(--eye) 0 0 / 10px 17px no-repeat,
+    var(--eye) 100% 0 / 10px 17px no-repeat;
+}
+@media (max-width: 359px) {
+  .house .house-topbar .btn-small {
+    padding: 8px 7px;
+    font-size: 0.8125rem;
+  }
+  .house .house-closeup-part.is-below .house-closeup-name {
+    padding: 5px 7px;
+    font-size: 0.75rem;
+    max-width: 94px;
+    box-sizing: border-box;
+  }
+}
+/* the phone's Room settings: each board hangs from the one above it */
+.house .room-settings-menu {
+  gap: 13px;
+  padding-top: 13px;
+}
+.house .house-theme {
+  position: relative;
+  overflow: visible; /* its hooks */
+}
+/* the way back hangs under All sections */
+.house .house-closeup-back,
+.house :is(.is-plate, .is-gallery) .house-panel-bar {
+  top: 72px;
+}
+
+/* ---------- Lamplit and Daylight: one board, the one that is on let into it ---------- */
+.house-theme .seg {
+  color: var(--sign-stain);
+  text-shadow: inherit;
+  border-radius: 6px;
+}
+.house-theme .seg[aria-pressed='true'] {
+  background: rgb(255 243 220 / 0.42);
+  color: var(--sign-stain);
+  box-shadow:
+    inset 0 2px 5px rgb(43 21 8 / 0.55),
+    inset 0 -1px 0 rgb(255 243 220 / 0.7);
+}
+.house-theme .seg:hover:not([aria-pressed='true']) {
+  background: rgb(255 243 220 / 0.22);
+}
+
+/* ---------- a thing's own name, on a small board ---------- */
+:is(.house-closeup-name, .house-carousel-name, .house-carousel-count, .photo-story-count) {
+  border-image-width: 9px;
+}
+.house-label {
+  padding: 8px 14px;
+  border-image-width: 9px;
+}
+.house-label:not(.is-name) {
+  border-image-source: var(--board-l);
+  border-image-slice: 24 fill;
+}
+
+/* (a folder's name stays what it is: paper, stuck on the folder) */
+.house-closeup-part.is-front .house-closeup-name {
+  border-image-source: none; /* (the short form is lost in the minifier) */
+  text-shadow: none;
+}
+
+/* ---------- small answers ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .btn-house {
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.18s ease;
+  }
+  /* a hanging board swings when it is touched, and comes to rest by itself */
+  .house-topbar .btn-house:is(:hover, :focus-visible),
+  .house-closeup-back:is(:hover, :focus-visible),
+  :is(.is-plate, .is-gallery) .house-panel-bar .btn:is(:hover, :focus-visible) {
+    animation: sign-swing 0.95s cubic-bezier(0.36, 0, 0.64, 1);
+  }
+  .house-topbar .btn-house,
+  .house-closeup-back,
+  .house-panel-bar .btn {
+    transform-origin: 50% -13px;
+  }
+  @keyframes sign-swing {
+    18% {
+      transform: rotate(2deg);
+    }
+    42% {
+      transform: rotate(-1.4deg);
+    }
+    64% {
+      transform: rotate(0.8deg);
+    }
+    82% {
+      transform: rotate(-0.35deg);
+    }
+  }
+  /* one that stands on its own lifts a little instead */
+  .btn-house:hover:not(.house-topbar *, .house-panel-bar *, .house-closeup-back, :disabled) {
+    transform: translateY(-2px);
+  }
+  .house :is(.btn-house, .house-panel-bar .btn):active {
+    animation: none;
+    transform: translateY(2px) scale(0.98);
+    transition-duration: 0.05s;
+  }
+  /* a name drops onto its place and settles */
+  .house-label:not(.is-name) {
+    animation: sign-drop 0.32s cubic-bezier(0.2, 1.5, 0.45, 1);
+  }
+  @keyframes sign-drop {
+    from {
+      opacity: 0;
+      translate: 0 -9px;
+      rotate: -2.5deg;
+    }
+  }
+}
+:is(.btn-house, .house-panel-bar .btn):active::after {
+  opacity: 1;
+  background: rgb(43 21 8 / 0.12);
+  mix-blend-mode: normal;
+  box-shadow: inset 0 3px 7px rgb(43 21 8 / 0.5);
+}
