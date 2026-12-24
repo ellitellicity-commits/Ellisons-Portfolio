@@ -1353,8 +1353,8 @@ test.describe('2D house', () => {
   test('no sound file is fetched before the first click inside the house; mute shows from the first frame', async ({ page }) => {
     const audio: string[] = [];
     page.on('request', (r) => {
-      // (but the fanfare of "Let's go!", the press that brought the visitor in: tv-loading.spec.ts)
-      if (/\/audio\/(?!intro-powerup)|audio-.*\.js/.test(r.url())) audio.push(r.url());
+      // (but the main menu's own, which come first: tv-loading.spec.ts)
+      if (/\/audio\/(?!intro-)|audio-.*\.js/.test(r.url())) audio.push(r.url());
     });
     await enter(page);
     await expect(page.locator('.house-topbar').getByRole('button', { name: /^Sound/ })).toBeVisible();
