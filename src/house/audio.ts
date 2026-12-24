@@ -23,8 +23,8 @@ export function hoverSound(id: string): string[] {
   if (id === 'photo_prints') return ['prints-shuffle'];
   if (id === 'bridge') return ['bridge-clickclack'];
   if (id === 'folder_00_runonrise') return ['hero-folder-thump'];
-  if (id === 'folder_box' || id.startsWith('folder_')) return ['folder-rustle'];
-  if (id.startsWith('trophy')) return ['trophy-tink'];
+  if (id === 'folder_box' || id === 'door_folder' || id.startsWith('folder_')) return ['folder-rustle'];
+  if (id.startsWith('trophy') || id === 'photo_frame') return ['trophy-tink'];
   if (id === 'desk' || id.startsWith('papers_')) return ['paper-rustle'];
   if (id.startsWith('sticker_')) return ['sticker-tk'];
   if (id === 'desk_laptop') return ['laptop-tap', 'sticker-tk'];
