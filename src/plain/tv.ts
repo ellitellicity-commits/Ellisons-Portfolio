@@ -5,7 +5,7 @@
 import art from '../generated/tv-loading.json';
 import { wake } from '../house/ctx';
 import { store } from '../state/store';
-export { hush, join, lay, play } from './puzzle';
+export { hush, lay, play } from './puzzle';
 import { box, cornersAt, css, landing, through, warp } from './warp';
 
 const MS = 2100;
@@ -123,6 +123,12 @@ export function early() {
   void file('intro-music').then(() => file('intro-powerup'));
   const ctx = wake();
   if (ctx) void buffer('intro-music', ctx); // (made ready to play as well, which takes a moment)
+}
+/** Whether the browser lets the page be heard without a press (most don't, before the first). */
+export async function mayPlay() {
+  const ctx = wake();
+  for (let i = 0; ctx && ctx.state !== 'running' && i < 6; i++) await new Promise((r) => setTimeout(r, 50));
+  return !ctx || ctx.state === 'running';
 }
 
 const LOOP = (32 * 4 * 60) / 145; // s: 32 bars at 145 beats a minute, exactly; what the file has after that is padding

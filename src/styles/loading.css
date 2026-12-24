@@ -83,7 +83,7 @@ html[data-view='house'][data-loading] #loading {
   transition: opacity 0.35s steps(5);
 }
 /* ---------- it is put together first, like a puzzle (owner, 2026-12-24): pieces of every size and shape (src/plain/puzzle-cut.ts), on
-   a dark table, fly in by themselves (src/plain/puzzle-plan.ts has their ways); then the cuts go, and everything else begins ---------- */
+   a dark table, fly in at the first press (src/plain/puzzle-plan.ts has their ways); then the cuts go, and everything else begins ---------- */
 .loading {
   --whole: 4.3s; /* the puzzle is whole (WHOLE in puzzle-plan.ts) */
 }
@@ -155,7 +155,7 @@ html[data-view='house'][data-loading] #loading {
     opacity: 0;
   }
 }
-/* until its pieces are cut, everything waits */
+/* before the first press: some of the pieces lie there, and the whole window is the button */
 html:not([data-play]) .loading *,
 html:not([data-play]) .loading *::before {
   animation-play-state: paused !important;
@@ -163,6 +163,36 @@ html:not([data-play]) .loading *::before {
 html:not([data-play]) :is(.tv-name, .tv-menu),
 .tv-puzzle:not(.is-laid) {
   visibility: hidden;
+}
+.tv-start {
+  display: none;
+}
+html[data-gate] .tv-start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pastel-cream);
+  font: 400 clamp(1rem, 0.7rem + 1.5vw, 2rem) / 1.7 'Forge Arcade', ui-monospace, monospace;
+  cursor: pointer;
+}
+.tv-start span {
+  max-width: min(20em, 62vw);
+  padding: 0.7em 1em;
+  background: var(--room-paneling-deep);
+  box-shadow: 0 0 0 3px var(--pastel-yellow);
+  animation: tv-hop 1.1s steps(1) infinite;
+}
+html[data-gate] .tv-start span {
+  animation-play-state: running !important;
+}
+.tv-start:focus-visible {
+  outline: 3px solid var(--room-lamp-glow);
+  outline-offset: -8px;
 }
 /* pressed before it is whole, or back from the room: it is whole at once */
 .loading.is-late .tv-puzzle {
