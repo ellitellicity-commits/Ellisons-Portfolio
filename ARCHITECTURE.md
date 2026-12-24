@@ -163,7 +163,7 @@ Model (from DESIGN.md): **box = the GitHub account, folder = a repo, tabs = fold
 
 1. `GET /users/ellitellicity-commits`, then `GET /users/{u}/repos?type=owner&sort=pushed&per_page=100`.
 2. Keep public, non-fork, non-archived repos; drop the `hidden` list from the content file (the profile README repo).
-3. Order: the hero, then the content file's `featured` list (V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript), then the rest by last push. Max 12 folders.
+3. Order: the hero, then the content file's `featured` list (V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript), then the rest by last push, this site's own left out (it hangs on the front door, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)). Max 11 folders.
 4. Per repo: `GET /repos/{o}/{r}` (default branch), `GET /repos/{o}/{r}/git/trees/{branch}?recursive=1`, `GET /repos/{o}/{r}/languages`, `GET /repos/{o}/{r}/readme` (excerpt: markdown stripped to plain text, ≤ 280 characters).
 5. Build the tree: tabs (directories) to 3 levels, ≤ 24 tabs and ≤ 40 papers per level, `truncated` when limits cut. Safety filters drop `.env*`, `*.pem`, `*.key`, `id_*`, `*secret*`. File contents are never fetched.
 6. Sticker check: warn (never drop) when a folder's sticker has no matching language or dependency in that repo.
@@ -372,7 +372,7 @@ Each step is its own stage with one issue. It may use several PRs, each on its o
 | **3. 2D house art + release** | **phone test first:** render the toy box, the rug and two toys, view them on a real phone, check load time and look; if too heavy or off, switch to a simpler stylized render (flatter shading, fewer shadows) from the same models. Then render the 2D layers, layout JSON, toy glyphs, sticker art and loading layers from the P0 models; the 2D house layer, choreography, audio engine and sounds, loading screen, service worker | **The 2D house** as the default landing on every device (phones in portrait). No visible plain view; the plain HTML stays underneath ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). |
 | **4. The Blueprint: remaining Blender assets (P1)** | realtime versions: colliders, decimated meshes, lightmap bakes, GLB exports, KTX2, pile instance transforms, the 3D loading scene | Nothing visible yet; optimized GLBs committed behind the 3D flag. |
 | **5. Bringing Items to Life: 3D room** ([#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)) | r3f scene, Rapier physics, GPU tiers, hover labels and mirror list, a focus shot per object (the camera moves to the object's own framed angle), 3D loading scene, and the 2D motions moved here on 2026-12-16. Built one object at a time; after each, the owner sees how it acts and approves it before the next (owner, 2026-12-17) | **"See it in 3D"** on capable laptops, desktops and tablets. Never phones. |
-| **6. The Icing on the Cake** | extra items, transitions and cut scenes (owner to list) | to be planned after Step 5 |
+| **6. The Icing on the Cake** ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | three PRs: the folder with the blueprint, the framed photo and the TV; the loading screen on that TV, with a harp as the room appears; wooden buttons and labels | all of it, in both views |
 
 ## Stage 2 cross-check: contradictions and resolutions
 

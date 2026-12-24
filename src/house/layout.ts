@@ -109,7 +109,12 @@ export const DEFAULT_STATE: Record<string, string> = {
   controller: 'rest',
   photo_prints: 'rest',
   welcome_note: 'rest',
+  door_folder: 'rest',
+  photo_frame: 'rest',
+  tv: 'rest',
 };
+/** On the walls at the sides (#125): a narrow window may crop them, rather than shrink the whole room to keep them in. */
+const MAY_CROP = new Set(['door_folder', 'photo_frame', 'tv']);
 
 export const TOY_GROUPS = new Set([
   'block_golazo26', 'block_vault', 'block_floodnet-jamaica', 'block_pomodorocritter',
@@ -124,6 +129,7 @@ export const TOY_GROUPS = new Set([
 export function safeRect(ab: Artboard): Rect {
   const layers = ab.layers.lamplit ?? Object.values(ab.layers)[0] ?? {};
   const ids = Object.entries(DEFAULT_STATE)
+    .filter(([g]) => !MAY_CROP.has(g))
     .map(([g, st]) => `${g}__${st}`)
     .concat('toybox__open');
   const r: Rect = [1, 1, 0, 0];

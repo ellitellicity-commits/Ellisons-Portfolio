@@ -11,6 +11,7 @@ import { CameraRig, SHOTS } from './camera';
 import { ToyBox } from './toybox';
 import { ControllerShow } from './controller-show';
 import { PAPERS, PaperMotions } from './desk';
+import { KEEPSAKES, Keepsakes } from './keepsakes';
 import { isLaptop, LaptopMotion } from './laptop';
 import { FolderMotion, isFolder } from './folders';
 import { MailboxMotion } from './mailbox';
@@ -201,7 +202,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   const byId = useMemo(() => {
     const m = new Map<string, THREE.Object3D>();
     loaded?.room.root.traverse((o) => {
-      const id = o.userData?.pf_id ?? (o.name === 'photo_prints' || TROPHIES.includes(o.name) || PAPERS.includes(o.name) ? o.name : undefined);
+      const id = o.userData?.pf_id ?? (o.name === 'photo_prints' || TROPHIES.includes(o.name) || PAPERS.includes(o.name) || KEEPSAKES.includes(o.name) ? o.name : undefined);
       if (typeof id === 'string' && !m.has(id)) m.set(id, o);
     });
     return m;
@@ -229,10 +230,10 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     const shot = house.atTrack ? SHOTS.bridge : laptop ? SHOTS.desk_laptop : house.focus === 'mailbox' ? SHOTS.mailbox : (!node || isFolder(house.focus)) && house.closeup ? SHOTS[house.closeup] : null;
     if (shot) return rig.go(shot);
     // (the photos' gallery has no panel at the side: they are framed in the middle)
-    const panelFrac = house.focus && house.focus !== 'photo_prints' && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
+    const panelFrac = house.focus && house.focus !== 'photo_prints' && !KEEPSAKES.includes(house.focus) && innerWidth >= 1024 ? Math.min(0.45, 440 / Math.max(1, size.width)) : 0;
     // (flat on the floor: closer; a trophy or a paper: close enough to read, the paper as one leans over the desk)
-    const paper = PAPERS.includes(house.focus ?? '');
-    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : paper ? 0.88 : TROPHIES.includes(house.focus ?? '') ? 0.62 : undefined, paper ? SHOTS.desk : undefined);
+    const paper = PAPERS.includes(house.focus ?? ''), keep = KEEPSAKES.includes(house.focus ?? '');
+    rig.focus(node, camera as THREE.PerspectiveCamera, panelFrac, house.focus === 'photo_prints' ? 0.8 : paper ? 0.88 : keep ? 0.7 : TROPHIES.includes(house.focus ?? '') ? 0.62 : undefined, paper ? SHOTS.desk : keep ? SHOTS[house.focus!] : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [house.focus, house.closeup, house.atTrack, glance, loaded, byId]);
 
@@ -250,6 +251,10 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
   const [laptop, setLaptop] = useState<LaptopMotion | null>(null);
   useEffect(() => laptop?.hot(house.hot), [laptop, house.hot]);
   useEffect(() => laptop?.present(house.focus), [laptop, house.focus]);
+  // ---- Step 6: the TV, the framed photo and the folder on the door
+  const [keepsakes, setKeepsakes] = useState<Keepsakes | null>(null);
+  useEffect(() => keepsakes?.hot(house.hot), [keepsakes, house.hot]);
+  useEffect(() => keepsakes?.setMood(mood), [keepsakes, mood]);
   // ---- object 14: the mailbox and its face
   const [mailbox, setMailbox] = useState<MailboxMotion | null>(null);
   useEffect(() => mailbox?.hot(house.hot), [mailbox, house.hot]);
@@ -307,6 +312,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     setTrophies(new TrophyMotions(loaded!.room.groups.get('extras')));
     setPapers(new PaperMotions(loaded!.room.groups.get('extras')));
     setLaptop(new LaptopMotion(loaded!.room.groups.get('extras')));
+    setKeepsakes(new Keepsakes(loaded!.room.root));
     setMailbox(new MailboxMotion(loaded!.room.groups.get('mailbox'), loaded!.room.groups.get('mailbox-fine')));
     const { groups, root } = loaded!.room;
     life.current = new RoomLife(root);
@@ -371,6 +377,8 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     trophies?.update(ms);
     papers?.update(ms);
     laptop?.update(ms);
+    keepsakes?.update(ms);
+    keepsakes?.follow(camera as THREE.PerspectiveCamera, gl.domElement);
     mailbox?.update(ms, house.focus === 'mailbox');
     haze?.update(ms);
     for (const h of inHand) h.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);

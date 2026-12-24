@@ -24,7 +24,7 @@ for (const mood of ['lamplit', 'daylight'] as const) {
   const pub = join('public/art/house2d', mood, 'folders');
   mkdirSync(pub, { recursive: true });
   let bytes = 0;
-  for (const f of m.folders) {
+  for (const f of m.folders.filter((f) => f !== 'folder_04')) {
     let img = sharp(join(dir, `${f}.png`)).resize({ width: 640 }).toColourspace('srgb');
     if (f === 'folder_00_runonrise') {
       // its foil mark went dark in the room's light: the supplied file lies on it, in its own colours (#120), where the sails
@@ -39,7 +39,7 @@ for (const mood of ['lamplit', 'daylight'] as const) {
     bytes += a.size;
   }
   console.log(`folders ${mood}: ${m.folders.length} cards, ${(bytes / 1024).toFixed(1)} KB (AVIF)`);
-  items ??= m.folders;
+  items ??= m.folders.filter((f) => f !== 'folder_04'); // (this site's own hangs on the front door: #125)
 }
 if (items)
   for (const artboard of ['desktop', 'phone'] as const) {

@@ -18,6 +18,8 @@ import type { HouseObject } from './objects';
 import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
 import type { Rug } from './photo-flight';
+import { DOOR } from './door';
+import { find } from './found';
 import { sound } from './sound';
 import { flipbook, LID_FRAMES, LID_TIMES } from './motion';
 
@@ -41,6 +43,8 @@ const BlockPopup = lazy(() => import('./BlockPopup'));
 const PaperPopup = lazy(() => import('./PaperPopup'));
 const PadPopup = lazy(() => import('./PadPopup'));
 const TrophyPopup = lazy(() => import('./TrophyPopup'));
+const BlueprintPopup = lazy(() => import('./BlueprintPopup'));
+const FramePopup = lazy(() => import('./FramePopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
@@ -142,6 +146,8 @@ const ONLY_3D: Record<string, LayerEntry> = {
   curtains: { rect: [0.2473, 0.0526, 0.3466, 0.622], z: 1, group: 'curtains', state: 'rest', file: '', shape: [0.2473, 0.0526, 0.3292, 0.1078, 0.3466, 0.521, 0.2822, 0.622] },
   light_switch: { rect: [0.0207, 0.4261, 0.045, 0.4868], z: 1, group: 'light_switch', state: 'rest', file: '', shape: [0.0207, 0.4329, 0.0386, 0.4261, 0.045, 0.4782, 0.0276, 0.4868] },
 };
+/** On the walls at the sides (#125): not on a phone, and cropped by a narrow window. All sections leads to them always. */
+const WALLS = new Set(['door_folder', 'photo_frame']);
 const NEAR_TAP = 24; // px: a tap this close to an object, with nothing closer, counts for it (#50)
 
 /** A button clipped to its object's outline (hit-shapes.ts), never smaller than 44 x 44 px. */
@@ -157,6 +163,17 @@ function shapeArea(shape: number[], sw: number, sh: number) {
   // under 44 px on an axis the whole box counts, so the button keeps its minimum size
   const clip = w > x1 - x0 || h > y1 - y0 ? undefined : `polygon(${xs.map((x, i) => `${(x - left).toFixed(1)}px ${(ys[i]! - top).toFixed(1)}px`).join(', ')})`;
   return { left, top, width: w, height: h, clipPath: clip };
+}
+
+/** An object's own outline in light: a strong line along it, and a faint glow round that. */
+function Shine({ area: { clipPath = '', ...at }, hidden }: { area: ReturnType<typeof shapeArea>; hidden: boolean }) {
+  const points = clipPath.slice(8, -1).replaceAll('px', '');
+  return (
+    <svg className="house-invite" aria-hidden="true" style={{ ...at, visibility: hidden ? 'hidden' : undefined }}>
+      <polygon points={points} />
+      <polygon points={points} />
+    </svg>
+  );
 }
 
 type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void; onReady?: () => void };
@@ -245,7 +262,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const muted = useStore(store, (s) => s.muted);
   const mood: Mood = theme;
   const stage = useStage(ab);
-  const switchOff = stage.left + ONLY_3D.light_switch!.rect[0] * stage.width < 0; // a narrow window crops the wall it is on
+  /** The middle of it is past the window's edge: a narrow window crops the walls at both sides. */
+  const offView = (r?: Rect) => {
+    const x = stage.left + (((r?.[0] ?? 9) + (r?.[2] ?? 9)) / 2) * stage.width;
+    return x < 22 || x > window.innerWidth - 22;
+  };
+  const switchOff = stage.left + ONLY_3D.light_switch!.rect[0] * stage.width < 0;
   const width = servedWidth(artboard, stage.width);
   const ui = data.ui;
   const t = (k: string) => ui[k] ?? k;
@@ -363,9 +385,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         // a part with a close-up (a folder, a sticker, the papers on the desk) is reached there, not in the crowded room
         // the note on the wall is a button only while it is there (not popped out)
         (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(cuOf(o.id) ? cuOf(o.id) !== o.id : o.mask && carouselOf(o.id)) && !(o.id === 'welcome_note' && note === 'up') &&
+          !(WALLS.has(o.id) && offView(layers[`${o.group}__rest`]?.rect)) &&
           (!ONLY_3D[o.id] || (room3d === 'on' && !(o.id === 'light_switch' && switchOff))), // (the flat house's are a picture)
       ),
-    [data.objects, toysOut, lid, ab, note, room3d, switchOff],
+    [data.objects, toysOut, lid, ab, note, room3d, switchOff, stage],
   );
 
   // which state each group shows
@@ -560,6 +583,20 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     sound.play('folder-drop');
     requestAnimationFrame(() => buttons.current.get(cuFrom.current)?.focus());
   }, []);
+
+  /** A section from the index or the blueprint, brought up by its own object. */
+  const go = (id: string) => {
+    // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
+    // (Achievements: the first trophy, not their shelf)
+    const o = id === 'achievements' ? trophies[0] : data.objects.find((x) => (id === 'linkedin' ? x.id === 'bridge' : x.action.kind === 'section' && x.action.section === id));
+    if (o?.action.kind === 'leave') {
+      setPanel(null);
+      ride(o.action.url, opener.current);
+    } else setPanel({ kind: 'section', section: id, by: o?.id ?? 'index' });
+  };
+  useEffect(() => {
+    if (panel?.kind === 'section') find(panel.section);
+  }, [panel]);
 
   const closePanel = useCallback(() => {
     if (panel?.kind === 'section' && panel.by) {
@@ -784,6 +821,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // it finish the lap and park. A second click mid-lap only asks again.
   function ride(url: string, from: HTMLElement | null) {
     const still = reducedMotion();
+    find('linkedin');
     if (!still && !lap.current.running) {
       lap.current = { running: true, toot: false };
       sound.play('train-chug-loop');
@@ -903,6 +941,23 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const hotLayer = hotObject ? (hotObject.mask ? layers[`mask__${hotObject.mask}`] : layerOf(hotObject.group)) : null;
   const ringLayer = hotLayer && !hotObject?.mask && !hotLayer.cov ? layers[`${hotObject!.group}__rest`] : hotLayer; // (a hover frame keeps the outline it has at rest)
   const outlineFile = hotObject?.mask ? ringLayer?.file : ringLayer?.cov;
+  // the folder on the front door swings on its nail when it is pointed at, its ring with it (#125; as in the 3D room)
+  const swings = hotObject?.id === 'door_folder' && room3d !== 'on';
+  useEffect(() => {
+    const own = toyEl('door_folder'), hit = layers.door_folder__rest;
+    if (!swings || !own || !hit?.shape || reducedMotion()) return;
+    const [x0, y0, x1, y1] = hit.rect, ys = hit.shape.filter((_, i) => i % 2), top = Math.min(...ys), nail = hit.shape[2 * ys.indexOf(top)]!;
+    const frames = Array.from({ length: 25 }, (_, i) => ({ rotate: `${(2.2 * Math.sin((i / 24) * Math.PI * 5) * (1 - i / 24) ** 2).toFixed(3)}deg` }));
+    const stage = art.current!, w = stage.offsetWidth, h = stage.offsetHeight;
+    const swing = [own, stage.querySelector<HTMLElement>('.house-outline'), stage.parentElement!.querySelector<HTMLElement>('.house-invite')].map((el, i) => {
+      if (!el) return null;
+      const [l, t, r, b] = i < 2 ? [x0, y0, x1, y1] : [parseFloat(el.style.left) / w, parseFloat(el.style.top) / h, (parseFloat(el.style.left) + parseFloat(el.style.width)) / w, (parseFloat(el.style.top) + parseFloat(el.style.height)) / h];
+      el.style.transformOrigin = `${(((nail - l!) / (r! - l!)) * 100).toFixed(1)}% ${(((top - t!) / (b! - t!)) * 100).toFixed(1)}%`;
+      return el.animate(frames, { duration: 1700, easing: 'linear' });
+    });
+    return () => swing[1]?.cancel(); // (the ring goes with the pointer; the folder and its light swing out)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swings]);
   const hotAnchor = hotObject ? anchorOf(hotObject) : null;
   const [sw, sh] = [stage.width, stage.height];
   const toPx = (q: readonly Pt[]) => q.map(([x, y]) => [x * sw, y * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt];
@@ -944,6 +999,20 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // a trophy is, off its shelf
   const trophies = data.objects.filter((o) => o.group === 'trophy_shelf' && o.mask);
   const trophyOpen = panel?.kind === 'section' ? trophies.find((o) => o.id === panel.by) : undefined;
+  /** Where a thing on the wall is in the window now, by its outline. */
+  const wallSpot = (g: string) => {
+    const s = layers[`${g}__rest`]?.shape;
+    if (!s) return undefined;
+    const xs = s.filter((_, i) => i % 2 === 0), ys = s.filter((_, i) => i % 2), x = Math.min(...xs), y = Math.min(...ys);
+    return new DOMRect(stage.left + x * stage.width, stage.top + y * stage.height, (Math.max(...xs) - x) * stage.width, (Math.max(...ys) - y) * stage.height);
+  };
+  // the plan of the house, and the framed photo (#125)
+  const planOpen = panel?.kind === 'section' && panel.section === 'blueprint', frameOpen = panel?.kind === 'section' && panel.section === 'beginning';
+  // the folder on the door shines until it has been opened once in this visit, so nobody has to search for where to start
+  // (owner, 2026-12-24); a phone's room has no door in it, so there All sections does
+  const [invited, setInvited] = useState(true);
+  useEffect(() => (planOpen ? () => setInvited(false) : undefined), [planOpen]);
+  const invite = invited && !panel && !closeup && !carousel && !names, door = data.objects.find((o) => o.id === 'door_folder');
   const projectOf = (id: string) => {
     const a = data.objects.find((o) => o.id === id)?.action;
     return (a?.kind === 'section' && a.focus) || '';
@@ -962,7 +1031,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen || trophyOpen || panel?.kind === 'index' ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} data-trophy={trophyOpen?.id} data-index={panel?.kind === 'index' || undefined} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen || trophyOpen || planOpen || frameOpen || panel?.kind === 'index' ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} data-trophy={trophyOpen?.id} data-index={panel?.kind === 'index' || undefined} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -981,6 +1050,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           <button
             type="button"
             className="btn btn-house btn-small"
+            data-invite={(invite && artboard === 'phone') || undefined}
             onClick={(e) => {
               opener.current = e.currentTarget;
               setPanel({ kind: 'index' });
@@ -1244,6 +1314,17 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} />
           </Suspense>
         )}
+        {invite && door && entryOf(door)?.shape && artboard !== 'phone' && (
+          <>
+            {/* (pointed at, it has its ring instead; in the 3D room it moves with the folder: keepsakes.ts) */}
+            <Shine key={room3d} area={shapeArea(DOOR, sw, sh)} hidden={hotObject === door} />
+            {hotObject !== door && anchorOf(door) && (
+              <div className="house-label is-invite" aria-hidden="true" style={{ left: anchorOf(door)![0] * sw, top: anchorOf(door)![1] * sh }}>
+                {t('plan.start')}
+              </div>
+            )}
+          </>
+        )}
         {hotObject && hotAnchor && !closeup && !carousel && (
           <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: hotAnchor[1] * sh }}>
             {labelOf(hotObject)}
@@ -1272,7 +1353,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       {/* the mailbox speaks for its own section, and the laptop shows its own on its screen (#100); the others are in the panel, for now */}
       {folderOpen && (
         <Suspense fallback={null}>
-          <FolderPopup t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} hero={panel?.kind === 'section' && panel.by === HERO} onSeal={setSealed} sounds={sailSounds} />
+          <FolderPopup key={folderOpen} id={panel?.kind === 'section' ? panel.by : ''} t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} hero={panel?.kind === 'section' && panel.by === HERO} onSeal={setSealed} sounds={sailSounds} />
         </Suspense>
       )}
       {sails && (
@@ -1336,6 +1417,16 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
+      {planOpen && (
+        <Suspense fallback={null}>
+          <BlueprintPopup tour={invited} t={t} title={labelOf(data.objects.find((o) => o.id === 'door_folder') ?? data.objects[0]!)} onGo={go} onClose={closePanel} />
+        </Suspense>
+      )}
+      {frameOpen && (
+        <Suspense fallback={null}>
+          <FramePopup t={t} label={labelOf(data.objects.find((o) => o.id === 'photo_frame') ?? data.objects[0]!)} from={room3d === 'on' ? undefined : wallSpot('photo_frame')} onClose={closePanel} />
+        </Suspense>
+      )}
       {padOpen && (
         <Suspense fallback={null}>
           <PadPopup
@@ -1386,12 +1477,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
-      {panel && !laptopOpen && !folderOpen && !flaskOpen && !blockOpen && !papersOpen && !padOpen && !trophyOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
-        // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
-        // (Achievements: the first trophy, not their shelf)
-        const obj = id === 'achievements' ? trophies[0] : data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
-        setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
-      }} />}
+      {panel && !laptopOpen && !folderOpen && !flaskOpen && !blockOpen && !papersOpen && !padOpen && !trophyOpen && !planOpen && !frameOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={go} />}
     </div>
   );
 }
@@ -1498,8 +1584,9 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
           <p className="house-index-about">{data.aboutIntro}</p>
           <nav aria-label={t('allSections')}>
             <ul>
-              {data.sections.map((s, i) => (
-                <li key={s.id}>
+              {/* the plan of the house first, across the whole plate: it says where all the others are (#125) */}
+              {[...data.sections].sort((a, b) => Number(b.id === 'blueprint') - Number(a.id === 'blueprint')).map((s, i) => (
+                <li key={s.id} className={s.id === 'blueprint' ? 'is-wide' : undefined}>
                   <a
                     ref={i === 0 ? indexFirst : undefined}
                     href={`#${s.id}`}

@@ -38,9 +38,11 @@ describe('house objects', () => {
     ]);
   });
 
-  it('gives each hanging folder a mask, up to twelve with the hero', () => {
+  it('gives each hanging folder a mask, up to eleven with the hero; this site\'s own is on the front door, not among them (#125)', () => {
     const folders = objects.filter((o) => o.id.startsWith('folder_0') || o.id.startsWith('folder_1'));
-    expect(folders.length).toBeLessThanOrEqual(12);
+    expect(folders.length).toBeLessThanOrEqual(11);
+    expect(folders.map((f) => f.id)).not.toContain('folder_04');
+    expect(objects.filter((o) => /Portfolio-Forge/.test(o.label))).toEqual([]);
     for (const f of folders) expect(f.mask).toBe(f.id);
   });
 });

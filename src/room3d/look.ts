@@ -24,7 +24,7 @@ export const CAM_HFOV = 78.5788;
 type MapEntry = { file: string; set: string; mood: Mood; groups: string[]; scale: number };
 /** Where the things that are in no light map lie (bake_lightmaps.py, PLACES): the share of its light that spot keeps
  *  with the curtains drawn, and what the ceiling light gives it. */
-type Place = 'rug' | 'desk' | 'shelf' | 'folder_box' | 'door';
+type Place = 'rug' | 'desk' | 'shelf' | 'folder_box' | 'door' | 'wall' | 'case' | 'front';
 export type Manifest = {
   files: Record<string, number>;
   lightmaps: Record<string, MapEntry>;
@@ -257,7 +257,14 @@ BLACK.needsUpdate = true;
 export const TOY_GAIN: Record<Mood, number> = { lamplit: 6.0, daylight: 3.2 };
 /** The ceiling light over each mood (daylight's pictures are taken half a stop brighter). */
 const LAMP_POWER: Record<Mood, number> = { lamplit: 2.2, daylight: 3.6 };
-const PLACES: Place[] = ['rug', 'desk', 'shelf', 'folder_box', 'door'];
+const PLACES: Place[] = ['rug', 'desk', 'shelf', 'folder_box', 'door', 'wall', 'case', 'front'];
+/** Step 6 (#125): where each of the keepsakes is, and how its spot is lit beside the rug, matched to the 2D renders. */
+const KEEPSAKE_AT: Record<string, Place> = { photo_frame: 'wall', tv: 'case', door_folder: 'front', door_knob: 'front' };
+const BASE_LIGHT: Partial<Record<Place, Record<Mood, number>>> = { wall: { lamplit: 0.64, daylight: 1.05 }, case: { lamplit: 1, daylight: 1 }, front: { lamplit: 1, daylight: 1 } };
+/** What lies flat on something else there, the lowest first: a fraction of a millimetre, too thin to tell apart from across the room. */
+const PRINTED = ['engraved', 'chalk', 'paper', 'shot', 'steel'];
+/** The TV's picture glows by itself, in every light. */
+const SCREEN = /^MAT_keep_screen/;
 const PLACE_OF: Record<string, Place> = { desk: 'desk', extras: 'desk', trophies: 'shelf', folderbox: 'folder_box', 'folders-fine': 'folder_box', 'runonrise-fine': 'folder_box', lights: 'door' };
 /** What is open is looked at closely, and the eye gets used to the dark: in a shady room it keeps this much light. */
 const READING = 0.2;
@@ -449,6 +456,7 @@ export async function loadRoom(
   const looseRoots: THREE.Object3D[] = [];
   const lit: { mat: THREE.MeshStandardMaterial; set: string; gloss: GlossUniforms }[] = [];
   const loose: THREE.MeshStandardMaterial[] = [];
+  const copies = new Map<string, THREE.MeshStandardMaterial>();
   const emissive: { mat: THREE.MeshStandardMaterial; intensity: number }[] = [];
   const colliders: ColliderNode[] = [];
   const clips = new Map<string, THREE.AnimationClip[]>();
@@ -476,9 +484,21 @@ export async function loadRoom(
       }
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
+      // the keepsakes hang in three places: each has its own copy of the brass and the steel they share
+      let spot: Place | undefined;
+      if (group === 'keepsakes') {
+        for (let p: THREE.Object3D | null = o; p && !spot; p = p.parent) spot = KEEPSAKE_AT[p.name];
+        const m = mesh.material as THREE.MeshStandardMaterial, key = `${spot}:${m.uuid}`;
+        if (!copies.has(key)) {
+          const own = m.clone(), layer = PRINTED.findIndex((k) => own.name.includes(k)) + 1;
+          copies.set(key, own);
+          if (layer) Object.assign(own, { polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -8 * layer });
+        }
+        mesh.material = copies.get(key)!;
+      }
       for (const mat of ([] as THREE.Material[]).concat(mesh.material) as THREE.MeshStandardMaterial[]) {
         plainGlass(mat);
-        if (mat.emissiveIntensity > 0 && mat.emissive?.getHex() && mat.name !== 'MAT_controller_light' && !LAMP_MATERIALS.includes(mat.name)) emissive.push({ mat, intensity: mat.emissiveIntensity });
+        if (mat.emissiveIntensity > 0 && mat.emissive?.getHex() && mat.name !== 'MAT_controller_light' && !SCREEN.test(mat.name) && !LAMP_MATERIALS.includes(mat.name)) emissive.push({ mat, intensity: mat.emissiveIntensity });
         if (set && /^MAT_rt_/.test(mat.name) && mesh.geometry.attributes.uv1) {
           if (!mat.userData.pfLit) {
             mat.userData.pfLit = true;
@@ -486,7 +506,7 @@ export async function loadRoom(
           }
         } else if (!mat.userData.pfLoose) {
           mat.userData.pfLoose = true;
-          patchLoose(mat, PLACE_OF[group] ?? 'rug');
+          patchLoose(mat, spot ?? PLACE_OF[group] ?? 'rug');
           loose.push(mat);
         }
       }
@@ -633,12 +653,12 @@ export async function loadRoom(
     U.lamp.value = lampAt * LAMP_POWER[now];
     for (const p of PLACES) {
       const { drawn, lamp } = manifest.places[p], left = Math.max(drawn[now], READING * at[p].near);
-      at[p].gain.value = TOY_GAIN[now] * (1 + (left - 1) * U.drawn.value);
+      at[p].gain.value = TOY_GAIN[now] * (BASE_LIGHT[p]?.[now] ?? 1) * (1 + (left - 1) * U.drawn.value);
       at[p].lamp.value.fromArray(lamp).multiplyScalar(Math.PI * U.lamp.value);
     }
   };
   const near = (id: string | null, dt: number) => {
-    const here: Place | null = !id ? null : /^(papers|desk)/.test(id) ? 'desk' : /^trophy/.test(id) ? 'shelf' : /^folder/.test(id) ? 'folder_box' : 'rug';
+    const here: Place | null = !id ? null : /^(papers|desk)/.test(id) ? 'desk' : /^trophy/.test(id) ? 'shelf' : /^folder/.test(id) ? 'folder_box' : (KEEPSAKE_AT[id] ?? 'rug');
     let moved = false;
     for (const p of PLACES) {
       const to = p === here ? 1 : 0, was = at[p].near;

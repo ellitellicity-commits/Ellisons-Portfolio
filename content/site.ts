@@ -5,7 +5,8 @@
 import type { SiteContent } from '../src/content/types';
 import { soundCredits } from './sound-credits';
 import { textureCredits } from './texture-credits';
-import { photos } from './photos.config';
+import { blueprint } from './blueprint';
+import { framedPhoto, photos } from './photos.config';
 import { thumbnails } from './thumbnails.config';
 
 const TEAM = 'Team: Bytes of the Round Table';
@@ -72,9 +73,11 @@ const siteData = {
     { id: 'achievements', title: 'Achievements' },
     { id: 'education', title: 'Education' },
     { id: 'photos', title: 'Photos' },
+    { id: 'beginning', title: 'Where it all began' }, // the framed photo (#125)
     { id: 'github', title: 'GitHub' },
     { id: 'contact', title: 'Contact' },
     { id: 'interests', title: 'Interests' },
+    { id: 'blueprint', title: 'The Blueprint' }, // the Portfolio Forge folder on the door (#125)
   ],
 
   projects: [
@@ -377,20 +380,21 @@ const siteData = {
   },
 
   photos,
+  framed: framedPhoto,
+  blueprint,
   thumbnails,
 
   github: {
     featured: ['V.A.U.L.T', 'Golazo26', 'GraphTCR-Mamba-Manuscript'],
-    hidden: ['ellitellicity-commits'],
+    hidden: ['ellitellicity-commits', 'Portfolio-Forge'], // this site's own hangs on the front door instead (owner, 2026-12-23, #125)
     // Unfinished repos (owner, 2026-12-04, #33): their folders show "COMING SOON!".
     comingSoon: ['Ironhold', 'Quiltify'],
-    maxFolders: 12,
+    maxFolders: 11,
     folderStickers: {
       'V.A.U.L.T': ['python', 'javascript', 'scikit-learn'],
       Golazo26: ['python', 'javascript', 'react', 'scikit-learn'],
       'GraphTCR-Mamba-Manuscript': ['graph-mamba', 'tcr-epitope'],
       PomodoroCritter: ['java', 'javascript'],
-      'Portfolio-Forge': ['javascript'],
     },
     folderBoxStickers: ['git', 'github'],
   },
@@ -498,6 +502,15 @@ const siteData = {
     'photos.prev': 'Previous photo', // new 2026-12-12, for the owner's OK
     'photos.count': 'Photo {n} of {total}', // new 2026-12-12, for the owner's OK
     'label.welcomeNote': 'Welcome note · Read it', // new 2026-12-12 (#46), for the owner's OK
+    'label.doorFolder': 'Portfolio Forge folder · The Blueprint', // these two new 2026-12-23 (#125), for the owner's OK
+    'label.framedPhoto': 'Framed photo · Where it all began',
+    // the blueprint (#125): drafts for the owner's OK
+    'plan.start': 'Start here · The Blueprint', // over the shining folder on the door (owner's idea, 2026-12-24; wording for their OK)
+    'plan.where': 'Where everything is',
+    'plan.built': 'How the house was built',
+    'plan.found': '{n} of {total} found',
+    'plan.all': 'You found everything! Thank you for looking around.',
+    'plan.tick': 'found',
     'label.trophy': '{name} trophy · Achievements',
     'label.desk': 'Desk · Education, Interests and Coursework', // owner, 2026-12-23: the desk is one object; approved the same day
     'label.papersEducation': 'Education papers · Education',

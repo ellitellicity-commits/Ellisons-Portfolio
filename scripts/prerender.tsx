@@ -32,6 +32,7 @@ const github =
   readJson<GithubData | null>(resolve(root, 'src/generated/github.json'), null) ??
   readJson<GithubData>(resolve(root, 'content/github.snapshot.json'), { login: site.meta.githubLogin, profileUrl: site.person.links.github, fetchedAt: new Date(0).toISOString(), source: 'snapshot', folders: [] });
 const photos = readJson<PageProps['photos']>(resolve(root, 'src/generated/photos.json'), []);
+const framed = readJson<PageProps['framed']>(resolve(root, 'src/generated/framed-photo.json'), null);
 const thumbs = readJson<GeneratedImage[]>(resolve(root, 'src/generated/thumbnails.json'), []);
 
 /** A badge shows only when its file is in public/brand/<stem>.svg or .png (#27). */
@@ -131,7 +132,7 @@ if (!template.includes('<!--pf:head-->') || !template.includes('<!--pf:body-->')
 }
 const page = (h: string, body: string) => template.replace('<!--pf:head-->', h).replace('<!--pf:body-->', body);
 
-const props: PageProps = { github, badges, photos, thumbs, runonriseMark: '/brand/runonrise-mark.png', showPlaceholders: !production };
+const props: PageProps = { github, badges, photos, framed, thumbs, runonriseMark: '/brand/runonrise-mark.png', showPlaceholders: !production };
 
 // ---------- The house's data (names, sign text, objects): JSON in the page, like the UI strings ----------
 const layout = readJson<{ folder_tabs?: Record<string, string> } | null>(resolve(root, 'src/generated/house2d-layout.json'), null);

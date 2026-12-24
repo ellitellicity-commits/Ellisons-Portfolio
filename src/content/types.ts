@@ -132,6 +132,9 @@ export type PhotoEntry = {
   redact: { required: boolean; regions: Redaction[] };
 };
 
+/** The framed photo on the wall (#125): shown whole, with the words on the plaque under it. */
+export type FramedPhoto = { file: string; id: string; alt: string; plaque: string };
+
 export type ThumbnailEntry = {
   id: ThumbnailId;
   entry: 'ascent' | 'forest-you-forgot' | 'vault' | 'retainiq';
@@ -149,9 +152,22 @@ export type SectionId =
   | 'achievements'
   | 'education'
   | 'photos'
+  | 'beginning'
   | 'github'
   | 'contact'
-  | 'interests';
+  | 'interests'
+  | 'blueprint';
+
+/** The blueprint in the Portfolio Forge folder (#125): where everything is in the house, and how the house was built. */
+export type Blueprint = {
+  intro: string;
+  /** Each place in the house: the section it holds (`linkedin`: the profile), and the words that say where it is. */
+  guide: { to: SectionId | 'linkedin'; where: string }[];
+  /** The drawing's title block, as on a real plan. */
+  sheet: { label: string; value: string; url?: string }[];
+  built: { title: string; text: string }[];
+  pictures: { id: string; alt: string; caption: string }[];
+};
 
 export type SiteContent = {
   meta: {
@@ -178,13 +194,15 @@ export type SiteContent = {
   /** A short line per interest, keyed by its name (#52). */
   interestNotes?: Record<string, { text: string; status?: Status; issue?: number }>;
   photos: PhotoEntry[];
+  framed: FramedPhoto;
+  blueprint: Blueprint;
   thumbnails: ThumbnailEntry[];
   github: {
     featured: string[];
     hidden: string[];
     /** Repos the owner marks as unfinished: their folder shows "COMING SOON!" instead of the README and tree (#33). */
     comingSoon: string[];
-    maxFolders: 12;
+    maxFolders: 11;
     folderStickers: Record<string, SkillId[]>;
     folderBoxStickers: SkillId[];
   };

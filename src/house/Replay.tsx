@@ -4,10 +4,12 @@
 import type { CSSProperties } from 'react';
 import './replay.css';
 
-export default function Replay({ t, className = '', style, onClick }: { t: (key: string) => string; className?: string; style?: CSSProperties; onClick: () => void }) {
+type Props = { t: (key: string) => string; className?: string; style?: CSSProperties; /** whose intro: each has a colour of its own (owner, 2026-12-23) */ of: string; onClick: () => void };
+
+export default function Replay({ t, className = '', style, of, onClick }: Props) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   return (
-    <button type="button" className={`btn btn-house btn-small replay ${className}`} style={style} onClick={onClick}>
+    <button type="button" className={`btn btn-small replay ${className}`} data-of={of} style={style} onClick={onClick}>
       {t('intro.again')}
     </button>
   );
