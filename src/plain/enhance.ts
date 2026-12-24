@@ -245,7 +245,7 @@ async function enterHouse() {
     houseLoaded = true;
     root.hidden = false; // under the loading screen, so the room is there as it dissolves
   } catch {
-    fail();
+    if (!(await window.pfRenew?.())) fail(); // (boot.ts: a new version may have taken this one's place)
   }
 }
 
