@@ -689,7 +689,7 @@ The same object opens the same section in the 2D house and the 3D room. In the p
 | Curtains (2026-12-22, #101) | the window's linen curtains, 3D room only | fixed, clickable | drawn over the window or opened again: the room's light changes with them. The front door is no longer an object |
 | Ceiling light (2026-12-23, #101) | the switch left of the front door, 3D room only | fixed, clickable | the round lamp on the ceiling, on or off |
 | Contact | mailbox | fixed, clickable | letter form |
-| The blueprint (2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | the Portfolio Forge folder on the front door | fixed, clickable | where everything is, and how the house was built. First in the index |
+| The Blueprint (2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | the Portfolio Forge folder on the front door | fixed, clickable | where everything is, and how the house was built. First in the index |
 | Where it all began (2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | the framed photo above the bookcase | fixed, clickable | the RetainIQ photo, whole, and its plaque |
 
 ### Signature component: the toy-by-toy spec
@@ -799,7 +799,7 @@ Shared rules for all clickable objects:
 #### 8. Bamboo hanging-folder box: GitHub (and Runonrise experience)
 - **Reference:** Folder_Storage.jpg: bamboo sides with handle cut-outs, clear acrylic front, colored hanging folders, white tabs.
 - **Meaning:** box = the GitHub account; each hanging folder = a public repo; tabs sticking out of a folder = that repo's directories; papers inside = the repo's files. The **Runonrise hero folder** sits first and holds the Runonrise experience (see the data model below).
-- **Placement:** fixed on the floor between the rug and the desk. Up to 12 folders: the Runonrise hero, then repos cycling the six `folder-*` colors, with names printed on the white tabs. Skill stickers (max 4) on each folder's front; Git and GitHub stickers on the box's bamboo side.
+- **Placement:** fixed on the floor between the rug and the desk. Up to 11 folders (this site's own hangs on the front door: owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)): the Runonrise hero, then repos cycling the six `folder-*` colors, with names printed on the white tabs. Skill stickers (max 4) on each folder's front; Git and GitHub stickers on the box's bamboo side.
 - **Badge:** the official Invertocat shape carved into the front of the box, unmodified, filled solid black; the bamboo stays natural. It stays less prominent than the owner's name and the Runonrise hero folder. Hover label "Folder box · GitHub". See [Brand badges](#brand-badges-linkedin-github-mailbox).
 - **Hover/focus/tap:** paper rustle plus a light tab flick, 150ms. Hovering the hero folder's tab adds a slow specular glint across its glossy cover and foil emblem (3D: a light sweep in the scene; 2D: a narrow linen highlight band that crosses the cover once in 500ms, clipped to the folder and passing over the mark without changing it at rest) and a deeper card thump.
 - **Click (box):** camera frames the box front. Tabs become focusable (arrow keys move across folders), and each tab's label shows the name in Mono.
@@ -1160,7 +1160,7 @@ Every item is a still render of the original Blender models (Stage 2: Blender is
 3. The remaining public repos by last push.
 - Public, non-fork, non-archived repos only. Private repos never appear (the token, if any, has public read only).
 - **Hidden:** only the profile README repo `ellitellicity-commits`. The content file keeps a `hidden` list (empty apart from that) so the owner can hide more later without a code change.
-- Max 12 folders including the hero. As of 2026-12-02 that is exactly the hero plus the 11 other public repos.
+- Max 11 folders including the hero. As of 2026-12-23 that is exactly the hero plus the 10 other public repos; this site's own repo is on the front door instead ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)).
 
 **Coming soon folders** (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)). Repos the owner marks as unfinished, listed by name in the content file's `comingSoon` list (now **Ironhold** and **Quiltify**), never guessed from repo size. They keep their place in the box, their printed tab, name, description, languages and "Open repo on GitHub" link. What changes is inside:
 - **No tabs or papers.** The README excerpt and the folders-and-files tree are not shown; the folder opens empty except for a handwritten note: **"COMING SOON!"** (owner's wording, word for word).

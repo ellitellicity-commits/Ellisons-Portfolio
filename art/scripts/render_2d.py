@@ -455,7 +455,8 @@ def shuffled(k):
     return apply
 
 
-FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12)]]
+# (folder_04, this site's own, hangs on the front door instead: owner, 2026-12-23, #125, retire_forge_folder.py)
+FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12) if i != 4]]
 
 # #76: one lap of the oval in 24 even steps (k = 24 is the parked engine again), the house's choppy
 # held-frame style. Inside the tunnel the hill hides it (the coverage pass holds out the hill).

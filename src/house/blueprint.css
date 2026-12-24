@@ -83,7 +83,7 @@
   margin: 0 8px 0 auto;
   font: 800 0.9375rem/1.3 'Nunito', system-ui, sans-serif;
 }
-.bp-popup :is(.bp-tab, .bp-places a):focus-visible {
+.bp-popup :is(.bp-tab, .bp-places a, .bp-sheet a):focus-visible {
   outline: 3px solid var(--bp-ink);
   outline-offset: -3px;
 }
@@ -333,6 +333,17 @@
 .bp-words .bp-sheet dd {
   margin: 0;
   font-weight: 800;
+}
+.bp-words .bp-sheet a {
+  display: inline-block;
+  padding: 10px 0; /* 44 px to press */
+  margin: -10px 0;
+  color: var(--bp-ink);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.bp-words .bp-sheet .new-tab {
+  display: none; /* it asks before it leaves (ui/leave.ts) */
 }
 
 @media (max-width: 1199px) {
