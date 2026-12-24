@@ -2,7 +2,7 @@
 // Captions are plain text: the component sets the italics. A caption never ends with a period.
 // Titles and stories: the owner's own account (2026-12-22, #94), tidied up; drafts until the owner approves them.
 // The two held-back photos are never listed here; the validator blocks their names.
-import type { PhotoEntry } from '../src/content/types';
+import type { FramedPhoto, PhotoEntry } from '../src/content/types';
 
 // In the order the prints are stacked on the rug, the top one first (owner, 2026-12-22): keep them the same.
 export const photos: PhotoEntry[] = [
@@ -59,3 +59,13 @@ export const photoAllowlist = [
   'Ellison_ResearchAssistant_1.jpg',
   'Ellison_Bramhacks_2025.JPG',
 ] as const;
+
+// The framed photo on the right wall (owner, 2026-12-23, #125): whole, never cropped (the owner's decision: a public
+// event). The plaque is the owner's approved wording, word for word. It is not one of the five prints. Nobody in it is
+// named, and the alt text describes the scene only.
+export const framedPhoto: FramedPhoto = {
+  file: 'thunderhacks-win.jpg',
+  id: 'retainiq-win',
+  alt: 'Seven people lined up in a hall with brick walls and arched windows. The ones in the middle hold up a giant cheque for 200 dollars, and the screen behind them reads Gold Challenge, Digital Move IT & Telecom, Winner. The backs of two people in the crowd are in front.',
+  plaque: 'Where it all began: RetainIQ, the hackathon project that became Runonrise. We were figuring it out as we went, and it led to so many unforgettable moments!',
+};

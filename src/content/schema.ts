@@ -124,6 +124,14 @@ export const siteSchema = z.object({
       redact: z.object({ required: z.boolean(), regions: z.array(region) }),
     }),
   ),
+  framed: z.object({ file: z.string().min(1), id: z.string().min(1), alt: z.string().min(10), plaque: z.string().min(1) }),
+  blueprint: z.object({
+    intro: z.string().min(1),
+    guide: z.array(z.object({ to: z.string().min(1), where: z.string().min(1) })).min(1),
+    sheet: z.array(z.object({ label: z.string().min(1), value: z.string().min(1) })),
+    built: z.array(z.object({ title: z.string().min(1), text: z.string().min(1) })),
+    pictures: z.array(z.object({ id: z.string().min(1), alt: z.string().min(10), caption: z.string().min(1) })),
+  }),
   thumbnails: z.array(
     z.object({ id: thumbnailId, entry: z.enum(['ascent', 'forest-you-forgot', 'vault', 'retainiq']), role: z.enum(['primary', 'extra']), alt: z.string(), credit: z.string().nullable() }),
   ),

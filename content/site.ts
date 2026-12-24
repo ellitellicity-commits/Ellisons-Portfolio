@@ -5,7 +5,8 @@
 import type { SiteContent } from '../src/content/types';
 import { soundCredits } from './sound-credits';
 import { textureCredits } from './texture-credits';
-import { photos } from './photos.config';
+import { blueprint } from './blueprint';
+import { framedPhoto, photos } from './photos.config';
 import { thumbnails } from './thumbnails.config';
 
 const TEAM = 'Team: Bytes of the Round Table';
@@ -72,9 +73,11 @@ const siteData = {
     { id: 'achievements', title: 'Achievements' },
     { id: 'education', title: 'Education' },
     { id: 'photos', title: 'Photos' },
+    { id: 'beginning', title: 'Where it all began' }, // the framed photo (#125)
     { id: 'github', title: 'GitHub' },
     { id: 'contact', title: 'Contact' },
     { id: 'interests', title: 'Interests' },
+    { id: 'blueprint', title: 'The blueprint' }, // the Portfolio Forge folder on the door (#125)
   ],
 
   projects: [
@@ -377,6 +380,8 @@ const siteData = {
   },
 
   photos,
+  framed: framedPhoto,
+  blueprint,
   thumbnails,
 
   github: {
@@ -498,6 +503,14 @@ const siteData = {
     'photos.prev': 'Previous photo', // new 2026-12-12, for the owner's OK
     'photos.count': 'Photo {n} of {total}', // new 2026-12-12, for the owner's OK
     'label.welcomeNote': 'Welcome note · Read it', // new 2026-12-12 (#46), for the owner's OK
+    'label.doorFolder': 'Portfolio Forge folder · The blueprint', // these two new 2026-12-23 (#125), for the owner's OK
+    'label.framedPhoto': 'Framed photo · Where it all began',
+    // the blueprint (#125): drafts for the owner's OK
+    'plan.where': 'Where everything is',
+    'plan.built': 'How the house was built',
+    'plan.found': '{n} of {total} found',
+    'plan.all': 'You found everything! Thank you for looking around.',
+    'plan.tick': 'found',
     'label.trophy': '{name} trophy · Achievements',
     'label.desk': 'Desk · Education, Interests and Coursework', // owner, 2026-12-23: the desk is one object; approved the same day
     'label.papersEducation': 'Education papers · Education',

@@ -3,13 +3,13 @@
 // - Reads only the allowlisted files; a held-back name anywhere fails the build.
 // - Orientation applied, blur regions on full-size pixels, then resize (never upscale, never crop).
 // - Every output is re-read and the build fails if any metadata is left.
-// Outputs: public/photos/, public/thumbs/, src/generated/photos.json, src/generated/thumbnails.json,
+// Outputs: public/photos/, public/thumbs/, src/generated/{photos,framed-photo,thumbnails}.json,
 // 512 px print textures for Blender in art/textures/prints/ (gitignored), and 200% redaction
 // check crops in art/exports/previews/photo-check/ (gitignored) for the owner's review.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
-import { photoAllowlist, photos } from '../content/photos.config';
+import { framedPhoto, photoAllowlist, photos } from '../content/photos.config';
 import { thumbnails } from '../content/thumbnails.config';
 import { parseEnv } from './env.manifest';
 import { decodeOriented, encodeWithin, fitLongEdge, isHeldBack, leftoverMetadata, photoId, redact, type Raw } from './photo-pipeline';
@@ -64,7 +64,7 @@ const THUMB_SOURCES: Record<ThumbnailId, string> = {
 // ---------- Allowlist and held-back guards (before any file is opened) ----------
 const configFiles = photos.map((p) => p.file);
 if (configFiles.length !== 5 || configFiles.some((f) => !(photoAllowlist as readonly string[]).includes(f))) fail('photos.config must list exactly the five allowlisted files');
-for (const name of [...configFiles, ...photoAllowlist, ...Object.values(THUMB_SOURCES)]) if (isHeldBack(name)) fail('a held-back photo name is on the list');
+for (const name of [...configFiles, ...photoAllowlist, framedPhoto.file, ...Object.values(THUMB_SOURCES)]) if (isHeldBack(name)) fail('a held-back photo name is on the list');
 for (const p of photos) {
   if (p.redact.required && !p.redact.regions.length) fail(`${p.file} requires a redaction region`);
   for (const r of p.redact.regions) {
@@ -116,10 +116,10 @@ async function checkCrops(id: string, img: Raw, regions: Redaction[]) {
 }
 
 type PhotoJson = { id: string; file: string; src: string; width: number; height: number; avif: string; jpeg: string };
-const photoJson: PhotoJson[] = [];
-for (const p of photos) {
-  const id = photoId(p.file);
-  const full = await redact(await decodeOriented(join(src, p.file)), p.redact.regions);
+
+/** One photo: the served sizes, and the picture Blender puts on the print (or in the frame). */
+async function photo(p: { file: string; redact: { regions: Redaction[] } }, from: string, id: string, printEdge = 512): Promise<PhotoJson> {
+  const full = await redact(await decodeOriented(from), p.redact.regions);
   await checkCrops(id, full, p.redact.regions);
   const sets = { avif: [] as string[], jpeg: [] as string[] };
   let desktop = { width: 0, height: 0, src: '' };
@@ -135,14 +135,23 @@ for (const p of photos) {
       if (v.edge === 1600 && format === 'jpeg') desktop = { ...size, src: `/photos/${name}` };
     }
   }
-  photoJson.push({ id, file: p.file, ...desktop, avif: sets.avif.reverse().join(', '), jpeg: sets.jpeg.reverse().join(', ') });
-  // Print texture for the 3D photo prints (512 px long edge, from the processed pixels only).
-  const print = fitLongEdge(full.width, full.height, 512);
+  // the picture for the 3D prints and the frame, from the processed pixels only
+  const print = fitLongEdge(full.width, full.height, printEdge);
   await sharp(full.data, { raw: { width: full.width, height: full.height, channels: 3 } })
     .resize(print.width, print.height, { kernel: 'lanczos3' })
     .jpeg({ quality: 88, mozjpeg: true })
     .toFile(join(out.prints, `${id}.jpg`));
+  return { id, file: p.file, ...desktop, avif: sets.avif.reverse().join(', '), jpeg: sets.jpeg.reverse().join(', ') };
 }
+
+// The framed photo (#125) has a generated file of its own: src/generated/photos.json is the five prints.
+// `npm run photos -- --framed` builds it alone.
+const framedJson = await photo({ file: framedPhoto.file, redact: { regions: [] } }, join(src, 'References', framedPhoto.file), framedPhoto.id, 1536);
+writeFileSync(join(root, 'src/generated/framed-photo.json'), `${JSON.stringify(framedJson, null, 2)}\n`);
+if (process.argv.includes('--framed')) process.exit(0);
+
+const photoJson: PhotoJson[] = [];
+for (const p of photos) photoJson.push(await photo(p, join(src, p.file), photoId(p.file)));
 
 // ---------- Hackathon thumbnails ----------
 type ThumbJson = { id: string; src: string; width: number; height: number };
