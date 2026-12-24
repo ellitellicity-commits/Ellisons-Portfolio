@@ -227,11 +227,11 @@ for name, p in POSES.items():
         sh, hand = lean @ V((0.31 * s, 0, 0.55)), V((out * s, -hf, hz + p["up"]))
         elbow = (sh + hand) / 2 + V((0.10 * s, 0.04, -0.07))
         tube(bm, sh, elbow, hand, 0.062, 0.05, "body")
-        if p.get("grip") == i:  # holding on: the palm on top of the edge, four fingers over the front of it
-            ball(bm, hand, (0.105, 0.085, 0.062), "body")
-            for k in range(4):
-                x, low = hand.x + (k - 1.5) * 0.06, (0.0, 0.035, 0.03, -0.01)[k]
-                tube(bm, V((x, hand.y - 0.03, hand.z + 0.012)), V((x, hand.y - 0.20, hand.z + 0.05)), V((x + (k - 1.5) * 0.012, hand.y - 0.165, hand.z - 0.145 - low)), 0.032, 0.031, "body", 12)
+        if p.get("grip") == i:  # holding on: the palm on top of the edge, three short fingers over the front of it (as many as it waves with)
+            ball(bm, hand, (0.10, 0.085, 0.066), "body")
+            for k in (-1, 0, 1):
+                x = hand.x + k * 0.066
+                tube(bm, V((x, hand.y - 0.03, hand.z + 0.005)), V((x, hand.y - 0.19, hand.z + 0.035)), V((x + k * 0.008, hand.y - 0.165, hand.z - (0.072 if k else 0.088))), 0.042, 0.040, "body", 14)
         elif p.get("push"):  # shoving to the side: the palm flat, the fingers spread
             ball(bm, hand, (0.055, 0.085, 0.09), "body")
             for k in range(4):

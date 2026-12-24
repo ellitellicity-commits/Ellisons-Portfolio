@@ -24,15 +24,26 @@ No need to search the whole house. The folder on the front door is the plan of i
   <img src="docs/readme/blueprint.webp" alt="The Blueprint: a plan of the room from above with thirteen numbered places, and a list of what each one is" width="820">
 </p>
 
+```mermaid
+pie showData title Where the 13 places are
+  "Toy box" : 4
+  "Desk" : 3
+  "Folder box" : 2
+  "Walls" : 2
+  "Rug" : 2
+```
+
 ## What's in the room
+
+Click an object and it comes to you.
 
 <div align="center">
 
 | <img src="docs/readme/object-projects.png" alt="A wooden building block" width="120"> | <img src="docs/readme/object-research.png" alt="A crocheted purple flask with a face" width="120"> | <img src="docs/readme/object-hackathons.png" alt="A game controller" width="120"> | <img src="docs/readme/object-experience.png" alt="The Runonrise folder" width="120"> |
 | :---: | :---: | :---: | :---: |
-| **Building blocks**<br>Projects | **Flasks**<br>Research | **Controller**<br>Hackathon Projects | **Runonrise folder**<br>Experience |
+| **Building blocks**<br>Projects<br><sub>One block for each project</sub> | **Flasks**<br>Research<br><sub>They wake up and tell you about it</sub> | **Controller**<br>Hackathon Projects<br><sub>Opens a game menu of every build</sub> | **Runonrise folder**<br>Experience<br><sub>Pelari runs up its sails</sub> |
 | <img src="docs/readme/object-achievements.png" alt="Four trophies on a shelf" width="120"> | <img src="docs/readme/object-coursework.png" alt="A laptop covered in stickers" width="120"> | <img src="docs/readme/object-contact.png" alt="A mailbox with a smiling face" width="120"> | <img src="docs/readme/object-linkedin.png" alt="A toy train on its track" width="120"> |
-| **Trophies**<br>Achievements | **Laptop**<br>Skills | **Mailbox**<br>Contact | **Train and bridge**<br>LinkedIn |
+| **Trophies**<br>Achievements<br><sub>Each one lifts off the shelf</sub> | **Laptop**<br>Skills<br><sub>With a little plant game to play</sub> | **Mailbox**<br>Contact<br><sub>Letty delivers your letter</sub> | **Train and bridge**<br>LinkedIn<br><sub>Asks before you ride over</sub> |
 
 </div>
 
