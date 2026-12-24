@@ -18,6 +18,7 @@ import type { HouseObject } from './objects';
 import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
 import type { Rug } from './photo-flight';
+import { find } from './found';
 import { sound } from './sound';
 import { flipbook, LID_FRAMES, LID_TIMES } from './motion';
 
@@ -41,6 +42,8 @@ const BlockPopup = lazy(() => import('./BlockPopup'));
 const PaperPopup = lazy(() => import('./PaperPopup'));
 const PadPopup = lazy(() => import('./PadPopup'));
 const TrophyPopup = lazy(() => import('./TrophyPopup'));
+const BlueprintPopup = lazy(() => import('./BlueprintPopup'));
+const FramePopup = lazy(() => import('./FramePopup'));
 const FolderCarousel = lazy(() => import('./FolderCarousel'));
 const WelcomeNote = lazy(() => import('./WelcomeNote'));
 const Outside = lazy(() => import('./Outside'));
@@ -142,6 +145,8 @@ const ONLY_3D: Record<string, LayerEntry> = {
   curtains: { rect: [0.2473, 0.0526, 0.3466, 0.622], z: 1, group: 'curtains', state: 'rest', file: '', shape: [0.2473, 0.0526, 0.3292, 0.1078, 0.3466, 0.521, 0.2822, 0.622] },
   light_switch: { rect: [0.0207, 0.4261, 0.045, 0.4868], z: 1, group: 'light_switch', state: 'rest', file: '', shape: [0.0207, 0.4329, 0.0386, 0.4261, 0.045, 0.4782, 0.0276, 0.4868] },
 };
+/** On the walls at the sides (#125): not on a phone, and cropped by a narrow window. All sections leads to them always. */
+const WALLS = new Set(['door_folder', 'photo_frame']);
 const NEAR_TAP = 24; // px: a tap this close to an object, with nothing closer, counts for it (#50)
 
 /** A button clipped to its object's outline (hit-shapes.ts), never smaller than 44 x 44 px. */
@@ -245,7 +250,12 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const muted = useStore(store, (s) => s.muted);
   const mood: Mood = theme;
   const stage = useStage(ab);
-  const switchOff = stage.left + ONLY_3D.light_switch!.rect[0] * stage.width < 0; // a narrow window crops the wall it is on
+  /** The middle of it is past the window's edge: a narrow window crops the walls at both sides. */
+  const offView = (r?: Rect) => {
+    const x = stage.left + (((r?.[0] ?? 9) + (r?.[2] ?? 9)) / 2) * stage.width;
+    return x < 22 || x > window.innerWidth - 22;
+  };
+  const switchOff = stage.left + ONLY_3D.light_switch!.rect[0] * stage.width < 0;
   const width = servedWidth(artboard, stage.width);
   const ui = data.ui;
   const t = (k: string) => ui[k] ?? k;
@@ -363,9 +373,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         // a part with a close-up (a folder, a sticker, the papers on the desk) is reached there, not in the crowded room
         // the note on the wall is a button only while it is there (not popped out)
         (o) => (!o.toy || toysOut.includes(o.group)) && !(o.id === 'nameplate' && lid !== 'closed') && !(cuOf(o.id) ? cuOf(o.id) !== o.id : o.mask && carouselOf(o.id)) && !(o.id === 'welcome_note' && note === 'up') &&
+          !(WALLS.has(o.id) && offView(layers[`${o.group}__rest`]?.rect)) &&
           (!ONLY_3D[o.id] || (room3d === 'on' && !(o.id === 'light_switch' && switchOff))), // (the flat house's are a picture)
       ),
-    [data.objects, toysOut, lid, ab, note, room3d, switchOff],
+    [data.objects, toysOut, lid, ab, note, room3d, switchOff, stage],
   );
 
   // which state each group shows
@@ -560,6 +571,20 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     sound.play('folder-drop');
     requestAnimationFrame(() => buttons.current.get(cuFrom.current)?.focus());
   }, []);
+
+  /** A section from the index or the blueprint, brought up by its own object. */
+  const go = (id: string) => {
+    // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
+    // (Achievements: the first trophy, not their shelf)
+    const o = id === 'achievements' ? trophies[0] : data.objects.find((x) => (id === 'linkedin' ? x.id === 'bridge' : x.action.kind === 'section' && x.action.section === id));
+    if (o?.action.kind === 'leave') {
+      setPanel(null);
+      ride(o.action.url, opener.current);
+    } else setPanel({ kind: 'section', section: id, by: o?.id ?? 'index' });
+  };
+  useEffect(() => {
+    if (panel?.kind === 'section') find(panel.section);
+  }, [panel]);
 
   const closePanel = useCallback(() => {
     if (panel?.kind === 'section' && panel.by) {
@@ -784,6 +809,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // it finish the lap and park. A second click mid-lap only asks again.
   function ride(url: string, from: HTMLElement | null) {
     const still = reducedMotion();
+    find('linkedin');
     if (!still && !lap.current.running) {
       lap.current = { running: true, toot: false };
       sound.play('train-chug-loop');
@@ -903,6 +929,21 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const hotLayer = hotObject ? (hotObject.mask ? layers[`mask__${hotObject.mask}`] : layerOf(hotObject.group)) : null;
   const ringLayer = hotLayer && !hotObject?.mask && !hotLayer.cov ? layers[`${hotObject!.group}__rest`] : hotLayer; // (a hover frame keeps the outline it has at rest)
   const outlineFile = hotObject?.mask ? ringLayer?.file : ringLayer?.cov;
+  // the folder on the front door swings on its nail when it is pointed at, its ring with it (#125; as in the 3D room)
+  const swings = hotObject?.id === 'door_folder' && room3d !== 'on';
+  useEffect(() => {
+    const own = toyEl('door_folder'), hit = layers.door_folder__rest;
+    if (!swings || !own || !hit?.shape || reducedMotion()) return;
+    const [x0, y0, x1, y1] = hit.rect, ys = hit.shape.filter((_, i) => i % 2), top = Math.min(...ys), nail = hit.shape[2 * ys.indexOf(top)]!;
+    const frames = Array.from({ length: 25 }, (_, i) => ({ rotate: `${(2.2 * Math.sin((i / 24) * Math.PI * 5) * (1 - i / 24) ** 2).toFixed(3)}deg` }));
+    const swing = [own, art.current?.querySelector<HTMLElement>('.house-outline')].map((el) => {
+      if (!el) return null;
+      el.style.transformOrigin = `${(((nail - x0) / (x1 - x0)) * 100).toFixed(1)}% ${(((top - y0) / (y1 - y0)) * 100).toFixed(1)}%`;
+      return el.animate(frames, { duration: 1700, easing: 'linear' });
+    });
+    return () => swing[1]?.cancel(); // (the ring goes with the pointer; the folder swings out)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swings]);
   const hotAnchor = hotObject ? anchorOf(hotObject) : null;
   const [sw, sh] = [stage.width, stage.height];
   const toPx = (q: readonly Pt[]) => q.map(([x, y]) => [x * sw, y * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt];
@@ -944,6 +985,15 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // a trophy is, off its shelf
   const trophies = data.objects.filter((o) => o.group === 'trophy_shelf' && o.mask);
   const trophyOpen = panel?.kind === 'section' ? trophies.find((o) => o.id === panel.by) : undefined;
+  /** Where a thing on the wall is in the window now, by its outline. */
+  const wallSpot = (g: string) => {
+    const s = layers[`${g}__rest`]?.shape;
+    if (!s) return undefined;
+    const xs = s.filter((_, i) => i % 2 === 0), ys = s.filter((_, i) => i % 2), x = Math.min(...xs), y = Math.min(...ys);
+    return new DOMRect(stage.left + x * stage.width, stage.top + y * stage.height, (Math.max(...xs) - x) * stage.width, (Math.max(...ys) - y) * stage.height);
+  };
+  // the plan of the house, and the framed photo (#125)
+  const planOpen = panel?.kind === 'section' && panel.section === 'blueprint', frameOpen = panel?.kind === 'section' && panel.section === 'beginning';
   const projectOf = (id: string) => {
     const a = data.objects.find((o) => o.id === id)?.action;
     return (a?.kind === 'section' && a.focus) || '';
@@ -962,7 +1012,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const glass = display && glassW >= 720 ? { left: stage.left + display[0]![0]! * sw, top: stage.top + display[0]![1]! * sh, width: glassW } : undefined;
 
   return (
-    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen || trophyOpen || panel?.kind === 'index' ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} data-trophy={trophyOpen?.id} data-index={panel?.kind === 'index' || undefined} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
+    <div className={`house${panel ? ' has-panel' : ''}${laptopOpen || mailOpen || folderOpen || flaskOpen || blockOpen || papersOpen || padOpen || trophyOpen || planOpen || frameOpen || panel?.kind === 'index' ? ' has-popup' : ''}${panel?.kind === 'section' && panel.section === 'photos' ? ' has-gallery' : ''}`} data-artboard={artboard} data-flask={flaskOpen ?? undefined} data-block={blockOpen ?? undefined} data-papers={papersOpen ?? undefined} data-pad={padOpen || undefined} data-trophy={trophyOpen?.id} data-index={panel?.kind === 'index' || undefined} onClick={within} onClickCapture={() => sound.unlock()} onKeyDownCapture={() => sound.unlock()}>
       <a
         className="skip-link house-skip"
         href="#house-index"
@@ -1336,6 +1386,16 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
+      {planOpen && (
+        <Suspense fallback={null}>
+          <BlueprintPopup t={t} title={labelOf(data.objects.find((o) => o.id === 'door_folder') ?? data.objects[0]!)} onGo={go} onClose={closePanel} />
+        </Suspense>
+      )}
+      {frameOpen && (
+        <Suspense fallback={null}>
+          <FramePopup t={t} label={labelOf(data.objects.find((o) => o.id === 'photo_frame') ?? data.objects[0]!)} from={room3d === 'on' ? undefined : wallSpot('photo_frame')} onClose={closePanel} />
+        </Suspense>
+      )}
       {padOpen && (
         <Suspense fallback={null}>
           <PadPopup
@@ -1386,12 +1446,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           />
         </Suspense>
       )}
-      {panel && !laptopOpen && !folderOpen && !flaskOpen && !blockOpen && !papersOpen && !padOpen && !trophyOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={(id) => {
-        // the room stays as it is: a toy's section opens without tipping the toy box out (owner, 2026-12-12, #50)
-        // (Achievements: the first trophy, not their shelf)
-        const obj = id === 'achievements' ? trophies[0] : data.objects.find((o) => o.action.kind === 'section' && o.action.section === id);
-        setPanel({ kind: 'section', section: id, by: obj?.id ?? 'index' });
-      }} />}
+      {panel && !laptopOpen && !folderOpen && !flaskOpen && !blockOpen && !papersOpen && !padOpen && !trophyOpen && !planOpen && !frameOpen && !(mailOpen && ab?.mail) && <PanelView panel={panel} data={data} t={t} rug={rug} onLift={(print) => hands.current?.lift(print)} onClose={closePanel} onChoose={go} />}
     </div>
   );
 }
@@ -1498,8 +1553,9 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
           <p className="house-index-about">{data.aboutIntro}</p>
           <nav aria-label={t('allSections')}>
             <ul>
-              {data.sections.map((s, i) => (
-                <li key={s.id}>
+              {/* the plan of the house first, across the whole plate: it says where all the others are (#125) */}
+              {[...data.sections].sort((a, b) => Number(b.id === 'blueprint') - Number(a.id === 'blueprint')).map((s, i) => (
+                <li key={s.id} className={s.id === 'blueprint' ? 'is-wide' : undefined}>
                   <a
                     ref={i === 0 ? indexFirst : undefined}
                     href={`#${s.id}`}

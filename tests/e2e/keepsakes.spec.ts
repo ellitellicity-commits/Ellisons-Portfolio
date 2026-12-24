@@ -1,0 +1,174 @@
+// Step 6 (#125): the folder on the front door with the blueprint in it, the framed photo and the TV, against the built site.
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+async function enter(page: Page) {
+  await page.goto('/?view=house');
+  await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+}
+const object = (page: Page, name: RegExp) => page.locator('.house-objects').getByRole('button', { name });
+const fromIndex = async (page: Page, section: string) => {
+  await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
+  await page.locator('#house-index').getByRole('link', { name: section, exact: true }).click();
+};
+const axe = async (page: Page, part: string) => {
+  await page.locator(part).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))); // (as it comes to rest)
+  const found = await new AxeBuilder({ page }).include(part).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(found.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+};
+const PLAQUE = 'Where it all began: RetainIQ, the hackathon project that became Runonrise. We were figuring it out as we went, and it led to so many unforgettable moments!';
+
+test('the three keepsakes are in the room in both lights', async ({ page }) => {
+  await enter(page);
+  for (const theme of ['Daylight', 'Lamplit']) {
+    await page.locator('.house-topbar').getByText(theme).click();
+    for (const g of ['door_folder', 'photo_frame', 'tv'])
+      await expect.poll(() => page.locator(`.house-layer[data-group="${g}"]`).evaluate((i: HTMLImageElement) => i.currentSrc.includes('/art/house2d/') && i.naturalWidth > 0), `${theme} ${g}`).toBe(true);
+  }
+});
+
+test('the folder on the door opens the blueprint: every place is numbered on it, and Escape hangs it back', async ({ page }) => {
+  await enter(page);
+  const folder = object(page, /^Portfolio Forge folder/);
+  await folder.focus();
+  await page.keyboard.press('Enter');
+  const plan = page.getByRole('dialog', { name: 'Portfolio Forge folder · The blueprint' });
+  await expect(plan).toBeVisible();
+  await expect(plan).toBeFocused();
+  await expect(plan.locator('.bp-places > li')).toHaveCount(13);
+  await expect(plan.locator('.bp-pin')).toHaveCount(13);
+  await expect(plan.locator('.bp-count')).toHaveText('0 of 13 found');
+  // each number lies on the drawing, and shows its row when it is pointed at (and the other way round)
+  const sheet = (await plan.locator('.bp-plan').boundingBox())!;
+  for (const pin of await plan.locator('.bp-pin').all()) {
+    const b = (await pin.boundingBox())!;
+    expect(b.x >= sheet.x - 14 && b.y >= sheet.y - 14 && b.x + b.width <= sheet.x + sheet.width + 14 && b.y + b.height <= sheet.y + sheet.height + 14).toBe(true);
+  }
+  await plan.locator('.bp-pin').nth(3).hover();
+  await expect(plan.locator('.bp-places > li').nth(3)).toHaveAttribute('data-hot', '');
+  await plan.getByRole('link', { name: 'Contact' }).focus();
+  await expect(plan.locator('.bp-pin').nth(11)).toHaveAttribute('data-hot', 'true');
+  await axe(page, '.bp-popup');
+  await plan.getByRole('button', { name: 'How the house was built' }).click();
+  await expect(plan.locator('.bp-steps > li')).toHaveCount(4);
+  await expect(plan.locator('.bp-guide')).toBeHidden();
+  await expect(plan.locator('.bp-sheet')).toContainText('Interactive portfolio');
+  await axe(page, '.bp-popup');
+  await page.keyboard.press('Escape');
+  await expect(plan).toHaveCount(0);
+  await expect(folder).toBeFocused();
+  await expect(page.locator('#main #blueprint')).toHaveCount(1); // the words are home again
+});
+
+test('a place on the blueprint takes the visitor there, and is ticked from then on', async ({ page }) => {
+  test.setTimeout(90_000);
+  await enter(page);
+  await fromIndex(page, 'The blueprint');
+  const plan = page.locator('.bp-popup');
+  for (const [i, place, popup] of [[1, 'Projects', '.bl-popup'], [4, 'Achievements', '.tp-popup'], [6, 'Education', '.pp-popup'], [8, 'Where it all began', '.fr-popup'], [11, 'Contact', '.house']] as const) {
+    if (i % 2) await plan.getByRole('link', { name: place, exact: true }).click();
+    else await plan.locator('.bp-pin').nth(i).click();
+    await expect(plan, place).toHaveCount(0);
+    await expect(page.locator(popup), place).toBeVisible();
+    await page.keyboard.press('Escape');
+    if (place !== 'Contact') await expect(page.locator(popup), place).toHaveCount(0);
+    else await expect(page.locator('.house.has-popup, .house.has-panel')).toHaveCount(0);
+    await fromIndex(page, 'The blueprint');
+    await expect(plan.locator('.bp-places > li').nth(i), place).toHaveAttribute('data-found', '');
+    await expect(plan.locator('.bp-tick').first()).toContainText('found');
+  }
+  await expect(plan.locator('.bp-count')).toHaveText('5 of 13 found');
+  // it is still so on the next visit
+  await enter(page);
+  await fromIndex(page, 'The blueprint');
+  await expect(plan.locator('.bp-count')).toHaveText('5 of 13 found');
+  // LinkedIn asks first, as from the bridge itself
+  await plan.getByRole('link', { name: 'LinkedIn' }).click();
+  await expect(page.locator('#leave-dialog')).toBeVisible({ timeout: 15000 });
+});
+
+test('the framed photo comes off the wall whole, with every word of its plaque', async ({ page }) => {
+  await enter(page);
+  const framed = object(page, /^Framed photo/);
+  await framed.click();
+  const view = page.getByRole('dialog', { name: 'Framed photo · Where it all began' });
+  await expect(view.locator('.framed-plaque')).toHaveText(PLAQUE);
+  const img = view.getByRole('img');
+  await expect(img).toHaveAttribute('alt', /.{30,}/);
+  // uncropped: the opening of the frame has the photo's own shape
+  await expect.poll(() => img.evaluate((i: HTMLImageElement) => Math.abs((i.offsetWidth / i.offsetHeight) / (i.naturalWidth / i.naturalHeight) - 1) < 0.01)).toBe(true);
+  await axe(page, '.fr-popup');
+  await view.getByRole('button', { name: 'Put it back' }).click();
+  await expect(view).toHaveCount(0);
+  await expect(framed).toBeFocused();
+});
+
+test('the plan and the photo fit every window: nothing runs off the side, all of it can be reached', async ({ page }) => {
+  test.setTimeout(150_000);
+  await enter(page);
+  for (const [w, h] of [[1920, 1080], [1280, 640], [1024, 768], [768, 1024], [390, 844], [320, 568], [844, 390]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const [section, popup, box] of [['The blueprint', '.bp-popup', '.bp-paper'], ['Where it all began', '.fr-popup', '.framed picture, .framed-plaque']] as const) {
+      await fromIndex(page, section);
+      await expect(page.locator(popup)).toBeVisible();
+      await page.waitForTimeout(900);
+      const off = await page.locator(`${popup} :is(${box})`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.left < -1 || r.right > innerWidth + 1).length);
+      expect(off, `${section} at ${w} x ${h}`).toBe(0);
+      const last = page.locator(popup).locator(popup === '.bp-popup' ? '.bp-places > li' : '.framed-plaque').last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last, `${section} at ${w} x ${h}`).toBeInViewport({ ratio: 0.9 });
+      const back = page.locator(popup).locator('.house-closeup-back');
+      await expect(back).toBeInViewport({ ratio: 1 });
+      // the way back lies over nothing that is to be read
+      const b = (await back.boundingBox())!;
+      const under = await page.locator(`${popup} :is(.bp-tab, .bp-count, .framed-plaque)`).evaluateAll((els, b) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.left < b.x + b.width && r.right > b.x && r.top < b.y + b.height && r.bottom > b.y).length, b);
+      expect(under, `${section} at ${w} x ${h}: under the button`).toBe(0);
+      await page.keyboard.press('Escape');
+      await expect(page.locator(popup)).toHaveCount(0);
+    }
+  }
+});
+
+test('a window too narrow for the side walls has no buttons for what is cropped away', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 1000 });
+  await enter(page);
+  for (const b of await page.locator('.house-objects button').all()) {
+    const r = await b.boundingBox();
+    if (r) expect(r.x + r.width > 0 && r.x < 700, (await b.getAttribute('aria-label')) ?? (await b.textContent()) ?? '').toBe(true);
+  }
+});
+
+test.describe('reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('neither the plan nor the photo moves', async ({ page }) => {
+    await enter(page);
+    for (const [section, popup] of [['The blueprint', '.bp-popup'], ['Where it all began', '.fr-popup']] as const) {
+      await fromIndex(page, section);
+      await expect(page.locator(popup)).toBeVisible();
+      const moves = await page.locator(popup).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !/fade/.test((a as CSSAnimation).animationName ?? '')).map((a) => (a as CSSAnimation).animationName ?? 'script'));
+      expect(moves, section).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
+  });
+});
+
+test('without JavaScript both are plain sections, with the same words', async ({ browser }) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  await page.goto('/');
+  await expect(page.locator('#beginning .framed-plaque')).toHaveText(PLAQUE);
+  await expect(page.locator('#blueprint .bp-places a')).toHaveCount(13);
+  for (const a of await page.locator('#blueprint .bp-places a[href^="#"]').all()) await expect(page.locator((await a.getAttribute('href'))!)).toHaveCount(1);
+  await page.close();
+});
+
+test('on a phone both open from All sections @phone', async ({ page }) => {
+  await enter(page);
+  await fromIndex(page, 'The blueprint');
+  await expect(page.locator('.bp-popup .bp-places > li')).toHaveCount(13);
+  await axe(page, '.bp-popup');
+  await page.locator('.bp-popup').getByRole('link', { name: 'Where it all began' }).tap();
+  await expect(page.locator('.fr-popup .framed-plaque')).toHaveText(PLAQUE);
+  await axe(page, '.fr-popup');
+  await page.getByRole('button', { name: 'Put it back' }).tap();
+  await expect(page.locator('.fr-popup')).toHaveCount(0);
+});
