@@ -18,6 +18,7 @@ import type { HouseObject } from './objects';
 import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
 import { quadMatrix, type Pt } from './quad';
 import type { Rug } from './photo-flight';
+import { DOOR } from './door';
 import { find } from './found';
 import { sound } from './sound';
 import { flipbook, LID_FRAMES, LID_TIMES } from './motion';
@@ -164,13 +165,11 @@ function shapeArea(shape: number[], sw: number, sh: number) {
   return { left, top, width: w, height: h, clipPath: clip };
 }
 
-/** The folder on the front door as it is drawn (traced from its render), the same in both views: its button is wider. */
-const DOOR = [0.1017, 0.2766, 0.1084, 0.2766, 0.1111, 0.2822, 0.1435, 0.2772, 0.1447, 0.2885, 0.1478, 0.2916, 0.1545, 0.3866, 0.1322, 0.396, 0.1006, 0.4091, 0.0951, 0.4091, 0.0826, 0.2853, 0.0857, 0.2785];
 /** An object's own outline in light: a strong line along it, and a faint glow round that. */
-function Shine({ area: { clipPath = '', ...at } }: { area: ReturnType<typeof shapeArea> }) {
+function Shine({ area: { clipPath = '', ...at }, hidden }: { area: ReturnType<typeof shapeArea>; hidden: boolean }) {
   const points = clipPath.slice(8, -1).replaceAll('px', '');
   return (
-    <svg className="house-invite" aria-hidden="true" style={at}>
+    <svg className="house-invite" aria-hidden="true" style={{ ...at, visibility: hidden ? 'hidden' : undefined }}>
       <polygon points={points} />
       <polygon points={points} />
     </svg>
@@ -949,12 +948,14 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     if (!swings || !own || !hit?.shape || reducedMotion()) return;
     const [x0, y0, x1, y1] = hit.rect, ys = hit.shape.filter((_, i) => i % 2), top = Math.min(...ys), nail = hit.shape[2 * ys.indexOf(top)]!;
     const frames = Array.from({ length: 25 }, (_, i) => ({ rotate: `${(2.2 * Math.sin((i / 24) * Math.PI * 5) * (1 - i / 24) ** 2).toFixed(3)}deg` }));
-    const swing = [own, art.current?.querySelector<HTMLElement>('.house-outline')].map((el) => {
+    const stage = art.current!, w = stage.offsetWidth, h = stage.offsetHeight;
+    const swing = [own, stage.querySelector<HTMLElement>('.house-outline'), stage.parentElement!.querySelector<HTMLElement>('.house-invite')].map((el, i) => {
       if (!el) return null;
-      el.style.transformOrigin = `${(((nail - x0) / (x1 - x0)) * 100).toFixed(1)}% ${(((top - y0) / (y1 - y0)) * 100).toFixed(1)}%`;
+      const [l, t, r, b] = i < 2 ? [x0, y0, x1, y1] : [parseFloat(el.style.left) / w, parseFloat(el.style.top) / h, (parseFloat(el.style.left) + parseFloat(el.style.width)) / w, (parseFloat(el.style.top) + parseFloat(el.style.height)) / h];
+      el.style.transformOrigin = `${(((nail - l!) / (r! - l!)) * 100).toFixed(1)}% ${(((top - t!) / (b! - t!)) * 100).toFixed(1)}%`;
       return el.animate(frames, { duration: 1700, easing: 'linear' });
     });
-    return () => swing[1]?.cancel(); // (the ring goes with the pointer; the folder swings out)
+    return () => swing[1]?.cancel(); // (the ring goes with the pointer; the folder and its light swing out)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [swings]);
   const hotAnchor = hotObject ? anchorOf(hotObject) : null;
@@ -1315,7 +1316,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
         {invite && door && entryOf(door)?.shape && artboard !== 'phone' && (
           <>
-            <Shine area={shapeArea(DOOR, sw, sh)} />
+            {/* (pointed at, it has its ring instead; in the 3D room it moves with the folder: keepsakes.ts) */}
+            <Shine key={room3d} area={shapeArea(DOOR, sw, sh)} hidden={hotObject === door} />
             {hotObject !== door && anchorOf(door) && (
               <div className="house-label is-invite" aria-hidden="true" style={{ left: anchorOf(door)![0] * sw, top: anchorOf(door)![1] * sh }}>
                 {t('plan.start')}
