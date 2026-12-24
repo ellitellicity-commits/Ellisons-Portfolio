@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/title.png" alt="Ellison's Portfolio, in oak letters, with Pelari the mascot jumping between the two words" width="900">
+  <img src="docs/readme/title.png" alt="Ellison's Portfolio, in oak letters: Pelari the mascot bursts through between the two words, laughing, and the letters beside it crack and splinter" width="900">
 </p>
 
 <p align="center">
