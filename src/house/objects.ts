@@ -102,6 +102,10 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
     id: 'bridge', label: t('label.bridge'), group: 'bridge',
     action: { kind: 'leave', url: site.person.links.linkedin, title: t('leave.title.linkedin') },
   });
+  // Step 6 (#125): the plan of the house on the front door, and the framed photo. (A phone's room shows neither wall: there
+  // they are reached from All sections.)
+  objects.push({ id: 'door_folder', label: t('label.doorFolder'), action: { kind: 'section', section: 'blueprint' }, group: 'door_folder' });
+  objects.push({ id: 'photo_frame', label: t('label.framedPhoto'), action: { kind: 'section', section: 'beginning' }, group: 'photo_frame' });
   // the curtains, in the 3D room only: they change its light, there is nothing to read behind them, so the plain HTML
   // needs no equivalent. (The front door is shut and no longer an object: owner, 2026-12-22, #101)
   objects.push({ id: 'curtains', label: t('label.curtains'), action: { kind: 'curtains' }, group: 'curtains' });

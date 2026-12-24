@@ -297,6 +297,8 @@ Section keys mark which object a section belongs to (a 6px edge on cards, a dot 
 | Runonrise obsidian on gold (button) | 12.77:1 | AA pass |
 | Sticker ink on oat / chambray / brass (Lamplit) | 10.76 / 7.52 / 7.32 | AA pass |
 | Sticker ink on yellow / mint / pink (Daylight) | 9.47 / 10.19 / 9.14 | AA pass |
+| Blueprint: chalk `#F3F6FA` / soft chalk `#C9D9EE` / yellow `#FFD166` on blue `#1F4E8C` | 7.67 / 5.80 / 5.76 | AA pass |
+| Blueprint pins: chalk on deep blue `#173C6E` (either way round) / ink `#131C26` on yellow | 10.15 / 11.92 | AA pass |
 
 Contrast is always measured between the letter face and the background, never the extrusion or shadow.
 
@@ -676,6 +678,8 @@ The same object opens the same section in the 2D house and the 3D room. In the p
 | Curtains (2026-12-22, #101) | the window's linen curtains, 3D room only | fixed, clickable | drawn over the window or opened again: the room's light changes with them. The front door is no longer an object |
 | Ceiling light (2026-12-23, #101) | the switch left of the front door, 3D room only | fixed, clickable | the round lamp on the ceiling, on or off |
 | Contact | mailbox | fixed, clickable | letter form |
+| The blueprint (2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | the Portfolio Forge folder on the front door | fixed, clickable | where everything is, and how the house was built. First in the index |
+| Where it all began (2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | the framed photo above the bookcase | fixed, clickable | the RetainIQ photo, whole, and its plaque |
 
 ### Signature component: the toy-by-toy spec
 
@@ -833,6 +837,23 @@ Shared rules for all clickable objects:
   - **Plain HTML:** the game and the typing are a toy, not content, so the plain view needs nothing new. The stickers and their lines are already in the plain view (open question below).
 - **Physics:** static.
 - **Built** ([#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)): all 19 skill stickers are modelled once in a hidden `STICKER_library` collection (for the atlas): a white die-cut vinyl base with a raised edge, the category fill inset slightly lower, and a raised original glyph in `--on-sticker` ink (a curly brace, a cylinder for MySQL, a gear, a three-node graph). Circles for one-word labels of five letters or fewer, rounded rectangles otherwise, with long labels split over two lines. The eight Coursework and extras stickers cover the laptop lid at ×1.22, overlapping only at their white edges and turned no more than ±4°, with one corner peeling up slightly on Recharts, plus a linen card taped on with two strips of matte tape and "Coursework and extras" written in Kalam. **The label text is not printed yet:** it waits for the Nunito font ([#34](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/34)); the atlas is rendered once the labels are in. `art/scripts/build_laptop_stickers.py` rebuilds the stickers. *As built (2026-12-12, [#34](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/34); owner: "a lot of them are very empty"):* the eight laptop stickers carry their names now, in Nunito 800 ink beside the glyph (under it on a circle), from a static 800 instance of the variable font (`art/fonts/Nunito-ExtraBold-instance.ttf`, made with fontTools; Blender reads a variable font at one weight only).
+
+#### 12. The Portfolio Forge folder on the front door: the blueprint
+- **Why** (owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125): "You have to scavenge for everything"; "an animated and interactive README that almost acts as a room guide ... kind of like a construction blueprint that looks nice"): one place that shows where everything is and goes there.
+- **Look:** a blueprint-blue folder with the site's own pictures clipped to it, on string from a nail in the door. `art/scripts/build_keepsakes.py`.
+- **Hover/focus/tap:** it swings on its nail and comes to rest (1.7 s; 2.2° in the flat house, 3.2° in 3D). Reduced motion: still.
+- **Click:** a blueprint unrolls (620 ms) and the plan draws itself across it. The plan is the Blender room from straight above, every line taken from the models (`art/scripts/render_blueprint.py`): move something in the scene and it moves on the plan. Thirteen numbers on it, thirteen rows beside it, each marking the other; either goes to that place, by its own popup. LinkedIn asks first, as always. What a visitor has opened is ticked, "n of 13 found", kept in their own browser only (`pf:found`).
+- **The second sheet,** "How the house was built": four facts, three pictures of the house, and the title block (Ellison's House, an interactive portfolio).
+- **For assistive technology** the list is the whole of it: the numbers on the drawing are for the pointer only.
+
+#### 13. The framed photo on the right wall: Where it all began
+- **Look:** a thin dark frame, a wide white mat and a small brass plaque, after the owner's reference. The photo is **whole, never cropped** (owner, 2026-12-23).
+- **Click:** it comes off the wall (from where it hangs) to the middle of the window, the light runs over its glass once, and the plaque under it has all its words, word for word from docs/content-notes.md. Nobody in it is named.
+
+#### 14. The TV on the bookcase
+- A small walnut and cream set with rabbit ears. It shows the island outside in pixel art, made from the loading scene's own render (`scripts/pixel-island.ts`): by day in daylight, by night in lamplight. Not clickable.
+
+On a narrow window the side walls are cropped rather than the room shrunk, and their buttons go with them; on a phone neither wall is in the picture. **All sections** leads to both sections everywhere.
 
 ### Motion and reaction details (owner, 2026-12-10)
 
