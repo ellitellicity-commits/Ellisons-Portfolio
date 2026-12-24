@@ -62,13 +62,12 @@ export async function lay(loading: HTMLElement) {
 }
 export function play() {
   for (const m of moves) m.play();
-  ends = performance.now() + WHOLE;
-  join();
+  sounds();
 }
 
 // ---------- what it sounds like: an old arcade's, made here from square waves and noise, so there is nothing to wait for.
 // In the key of the menu's music (E and A major), which follows it.
-let out: GainNode | null = null, ends = 0, heard = false;
+let out: GainNode | null = null, ends = 0;
 /** How long until it is whole, in ms. */
 const left = () => Math.max(0, ends - performance.now());
 /** Enough: the visitor has gone in, or (`ring`) had it made whole at once, which is heard as well. */
@@ -131,17 +130,17 @@ function tada({ tone, noise }: Instrument, at: number) {
   [440, 659.3, 880, 1108.7].forEach((f) => tone(at + 0.28, f, f, 0.9, 0.12));
   [1760, 2217.5, 2637].forEach((f, i) => tone(at + 0.36 + i * 0.08, f, f, 0.12, 0.05));
 }
-/** Heard from now on, wherever it has got to: from the start if the browser lets the page play, else from the visitor's first
- *  press. False if there is nothing to join: it is heard already, or whole. */
-export function join(): boolean {
-  const ctx = store.getState().muted || heard || !left() ? null : wake();
-  if (!ctx) return false;
+function sounds() {
+  const ctx = store.getState().muted ? null : wake(), t0 = performance.now();
+  ends = t0 + WHOLE;
+  if (!ctx) return;
+  const all = instrument(ctx), { tone, noise } = all;
+  out = all.gain;
   // (a browser takes a moment to let it play; the pieces don't wait for that)
   void Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 600))]).then(() => {
-    if (ctx.state !== 'running' || heard || !left()) return;
-    heard = true;
-    const all = instrument(ctx), { tone, noise } = all, zero = ctx.currentTime - (WHOLE - left()) / 1000;
-    out = all.gain;
+    if (ctx.state !== 'running') return;
+    const zero = ctx.currentTime - (performance.now() - t0) / 1000;
+    tone(zero + 0.04, 220, 880, 0.16, 0.16); // the press itself
     let homes = 0, bumps = 0;
     const steps = [0, 2, 4, 7, 9];
     for (const b of beats) {
@@ -158,5 +157,4 @@ export function join(): boolean {
     tada(all, zero + WHOLE / 1000);
     document.documentElement.dataset.puzzle = 'heard';
   });
-  return true;
 }
