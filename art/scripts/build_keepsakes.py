@@ -242,7 +242,9 @@ def build_tv():
     face = box(-W / 2 + 0.007, W / 2 - 0.007, f, f + 0.02, FOOT + 0.007, FOOT + H - 0.007, 0.009, 4, only="y")
     put("tv__face", face, CREAM, r)
     # the screen: a black bezel round a picture that bulges a little, 4 to 3
-    SW, SH, sx = 0.156, 0.117, -0.0275
+    # as far from the front's left edge as from its top and bottom (owner, 2026-12-24)
+    SW, SH = 0.146, 0.1095
+    sx = -(W / 2 - 0.007) + (H - 0.014 - SH - 0.019) / 2 + (SW + 0.019) / 2
     put("tv__bezel", ring_slab(rounded(SW + 0.019, SH + 0.019, 0.016), rounded(SW - 0.002, SH - 0.002, 0.011), f - 0.0065, f + 0.004, 0.002), BEZEL, r, Matrix.Translation((sx, 0, zc)), True)
     bm = bmesh.new()
     nx, nz = 24, 18
