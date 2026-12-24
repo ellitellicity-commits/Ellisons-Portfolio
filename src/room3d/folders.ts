@@ -11,7 +11,7 @@
 // Its words are the house's own DOM on its two sheets (src/house/FolderPopup.tsx), once it is open.
 import * as THREE from 'three';
 import { HeroShine } from './hero-shine';
-import { COVER_MS, FLY_MS, HANGS_W, HERO, SIDE_W, floating, held, liftMs } from '../house/folder-place';
+import { COVER_MS, FLY_MS, FOLDERS, HANGS_W, HERO, HUNG, SIDE_W, floating, held, liftMs } from '../house/folder-place';
 
 const RIPPLE_MS = 34, RISE_MS = 620, HOT = 0.1; // one after the other; how long each is on its way; how much nearer
 const FLOAT_M = 0.42; // how far from the eye they float: in front of all the furniture
@@ -19,7 +19,6 @@ const LEAN = 0.2; // their tops towards the visitor, so the papers inside show
 const BOB_PX = 4;
 const NEAR = 0.4; // held this much nearer and smaller than life: the same in the view, and no furniture cuts into it
 const BACK = 1.5; // it goes back this much faster
-const COUNT = 12;
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Y = new THREE.Vector3(0, 1, 0);
@@ -62,8 +61,7 @@ export class FolderMotion {
       parts.push(hanging);
       this.books.hero = this.bind(own.filter((p) => p.name.startsWith('hero_open__')), root!);
     }
-    for (let k = 0; k < COUNT; k++) {
-      const id = k ? `folder_${String(k).padStart(2, '0')}` : 'folder_00_runonrise';
+    for (const [k, id] of [HERO, ...HUNG].entries()) {
       const far = this.box.getObjectByName(id), near = parts.find((p) => p.name === id);
       if (!far && !near) continue;
       const middle = near ? new THREE.Box3().setFromObject(near).getCenter(new THREE.Vector3()) : new THREE.Vector3();
@@ -147,7 +145,7 @@ export class FolderMotion {
 
   update(dt: number, camera: THREE.PerspectiveCamera, canvas: Element) {
     if (!this.box || !this.all.length) return;
-    const up = RISE_MS + RIPPLE_MS * COUNT;
+    const up = RISE_MS + RIPPLE_MS * FOLDERS;
     if (this.rise === Infinity) this.rise = up;
     this.rise = Math.min(up, Math.max(0, this.rise + (this.near || this.t > 0 ? dt : -dt)));
     this.clock += dt;

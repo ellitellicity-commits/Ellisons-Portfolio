@@ -24,22 +24,26 @@ export const liftMs = (hero: boolean) => (hero ? 550 : 240);
 export const markOn = (h: Held) => ({ x: h.x, y: h.y, h: 0.17 * h.px });
 /** A folder as it hangs in the box, metres, its tab and hooks with it (art/scripts/build_folder_box.py). */
 export const HANGS_W = 0.332, HANGS_H = 0.304;
-export const FOLDERS = 12;
+/** The GitHub folders that hang in the box behind the Runonrise one, by the names they have in the scene. (folder_04 was this
+ *  site's own: it hangs on the front door instead, owner, 2026-12-23, #125.) */
+export const HUNG = ['folder_01', 'folder_02', 'folder_03', 'folder_05', 'folder_06', 'folder_07', 'folder_08', 'folder_09', 'folder_10', 'folder_11'];
+export const FOLDERS = HUNG.length + 1;
 export type Float = { /** its middle, px from the window's top left */ x: number; y: number; w: number; h: number };
-/** Where the box's twelve folders float in front of the visitor in the 3D room, the Runonrise folder first (owner,
+/** Where the box's folders float in front of the visitor in the 3D room, the Runonrise folder first (owner,
  *  2026-12-23: "the camera should zoom to the folder box, giving the user a clear indicator of each project, with it
- *  floating"): rows, as large as the window lets them be, the box itself still in view under them. The room places the
+ *  floating"): rows, a short last one in the middle, as large as the window lets them be, the box itself still in view under them. The room places the
  *  real folders by this (room3d/folders.ts), and the page their buttons and names (CloseUp.tsx). */
 export function floating(vw: number, vh: number): { cols: number; at: Float[] } {
   const top = 126, tall = vh * 0.78 - top, wide = vw * 0.94;
   let best = { cols: 6, w: 0 };
   for (const cols of [6, 4, 3]) {
-    const rows = FOLDERS / cols, w = Math.min((wide / cols) * 0.88, ((tall / rows - 26) * HANGS_W) / HANGS_H);
+    const rows = Math.ceil(FOLDERS / cols), w = Math.min((wide / cols) * 0.88, ((tall / rows - 26) * HANGS_W) / HANGS_H);
     if (w > best.w) best = { cols, w };
   }
-  const { cols, w } = best, h = (w * HANGS_H) / HANGS_W, rows = FOLDERS / cols;
+  const { cols, w } = best, h = (w * HANGS_H) / HANGS_W, rows = Math.ceil(FOLDERS / cols);
   const dx = Math.min(wide / cols, w * 1.22), dy = Math.min(tall / rows, h + 44), y0 = top + (tall - dy * rows) / 2;
-  return { cols, at: Array.from({ length: FOLDERS }, (_, k) => ({ x: vw / 2 + ((k % cols) - (cols - 1) / 2) * dx, y: y0 + Math.floor(k / cols) * dy + h / 2, w, h })) };
+  const inRow = (k: number) => Math.min(cols, FOLDERS - Math.floor(k / cols) * cols);
+  return { cols, at: Array.from({ length: FOLDERS }, (_, k) => ({ x: vw / 2 + ((k % cols) - (inRow(k) - 1) / 2) * dx, y: y0 + Math.floor(k / cols) * dy + h / 2, w, h })) };
 }
 /** Narrower than this, a sheet is no longer comfortable to read: the popup fills the window instead. */
 export const READABLE = 300;

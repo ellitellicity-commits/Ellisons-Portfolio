@@ -197,7 +197,7 @@ html[data-view='house'][data-loading] #loading {
 }
 .tv-name {
   --o: clamp(2px, 0.32vw, 5px);
-  font: 400 clamp(1.75rem, 6vw, 5.25rem) / 1.15 'Forge Arcade', ui-monospace, monospace;
+  font: 400 clamp(min(1.75rem, 8.2vw), 6vw, 5.25rem) / 1.15 'Forge Arcade', ui-monospace, monospace;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--pastel-cream);

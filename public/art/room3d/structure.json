@@ -216,11 +216,6 @@
    "moves": true,
    "clickable": true
   },
-  "folder_04": {
-   "parent": "folder_box.001",
-   "moves": true,
-   "clickable": true
-  },
   "folder_05": {
    "parent": "folder_box.001",
    "moves": true,

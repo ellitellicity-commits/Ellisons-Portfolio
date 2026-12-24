@@ -20,7 +20,9 @@ describe('the folders floating over their box (owner, 2026-12-23)', () => {
   it.each([[1920, 950], [1440, 860], [1280, 600], [1024, 768], [820, 1180]])('in a %i x %i window: each whole, big enough to press, apart from the others, the box in view under them', (vw, vh) => {
     const { cols, at } = floating(vw, vh);
     expect(at).toHaveLength(FOLDERS);
-    expect(FOLDERS % cols).toBe(0);
+    // a short last row is in the middle
+    const last = at.slice(Math.floor((FOLDERS - 1) / cols) * cols);
+    expect((last[0]!.x + last.at(-1)!.x) / 2).toBeCloseTo(vw / 2);
     for (const f of at) {
       expect(f.w).toBeGreaterThanOrEqual(96);
       expect(f.x - f.w / 2).toBeGreaterThan(0);

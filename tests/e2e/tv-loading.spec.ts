@@ -26,7 +26,7 @@ async function checkFit(page: Page) {
       const r = el.getBoundingClientRect(), text = document.createRange();
       text.selectNodeContents(el);
       const t = text.getBoundingClientRect();
-      if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push(`${s} leaves the window`);
+      if (r.left < 4 || r.top < 4 || r.right > innerWidth - 4 || r.bottom > innerHeight - 4) bad.push(`${s} leaves the window or touches its edge: ${[r.left, r.top, r.right, r.bottom].map((v) => v.toFixed(1))} in ${innerWidth} x ${innerHeight}`);
       if (t.left < r.left - 1 || t.right > r.right + 1) bad.push(`${s} words leave their board`);
       if (s.startsWith('#tv') && (r.width < 44 || r.height < 44)) bad.push(`${s} is ${r.width} x ${r.height}`);
       return [s, r] as const;

@@ -217,7 +217,7 @@ test.describe('2D house', () => {
     await expect(page.locator('.house-carousel-card[aria-current="true"]')).toBeFocused();
     await page.mouse.click(640, 780); // the blurred room under the carousel, nothing there
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.house-carousel-count')).toHaveText('2 / 12');
+    await expect(page.locator('.house-carousel-count')).toHaveText('2 / 11');
     await page.keyboard.press('Escape');
     await page.mouse.click(5, 400); // the room, off every object
     await page.keyboard.press('ArrowRight');
@@ -457,17 +457,17 @@ test.describe('2D house', () => {
     const carousel = page.locator('.house-carousel');
     await expect(carousel).toBeVisible();
     await expect(page.locator('.house-art')).toHaveClass(/is-blurred/);
-    await expect(carousel.locator('.house-carousel-card')).toHaveCount(12);
+    await expect(carousel.locator('.house-carousel-card')).toHaveCount(11); // (Portfolio-Forge hangs on the front door: #125)
     await expect(page.locator('.house-objects')).toBeHidden();
     const middle = carousel.locator('.house-carousel-card[aria-current="true"]');
     await expect(middle).toBeFocused();
     await expect(middle).toContainText('Runonrise');
     await page.keyboard.press('ArrowRight');
-    await expect(carousel.locator('.house-carousel-count')).toHaveText('2 / 12');
+    await expect(carousel.locator('.house-carousel-count')).toHaveText('2 / 11');
     await carousel.getByRole('button', { name: 'Previous folder' }).click();
-    await expect(carousel.locator('.house-carousel-count')).toHaveText('1 / 12');
+    await expect(carousel.locator('.house-carousel-count')).toHaveText('1 / 11');
     // walk to Golazo26 and open it
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 11; i++) {
       if (/Golazo26/.test((await middle.textContent()) ?? '')) break;
       await carousel.getByRole('button', { name: 'Next folder' }).click();
     }
@@ -906,7 +906,7 @@ test.describe('2D house', () => {
     await page.keyboard.press('Enter');
     const index = page.getByRole('dialog', { name: 'All sections' });
     await expect(index).toBeVisible();
-    await expect(index.getByRole('link', { name: 'The blueprint', exact: true })).toBeFocused(); // it says where all the others are (#125)
+    await expect(index.getByRole('link', { name: 'The Blueprint', exact: true })).toBeFocused(); // it says where all the others are (#125)
     await expect(index.getByRole('link')).toHaveCount(await page.locator('#main section[id]').count());
     await page.keyboard.press('Escape');
     await expect(index).toHaveCount(0);
@@ -1720,7 +1720,7 @@ test.describe('3D room (preview builds)', () => {
     });
     await expect.poll(far, slow).toBeGreaterThan(0.5);
     const tops = await page.locator('.house-closeup-part').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
-    expect(tops).toHaveLength(12);
+    expect(tops).toHaveLength(11);
     expect(new Set(tops).size).toBeLessThanOrEqual(4);
     await expect(folder.locator('.house-closeup-name')).toBeVisible();
     await folder.focus();

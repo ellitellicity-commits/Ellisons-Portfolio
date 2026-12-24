@@ -25,6 +25,7 @@ export const blueprint: Blueprint = {
     { label: 'Type', value: 'Interactive portfolio' },
     { label: 'Drawn by', value: 'Ellison Naz' },
     { label: 'Scale', value: 'Cozy' },
+    { label: 'Code', value: 'Portfolio-Forge', url: 'https://github.com/ellitellicity-commits/Portfolio-Forge' }, // (no longer in the folder box)
   ],
   built: [
     { title: 'Modelled in Blender', text: 'Everything in the room was made from scratch for this site, from the bed down to the smallest toy on the rug.' },

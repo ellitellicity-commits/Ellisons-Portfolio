@@ -33,7 +33,7 @@ test('the folder on the door opens the blueprint: every place is numbered on it,
   const folder = object(page, /^Portfolio Forge folder/);
   await folder.focus();
   await page.keyboard.press('Enter');
-  const plan = page.getByRole('dialog', { name: 'Portfolio Forge folder · The blueprint' });
+  const plan = page.getByRole('dialog', { name: 'Portfolio Forge folder · The Blueprint' });
   await expect(plan).toBeVisible();
   await expect(plan).toBeFocused();
   await expect(plan.locator('.bp-places > li')).toHaveCount(13);
@@ -54,6 +54,12 @@ test('the folder on the door opens the blueprint: every place is numbered on it,
   await expect(plan.locator('.bp-steps > li')).toHaveCount(4);
   await expect(plan.locator('.bp-guide')).toBeHidden();
   await expect(plan.locator('.bp-sheet')).toContainText('Interactive portfolio');
+  // this site's own code is linked here, not from a folder in the box; it asks before it leaves
+  await expect(page.locator('#github .title', { hasText: 'Portfolio-Forge' })).toHaveCount(0);
+  await plan.locator('.bp-sheet').getByRole('link', { name: /Portfolio-Forge/ }).click();
+  await expect(page.locator('dialog[open]')).toContainText('github.com/ellitellicity-commits/Portfolio-Forge');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   await axe(page, '.bp-popup');
   await page.keyboard.press('Escape');
   await expect(plan).toHaveCount(0);
@@ -64,7 +70,7 @@ test('the folder on the door opens the blueprint: every place is numbered on it,
 test('a place on the blueprint takes the visitor there, and is ticked from then on', async ({ page }) => {
   test.setTimeout(90_000);
   await enter(page);
-  await fromIndex(page, 'The blueprint');
+  await fromIndex(page, 'The Blueprint');
   const plan = page.locator('.bp-popup');
   for (const [i, place, popup] of [[1, 'Projects', '.bl-popup'], [4, 'Achievements', '.tp-popup'], [6, 'Education', '.pp-popup'], [8, 'Where it all began', '.fr-popup'], [11, 'Contact', '.house']] as const) {
     if (i % 2) await plan.getByRole('link', { name: place, exact: true }).click();
@@ -74,14 +80,14 @@ test('a place on the blueprint takes the visitor there, and is ticked from then 
     await page.keyboard.press('Escape');
     if (place !== 'Contact') await expect(page.locator(popup), place).toHaveCount(0);
     else await expect(page.locator('.house.has-popup, .house.has-panel')).toHaveCount(0);
-    await fromIndex(page, 'The blueprint');
+    await fromIndex(page, 'The Blueprint');
     await expect(plan.locator('.bp-places > li').nth(i), place).toHaveAttribute('data-found', '');
     await expect(plan.locator('.bp-tick').first()).toContainText('found');
   }
   await expect(plan.locator('.bp-count')).toHaveText('5 of 13 found');
   // it is still so on the next visit
   await enter(page);
-  await fromIndex(page, 'The blueprint');
+  await fromIndex(page, 'The Blueprint');
   await expect(plan.locator('.bp-count')).toHaveText('5 of 13 found');
   // LinkedIn asks first, as from the bridge itself
   await plan.getByRole('link', { name: 'LinkedIn' }).click();
@@ -109,7 +115,7 @@ test('the plan and the photo fit every window: nothing runs off the side, all of
   await enter(page);
   for (const [w, h] of [[1920, 1080], [1280, 640], [1024, 768], [768, 1024], [390, 844], [320, 568], [844, 390]] as const) {
     await page.setViewportSize({ width: w, height: h });
-    for (const [section, popup, box] of [['The blueprint', '.bp-popup', '.bp-paper'], ['Where it all began', '.fr-popup', '.framed picture, .framed-plaque']] as const) {
+    for (const [section, popup, box] of [['The Blueprint', '.bp-popup', '.bp-paper'], ['Where it all began', '.fr-popup', '.framed picture, .framed-plaque']] as const) {
       await fromIndex(page, section);
       await expect(page.locator(popup)).toBeVisible();
       await page.waitForTimeout(900);
@@ -151,7 +157,7 @@ test.describe('reduced motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
   test('neither the plan nor the photo moves', async ({ page }) => {
     await enter(page);
-    for (const [section, popup] of [['The blueprint', '.bp-popup'], ['Where it all began', '.fr-popup']] as const) {
+    for (const [section, popup] of [['The Blueprint', '.bp-popup'], ['Where it all began', '.fr-popup']] as const) {
       await fromIndex(page, section);
       await expect(page.locator(popup)).toBeVisible();
       const moves = await page.locator(popup).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !/fade/.test((a as CSSAnimation).animationName ?? '')).map((a) => (a as CSSAnimation).animationName ?? 'script'));
@@ -196,7 +202,7 @@ test('without JavaScript both are plain sections, with the same words', async ({
 
 test('on a phone both open from All sections @phone', async ({ page }) => {
   await enter(page);
-  await fromIndex(page, 'The blueprint');
+  await fromIndex(page, 'The Blueprint');
   await expect(page.locator('.bp-popup .bp-places > li')).toHaveCount(13);
   await axe(page, '.bp-popup');
   await page.locator('.bp-popup').getByRole('link', { name: 'Where it all began' }).tap();
