@@ -163,7 +163,7 @@ Model (from DESIGN.md): **box = the GitHub account, folder = a repo, tabs = fold
 
 1. `GET /users/ellitellicity-commits`, then `GET /users/{u}/repos?type=owner&sort=pushed&per_page=100`.
 2. Keep public, non-fork, non-archived repos; drop the `hidden` list from the content file (the profile README repo).
-3. Order: the hero, then the content file's `featured` list (V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript), then the rest by last push. Max 12 folders.
+3. Order: the hero, then the content file's `featured` list (V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript), then the rest by last push, this site's own left out (it hangs on the front door, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)). Max 11 folders.
 4. Per repo: `GET /repos/{o}/{r}` (default branch), `GET /repos/{o}/{r}/git/trees/{branch}?recursive=1`, `GET /repos/{o}/{r}/languages`, `GET /repos/{o}/{r}/readme` (excerpt: markdown stripped to plain text, ≤ 280 characters).
 5. Build the tree: tabs (directories) to 3 levels, ≤ 24 tabs and ≤ 40 papers per level, `truncated` when limits cut. Safety filters drop `.env*`, `*.pem`, `*.key`, `id_*`, `*secret*`. File contents are never fetched.
 6. Sticker check: warn (never drop) when a folder's sticker has no matching language or dependency in that repo.

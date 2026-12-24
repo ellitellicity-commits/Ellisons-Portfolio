@@ -386,16 +386,15 @@ const siteData = {
 
   github: {
     featured: ['V.A.U.L.T', 'Golazo26', 'GraphTCR-Mamba-Manuscript'],
-    hidden: ['ellitellicity-commits'],
+    hidden: ['ellitellicity-commits', 'Portfolio-Forge'], // this site's own hangs on the front door instead (owner, 2026-12-23, #125)
     // Unfinished repos (owner, 2026-12-04, #33): their folders show "COMING SOON!".
     comingSoon: ['Ironhold', 'Quiltify'],
-    maxFolders: 12,
+    maxFolders: 11,
     folderStickers: {
       'V.A.U.L.T': ['python', 'javascript', 'scikit-learn'],
       Golazo26: ['python', 'javascript', 'react', 'scikit-learn'],
       'GraphTCR-Mamba-Manuscript': ['graph-mamba', 'tcr-epitope'],
       PomodoroCritter: ['java', 'javascript'],
-      'Portfolio-Forge': ['javascript'],
     },
     folderBoxStickers: ['git', 'github'],
   },
