@@ -69,9 +69,9 @@ function level(inp: string, out: string, targetMean: number) {
   ff(['-i', inp, '-af', `volume=${gain.toFixed(2)}dB`, '-c:a', 'pcm_s16le', out]);
 }
 
-function encode(wav: string, base: string) {
-  ff(['-i', wav, '-c:a', 'libopus', '-b:a', '32k', '-application', 'audio', join(OUT, `${base}.webm`)]);
-  ff(['-i', wav, '-c:a', 'aac', '-b:a', '48k', '-movflags', '+faststart', join(OUT, `${base}.m4a`)]);
+function encode(wav: string, base: string, kbps = 32) {
+  ff(['-i', wav, '-c:a', 'libopus', '-b:a', `${kbps}k`, '-application', 'audio', join(OUT, `${base}.webm`)]);
+  ff(['-i', wav, '-c:a', 'aac', '-b:a', `${kbps + 16}k`, '-movflags', '+faststart', join(OUT, `${base}.m4a`)]);
 }
 
 type SpriteEntry = { bus: Bus; spread?: number; takes: [number, number][] };
@@ -140,7 +140,7 @@ for (const s of SOUNDS) {
       files[s.name] = { bus: s.bus, loop: true, files: [s.name] };
     } else {
       const names = levelled.map((f, i) => (levelled.length === 1 ? s.name : `${s.name}-${i + 1}`));
-      levelled.forEach((f, i) => encode(f, names[i]!));
+      levelled.forEach((f, i) => encode(f, names[i]!, s.kbps));
       files[s.name] = { bus: s.bus, spread: s.spread, files: names };
     }
     fileList = files[s.name]!.files.map((n) => `${n}.webm`).join(', ') + ' (and .m4a)';
@@ -156,7 +156,7 @@ for (const s of SOUNDS) {
     fileList = `sprite.webm#${s.name}-1..${takes.length} (and sprite.m4a)`;
   }
   const srcFiles = [...new Set(s.takes.map((t) => t.file.replace(/\.(ogg|wav)$/, '')))].join(', ');
-  credits.push({ name: s.name, files: fileList, sourceUrl: pack.url, license: pack.license, author: pack.author, changes: `from ${pack.name}: ${srcFiles}; ${s.changes}`, added: ADDED });
+  credits.push({ name: s.name, files: fileList, sourceUrl: pack.url, license: pack.license, author: pack.author, changes: `from ${pack.name}: ${srcFiles}; ${s.changes}`, added: s.added ?? ADDED });
   console.log('sound', s.name, s.takes.length);
 }
 

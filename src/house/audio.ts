@@ -212,6 +212,7 @@ export function createEngine() {
   return {
     play,
     stop,
+    ready: (names: string[]) => names.forEach((n) => map.files[n]?.files.forEach(load)),
     pen,
     ambience(name: string | null, level: number) {
       want = { name, level };
