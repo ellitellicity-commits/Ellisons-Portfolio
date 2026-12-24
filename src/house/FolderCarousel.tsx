@@ -100,6 +100,7 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
                   cards.current[i] = el;
                 }}
                 type="button"
+                data-id={o.id}
                 className={`house-carousel-card${o.id === HERO ? ' is-hero' : ''}`}
                 tabIndex={d === 0 ? 0 : -1}
                 aria-current={d === 0 || undefined}
