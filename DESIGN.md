@@ -286,6 +286,9 @@ Section keys mark which object a section belongs to (a 6px edge on cards, a dot 
 | Pastel ink on orange / yellow / mint / pink | 5.88 / 9.47 / 10.19 / 9.14 | AA pass |
 | Pastel ink on blue | 4.23:1 | **fail**: fill or large text only |
 | Signpost text on sign panel (`sign-text` on `sign-panel`) | 11.59:1 | AA pass |
+| Let's go! (`room-paneling-deep` on `pastel-yellow`) | 11.92:1 | AA pass |
+| Menu buttons (`pastel-cream` on `room-paneling-deep`) | 15.77:1 | AA pass |
+| The TV switched off (`pastel-cream` on `#07090d`) | 18.28:1 | AA pass |
 | Signpost arrow on green tab (`sign-arrow` on `sign-green`) | 6.97:1 | non-text pass (≥ 3:1) |
 | Loading label / progress line on linen | 14.27 / 11.98 | AA pass |
 | Ink / ink muted on linen shade (input wells, pressed cards; computed 2026-12-03) | 11.98 / 5.29 | AA pass |
@@ -618,13 +621,15 @@ Rules:
 
 **Changed (owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)): the loading screen is the TV in the room.** "A short commercial break": the island below is what the TV on the bookcase shows, as **2D pixel art**, seen from so close that it fills the window. Where this and the older text under it differ, this wins.
 
-- **The picture:** the scene's own Blender render brought down to 256 x 192 pixels in 40 colours (`scripts/compose-tv-loading.ts`; nothing is drawn by hand), a set's thin lines over it. Two birds cross and petals fall, a pixel at a time. In **Lamplit** the sun sets on the way (day, dusk, night, in beats) and the lamps come on, so it ends on the evening the room opens in; in **Daylight** it stays day.
-- **The words** are real text: the name in Forge Arcade, the role line under it, and the sign "Ellison's House, 1.3KM Away" (one element, exactly that string).
-- **Time:** about **6 seconds**, longer only if the house is still loading. **Skip**, a click anywhere or a key ends it as soon as the house is in; Tab, Shift and the arrows never do.
-- **Sound on** (a button, `aria-pressed`): off until it is pressed. Pressed, it unmutes the house and one **harp flourish** plays as the room appears, "just that". Not pressed, or not downloaded in time: silence, never late.
+- **The picture:** the scene's own Blender render brought down to 256 x 192 pixels in 40 colours (`scripts/compose-tv-loading.ts`; nothing is drawn by hand), a set's thin lines over it. Two birds cross, and come by again, and petals fall, a pixel at a time. In **Lamplit** the sun sets on the way (day, dusk, night, in beats) and the lamps come on, so it ends on the evening the room opens in; in **Daylight** it stays day.
+- **It is the house's main menu** (owner, 2026-12-23, evening). The words are real text: the title **"Ellison's House"** in Forge Arcade, its letters riding one wave (a sine, 1.1 s up or down, each letter 0.13 s after the one before; two lines in a narrow window), and the sign "Ellison's House, 1.3KM Away" (one element, exactly that string). No description under the title ("just looks like a slap on").
+- **Time:** it stays until the visitor presses **Let's go!**, the one big yellow button (or Enter, Space or Escape; Tab, Shift, the arrows and a click elsewhere never leave). Pressed while the house is still loading, it goes as soon as the house is in. Once the house is in, the button hops and the loading line goes.
+- **Sound:** none before the first click. **Sound on** (a button, `aria-pressed`), or a click on the island itself unless the visitor has muted the site, starts the menu's **arcade music** (a loop); it fades out on the way to the room, and the room's own ambience is quiet while the menu is up. **Let's go!** plays an **8-bit power-up fanfare**, 5 seconds, whose last chord lands as the room does; muted, or not downloaded in time: silence, never late.
+- **Back to the menu:** the TV in the room is an object, "TV · Main menu", in the flat house and the 3D room: the camera goes into it the way it came out, and Let's go! comes back to it. The phone's room has no TV, so its Room settings have a **Main menu** button. The 3D room rests while the menu is over it.
+- **Leave** (a button): the picture shrinks to a line and a dot as an old set's does, "Thanks for stopping by!", and the tab closes itself where the browser allows that. Browsers refuse it for a tab the visitor opened, so the screen also says "You can close this tab now." and offers "Turn the TV back on".
 - **The way out:** the camera draws back from the glass for 2.1 seconds, turning as it goes, until the TV stands on the bookcase and the room is where it always is; then the room's own buttons fade in. It ends on the real room exactly (`src/plain/tv.ts`, `warp.ts`; the corner round the TV is rendered 2.5 times as sharp, `art/scripts/render_tv_closeup.py`). In a tall window, whose room leaves the bookcase out, it ends close to the TV and the room fades in. A click or a key on the way hurries it.
-- **Reduced motion:** the last picture, still, and a 300 ms crossfade. If the corner round the TV has not arrived, the old blur into the house.
-- **Budget:** the pictures ≤ 150 KB together (100 KB as built, a third of the layers they replace); the corner round the TV ≤ 190 KB, fetched after them; the harp 20 KB, only if asked for.
+- **Reduced motion:** the last picture and the title, still, and a 300 ms crossfade both ways. If the corner round the TV has not arrived, the old blur into the house.
+- **Budget:** the pictures ≤ 150 KB together (100 KB as built, a third of the layers they replace); the corner round the TV ≤ 190 KB, fetched after them; the fanfare about 60 KB, after the house is in and only if not muted; the music about 350 KB, only if asked for.
 
 Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (the checkerboard-rug loader, percentages, "Unpacking the toy box", the 8-second message).
 

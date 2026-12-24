@@ -14,6 +14,7 @@ export type HouseAction =
   | { kind: 'section'; section: string; focus?: string; one?: boolean } // opens a panel (focus: an element id inside it; one: only that item, with See all)
   | { kind: 'leave'; url: string; title: string } // the bridge: the leave dialog
   | { kind: 'note' } // the welcome note on the wall: pops it out (#46)
+  | { kind: 'menu' } // the TV: back to the main menu it shows (owner, 2026-12-23, #125)
   | { kind: 'lamp' } // the 3D room's ceiling light, at its switch by the front door (owner, 2026-12-23, #101)
   | { kind: 'curtains' }; // the 3D room's curtains: drawn over the window, or open again (owner, 2026-12-22, #101)
 
@@ -107,6 +108,7 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
   // they are reached from All sections.)
   objects.push({ id: 'door_folder', label: t('label.doorFolder'), action: { kind: 'section', section: 'blueprint' }, group: 'door_folder' });
   objects.push({ id: 'photo_frame', label: t('label.framedPhoto'), action: { kind: 'section', section: 'beginning' }, group: 'photo_frame' });
+  objects.push({ id: 'tv', label: t('label.tv'), action: { kind: 'menu' }, group: 'tv' });
   // the curtains, in the 3D room only: they change its light, there is nothing to read behind them, so the plain HTML
   // needs no equivalent. (The front door is shut and no longer an object: owner, 2026-12-22, #101)
   objects.push({ id: 'curtains', label: t('label.curtains'), action: { kind: 'curtains' }, group: 'curtains' });

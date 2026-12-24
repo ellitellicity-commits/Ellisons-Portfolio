@@ -458,7 +458,15 @@ const siteData = {
     'carousel.next': 'Next folder',
     sign: "Ellison's House, 1.3KM Away",
     loading: 'Loading',
-    'tv.skip': 'Skip', // the loading screen's TV (#125)
+    // The TV's main menu (owner, 2026-12-23, #125): the title and "Let's go!" are the owner's; the rest is new, for the owner's OK
+    'tv.title': "Ellison's House",
+    'tv.go': "Let's go!",
+    'tv.leave': 'Leave',
+    'tv.bye': 'Thanks for stopping by!',
+    'tv.byeHint': 'You can close this tab now.',
+    'tv.on': 'Turn the TV back on',
+    mainMenu: 'Main menu',
+    'label.tv': 'TV · Main menu',
     loaded: 'Loaded',
     loadFailed: "The house didn't load. Plain view has everything.",
     smoother: 'The flat house will run smoother here.',
