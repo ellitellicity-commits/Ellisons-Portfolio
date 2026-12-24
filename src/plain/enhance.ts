@@ -128,6 +128,7 @@ async function leave() {
     loading.classList.remove('leaving', 'leaving-reduced', 'is-in', 'is-late', 'is-going');
     m?.tidy(loading);
     root.inert = false;
+    $('#tv-said')!.textContent = '';
     if (menu.from?.isConnected) menu.from.focus({ preventScroll: true });
     else focusHouse();
   }, ms);
@@ -148,16 +149,41 @@ async function toMenu() {
   html.dataset.loading = '';
   $('#tv-go')!.focus({ preventScroll: true });
 }
+/** What the island says to whoever took the resume alone. Its letters fall from the sky, once there is somebody to see it: the
+ *  resume's tab lies over this one first. */
+function say() {
+  if (document.hidden) return addEventListener('visibilitychange', say, { once: true });
+  if (!menu.open || menu.going) return;
+  const words = ui['tv.resumeSaid']!, span = (text = '') => Object.assign(document.createElement('span'), { textContent: text }), whole = span(words);
+  let n = 0;
+  whole.className = 'sr-only';
+  $('#tv-said')!.replaceChildren(
+    whole,
+    ...words.split(' ').flatMap((w) => {
+      const word = span();
+      word.ariaHidden = 'true';
+      for (const l of w) {
+        const letter = span(l);
+        letter.style.setProperty('--n', `${n++}`);
+        word.append(letter);
+      }
+      return [word, ' '];
+    }),
+  );
+}
 function wireMenu() {
   $('#loading')!.addEventListener('click', (e) => {
     if (!menu.open) return;
-    const id = (e.target as Element).closest('button')?.id;
+    const id = (e.target as Element).closest('button, a')?.id;
     if (!begun) {
       if (!store.getState().muted) setMusic(true); // (inside the press, or the browser keeps it silent)
       return start();
     }
     if (id === 'tv-go') go();
-    else if (id === 'tv-sound') {
+    else if (id === 'tv-resume') {
+      $('#tv-said')!.replaceChildren();
+      setTimeout(say, 300); // (the resume opens by itself, in its own tab)
+    } else if (id === 'tv-sound') {
       // (nothing heard yet, as the browser wants it: the press is for the sound to start, not to stop)
       const { muted, setMuted } = store.getState(), on = muted || (!asked && !('music' in html.dataset));
       setMuted(!on);
@@ -180,7 +206,7 @@ function wireMenu() {
       return start();
     }
     if (!/^(Enter| |Escape)$/.test(e.key)) return void (menu.going || store.getState().muted || setMusic(true));
-    if (e.key !== 'Escape' && (e.target as Element).closest?.('button')) return; // (that button's own)
+    if (e.key !== 'Escape' && (e.target as Element).closest?.('button, a')) return; // (that button's own)
     go();
   });
   addEventListener('pf:menu', () => void toMenu());

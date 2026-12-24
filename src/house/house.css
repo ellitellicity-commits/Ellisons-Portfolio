@@ -567,9 +567,6 @@ html[data-view='house'] body {
   text-shadow: 0 1px 0 rgb(255 240 200 / 0.75);
   text-align: center;
 }
-.is-plate .house-index .is-wide {
-  grid-column: 1 / -1;
-}
 .is-plate .house-index a:is(:hover, :focus-visible) {
   background: rgb(255 243 208 / 0.6);
 }

@@ -1628,9 +1628,9 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
           <p className="house-index-about">{data.aboutIntro}</p>
           <nav aria-label={t('allSections')}>
             <ul>
-              {/* the plan of the house first, across the whole plate: it says where all the others are (#125) */}
+              {/* the plan of the house first: it says where all the others are (#125); the resume last: four rows of three and one of two (owner, 2026-12-24) */}
               {[...data.sections].sort((a, b) => Number(b.id === 'blueprint') - Number(a.id === 'blueprint')).map((s, i) => (
-                <li key={s.id} className={s.id === 'blueprint' ? 'is-wide' : undefined}>
+                <li key={s.id}>
                   <a
                     ref={i === 0 ? indexFirst : undefined}
                     href={`#${s.id}`}
@@ -1643,6 +1643,11 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
                   </a>
                 </li>
               ))}
+              <li>
+                <a href="/Ellison_Naz_Resume.pdf" target="_blank" rel="noopener">
+                  {t('resume')}
+                </a>
+              </li>
             </ul>
           </nav>
         </div>

@@ -912,7 +912,11 @@ test.describe('2D house', () => {
     const index = page.getByRole('dialog', { name: 'All sections' });
     await expect(index).toBeVisible();
     await expect(index.getByRole('link', { name: 'The Blueprint', exact: true })).toBeFocused(); // it says where all the others are (#125)
-    await expect(index.getByRole('link')).toHaveCount(await page.locator('#main section[id]').count());
+    const links = index.getByRole('link');
+    await expect(links).toHaveCount((await page.locator('#main section[id]').count()) + 1); // (and the resume, the last: owner, 2026-12-24, #130)
+    await expect(links.nth(1)).toHaveText('Projects');
+    await expect(links.last()).toHaveText('Resume (PDF)');
+    await expect(links.last()).toHaveAttribute('href', '/Ellison_Naz_Resume.pdf');
     await page.keyboard.press('Escape');
     await expect(index).toHaveCount(0);
   });

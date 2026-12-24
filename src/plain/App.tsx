@@ -75,6 +75,9 @@ function SkipLink() {
   );
 }
 
+/** The public resume (no phone number, no email address): the site's own file, so no leave dialog. */
+export const RESUME = '/Ellison_Naz_Resume.pdf';
+
 function TopBar() {
   return (
     <header className="topbar plain-only">
@@ -142,6 +145,11 @@ function FirstScreen({ badges }: { badges: PageProps['badges'] }) {
           <li>
             <Badge src={badges.linkedin} />
             <ExternalLink href={site.person.links.linkedin}>{site.badges.linkedin.label}</ExternalLink>
+          </li>
+          <li>
+            <a href={RESUME} target="_blank" rel="noopener">
+              {ui.resume}
+            </a>
           </li>
         </ul>
       </div>
@@ -815,9 +823,16 @@ function HouseShell() {
           <button type="button" className="tv-button tv-go" id="tv-go">
             {ui['tv.go']}
           </button>
-          <button type="button" className="tv-button" id="tv-sound">
-            {ui['sound.on']}
-          </button>
+          <div className="tv-more">
+            <button type="button" className="tv-button" id="tv-sound">
+              {ui['sound.on']}
+            </button>
+            {/* for whoever has no time for a house: straight to it, no question asked (owner, 2026-12-24, #130) */}
+            <a className="tv-button" id="tv-resume" href={RESUME} target="_blank" rel="noopener">
+              {ui['tv.resume']}
+            </a>
+          </div>
+          <p className="tv-said" role="status" id="tv-said"></p>
           <p className="loading-status" role="status" id="loading-status">
             {ui.loading}
           </p>

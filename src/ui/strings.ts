@@ -16,6 +16,7 @@ export const CLIENT_UI_KEYS = [
   'theme.daylight',
   'sound.on',
   'sound.off',
+  'tv.resumeSaid',
   'skipLink',
   'house.placeholder',
   'leave.title.github',

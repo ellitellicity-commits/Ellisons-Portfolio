@@ -31,7 +31,8 @@ export function blockedPath(path: string): string | null {
   const name = path.split('/').pop() ?? path;
   if (/^\.env/.test(name) && name !== '.env.example') return 'env-file';
   if (/\.(pem|key|p12)$/i.test(name)) return 'key-file';
-  if (/^content\/.*\.pdf$/i.test(path)) return 'resume-pdf';
+  // the public resume alone may be committed: tests/unit/tooling.test.ts holds it to the version that was checked
+  if (/\.pdf$/i.test(path) && path !== 'public/Ellison_Naz_Resume.pdf') return 'resume-pdf';
   if (/\.blend\d?$/i.test(name)) return 'blend-file';
   if (/^(references|Portfolio Pictures)\//.test(path)) return 'reference-image';
   if (/^Screenshot /.test(name)) return 'original-screenshot';

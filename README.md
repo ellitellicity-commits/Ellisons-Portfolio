@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ellison-naz.vercel.app"><b>Visit the house</b></a>
+  <a href="https://ellison-naz.vercel.app"><b>Visit the house</b></a> &nbsp;·&nbsp; <a href="https://ellison-naz.vercel.app/Ellison_Naz_Resume.pdf">Just the resume</a>
 </p>
 
 | The flat house | The 3D room |
