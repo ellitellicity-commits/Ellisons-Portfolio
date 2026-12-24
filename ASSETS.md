@@ -306,7 +306,8 @@ Every sound in the house. **Sources** (decided in [#21](https://github.com/ellit
 | `sticker-tk` | hover/focus/tap a sticker; also with the laptop | 60 ms | 3 | soft vinyl press |
 | `laptop-tap` | hover/focus/tap the laptop (with `sticker-tk`) | 80 ms | 2 | soft plastic tap |
 | `toggle-paper-tick` | click See it in 3D / Flat house (the plain view toggle is gone, #40) | 50 ms | 1 | light paper tick (only when sound is on) |
-| `harp-welcome` | the room appears, if **Sound on** was pressed on the loading screen's TV ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 4.5 s | 1 | one harp flourish: a run up the strings and a rolled chord (`scripts/make-harp.py`) |
+| `intro-music` | the main menu on the TV, once sound is asked for ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 53 s, a loop | 1 | "Flowerbed Fields [Loop]" by Zane Little Music (CC0), one full pass; fades out on the way to the room |
+| `intro-powerup` | Let's go! on the main menu, unless muted ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 5.1 s | 1 | an original 8-bit power-up fanfare (`scripts/synth-powerup.py`); its last chord lands with the camera |
 | `theme-chain-tick` | click the theme switch | 60 ms | 1 | light chain tick |
 
 ### Mechanisms (mechanism bus, synced to animation)

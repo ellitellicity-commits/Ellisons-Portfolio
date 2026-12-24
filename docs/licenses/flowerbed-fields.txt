@@ -1,0 +1,6 @@
+Flowerbed Fields [Loop]
+by Zane Little Music
+https://opengameart.org/content/flowerbed-fields-loop
+License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), as its page says (checked 2026-12-23): no credit is
+needed; it is given on /credits all the same. Used as the music of the main menu on the loading screen's TV: one full pass of
+its two (32 bars at 145 beats a minute), mono, level matched.
