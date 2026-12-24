@@ -41,9 +41,9 @@ if (__PF_PLAIN_PARAM__) html.dataset.preview = ''; // preview and dev builds: th
 // how many times someone visits"). Its pictures are preloaded first, before anything else.
 if (route.view === 'house') {
   html.dataset.loading = '';
-  // Enter, Space or Escape in the first instant, before the page's own script is here to take it (enhance.ts)
+  // Escape in the first instant, before the page's own script is here to take it (enhance.ts)
   addEventListener('keydown', (e) => {
-    if (/^(Enter| |Escape)$/.test(e.key)) html.dataset.skip = '';
+    if (e.key === 'Escape') html.dataset.skip = '';
   });
   const preload = (href: string, as: string) => {
     const k = document.createElement('link');
