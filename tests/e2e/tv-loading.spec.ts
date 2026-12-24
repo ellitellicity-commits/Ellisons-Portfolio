@@ -23,7 +23,7 @@ async function onTheIsland(page: Page, ms = 6000) {
 async function checkFit(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   const said = await page.evaluate(() => {
-    const parts = ['.tv-name', '#loading-status', '#tv-go', '#tv-sound'].map((s) => [s, document.querySelector<HTMLElement>(s)!] as const).filter(([, el]) => getComputedStyle(el).display !== 'none');
+    const parts = ['.tv-name', '#loading-status', '#tv-go', '#tv-sound', '#tv-resume', '#tv-said'].map((s) => [s, document.querySelector<HTMLElement>(s)!] as const).filter(([, el]) => getComputedStyle(el).display !== 'none');
     const bad: string[] = [];
     const rects = parts.map(([s, el]) => {
       const r = el.getBoundingClientRect(), text = document.createRange();
@@ -33,7 +33,7 @@ async function checkFit(page: Page) {
       const t = text.getBoundingClientRect();
       if (r.left < 4 || r.top < 4 || r.right > innerWidth - 4 || r.bottom > innerHeight - 4) bad.push(`${s} leaves the window or touches its edge: ${[r.left, r.top, r.right, r.bottom].map((v) => v.toFixed(1))} in ${innerWidth} x ${innerHeight}`);
       if (t.left < r.left - 1 || t.right > r.right + 1) bad.push(`${s} words leave their board`);
-      if (s.startsWith('#tv') && (r.width < 44 || r.height < 44)) bad.push(`${s} is ${r.width} x ${r.height}`);
+      if (el.matches('button, a') && (r.width < 44 || r.height < 44)) bad.push(`${s} is ${r.width} x ${r.height}`);
       return [s, r] as const;
     });
     rects.forEach(([s, a], i) => rects.slice(i + 1).forEach(([q, b]) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom && bad.push(`${s} on ${q}`)));
@@ -42,20 +42,43 @@ async function checkFit(page: Page) {
   expect(said).toEqual([]);
 }
 
-test('the island shows the title and two buttons, no sign over it, on every size of window', async ({ page }) => {
+test('the island shows the title and its buttons, no sign over it, on every size of window', async ({ page }) => {
   await onTheIsland(page, 20000);
   await expect(page.locator('.tv-name .sr-only')).toHaveText("Ellison's House");
   expect(await page.locator('.tv-word').allTextContents()).toEqual(["Ellison's", 'House']);
   await expect(page.locator('#loading')).not.toContainText('Co-Founder'); // no description under it (owner, 2026-12-23)
   await expect(page.locator('#loading')).not.toContainText('1.3KM'); // (owner, 2026-12-24)
   await expect(page.locator('#loading-status')).toHaveAttribute('role', 'status');
-  await expect(page.locator('#loading a:visible, #loading button:visible')).toHaveCount(2);
+  await expect(page.locator('#loading a:visible, #loading button:visible')).toHaveCount(3);
   for (const [w, h] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 768], [820, 1180], [700, 700], [844, 390], [667, 375]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await checkFit(page);
   }
   const results = await new AxeBuilder({ page }).include('#loading').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
+});
+
+test('"I\'m busy, just the resume" opens it in its own tab, no question asked, and the island has its say', async ({ page, context }) => {
+  await onTheIsland(page, 20000);
+  const button = page.getByRole('link', { name: "I'm busy, just the resume" }), said = page.locator('#tv-said');
+  await expect(said).toBeHidden();
+  for (const how of ['click', 'keyboard'] as const) {
+    const [tab] = await Promise.all([context.waitForEvent('page'), how === 'click' ? button.click() : button.press('Enter')]);
+    await tab.close();
+    await expect(page.locator('#leave-dialog')).toBeHidden();
+    await expect(said).toHaveText("Days and days of work... but sure, here's the resume.");
+    await expect(html(page)).toHaveAttribute('data-loading', ''); // (still on the island)
+    await expect(page.locator('#loading')).not.toHaveClass(/is-going/);
+  }
+  for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [820, 1180], [844, 390], [667, 375], [390, 844], [360, 640]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await checkFit(page);
+  }
+  const results = await new AxeBuilder({ page }).include('#loading').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+  const file = await page.request.get((await button.getAttribute('href'))!);
+  expect(file.status()).toBe(200);
+  expect(file.headers()['content-type']).toBe('application/pdf');
 });
 
 /** "Let's go!", once it is there to be pressed. */

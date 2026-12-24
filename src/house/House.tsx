@@ -1643,6 +1643,11 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
                   </a>
                 </li>
               ))}
+              <li className="is-wide">
+                <a href="/Ellison_Naz_Resume.pdf" target="_blank" rel="noopener">
+                  {t('resume')}
+                </a>
+              </li>
             </ul>
           </nav>
         </div>

@@ -22,7 +22,7 @@ const types: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
-  '.webp': 'image/webp', '.jpg': 'image/jpeg',
+  '.webp': 'image/webp', '.jpg': 'image/jpeg', '.pdf': 'application/pdf',
   '.avif': 'image/avif',
   // the 3D room (Step 5, #80)
   '.wasm': 'application/wasm',
