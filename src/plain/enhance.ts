@@ -6,10 +6,11 @@ import './../styles/themes.css';
 import './../styles/fonts.css';
 import './../styles/base.css';
 import './../styles/loading.css';
-import '../generated/loading.css';
+import '../generated/loading-tv.css';
 import { store, type View } from '../state/store';
 import { readUi } from '../ui/strings';
 import { openLeave } from '../ui/leave';
+import { wake } from '../house/ctx';
 
 const ui = readUi();
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
@@ -42,12 +43,13 @@ function focusAfterSwitch(view: View) {
 }
 
 let houseLoaded = false;
-/** The loading scene stays at least this long (owner, 2026-12-12: "the cut scene BARELY lasts a
- *  second"): long enough to see the birds cross and the grass sway. A click or key skips the rest. */
-const MIN_SHOW = 4000;
+/** The island on the TV stays at least this long (owner, 2026-12-23, #125: about six seconds, and it can be skipped):
+ *  long enough for the sun to set. Skip, a click or a key ends it as soon as the house is in. */
+const MIN_SHOW = 6000;
 
 /** Into the house: the loading screen (if the boot script showed it) lasts as long as real loading
- *  (the house's code, then the first view's images), and at least MIN_SHOW, then blurs into the room. */
+ *  (the house's code, then the first view's images), and at least MIN_SHOW; then the camera draws back out of the TV
+ *  into the room (tv.ts). */
 async function enterHouse() {
   const html = document.documentElement;
   const loading = $('#loading')!;
@@ -74,13 +76,31 @@ async function enterHouse() {
     if (showing && !over) requestAnimationFrame(tick);
   };
   if (showing) requestAnimationFrame(tick);
-  const skip = () => {
+  const skip = (e: Event) => {
+    const key = e instanceof KeyboardEvent ? e.key : 'Enter';
+    if (/^(Enter| )$/.test(key) && (e.target as Element | null)?.closest?.('#tv-sound')) return; // (that one is for the sound)
+    if (e instanceof KeyboardEvent && (/^(Tab|Shift|Control|Alt|Meta|CapsLock|Arrow\w+)$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey)) return;
     skipped = true;
+    loading.classList.add('is-late');
     draw();
   };
+  if ('skip' in html.dataset) {
+    skipped = true; // before this script was here (boot.ts)
+    loading.classList.add('is-late');
+  }
+  // the way out of the TV, and the harp: fetched while the island shows
+  const tv = showing ? import('./tv').catch(() => null) : null;
   if (showing) {
-    loading.addEventListener('pointerdown', skip, { once: true });
-    addEventListener('keydown', skip, { once: true });
+    void tv!.then((m) => !reducedMotion() && m?.ready(html.dataset.theme!));
+    loading.addEventListener('click', skip);
+    addEventListener('keydown', skip);
+    $('#tv-sound')?.addEventListener('click', (e) => {
+      const b = e.currentTarget as HTMLElement, on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      if (on) wake(); // inside the press itself, or the browser keeps it silent
+      store.getState().setMuted(!on);
+      if (on) void tv!.then((m) => m?.tune());
+    });
   }
   const stall = setInterval(() => {
     if (Date.now() - lastMove > 15000) fail(); // progress hasn't moved for 15 s
@@ -95,17 +115,37 @@ async function enterHouse() {
     if (over) return;
     over = true;
     removeEventListener('keydown', skip);
+    loading.removeEventListener('click', skip);
     clearInterval(stall);
     progress(1);
     if (status) status.textContent = ui.loaded!;
     keepHouse();
     if (!showing) return focusHouse();
-    loading.classList.add(reducedMotion() ? 'leaving-reduced' : 'leaving');
+    void leave();
+  };
+  /** Out of the TV into the room; with reduced motion one fades into the other. */
+  const leave = async () => {
+    const m = await tv;
+    let ms = 300;
+    loading.classList.add('is-late');
+    if (reducedMotion()) {
+      m?.playHarp();
+      loading.classList.add('leaving-reduced');
+    } else if (await m?.pullBack(loading, root, () => m.playHarp()).catch(() => false)) {
+      ms = html.dataset.loading === 'near' ? 1150 : 350;
+      loading.classList.add('is-in');
+    } else {
+      m?.playHarp();
+      loading.classList.add('leaving');
+      ms = 1000;
+    }
     setTimeout(() => {
       delete html.dataset.loading;
-      loading.classList.remove('leaving', 'leaving-reduced');
+      loading.classList.remove('leaving', 'leaving-reduced', 'is-in', 'is-late');
+      loading.querySelector('.tv-room')?.remove();
+      loading.querySelector('.tv-picture')?.removeAttribute('style');
       focusHouse();
-    }, reducedMotion() ? 300 : 1000);
+    }, ms);
   };
   const fail = () => {
     if (over) return;
