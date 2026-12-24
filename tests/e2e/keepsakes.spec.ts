@@ -114,6 +114,14 @@ test('the plan and the photo fit every window: nothing runs off the side, all of
       await page.waitForTimeout(900);
       const off = await page.locator(`${popup} :is(${box})`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.left < -1 || r.right > innerWidth + 1).length);
       expect(off, `${section} at ${w} x ${h}`).toBe(0);
+      if (popup === '.bp-popup') {
+        // the list is beside the drawing or under it, never over it
+        const over = await page.locator('.bp-popup').evaluate((el) => {
+          const [a, b] = ['.bp-plan', '.bp-guide'].map((s) => el.querySelector(s)!.getBoundingClientRect());
+          return a!.width > 100 && a!.height > 100 && b!.left >= a!.right - 1 ? 0 : Math.max(0, a!.bottom - b!.top);
+        });
+        expect(over, `${section} at ${w} x ${h}: the list over the drawing`).toBeLessThanOrEqual(1);
+      }
       const last = page.locator(popup).locator(popup === '.bp-popup' ? '.bp-places > li' : '.framed-plaque').last();
       await last.scrollIntoViewIfNeeded();
       await expect(last, `${section} at ${w} x ${h}`).toBeInViewport({ ratio: 0.9 });
@@ -150,6 +158,30 @@ test.describe('reduced motion', () => {
       await page.keyboard.press('Escape');
     }
   });
+});
+
+test('in the 3D room the real folder and the real photo open them, and the TV follows the light', async ({ page }) => {
+  test.setTimeout(process.env.CI ? 600_000 : 120_000);
+  const slow = { timeout: 90_000 };
+  await enter(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'See it in 3D' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', slow);
+  type Room = { __room3d: { room: { root: { getObjectByName(n: string): { visible: boolean; quaternion: { x: number; y: number; z: number; w: number } } } } } };
+  const screens = () => page.evaluate(() => ['tv__screen_day', 'tv__screen_night'].map((n) => (window as unknown as Room).__room3d.room.root.getObjectByName(n).visible));
+  await expect.poll(screens, slow).toEqual([false, true]);
+  await page.locator('.house-topbar').getByText('Daylight').click();
+  await expect.poll(screens, slow).toEqual([true, false]);
+  for (const [name, popup] of [[/^Portfolio Forge folder/, '.bp-popup'], [/^Framed photo/, '.fr-popup']] as const) {
+    const button = object(page, name);
+    const b = (await button.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.6);
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.6);
+    await expect(page.locator(popup)).toBeVisible(slow);
+    await page.keyboard.press('Escape');
+    await expect(page.locator(popup)).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-room3d-away', /.*/, slow);
+  }
 });
 
 test('without JavaScript both are plain sections, with the same words', async ({ browser }) => {
