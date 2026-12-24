@@ -262,7 +262,7 @@ export const soundCredits: CreditRow[] = [
     "license": "CC0 1.0",
     "author": "Kenney",
     "changes": "from Kenney RPG Audio: cloth1, cloth3, cloth4; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family, pitched up",
-    "added": "2026-12-05"
+    "added": "2026-12-22"
   },
   {
     "name": "hero-folder-lift",
@@ -334,7 +334,7 @@ export const soundCredits: CreditRow[] = [
     "license": "CC0 1.0",
     "author": "Kenney",
     "changes": "from Kenney RPG Audio: clothBelt2; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family, pitched down",
-    "added": "2026-12-05"
+    "added": "2026-12-22"
   },
   {
     "name": "door-open",
@@ -355,13 +355,31 @@ export const soundCredits: CreditRow[] = [
     "added": "2026-12-05"
   },
   {
+    "name": "critter-wail",
+    "files": "critter-wail.webm (and .m4a)",
+    "sourceUrl": "https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-voice.py",
+    "license": "CC0 (owner)",
+    "author": "Portfolio Forge (synthesized)",
+    "changes": "from Talking objects, made for this site: critter-wail; synthesized (scripts/synth-critter.py): a small held scream; mono, level matched",
+    "added": "2026-12-23"
+  },
+  {
+    "name": "critter-climb",
+    "files": "critter-climb.webm (and .m4a)",
+    "sourceUrl": "https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-voice.py",
+    "license": "CC0 (owner)",
+    "author": "Portfolio Forge (synthesized)",
+    "changes": "from Talking objects, made for this site: critter-climb; synthesized (scripts/synth-critter.py): little huffs, a slip and a ta-da, in time with its climb; mono, level matched",
+    "added": "2026-12-23"
+  },
+  {
     "name": "voice",
     "files": "voice-1.webm, voice-2.webm, voice-3.webm, voice-4.webm, voice-5.webm, voice-6.webm, voice-7.webm, voice-8.webm (and .m4a)",
     "sourceUrl": "https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-voice.py",
     "license": "CC0 (owner)",
     "author": "Portfolio Forge (synthesized)",
     "changes": "from Talking objects, made for this site: syllable-1, syllable-2, syllable-3, syllable-4, syllable-5, syllable-6, syllable-7, syllable-8; synthesized; softened, faded out, mono, level matched",
-    "added": "2026-12-05"
+    "added": "2026-12-22"
   },
   {
     "name": "plant-song",
@@ -370,7 +388,7 @@ export const soundCredits: CreditRow[] = [
     "license": "CC0 1.0",
     "author": "Kenney",
     "changes": "from Kenney Interface Sounds: pluck_001, pluck_002; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family, pitched up",
-    "added": "2026-12-05"
+    "added": "2026-12-22"
   },
   {
     "name": "plant-joke",
@@ -379,7 +397,7 @@ export const soundCredits: CreditRow[] = [
     "license": "CC0 1.0",
     "author": "Kenney",
     "changes": "from Kenney Interface Sounds: question_003, question_004; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family",
-    "added": "2026-12-05"
+    "added": "2026-12-22"
   },
   {
     "name": "plant-grow",
@@ -388,7 +406,7 @@ export const soundCredits: CreditRow[] = [
     "license": "CC0 1.0",
     "author": "Kenney",
     "changes": "from Kenney Interface Sounds: confirmation_001; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family",
-    "added": "2026-12-05"
+    "added": "2026-12-22"
   },
   {
     "name": "plant-droop",
@@ -397,7 +415,7 @@ export const soundCredits: CreditRow[] = [
     "license": "CC0 1.0",
     "author": "Kenney",
     "changes": "from Kenney Interface Sounds: error_006; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family, pitched down, softened",
-    "added": "2026-12-05"
+    "added": "2026-12-22"
   },
   {
     "name": "plant-bloom",
@@ -406,7 +424,7 @@ export const soundCredits: CreditRow[] = [
     "license": "CC0 1.0",
     "author": "Kenney",
     "changes": "from Kenney Interface Sounds: confirmation_002; trimmed, faded out, mono, peaks at -3 dBFS, level matched in its family",
-    "added": "2026-12-05"
+    "added": "2026-12-22"
   },
   {
     "name": "wood-knock",

@@ -36,6 +36,8 @@ export type Sound = {
   loop?: boolean;
   /** A loop cut from one recording: its end is blended into its start over this many seconds. */
   blend?: number;
+  /** Opus kbit/s, if not 32: a held clear tone needs more, or one of its overtones comes out far too loud. */
+  kbps?: number;
   /** When it was added, if not with the first set. */
   added?: string;
   takes: Take[];
@@ -106,6 +108,9 @@ export const SOUNDS: Sound[] = [
   { name: 'door-close', bus: 'mech', gain: -3, takes: [rpg('doorClose_1', 0.7)], changes: TRIM },
 
   // the talking objects (owner, 2026-12-22, #100): one syllable at a time, each speaker at its own pitch (voice.ts)
+  // PomodoroCritter's critter falls off its block, and climbs back (owner, 2026-12-23, #125; critter.ts, block-intro.ts)
+  { name: 'critter-wail', bus: 'mech', kbps: 48, gain: -2, added: '2026-12-23', takes: [{ pack: 'original-voice', file: 'critter-wail.wav', dur: 1.3 }], changes: 'synthesized (scripts/synth-critter.py): a small held scream; mono, level matched' },
+  { name: 'critter-climb', bus: 'mech', kbps: 48, gain: -3, added: '2026-12-23', takes: [{ pack: 'original-voice', file: 'critter-climb.wav', dur: 2.95 }], changes: 'synthesized (scripts/synth-critter.py): little huffs, a slip and a ta-da, in time with its climb; mono, level matched' },
   { name: 'voice', bus: 'mech', gain: -5, spread: 0.05, added: '2026-12-22', takes: [1, 2, 3, 4, 5, 6, 7, 8].map((i): Take => ({ pack: 'original-voice', file: `syllable-${i}.wav`, dur: 0.13, lowpass: 5200 })), changes: 'synthesized; softened, faded out, mono, level matched' },
 
   // the laptop's plant game (#97): what it is given borrows the toys' own sounds, but for these
