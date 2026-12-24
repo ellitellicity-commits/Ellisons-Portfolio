@@ -50,8 +50,9 @@ let tv: Promise<typeof import('./tv') | null> | null = null;
 const theTv = () => (tv ??= import('./tv').catch(() => null));
 const html = document.documentElement;
 
+/** The menu's music. Sound is on unless the visitor turned it off (owner, 2026-12-23), but browsers keep a page silent until
+ *  its first click or key: the music starts with that one, whatever it is. */
 function setMusic(on: boolean) {
-  $('#tv-sound')!.setAttribute('aria-pressed', String(on));
   if (on) wake(); // inside the press itself, or the browser keeps it silent
   void theTv().then((m) => m?.music(on && menu.open && !menu.going));
 }
@@ -110,13 +111,17 @@ function wireMenu() {
     const id = (e.target as Element).closest('button')?.id;
     if (id === 'tv-go') go();
     else if (id === 'tv-sound') {
-      const on = $('#tv-sound')!.getAttribute('aria-pressed') !== 'true';
+      const on = store.getState().muted;
       store.getState().setMuted(!on);
       setMusic(on);
-    } else if (!menu.going && !store.getState().muted) setMusic(true); // a click on the island itself: its music
+    } else if (!menu.going && !store.getState().muted) setMusic(true); // a click on the island itself
   });
+  const paint = () => void ($('#tv-sound')!.textContent = ui[store.getState().muted ? 'sound.off' : 'sound.on']!);
+  store.subscribe(paint);
+  paint();
   addEventListener('keydown', (e) => {
-    if (!menu.open || e.ctrlKey || e.metaKey || e.altKey || !/^(Enter| |Escape)$/.test(e.key)) return;
+    if (!menu.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!/^(Enter| |Escape)$/.test(e.key)) return void (menu.going || store.getState().muted || setMusic(true));
     if (e.key !== 'Escape' && (e.target as Element).closest?.('button')) return; // (that button's own)
     go();
   });

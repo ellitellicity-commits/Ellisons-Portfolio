@@ -180,7 +180,7 @@ Model (from DESIGN.md): **box = the GitHub account, folder = a repo, tabs = fold
 
 ## Audio engine
 
-`src/audio/` is shared by the 2D house and the 3D room. The plain view is silent, and so is the loading screen unless its **Sound on** button is pressed ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125): the main menu's music, and a fanfare on Let's go!).
+`src/audio/` is shared by the 2D house and the 3D room. The plain view is silent, and so is the loading screen until the visitor's first click or key, or for good if they turned the sound off ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125): the main menu's music, and a fanfare on Let's go!).
 
 - **Unlock:** no `AudioContext`, no audio download and no sound until the **first click, tap or key press inside the house**. The listener is attached only once the house is showing. The one exception is the loading screen's **Sound on** button ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)).
 - **Loading:** after unlock, fetch the hover and collision sprite (Opus in WebM, AAC `.m4a` fallback chosen by `canPlayType`), decode into one `AudioBuffer`, slice by a JSON map. Mechanism sounds (lid, mailbox, train, folders) are separate files fetched on first use. Phones get a smaller sprite (≤ 150 KB).

@@ -306,7 +306,7 @@ Every sound in the house. **Sources** (decided in [#21](https://github.com/ellit
 | `sticker-tk` | hover/focus/tap a sticker; also with the laptop | 60 ms | 3 | soft vinyl press |
 | `laptop-tap` | hover/focus/tap the laptop (with `sticker-tk`) | 80 ms | 2 | soft plastic tap |
 | `toggle-paper-tick` | click See it in 3D / Flat house (the plain view toggle is gone, #40) | 50 ms | 1 | light paper tick (only when sound is on) |
-| `intro-music` | the main menu on the TV, once sound is asked for ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 53 s, a loop | 1 | "Flowerbed Fields [Loop]" by Zane Little Music (CC0), one full pass; fades out on the way to the room |
+| `intro-music` | the main menu on the TV, from the first click or key, unless muted ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 53 s, a loop | 1 | "Flowerbed Fields [Loop]" by Zane Little Music (CC0), one full pass; fades out on the way to the room |
 | `intro-powerup` | Let's go! on the main menu, unless muted ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 5.1 s | 1 | an original 8-bit power-up fanfare (`scripts/synth-powerup.py`); its last chord lands with the camera |
 | `theme-chain-tick` | click the theme switch | 60 ms | 1 | light chain tick |
 
