@@ -33,7 +33,7 @@ html.dataset.view = route.view;
 html.dataset.phone = String(route.phone);
 html.dataset.weak = String(route.weak);
 html.dataset.theme = read('pf:theme') === 'daylight' ? 'daylight' : 'lamplit';
-html.dataset.muted = String(read('pf:muted') === 'true');
+html.dataset.muted = 'false'; // every visit opens with the sound on (owner, 2026-12-24)
 if (__PF_PLAIN_PARAM__) html.dataset.preview = ''; // preview and dev builds: the 3D room while it is built (#80)
 
 // The loading screen (DESIGN.md, Loading screen): shown from the first paint whenever the house is

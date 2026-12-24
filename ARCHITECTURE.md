@@ -137,7 +137,7 @@ Runs only on non-phones, only when deciding whether to offer 3D, and again befor
 
 ### State (zustand)
 
-One store, `src/state/store.ts`, with small slices: `view`, `theme`, `muted`, `openSection`, `toys` (each `inBox | spilling | onRug | dragging`), `boxOpen`, `audioUnlocked`, `gpuTier`, `loading` (`progress`, `status`). Persisted keys: `pf:view`, `pf:theme`, `pf:muted` (localStorage). The plain view reads only `theme` and `view`.
+One store, `src/state/store.ts`, with small slices: `view`, `theme`, `muted`, `openSection`, `toys` (each `inBox | spilling | onRug | dragging`), `boxOpen`, `audioUnlocked`, `gpuTier`, `loading` (`progress`, `status`). Persisted keys: `pf:view`, `pf:theme` (localStorage); `muted` is for the visit only. The plain view reads only `theme` and `view`.
 
 ## Loading screen flow
 
@@ -180,12 +180,12 @@ Model (from DESIGN.md): **box = the GitHub account, folder = a repo, tabs = fold
 
 ## Audio engine
 
-`src/audio/` is shared by the 2D house and the 3D room. The plain view is silent, and so is the loading screen until the visitor's first click or key, or for good if they turned the sound off ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125): the main menu's music, and a fanfare on Let's go!).
+`src/audio/` is shared by the 2D house and the 3D room. The plain view is silent, and so is the loading screen until the visitor's first click or key, and for the rest of the visit if they turn the sound off ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125): the main menu's music, and a fanfare on Let's go!).
 
 - **Unlock:** no `AudioContext`, no audio download and no sound until the **first click, tap or key press inside the house**. The listener is attached only once the house is showing. The one exception is the loading screen's **Sound on** button ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)).
 - **Loading:** after unlock, fetch the hover and collision sprite (Opus in WebM, AAC `.m4a` fallback chosen by `canPlayType`), decode into one `AudioBuffer`, slice by a JSON map. Mechanism sounds (lid, mailbox, train, folders) are separate files fetched on first use. Phones get a smaller sprite (≤ 150 KB).
 - **Buses:** `master 0.7` → `ui 0.5`, `collisions 0.6`, `pile 0.25`, `mechanisms 0.8`, each a `GainNode`. One volume slider in the HUD popover.
-- **Mute toggle:** visible from the first frame, before unlock. Muted sets master gain to 0 (and skips scheduling); persisted in `pf:muted`.
+- **Mute toggle:** visible from the first frame, before unlock. Muted sets master gain to 0 (and skips scheduling); not persisted: every visit opens with the sound on (owner, 2026-12-24).
 - **Hover, focus and tap equivalents:** `pointerenter` (after 80 ms), keyboard `focus`, and touch `pointerdown` all call the same `playHover(objectId)`. Every sound pairs with a visual change.
 - **Throttling:** the same object re-triggers no sooner than 350 ms; at most 4 hover sounds per second across all objects.
 - **Voice cap:** 12 voices total, 6 collisions, 3 pile. When full, the quietest (then oldest) voice is cut with a 10 ms fade.
