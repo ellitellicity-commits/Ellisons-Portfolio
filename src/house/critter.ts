@@ -35,6 +35,14 @@ function round(u: number, { rings, stop }: Rounds): { v: number; rung: boolean }
   return { v, rung: n === 0 && rings !== null };
 }
 
+/** What is heard of it, ms into a round: a held scream as it goes, and its way up again (scripts/synth-critter.py). */
+const CRIES = [[SLIDES - 40, 'critter-wail'], [PULLS, 'critter-climb']] as const;
+/** What it cries out between two moments. */
+export function cries(was: number, u: number, rounds: Rounds): string[] {
+  const v = round(u, rounds)?.v;
+  return v === undefined ? [] : CRIES.filter(([at]) => v >= at && v - (u - was) < at).map(([, name]) => name);
+}
+
 /** Its picture, how far that is moved (block pictures), turned (degrees) and squashed; `on`: where its middle is on the slope, m
  *  down it and off it (null: it hangs), for the 3D room, whose block is seen a little from the side. */
 export type CritterLook = { pose: Critter; x: number; y: number; turn: number; tall: number; on: [down: number, off: number] | null };

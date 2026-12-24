@@ -320,6 +320,8 @@ Every sound in the house. **Sources** (decided in [#21](https://github.com/ellit
 | `letter-slide` | the letter slides out | 300 ms | paper slide |
 | `envelope-fold` | the letter folds on send | 400 ms | paper fold |
 | `mailbox-creak-close` | flap closes after send | shorter creak | |
+| `critter-wail` | PomodoroCritter's critter slides off its block ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 1.3 s | 1 | a small held "waaaah", wobbling as it dangles; synthesized (`scripts/synth-critter.py`) |
+| `critter-climb` | it climbs back up | 2.95 s | 1 | huffs, an "eep" as it slips, a ta-da, on the beats of the climb; synthesized |
 | `voice` | a talking object says a line ([#100](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/100)) | 130 ms, 8 variants | made-up syllables, synthesized (`scripts/synth-voice.py`); each speaker plays them at its own pitch |
 | `flag-clack` | the flag raises | 120 ms | felt on wood |
 | `train-chug-loop` | the engine runs its lap | loop | soft chug |

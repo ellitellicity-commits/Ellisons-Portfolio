@@ -29,9 +29,9 @@ export const blueprint: Blueprint = {
   ],
   built: [
     { title: 'Modelled in Blender', text: 'Everything in the room was made from scratch for this site, from the bed down to the smallest toy on the rug.' },
-    { title: 'The flat house', text: 'The first room you see is made of pictures rendered in Blender, stacked in layers, with real buttons and real text laid over them.' },
-    { title: 'The 3D room', text: 'The same models again, drawn live with three.js and React Three Fiber. Rapier works out the physics, so the toys can be thrown.' },
-    { title: 'Under the floorboards', text: 'React, TypeScript and Vite. Every word is also plain HTML, so the site can be read without any JavaScript.' },
+    { title: 'The Flat House', text: 'The first room you see is made of pictures rendered in Blender, stacked in layers, with real buttons and real text laid over them.' },
+    { title: 'The 3D Room', text: 'The same models again, drawn live with three.js and React Three Fiber. Rapier works out the physics, so the toys can be thrown.' },
+    { title: 'Under the Floorboards', text: 'React, TypeScript and Vite. Every word is also plain HTML, so the site can be read without any JavaScript.' },
   ],
   pictures: [
     { id: 'lamplit', caption: 'The house by lamplight', alt: 'The room in the evening: a bed under a plaid wall, a toy box on a checked rug, a bookcase with a small TV on it, and two red lamps glowing.' },
