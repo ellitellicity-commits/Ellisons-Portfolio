@@ -102,14 +102,9 @@ html[data-view='house'] body {
   position: absolute;
   z-index: 600;
   transform: translate(-50%, calc(-100% - 10px));
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
   font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
 }
 .house-label.is-below {
   transform: translate(-50%, 10px);
@@ -259,26 +254,7 @@ html[data-view='house'] body {
     font-size: 0.875rem;
   }
 }
-.btn-house {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: transparent;
-  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
-}
-.btn-house:hover {
-  background: var(--surface-pressed);
-}
-.btn-house:focus-visible {
-  outline-color: var(--focus);
-}
-.house-theme {
-  background: var(--surface);
-  border-color: transparent;
-  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
-}
-.house-theme .seg {
-  color: var(--ink);
-}
+/* the buttons, the light switch and the labels are wooden signs: signs.css */
 .room-settings {
   position: relative;
 }
@@ -638,11 +614,7 @@ html[data-view='house'] body {
 }
 .house-closeup-name {
   padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
   font: 800 0.8125rem/1.2 'Nunito', system-ui, sans-serif;
-  box-shadow: 0 1px 0 rgb(8 12 18 / 0.25);
 }
 .house-closeup-part:hover .house-closeup-name {
   transform: translateY(-2px);
@@ -939,12 +911,8 @@ html[data-room3d='on'] .leave-dialog[data-train] {
   bottom: 2%;
   transform: translateX(-50%);
   padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
   font: 800 1rem/1.2 'Nunito', system-ui, sans-serif;
   white-space: nowrap;
-  box-shadow: 0 1px 0 rgb(8 12 18 / 0.25);
 }
 .house-carousel-item:not([data-d='0']) .house-carousel-name {
   visibility: hidden;
@@ -958,8 +926,7 @@ html[data-room3d='on'] .leave-dialog[data-train] {
   width: 56px;
   height: 56px;
   padding: 0;
-  border-radius: 50%;
-  transform: translateY(-50%);
+  translate: 0 -50%;
 }
 .house-carousel-step.is-prev {
   left: max(12px, calc(50% - var(--card) * 0.5 - 140px));
@@ -978,9 +945,6 @@ html[data-room3d='on'] .leave-dialog[data-train] {
   z-index: 4;
   margin: 0;
   padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
   font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
   transform: translateX(-50%);
 }
@@ -1091,11 +1055,6 @@ html[data-outside] #loading .loading-status {
   z-index: 4;
   padding: 0;
   background: none;
-}
-.is-gallery .house-panel-bar .btn {
-  background: var(--surface);
-  border-color: transparent;
-  box-shadow: 0 6px 14px rgb(8 12 18 / 0.3);
 }
 /* over the blurred room the ring is seen in both lights: the lamp's glow, with a dark edge round it */
 .is-gallery .btn:focus-visible {
@@ -1247,9 +1206,6 @@ html[data-outside] #loading .loading-status {
 .photo-story-count {
   margin: 0;
   padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
   font: 800 0.875rem/1.2 'Nunito', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
