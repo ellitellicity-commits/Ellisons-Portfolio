@@ -807,10 +807,6 @@ function HouseShell() {
             ))}
           </p>
         </div>
-        {/* the first press, which lets the browser play: the whole window (enhance.ts) */}
-        <button type="button" className="tv-start" id="tv-start">
-          <span>{ui['tv.start']}</span>
-        </button>
         <div className="tv-menu">
           <button type="button" className="tv-button tv-go" id="tv-go">
             {ui['tv.go']}

@@ -5,8 +5,7 @@
 import art from '../generated/tv-loading.json';
 import { wake } from '../house/ctx';
 import { store } from '../state/store';
-export { hush, lay, play } from './puzzle';
-import { left } from './puzzle';
+export { hush, join, lay, play } from './puzzle';
 import { box, cornersAt, css, landing, through, warp } from './warp';
 
 const MS = 2100;
@@ -125,22 +124,8 @@ export function early() {
   const ctx = wake();
   if (ctx) void buffer('intro-music', ctx); // (made ready to play as well, which takes a moment)
 }
-/** Whether the browser lets the page be heard without a press (most don't, before the first). */
-export async function mayPlay() {
-  const ctx = wake();
-  for (let i = 0; ctx && ctx.state !== 'running' && i < 6; i++) await new Promise((r) => setTimeout(r, 50));
-  return !ctx || ctx.state === 'running';
-}
 
 const LOOP = (32 * 4 * 60) / 145; // s: 32 bars at 145 beats a minute, exactly; what the file has after that is padding
-/** Low under the puzzle, whose crashes are heard over it; up when it is whole. */
-function level(gain: AudioParam, ctx: BaseAudioContext, fade = 0.08) {
-  const now = ctx.currentTime, wait = left() / 1000;
-  gain.cancelScheduledValues(now).setTargetAtTime(wait ? 0.4 : 0.55, now, fade);
-  if (wait) gain.setTargetAtTime(0.55, now + wait + 0.5, 0.35);
-}
-/** The puzzle was made whole at once: so is the music. */
-export const up = () => playing && level(playing.gain.gain, playing.gain.context);
 let playing: { src: AudioBufferSourceNode; gain: GainNode } | null = null, wanted = false;
 export function music(on: boolean) {
   wanted = on;
@@ -148,7 +133,7 @@ export function music(on: boolean) {
   if (!ctx) return;
   if (!on) {
     if (ctx.state !== 'running') playing?.src.disconnect(); // (never heard: it doesn't start now to fade out)
-    playing?.gain.gain.cancelScheduledValues(ctx.currentTime).setTargetAtTime(0, ctx.currentTime, 0.1);
+    playing?.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
     playing?.src.stop(ctx.currentTime + 0.7);
     playing = null;
     delete document.documentElement.dataset.music;
@@ -159,7 +144,7 @@ export function music(on: boolean) {
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     Object.assign(src, { buffer: buf, loop: true, loopStart: 0, loopEnd: Math.min(LOOP, buf.duration) });
     gain.gain.value = 0;
-    level(gain.gain, ctx, 0.4); // (it fades in, from the press on)
+    gain.gain.setTargetAtTime(0.55, ctx.currentTime, 0.4); // (it fades in)
     src.connect(gain).connect(ctx.destination);
     src.start();
     playing = { src, gain };
@@ -170,12 +155,7 @@ export function music(on: boolean) {
   });
 }
 // a tab that is out of sight is silent
-document.addEventListener('visibilitychange', () => {
-  if (!playing) return;
-  const { gain, context } = playing.gain;
-  if (document.hidden) gain.cancelScheduledValues(context.currentTime).setTargetAtTime(0, context.currentTime, 0.1);
-  else level(gain, context), wake();
-});
+document.addEventListener('visibilitychange', () => playing?.gain.gain.setTargetAtTime(document.hidden ? 0 : 0.55, wake()!.currentTime, 0.1));
 
 /** As the camera leaves: it lands with it (scripts/synth-powerup.py). Muted, or not here in time: silence, never late. */
 export function fanfare() {
