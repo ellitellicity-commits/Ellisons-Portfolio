@@ -62,14 +62,15 @@ export async function lay(loading: HTMLElement) {
 }
 export function play() {
   for (const m of moves) m.play();
-  sounds();
+  ends = performance.now() + WHOLE;
+  join();
 }
 
 // ---------- what it sounds like: an old arcade's, made here from square waves and noise, so there is nothing to wait for.
-// In the key of the menu's music (E and A major), which plays under it.
-let out: GainNode | null = null, ends = 0;
-/** How long until it is whole, in ms: the music keeps low until then, so the pieces are heard over it. */
-export const left = () => Math.max(0, ends - performance.now());
+// In the key of the menu's music (E and A major), which follows it.
+let out: GainNode | null = null, ends = 0, heard = false;
+/** How long until it is whole, in ms. */
+const left = () => Math.max(0, ends - performance.now());
 /** Enough: the visitor has gone in, or (`ring`) had it made whole at once, which is heard as well. */
 export function hush(ring = false) {
   const early = left() > 250;
@@ -91,7 +92,6 @@ function instrument(ctx: AudioContext) {
   const grit = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate), d = grit.getChannelData(0);
   for (let i = 0, v = 0; i < d.length; i++) d[i] = v = i % 8 ? v : Math.random() < 0.5 ? -1 : 1;
   const voice = (src: OscillatorNode | AudioBufferSourceNode, at: number, long: number, loud: number) => {
-    if (at < ctx.currentTime) return;
     const g = ctx.createGain();
     g.gain.setValueAtTime(loud, at);
     g.gain.exponentialRampToValueAtTime(0.001, at + long);
@@ -102,6 +102,7 @@ function instrument(ctx: AudioContext) {
   return {
     gain,
     tone(at: number, from: number, to: number, long: number, loud: number) {
+      if (at < ctx.currentTime) return; // (over before it could be heard)
       const o = ctx.createOscillator();
       o.type = 'square';
       o.frequency.setValueAtTime(from, at);
@@ -109,6 +110,7 @@ function instrument(ctx: AudioContext) {
       voice(o, at, long, loud);
     },
     noise(at: number, rate: number, long: number, loud: number) {
+      if (at < ctx.currentTime) return;
       const n = ctx.createBufferSource();
       n.buffer = grit;
       n.playbackRate.value = rate;
@@ -129,17 +131,17 @@ function tada({ tone, noise }: Instrument, at: number) {
   [440, 659.3, 880, 1108.7].forEach((f) => tone(at + 0.28, f, f, 0.9, 0.12));
   [1760, 2217.5, 2637].forEach((f, i) => tone(at + 0.36 + i * 0.08, f, f, 0.12, 0.05));
 }
-function sounds() {
-  const ctx = store.getState().muted ? null : wake(), t0 = performance.now();
-  ends = t0 + WHOLE;
-  if (!ctx) return;
-  const all = instrument(ctx), { tone, noise } = all;
-  out = all.gain;
+/** Heard from now on, wherever it has got to: from the start if the browser lets the page play, else from the visitor's first
+ *  press. False if there is nothing to join: it is heard already, or whole. */
+export function join(): boolean {
+  const ctx = store.getState().muted || heard || !left() ? null : wake();
+  if (!ctx) return false;
   // (a browser takes a moment to let it play; the pieces don't wait for that)
   void Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 600))]).then(() => {
-    if (ctx.state !== 'running') return;
-    const zero = ctx.currentTime - (performance.now() - t0) / 1000;
-    tone(zero + 0.04, 220, 880, 0.16, 0.16); // the press itself
+    if (ctx.state !== 'running' || heard || !left()) return;
+    heard = true;
+    const all = instrument(ctx), { tone, noise } = all, zero = ctx.currentTime - (WHOLE - left()) / 1000;
+    out = all.gain;
     let homes = 0, bumps = 0;
     const steps = [0, 2, 4, 7, 9];
     for (const b of beats) {
@@ -156,4 +158,5 @@ function sounds() {
     tada(all, zero + WHOLE / 1000);
     document.documentElement.dataset.puzzle = 'heard';
   });
+  return true;
 }
