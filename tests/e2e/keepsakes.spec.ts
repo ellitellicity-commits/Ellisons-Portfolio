@@ -77,6 +77,68 @@ test('the folder on the door opens the blueprint: every place is numbered on it,
   await expect(page.locator('#main #blueprint')).toHaveCount(1); // the words are home again
 });
 
+const place = async (page: Page, name: string) => {
+  await fromIndex(page, 'The Blueprint');
+  await page.locator('.bp-popup').getByRole('link', { name, exact: true }).click();
+};
+
+test('a place on the blueprint is gone to by its own object, never the old panel (owner, 2026-12-24)', async ({ page }) => {
+  test.setTimeout(120_000);
+  const old = page.locator('.house-panel:not(.is-plate, .is-gallery)'), lid = object(page, /^Toy box/).first();
+  // the desk comes close, then its own thing opens; the folder box brings its folders
+  await enter(page);
+  for (const [name, by, popup] of [['Skills', '.house-closeup', '.lap-popup'], ['Education', '.house-closeup', '.pp-popup'], ['Achievements', '.house-closeup', '.tp-popup'], ['GitHub', '.house-carousel', '.house-carousel-card']] as const) {
+    await place(page, name); // (from the close-up of the one before: straight on to the next)
+    await expect(page.locator(popup).first(), name).toBeVisible({ timeout: 15000 });
+    await expect(page.locator(by), name).toHaveCount(1);
+    await expect(old, name).toHaveCount(0);
+    if (name !== 'GitHub') await page.keyboard.press('Escape');
+  }
+  await fromIndex(page, 'The Blueprint');
+  await expect(page.locator('.bp-places > li').nth(7)).toHaveAttribute('data-found', ''); // GitHub is found, with no folder opened yet
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.house-carousel')).toHaveCount(0);
+  // a toy: the box opens and they spill out, then it comes up; put back, it lies on the rug
+  await expect(lid).toHaveAttribute('aria-expanded', 'false');
+  await place(page, 'Projects');
+  await expect(page.locator('.bl-popup')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.house-layer.is-toy').first()).toBeAttached();
+  await page.keyboard.press('Escape');
+  await expect(object(page, /^Golazo26 block/)).toBeFocused();
+  await expect(lid).toHaveAttribute('aria-expanded', 'true');
+  await place(page, 'Research'); // the box is open already: it is not shut on the way
+  await expect(page.locator('.fl-popup')).toBeVisible({ timeout: 15000 });
+  await page.keyboard.press('Escape');
+  await expect(lid).toHaveAttribute('aria-expanded', 'true');
+  // Experience is the Runonrise folder, not a flask
+  await place(page, 'Experience');
+  await expect(page.locator('#runonrise')).toBeInViewport({ timeout: 25000 });
+  await expect(page.locator('.house-carousel')).toHaveCount(1);
+  await expect(page.locator('.fl-popup')).toHaveCount(0);
+});
+
+test('a press on the way to a place calls it off; under reduced motion it is there at once; a phone gets there too', async ({ page }) => {
+  test.setTimeout(90_000);
+  await enter(page);
+  await place(page, 'Projects');
+  await expect(page.locator('.house-layer.is-toy').first()).toBeAttached({ timeout: 15000 }); // they are in the air
+  await page.keyboard.press('Shift');
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.bl-popup')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    for (const [name, popup] of [['Hackathon Projects', '.pd-popup'], ['Skills', '.lap-popup'], ['Where it all began', '.fr-popup'], ['Contact', '.mb-popup']] as const) {
+      await page.goto('/?view=house');
+      await page.locator('#tv-go').click();
+      await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+      await place(page, name);
+      await expect(page.locator(popup), `${name} at ${size.width}`).toBeVisible({ timeout: 12000 });
+    }
+  }
+});
+
 test('a place on the blueprint takes the visitor there, and is ticked from then on', async ({ page }) => {
   test.setTimeout(90_000);
   await enter(page);
