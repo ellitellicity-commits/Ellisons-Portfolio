@@ -64,8 +64,11 @@ export async function pullBack(loading: HTMLElement, root: HTMLElement, onRoom: 
   let sounded = false;
   await new Promise<void>((done) => {
     let t = 0, last = performance.now();
+    const late = last + MS * 1.5;
     const step = (time: number) => {
-      t += (Math.min(50, Math.max(0, time - last)) * hurry) / MS; // (a slow moment holds it still, it never jumps)
+      // a slow moment holds it still, it never jumps; a machine that is slow all along keeps to the clock instead (at two
+      // frames a second it took twenty seconds)
+      t += (Math.min(time > late ? Infinity : 50, Math.max(0, time - last)) * hurry) / MS;
       last = time;
       frame(ease(clamp(t)));
       if (!sounded && t > 0.42) {
@@ -76,8 +79,8 @@ export async function pullBack(loading: HTMLElement, root: HTMLElement, onRoom: 
       else done();
     };
     requestAnimationFrame(step);
-    // a window left in the background gets no frames: it lands all the same
-    setTimeout(() => t < 1 && document.hidden && ((t = 1), frame(1), done()), MS * 2);
+    // no frames at all (a window left in the background), or hardly any: it lands all the same
+    setTimeout(() => t < 1 && ((t = 1), frame(1), done()), MS * 3);
   });
   loading.removeEventListener('pointerdown', faster);
   removeEventListener('keydown', faster);
