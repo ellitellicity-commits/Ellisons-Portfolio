@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { block, blockFrame, blockPose, FRAMES, heldBlock, LASTS, PART, props, RINGS, since, sinceUp, tippedBy, VIEW } from './block-intro';
 import type { BlockId } from './blocks';
-import { BOX, CRITTER, critterAt, FROM_CORNER, HOME } from './critter';
+import { BOX, cries, CRITTER, critterAt, FROM_CORNER, HOME } from './critter';
 import { FLY_MS } from './flask-pose';
 import Replay from './Replay';
 import { sound } from './sound';
@@ -53,9 +53,11 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, mood, art, al
     Object.assign(block, { id, began: play ? from : null, taken: from, rounds: { rings: play ? RINGS : null, stop: null } });
     setPlaying(play);
     let raf = 0, clock = 0, last = performance.now(), was = '', done = false;
+    if (id === 'block_pomodorocritter') sound.ready(['critter-wail', 'critter-climb']); // (here before it falls)
     const cue = [...cues];
     const look = (now: number) => {
       const t = since(now);
+      if (id === 'block_pomodorocritter' && !still()) for (const n of cries(sinceUp(last), sinceUp(now), block.rounds)) sound.play(n);
       clock += Math.min(100, now - last);
       last = now;
       while (cue.length && t !== Infinity && t >= cue[0]![0]) sound.play(cue.shift()![1]);
@@ -206,6 +208,7 @@ export default function BlockPopup({ id, cardId, t, label, vw, vh, mood, art, al
         <Replay
           key={`${id}${again}`}
           t={t}
+          of={id}
           className={vw / vh <= 0.8 ? 'is-across' : 'is-under'}
           style={vw / vh <= 0.8 ? undefined : { left: c.x, top: Math.min(c.y + c.side * 0.45, vh - 60) }}
           onClick={() => {

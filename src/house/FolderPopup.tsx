@@ -3,7 +3,8 @@
 // files on the left sheet, its README on the coloured one. The folder itself is the room's (src/room3d/folders.ts).
 // Where the window is too small for two sheets side by side, they fill it, one under the other.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { COVER_MS, FLY_MS, READABLE, SIDE_H, SIDE_W, held, liftMs, markOn, sheets } from './folder-place';
+import { createPortal } from 'react-dom';
+import { COVER_MS, FLY_MS, READABLE, SIDE_H, SIDE_W, held, liftMs, markOn, sheets, HERO } from './folder-place';
 import Pelari from './Pelari';
 import Replay from './Replay';
 import SailCutscene from './SailCutscene';
@@ -28,6 +29,7 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero =
   const root = useRef<HTMLDivElement>(null), slot = useRef<HTMLElement>(null);
   const [sails, setSails] = useState(() => hero && sailsDue());
   const [lit, setLit] = useState(false);
+  const [page, setPage] = useState<HTMLElement | null>(null); // the Runonrise folder's left page: where its intro's button goes
   const [wait, setWait] = useState(liftMs(hero) + FLY_MS); // ms until the sails start
   const there = liftMs(hero) + FLY_MS;
   useLayoutEffect(() => {
@@ -52,7 +54,14 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero =
     node.before(home);
     slot.current.append(node);
     if (files) files.open = true;
+    const by = node.querySelector('.rr-link'), again = document.createElement('span');
+    if (by) {
+      again.className = 'rr-again';
+      by.after(again);
+      setPage(again);
+    }
     return () => {
+      again.remove();
       if (files) files.open = was!;
       home.replaceWith(node);
     };
@@ -69,10 +78,12 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero =
       <button type="button" className="btn btn-house btn-small house-closeup-back fold-back" onClick={onClose}>
         {t('putBack')}
       </button>
-      {hero && lit && !sails && (
+      {/* inside the folder, on its left page (owner, 2026-12-23), in a colour of its own */}
+      {page && lit && !sails && createPortal(
         <Replay
           t={t}
-          className="is-beside"
+          of={HERO}
+          className="is-page"
           onClick={() => {
             root.current?.focus({ preventScroll: true }); // (the button goes)
             setLit(false);
@@ -80,7 +91,8 @@ export default function FolderPopup({ t, label, entryId, vw, vh, onClose, hero =
             setSails(true);
             onSeal(false);
           }}
-        />
+        />,
+        page,
       )}
       <Pages ref={slot as never} className="fold-pages plain-list" />
       {/* Pelari, Runonrise's mascot, sits on the open folder's top edge */}
