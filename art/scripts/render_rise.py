@@ -88,6 +88,8 @@ for m in bpy.data.materials:
     if m.name.startswith("MAT_rise_"):
         m["glow"] = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value
 for o in all_:
+    if o.name.endswith(("_hang", "_star")):  # (the title's: render_title.py)
+        continue
     if only and only not in o.name:
         continue
     seated("_sit_" in o.name)
