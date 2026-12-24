@@ -53,7 +53,7 @@ type SiteContent = {
   education: Education[];
   interests: [string, string, string, string, string];   // exactly 5, in order
   photos: PhotoEntry[];                      // exactly 5, from photos.config.ts
-  github: { featured: string[]; hidden: string[]; comingSoon: string[]; maxFolders: 12; folderStickers: Record<string, SkillId[]> };   // comingSoon: owner-marked unfinished repos
+  github: { featured: string[]; hidden: string[]; comingSoon: string[]; maxFolders: 11; folderStickers: Record<string, SkillId[]> };   // comingSoon: owner-marked unfinished repos
   contact: { prompt: string; fields: { name: string; email: string; message: string }; maxMessage: 1000 };
   badges: Record<'linkedin' | 'github', BrandBadge>;   // official marks, see "Brand badges" (#26)
   mailboxIcon: { label: string; file: `brand/${string}` };   // the owner's own envelope icon (#27)
@@ -257,7 +257,6 @@ Every skill on the resume, in its wording and grouping. "Used in" lists are deri
 | Golazo26 | Python, JavaScript, React, scikit-learn |
 | GraphTCR-Mamba-Manuscript | Graph-Mamba, TCR-Epitope Binding Prediction |
 | PomodoroCritter | Java, JavaScript |
-| Portfolio-Forge | JavaScript (revisit when the new build lands; it will be TypeScript) |
 | Folder box side | Git, GitHub |
 | EECS-GeneralLabs, Quiltify, Ellisons-Old-Portfolio, Bug-Finder-Sheet, Ironhold, aws-clf-study-guide | none |
 
@@ -438,12 +437,22 @@ Held back (never in the repo, the build or this file's data): two photos named i
 
 ---
 
+### The framed photo (owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125))
+
+`thunderhacks-win.jpg`, uncropped, on the wall above the bookcase; its own section, "Where it all began". The plaque is the owner's, word for word in docs/content-notes.md, and the build checks it. Nobody in the photo is named, in the alt text either.
+
+## The Blueprint (owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125))
+
+`content/blueprint.ts`: where each section is in the house, how the house was built, the title block and three pictures. The build checks that every place on it is a section (or LinkedIn) and that no section is left out.
+
+---
+
 ## GitHub (folder box)
 
 - **Account:** `ellitellicity-commits`
 - **Featured, in order (after the hero):** V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript ([#6](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/6))
-- **Hidden:** `ellitellicity-commits` (the profile README repo)
-- **Max folders:** 12 (the hero + 11 public repos as of 2026-12-02)
+- **Hidden:** `ellitellicity-commits` (the profile README repo); `Portfolio-Forge`, this site's own (owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)): it hangs on the front door instead, and the blueprint's title block links to its code
+- **Max folders:** 11 (the hero + 10 public repos as of 2026-12-23)
 - **Coming soon (owner, 2026-12-04, [#33](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/33)):** Ironhold, Quiltify. Their folders show the handwritten note "COMING SOON!" instead of the README excerpt and file tree (see [DESIGN.md](DESIGN.md#folder-box-data-model-and-interaction)). The owner edits this list by hand.
 - Repo names, descriptions, languages, README excerpts, folders and files come from GitHub at build time (see [ARCHITECTURE.md](ARCHITECTURE.md#folder-box-data-github)), never from this file.
 

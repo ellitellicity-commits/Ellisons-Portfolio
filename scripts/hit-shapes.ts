@@ -16,6 +16,7 @@
  * has moved, so its neighbours' margins have too).
  * --desk: only the desk as one object (owner, 2026-12-23): its shape, its button and its hover outline, from
  * `render_2d.py --only desk`. It is a part of the plate, so it has no picture of its own.
+ * --only <id>,<id>: the outlines of just these layers, added to the committed ones (new things in the room, #125).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -173,6 +174,15 @@ for (const artboard of ['desktop', 'phone'] as const) {
     // tap shape; whole numbers keep the layout small). The loader turns them into fractions.
     return poly && grow(simplify(poly), PAD * W).flatMap(([x, y]) => [Math.round((x / W) * 1e3), Math.round((y / H) * 1e3)]);
   };
+  if (process.argv.includes('--only')) {
+    for (const id of process.argv[process.argv.indexOf('--only') + 1]!.split(',')) {
+      const shape = manifest.layers[id] && (await traced(id));
+      if (shape) layout.shapes![id] = shape;
+    }
+    writeFileSync(layoutPath, JSON.stringify(layout));
+    console.log(`${artboard}: outlines added`);
+    continue;
+  }
   if (process.argv.includes('--desk')) {
     const src = join(raw, 'desk__C.png');
     const { rect } = JSON.parse(readFileSync(join(raw, 'desk.json'), 'utf8')) as { rect: Rect };

@@ -277,7 +277,7 @@ test.describe('2D house', () => {
     await expect(page.locator('.house-carousel-card[aria-current="true"]')).toBeFocused();
     await page.mouse.click(640, 780); // the blurred room under the carousel, nothing there
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.house-carousel-count')).toHaveText('2 / 12');
+    await expect(page.locator('.house-carousel-count')).toHaveText('2 / 11');
     await page.keyboard.press('Escape');
     await page.mouse.click(5, 400); // the room, off every object
     await page.keyboard.press('ArrowRight');
@@ -420,6 +420,8 @@ test.describe('2D house', () => {
     await expect(again).toHaveCount(0); // not while it plays
     await expect(again).toBeVisible({ timeout: 15000 });
     await expect(block).not.toHaveAttribute('data-playing', 'true');
+    // each in a colour of its own (owner, 2026-12-23)
+    const colour = () => again.evaluate((b) => getComputedStyle(b).backgroundColor), seen = new Set([await colour()]);
     await again.click();
     await expect(block).toHaveAttribute('data-playing', 'true');
     await expect(again).toHaveCount(0);
@@ -427,6 +429,7 @@ test.describe('2D house', () => {
     // another block plays its own; back at the first, that is not played a third time by itself
     await block.getByRole('button', { name: 'V.A.U.L.T' }).click();
     await expect(again).toBeVisible({ timeout: 15000 });
+    seen.add(await colour());
     await block.getByRole('button', { name: 'Golazo26' }).click();
     await expect(again).toBeVisible({ timeout: 2500 });
     await page.keyboard.press('Escape');
@@ -445,6 +448,8 @@ test.describe('2D house', () => {
     await expect(sails).toHaveCount(0, { timeout: 8000 });
     await expect(page.locator('.house-panel')).toHaveCount(0); // back where it was asked for
     await expect(again).toBeVisible();
+    seen.add(await colour());
+    expect(seen.size).toBe(3);
     await page.keyboard.press('ArrowRight'); // the other folders have no intro
     await expect(again).toHaveCount(0);
   });
@@ -517,17 +522,17 @@ test.describe('2D house', () => {
     const carousel = page.locator('.house-carousel');
     await expect(carousel).toBeVisible();
     await expect(page.locator('.house-art')).toHaveClass(/is-blurred/);
-    await expect(carousel.locator('.house-carousel-card')).toHaveCount(12);
+    await expect(carousel.locator('.house-carousel-card')).toHaveCount(11); // (Portfolio-Forge hangs on the front door: #125)
     await expect(page.locator('.house-objects')).toBeHidden();
     const middle = carousel.locator('.house-carousel-card[aria-current="true"]');
     await expect(middle).toBeFocused();
     await expect(middle).toContainText('Runonrise');
     await page.keyboard.press('ArrowRight');
-    await expect(carousel.locator('.house-carousel-count')).toHaveText('2 / 12');
+    await expect(carousel.locator('.house-carousel-count')).toHaveText('2 / 11');
     await carousel.getByRole('button', { name: 'Previous folder' }).click();
-    await expect(carousel.locator('.house-carousel-count')).toHaveText('1 / 12');
+    await expect(carousel.locator('.house-carousel-count')).toHaveText('1 / 11');
     // walk to Golazo26 and open it
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 11; i++) {
       if (/Golazo26/.test((await middle.textContent()) ?? '')) break;
       await carousel.getByRole('button', { name: 'Next folder' }).click();
     }
@@ -966,7 +971,7 @@ test.describe('2D house', () => {
     await page.keyboard.press('Enter');
     const index = page.getByRole('dialog', { name: 'All sections' });
     await expect(index).toBeVisible();
-    await expect(index.getByRole('link', { name: 'Projects', exact: true })).toBeFocused();
+    await expect(index.getByRole('link', { name: 'The Blueprint', exact: true })).toBeFocused(); // it says where all the others are (#125)
     await expect(index.getByRole('link')).toHaveCount(await page.locator('#main section[id]').count());
     await page.keyboard.press('Escape');
     await expect(index).toHaveCount(0);
@@ -1807,7 +1812,7 @@ test.describe('3D room (preview builds)', () => {
     });
     await expect.poll(far, slow).toBeGreaterThan(0.5);
     const tops = await page.locator('.house-closeup-part').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
-    expect(tops).toHaveLength(12);
+    expect(tops).toHaveLength(11);
     expect(new Set(tops).size).toBeLessThanOrEqual(4);
     await expect(folder.locator('.house-closeup-name')).toBeVisible();
     await folder.focus();
@@ -1843,6 +1848,7 @@ test.describe('3D room (preview builds)', () => {
     await pelari.click(slow);
     await expect(popup.locator('.pelari-says')).not.toBeEmpty(slow);
     await expect(popup.getByRole('link', { name: /Visit Runonrise/ })).toBeVisible();
+    await expect(popup.locator('.card-runonrise .rr-again').getByRole('button', { name: 'Play the intro again?' })).toBeVisible(); // inside it, on its left page (owner, 2026-12-23)
     await settled(popup);
     const heroAxe = await new AxeBuilder({ page }).include('.fold-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(heroAxe.violations).toEqual([]);
@@ -1892,6 +1898,36 @@ test.describe('3D room (preview builds)', () => {
     await expect.poll(() => shows('fine_flask_paper'), slow).toBe(false); // (put away in the next picture the room draws)
   });
 
+  test('in 3D the words wait for their own folder to be open, the last one still on its way back or not', async ({ page }) => {
+    test.setTimeout(240000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
+    await objectButton(page, /^Folder box/).focus();
+    await page.keyboard.press('Enter');
+    const slow = { timeout: 60000 };
+    await expect(page.locator('.house-closeup-part').first()).toBeFocused(slow);
+    for (const id of ['folder_02', 'folder_03', 'folder_05']) {
+      await page.locator(`.house-closeup-part[data-id="${id}"]`).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.fold-popup')).toBeVisible(slow);
+      // how far its cover still is from open (radians), at the moment its words come
+      const left = await page.evaluate(
+        () =>
+          new Promise<number>((done) => {
+            type Node = { rotation: { y: number }; parent: Node };
+            const scene = (window as unknown as { __room3d: { scene: { getObjectByName(n: string): Node } } }).__room3d.scene;
+            const look = () => (document.querySelector('.fold-popup')?.hasAttribute('data-lit') ? done(scene.getObjectByName('open_folder__cover').parent.rotation.y) : requestAnimationFrame(look));
+            look();
+          }),
+      );
+      expect(left, id).toBeLessThan(0.01);
+      await page.keyboard.press('Escape'); // and straight on to the next one
+    }
+  });
+
   test('the folder box stays open from one view to the other, each its own way: the carousel, the floating folders (#100)', async ({ page }) => {
     test.setTimeout(240000);
     await enter(page);
@@ -1900,7 +1936,7 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-carousel')).toBeVisible();
     await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
-    await expect(page.locator('.house-closeup.is-rows')).toBeVisible();
+    await expect(page.locator('.house-closeup.is-rows')).toBeVisible({ timeout: 30000 }); // (a slow machine draws the room first)
     await expect(page.locator('.house-carousel')).toHaveCount(0);
     await page.locator('.house-topbar').getByRole('button', { name: 'Flat house' }).click();
     await expect(page.locator('.house-carousel')).toBeVisible();

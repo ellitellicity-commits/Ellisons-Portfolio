@@ -1,0 +1,9 @@
+{
+  "id": "retainiq-win",
+  "file": "thunderhacks-win.jpg",
+  "width": 1600,
+  "height": 1200,
+  "src": "/photos/retainiq-win-1600.jpg",
+  "avif": "/photos/retainiq-win-1080.avif 1080w, /photos/retainiq-win-1600.avif 1600w",
+  "jpeg": "/photos/retainiq-win-1080.jpg 1080w, /photos/retainiq-win-1600.jpg 1600w"
+}

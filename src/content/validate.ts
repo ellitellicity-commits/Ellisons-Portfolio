@@ -13,6 +13,8 @@ export type Approved = {
   /** Each interest's approved note (#52), word for word; absent until the owner approves them. */
   interestNotes?: Record<string, string>;
   photoAllowlist: readonly string[];
+  /** The framed photo's plaque (#125), word for word. */
+  plaque: string;
 };
 
 const THUMB_IDS = ['ascent-title', 'ascent-play', 'forest-play', 'forest-menu', 'vault-card', 'retainiq-card'];
@@ -117,6 +119,18 @@ export function validateContent(input: unknown, approved: Approved): Result {
     }
   });
 
+  // The framed photo's plaque: word for word from docs/content-notes.md (#125).
+  if (site.framed.plaque !== approved.plaque) err('plaque-verbatim', 'site.framed.plaque', 'must equal the approved plaque in docs/content-notes.md exactly');
+
+  // The blueprint leads to every section once (but itself), and to the LinkedIn profile: nothing is left to hunt for.
+  const guided = site.blueprint.guide.map((g) => g.to as string);
+  for (const id of [...site.sections.map((s) => s.id as string).filter((id) => id !== 'blueprint'), 'linkedin'])
+    if (guided.filter((g) => g === id).length !== 1) err('blueprint-guide', 'site.blueprint.guide', `"${id}" must be on the plan exactly once`);
+  if (guided.length !== site.sections.length) err('blueprint-guide', 'site.blueprint.guide', 'leads somewhere that does not exist');
+  site.blueprint.pictures.forEach((p, i) => {
+    if (p.caption.trimEnd().endsWith('.')) err('caption-no-period', `site.blueprint.pictures[${i}].caption`, 'a caption never ends with a period');
+  });
+
   // Stickers.
   const skillIds = new Set(site.skills.map((s) => s.id));
   const stickerSets: [string, string[]][] = [
@@ -198,7 +212,7 @@ export function validateContent(input: unknown, approved: Approved): Result {
 }
 
 /** Pulls the approved About intro and Interests out of docs/content-notes.md. */
-export function parseContentNotes(md: string): { aboutIntro: string; interests: string[]; interestNotes: Record<string, string> } {
+export function parseContentNotes(md: string): { aboutIntro: string; interests: string[]; interestNotes: Record<string, string>; plaque: string } {
   const about = md.split('## About intro')[1]?.split('\n## ')[0] ?? '';
   const quote = about.split('\n').find((l) => l.startsWith('> '));
   const interestsBlock = md.split('## Interests')[1]?.split('\n## ')[0] ?? '';
@@ -211,5 +225,6 @@ export function parseContentNotes(md: string): { aboutIntro: string; interests: 
     const m = /^- \*\*(.+?):\*\* (.+)$/.exec(l.trim());
     if (m) interestNotes[m[1]!] = m[2]!;
   }
-  return { aboutIntro: quote ? quote.slice(2).trim() : '', interests, interestNotes };
+  const plaque = (md.split('## Framed photo')[1]?.split('\n## ')[0] ?? '').split('\n').find((l) => l.startsWith('> '));
+  return { aboutIntro: quote ? quote.slice(2).trim() : '', interests, interestNotes, plaque: plaque ? plaque.slice(2).trim() : '' };
 }

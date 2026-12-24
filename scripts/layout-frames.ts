@@ -12,6 +12,9 @@
  * a new render is cropped anew: they take their new place, and keep everything else. So does the V.A.U.L.T.
  * block, which was moved off the photo prints, and what stood in the light from the doorway (render-door-2d.sh, #101).
  *
+ * New things in the room (Step 6, #125): --new <id>,<id> adds their layers, as near as their own depth puts them among
+ * the layers already there. Their tap outlines: scripts/hit-shapes.ts --only <id>,<id>.
+ *
  * The photo prints' old placeholder fan (#42) is taken out: the neat stack takes its place.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,6 +24,7 @@ const GONE = 'photo_prints__fanned';
 const AGAIN = /^(controller__(rest|pressed)|block_vault__rest)$/;
 // layers rendered again just now (render-door-2d.sh): npx tsx scripts/layout-frames.ts --again daylight:<id>,<id> lamplit:<id>
 const now = new Map(process.argv.slice(2).filter((a) => a.includes(':')).map((a) => [a.split(':')[0]!, a.split(':')[1]!.split(',')]));
+const fresh = new Set(process.argv.includes('--new') ? process.argv[process.argv.indexOf('--new') + 1]!.split(',') : []);
 type Layers = Record<string, { rect: number[]; z: number; cov?: 1 }>;
 
 for (const artboard of ['desktop', 'phone']) {
@@ -32,10 +36,17 @@ for (const artboard of ['desktop', 'phone']) {
     const from = `art/exports/house2d/${artboard}/${mood}/layers.json`;
     if (!existsSync(from)) continue;
     delete layers[GONE];
-    const made = (JSON.parse(readFileSync(from, 'utf8')) as { layers: Record<string, { rect: number[] }> }).layers;
+    const made = (JSON.parse(readFileSync(from, 'utf8')) as { layers: Record<string, { rect: number[]; depth: number }> }).layers;
     for (const [id, l] of Object.entries(made)) {
       const rect = l.rect.map((v, i) => +(v / (i % 2 ? h : w)).toFixed(4));
       if (id === GONE) continue; // (still in the old exports)
+      if (fresh.has(id)) {
+        // the nearest of the layers that lie farther away than it does
+        const behind = Object.entries(made).filter(([k, m]) => layers[k] && !fresh.has(k) && m.depth > l.depth).sort((a, b) => a[1].depth - b[1].depth)[0];
+        layers[id] = { rect, z: behind ? layers[behind[0]]!.z : 0, cov: 1 };
+        n++;
+        continue;
+      }
       if ((AGAIN.test(id) || now.get(mood)?.includes(id)) && layers[id]) layers[id].rect = rect;
       const group = FRAME.exec(id)?.[1];
       if (!group) continue;

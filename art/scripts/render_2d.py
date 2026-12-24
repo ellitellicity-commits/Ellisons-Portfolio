@@ -126,8 +126,12 @@ GROUPS = {
     # the welcome note on the wall (#46; owner 2026-12-12): its own layer, so the page can lift it off
     # the wall when the note pops out (build_wall_note.py)
     "welcome_note": members(["wall_sign__welcome_note"]),
+    # Step 6 (#125): the folder on the front door, the framed photo and the TV (build_keepsakes.py)
+    **{k: members([k]) for k in ("door_folder", "photo_frame", "tv")},
     **{t: members([t]) for t in TOYS},
 }
+# the TV shows the island as it is outside: by night in the lamplit room, by day in daylight
+bpy.data.objects["tv__screen"].data.materials[0] = bpy.data.materials["MAT_keep_screen_" + ("night" if MOOD == "lamplit" else "day")]
 # The front door is shut and only a part of the room (owner, 2026-12-22, #101): it is in the plate, with no layer.
 # #76: the engine runs on the track and through the tunnel hill, so its frames are rendered with the
 # bridge in the scene (W) and the bridge held out of its coverage (C): the hill hides it in the tunnel
@@ -451,7 +455,8 @@ def shuffled(k):
     return apply
 
 
-FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12)]]
+# (folder_04, this site's own, hangs on the front door instead: owner, 2026-12-23, #125, retire_forge_folder.py)
+FOLDERS = ["folder_00_runonrise", *[f"folder_{i:02d}" for i in range(1, 12) if i != 4]]
 
 # #76: one lap of the oval in 24 even steps (k = 24 is the parked engine again), the house's choppy
 # held-frame style. Inside the tunnel the hill hides it (the coverage pass holds out the hill).
@@ -526,6 +531,9 @@ LAYERS = [
     # the lap (#76): the engine at 23 points round the loop, then parked again
     *[("engine", f"path_{k:02d}", engine_at(k)) for k in range(1, ENGINE_STEPS)],
     ("welcome_note", "rest", None),
+    ("door_folder", "rest", None),
+    ("photo_frame", "rest", None),
+    ("tv", "rest", None),
     *[(t, "rest", None) for t in TOYS],
     # the building blocks (Step 5, object 2): half way up and up, on a click; on hover, the flood
     # blocks' tide. The two dials turn only in the 3D room: at this size a turned vault dial changes
@@ -666,7 +674,7 @@ if not SKIP_PLATE:
 if REFERENCE:
     default = set().union(*(GROUPS[g] for g in ("toybox", "mailbox", "folder_box", "trophy_shelf",
                                                  "papers_education", "papers_interests", "desk_laptop",
-                                                 "bridge", "engine")))
+                                                 "bridge", "engine", "door_folder", "photo_frame", "tv")))
     set_visible(default)
     render_region(f"{OUT}/reference.png", None)
 
