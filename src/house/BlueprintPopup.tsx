@@ -54,8 +54,10 @@ export default function BlueprintPopup({ t, title, onGo, onClose }: Props) {
       e.preventDefault();
       go.current(to);
     };
-    const point = (e: Event) => setHot(placeOf(e));
-    const off = () => setHot(focused());
+    let mine: string | null = null;
+    const point = (e: Event) => setHot((mine = placeOf(e)));
+    // (the mouse gone straight from the list onto a number: the number is told first, and stays lit)
+    const off = () => setHot((h) => (h === mine ? focused() : h));
     at.addEventListener('click', click);
     at.addEventListener('pointerover', point);
     at.addEventListener('pointerleave', off);
