@@ -23,19 +23,20 @@
   "toy-prints.glb": 132,
   "toybox.glb": 394,
   "trophies.glb": 502,
-  "lightmaps/glossmap_props_daylight.ktx2": 725,
-  "lightmaps/glossmap_props_lamplit.ktx2": 734,
-  "lightmaps/glossmap_shell_daylight.ktx2": 633,
-  "lightmaps/glossmap_shell_lamplit.ktx2": 682,
-  "lightmaps/lightmap_props_daylight.ktx2": 1765,
-  "lightmaps/lightmap_props_lamplit.ktx2": 2049,
-  "lightmaps/lightmap_shell_daylight.ktx2": 1674,
-  "lightmaps/lightmap_shell_lamplit.ktx2": 1957,
+  "lightmaps/glossmap_props_daylight.ktx2": 726,
+  "lightmaps/glossmap_props_lamplit.ktx2": 735,
+  "lightmaps/glossmap_shell_daylight.ktx2": 635,
+  "lightmaps/glossmap_shell_lamplit.ktx2": 684,
+  "lightmaps/lightmap_props_daylight.ktx2": 1775,
+  "lightmaps/lightmap_props_lamplit.ktx2": 2061,
+  "lightmaps/lightmap_shell_daylight.ktx2": 1684,
+  "lightmaps/lightmap_shell_lamplit.ktx2": 1967,
   "outside/outside_door_daylight.ktx2": 206,
   "outside/outside_door_lamplit.ktx2": 167,
   "outside/outside_window_daylight.ktx2": 29,
   "outside/outside_window_lamplit.ktx2": 17,
-  "lights.glb": 26
+  "lights.glb": 26,
+  "keepsakes.glb": 940
  },
  "lightmaps": {
   "shell_lamplit": {
@@ -326,57 +327,90 @@
  "places": {
   "rug": {
    "drawn": {
-    "lamplit": 0.5071,
-    "daylight": 0.2829
+    "lamplit": 0.5074,
+    "daylight": 0.284
    },
    "lamp": [
-    0.2783,
-    0.2347,
-    0.1849
+    0.2803,
+    0.2373,
+    0.1823
    ]
   },
   "desk": {
    "drawn": {
-    "lamplit": 0.8057,
-    "daylight": 0.0809
+    "lamplit": 0.8129,
+    "daylight": 0.0846
    },
    "lamp": [
-    0.7429,
-    0.6396,
-    0.5239
+    0.7334,
+    0.6333,
+    0.5269
    ]
   },
   "shelf": {
    "drawn": {
-    "lamplit": 0.6318,
-    "daylight": 0.1158
+    "lamplit": 0.6445,
+    "daylight": 0.1143
    },
    "lamp": [
-    1.0723,
-    0.9219,
-    0.7495
+    1.0811,
+    0.9253,
+    0.751
    ]
   },
   "folder_box": {
    "drawn": {
-    "lamplit": 0.5615,
-    "daylight": 0.1198
+    "lamplit": 0.5595,
+    "daylight": 0.1211
    },
    "lamp": [
-    0.1559,
-    0.107,
-    0.0721
+    0.1537,
+    0.1061,
+    0.0736
    ]
   },
   "door": {
    "drawn": {
-    "lamplit": 0.5103,
-    "daylight": 0.275
+    "lamplit": 0.5135,
+    "daylight": 0.2766
    },
    "lamp": [
-    0.177,
-    0.1422,
-    0.1094
+    0.1823,
+    0.1466,
+    0.1125
+   ]
+  },
+  "wall": {
+   "drawn": {
+    "lamplit": 0.442,
+    "daylight": 0.0778
+   },
+   "lamp": [
+    0.5601,
+    0.4761,
+    0.3826
+   ]
+  },
+  "case": {
+   "drawn": {
+    "lamplit": 0.4979,
+    "daylight": 0.2458
+   },
+   "lamp": [
+    0.2375,
+    0.202,
+    0.1592
+   ]
+  },
+  "front": {
+   "drawn": {
+    "lamplit": 0.5097,
+    "daylight": 0.2633
+   },
+   "lamp": [
+    0.2307,
+    0.1879,
+    0.142
    ]
   }
  }
