@@ -41,10 +41,10 @@ if (__PF_PLAIN_PARAM__) html.dataset.preview = ''; // preview and dev builds: th
 // how many times someone visits"). Its pictures are preloaded first, before anything else.
 if (route.view === 'house') {
   html.dataset.loading = '';
-  // a skip in the first instant, before the page's own script is here to take it (enhance.ts)
+  // "Let's go!" in the first instant, before the page's own script is here to take it (enhance.ts)
   const early = (e: Event) => {
-    const key = (e as KeyboardEvent).key;
-    if (key ? key === 'Escape' : (e.target as Element).id !== 'tv-sound') html.dataset.skip = '';
+    const key = (e as KeyboardEvent).key, id = (e.target as Element).id;
+    if (key ? /^(Escape|Enter| )$/.test(key) && !/^tv-/.test(id) : id === 'tv-go') html.dataset.skip = '';
   };
   addEventListener('click', early);
   addEventListener('keydown', early);

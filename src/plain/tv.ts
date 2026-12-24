@@ -11,7 +11,7 @@ const MS = 2100;
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
-let corner: Promise<HTMLImageElement | null> | null = null;
+const corners = new Map<string, Promise<HTMLImageElement | null>>();
 /** The corner of the room round the TV, fetched while the island shows. */
 export function ready(theme: string) {
   const load = (type: string) =>
@@ -21,14 +21,33 @@ export function ready(theme: string) {
       img.src = `/art/loading/tv/room_${theme}.${type}?v=${art.v}`;
       img.decode().then(() => ok(img), no);
     });
-  corner ??= load('avif').catch(() => load('webp')).catch(() => null);
+  if (reduced()) return Promise.resolve(null); // (one fades into the other)
+  if (!corners.has(theme)) corners.set(theme, load('avif').catch(() => load('webp')).catch(() => null));
+  return corners.get(theme)!;
 }
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Out of the TV and into the room. False if its picture isn't here (the old dissolve does it then). */
-export async function pullBack(loading: HTMLElement, root: HTMLElement, onRoom: () => void): Promise<boolean> {
-  const img = await Promise.race([corner, new Promise<null>((r) => setTimeout(() => r(null), 1200))]);
+export const pullBack = (loading: HTMLElement, root: HTMLElement) => move(loading, root, document.documentElement.dataset.theme!, true);
+/** From the room into the TV, the same way back. False if the room has no TV in sight, or its picture isn't here. */
+export async function pushIn(loading: HTMLElement, root: HTMLElement, theme: string) {
+  if (!landing(root.querySelector('.house-stage')?.getBoundingClientRect() ?? null, innerWidth, innerHeight).room) return false;
+  const went = await move(loading, root, theme, false);
+  tidy(loading);
+  return went;
+}
+/** As it was before the camera moved. */
+export function tidy(loading: HTMLElement) {
+  loading.querySelector('.tv-room')?.remove();
+  loading.querySelector('.tv-picture')?.removeAttribute('style');
+}
+
+async function move(loading: HTMLElement, root: HTMLElement, theme: string, out: boolean): Promise<boolean> {
+  const img = await Promise.race([ready(theme), new Promise<null>((r) => setTimeout(() => r(null), 1200))]);
   const picture = loading.querySelector<HTMLElement>('.tv-picture');
   if (!img || !picture) return false;
+  const html = document.documentElement;
+  if (!out) html.dataset.loading = 'out'; // (there to be measured; it is put in its place before it is seen)
   const stageEl = root.querySelector<HTMLElement>('.house-stage');
   const w = innerWidth, h = innerHeight;
   const { stage, room } = landing(stageEl?.getBoundingClientRect() ?? null, w, h);
@@ -40,10 +59,10 @@ export async function pullBack(loading: HTMLElement, root: HTMLElement, onRoom: 
   const wide = Math.min(img.naturalWidth, 1400), high = (wide * img.naturalHeight) / img.naturalWidth;
   Object.assign(img.style, { width: `${wide}px`, height: `${high}px` });
   img.className = 'tv-room';
+  img.style.opacity = out ? '1' : '0';
   img.setAttribute('aria-hidden', 'true');
   loading.insertBefore(img, picture);
   const region = box(stage.left + x0 * stage.width, stage.top + y0 * stage.height, (x1 - x0) * stage.width, (y1 - y0) * stage.height);
-  const html = document.documentElement;
   html.dataset.loading = room ? 'out' : 'near';
 
   const frame = (u: number) => {
@@ -56,12 +75,11 @@ export async function pullBack(loading: HTMLElement, root: HTMLElement, onRoom: 
     if (room && stageEl) stageEl.style.transform = u < 1 ? css(warp(box(0, 0, stage.width, stage.height), box(stage.left, stage.top, stage.width, stage.height).map((c) => through(m, c)).map(([x, y]) => [x - stage.left, y - stage.top] as const))) : '';
   };
   Object.assign(picture.style, { left: '0', top: '0', width: `${p.width}px`, height: `${p.height}px`, margin: '0' });
-  frame(0);
+  frame(out ? 0 : 1);
   let hurry = 1; // a click or a key on the way: the rest goes quickly
   const faster = () => (hurry = 4);
   loading.addEventListener('pointerdown', faster);
   addEventListener('keydown', faster);
-  let sounded = false;
   await new Promise<void>((done) => {
     let t = 0, last = performance.now();
     const late = last + MS * 1.5;
@@ -70,17 +88,15 @@ export async function pullBack(loading: HTMLElement, root: HTMLElement, onRoom: 
       // frames a second it took twenty seconds)
       t += (Math.min(time > late ? Infinity : 50, Math.max(0, time - last)) * hurry) / MS;
       last = time;
-      frame(ease(clamp(t)));
-      if (!sounded && t > 0.42) {
-        sounded = true;
-        onRoom();
-      }
+      const u = ease(clamp(t));
+      frame(out ? u : 1 - u);
+      if (!out) img.style.opacity = String(clamp(t * 8)); // (over the room it is a sharper picture of)
       if (t < 1) requestAnimationFrame(step);
       else done();
     };
     requestAnimationFrame(step);
     // no frames at all (a window left in the background), or hardly any: it lands all the same
-    setTimeout(() => t < 1 && ((t = 1), frame(1), done()), MS * 3);
+    setTimeout(() => t < 1 && ((t = 1), frame(out ? 1 : 0), done()), MS * 3);
   });
   loading.removeEventListener('pointerdown', faster);
   removeEventListener('keydown', faster);
@@ -88,31 +104,75 @@ export async function pullBack(loading: HTMLElement, root: HTMLElement, onRoom: 
   return true;
 }
 
-// ---------- the harp (owner: "more of a harp playing once it is done loading, just that") ----------
-let harp: Promise<AudioBuffer | null> | null = null;
-/** "Sound on" was pressed: the harp is fetched, and plays when the room appears. */
-export function tune() {
-  const ctx = wake();
+// ---------- its sounds (owner, 2026-12-23): arcade music while the menu is open, once it is asked for, and a fanfare on the way out
+const ext = () => (new Audio().canPlayType('audio/webm; codecs="opus"') ? 'webm' : 'm4a');
+const files = new Map<string, Promise<ArrayBuffer | null>>(), buffers = new Map<string, Promise<AudioBuffer | null>>();
+const file = (name: string) => {
+  if (!files.has(name)) files.set(name, fetch(`/audio/${name}.${ext()}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+  return files.get(name)!;
+};
+const buffer = (name: string, ctx: AudioContext) => {
+  if (!buffers.has(name)) buffers.set(name, file(name).then((b) => b && ctx.decodeAudioData(b)).catch(() => null));
+  return buffers.get(name)!;
+};
+/** The fanfare's file, once the house is in: it is short, and has to be there at the press. */
+export const warm = () => void (store.getState().muted || file('intro-powerup'));
+
+const LOOP = (32 * 4 * 60) / 145; // s: 32 bars at 145 beats a minute, exactly; what the file has after that is padding
+let playing: { src: AudioBufferSourceNode; gain: GainNode } | null = null, wanted = false;
+export function music(on: boolean) {
+  wanted = on;
+  const ctx = on || playing ? wake() : null;
   if (!ctx) return;
-  const ext = new Audio().canPlayType('audio/webm; codecs="opus"') ? 'webm' : 'm4a';
-  harp ??= fetch(`/audio/harp-welcome.${ext}`)
-    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-    .then((b) => ctx.decodeAudioData(b))
-    .catch(() => null);
+  if (!on) {
+    playing?.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+    playing?.src.stop(ctx.currentTime + 0.7);
+    playing = null;
+    delete document.documentElement.dataset.music;
+    return;
+  }
+  void buffer('intro-music', ctx).then((buf) => {
+    if (!buf || !wanted || playing || store.getState().muted) return;
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    Object.assign(src, { buffer: buf, loop: true, loopStart: 0, loopEnd: Math.min(LOOP, buf.duration) });
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(0.55, ctx.currentTime, 0.12);
+    src.connect(gain).connect(ctx.destination);
+    src.start();
+    playing = { src, gain };
+    document.documentElement.dataset.music = 'on';
+  });
 }
-/** As the room appears. Not here yet, or muted: silence, never late. */
-export function playHarp() {
-  const ctx = harp && !store.getState().muted ? wake() : null;
+// a tab that is out of sight is silent
+document.addEventListener('visibilitychange', () => playing?.gain.gain.setTargetAtTime(document.hidden ? 0 : 0.55, wake()!.currentTime, 0.1));
+
+/** As the camera leaves: it lands with it (scripts/synth-powerup.py). Muted, or not here in time: silence, never late. */
+export function fanfare() {
+  const ctx = store.getState().muted ? null : wake();
   if (!ctx) return;
   const by = performance.now() + 250;
-  void harp!.then((buf) => {
+  void buffer('intro-powerup', ctx).then((buf) => {
     if (!buf || performance.now() > by || store.getState().muted) return;
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = buf;
+    gain.gain.value = 0.8;
     src.connect(gain).connect(ctx.destination);
     src.start();
-    const off = store.subscribe((s) => s.muted && gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03));
-    src.onended = off;
-    document.documentElement.dataset.harp = 'played';
+    src.onended = store.subscribe((s) => s.muted && gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03));
+    document.documentElement.dataset.fanfare = 'played';
   });
+}
+/** The set's switch: a square wave that falls away, or comes back. */
+export function click(on: boolean) {
+  const ctx = store.getState().muted ? null : wake();
+  if (!ctx) return;
+  const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime;
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(on ? 220 : 880, t);
+  osc.frequency.exponentialRampToValueAtTime(on ? 880 : 70, t + 0.28);
+  gain.gain.setValueAtTime(0.05, t);
+  gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.32);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start();
+  osc.stop(t + 0.34);
 }

@@ -59,6 +59,8 @@ export type HouseState = {
   lamp: boolean;
   /** the inviting rattle: odd while the lid is lifted */
   rattle: number;
+  /** the main menu shows over the room: it rests, and goes on where it was */
+  away?: boolean;
 };
 
 /** Which of these objects is under this point of the window (null: none), by the real things in the room. */
@@ -103,6 +105,7 @@ export default function Room3D(props: Room3DProps) {
   return (
     <Canvas
       className="room3d-canvas"
+      frameloop={props.house.away ? 'never' : 'always'}
       dpr={[1, 2]}
       resize={{ offsetSize: true }} // its own size, not the one it is seen at while the camera leaves the loading screen's TV (#125)
       gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
