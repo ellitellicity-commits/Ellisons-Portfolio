@@ -1,0 +1,6 @@
+VSCO 2: Community Edition, the harp (Strings/Harp/KSHarp_*.wav)
+by Versilian Studios / Sam Gossner, with Simon Dalzell (Ivy Audio)
+https://github.com/sgossner/VSCO-2-CE (homepage: http://vis.versilstudios.net/vsco-community.html)
+License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), as its LICENSE file says (checked 2026-12-23).
+Its Readme: "You are permitted to use these samples for ANY purpose", with a credit and a link asked for (given on /credits)
+and the samples not to be sold on their own. The flourish itself was put together for this site by scripts/make-harp.py.
