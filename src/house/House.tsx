@@ -840,19 +840,19 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const opened = useRef(false);
   const cancelInvite = useRef(() => {});
 
-  // warm the frames the house will need, once it is idle
+  // warm the frames the house will need, as soon as its first pictures are in: a visitor who skips the island may open
+  // the box in the first second (#125)
   useEffect(() => {
-    const go = () => {
-      void loadToyMotion().then((m) => (cancelInvite.current = m.invite(setRattle, opened, () => sound.hover('toybox'))));
-      for (const l of Object.values(layers)) if (l.group === 'toybox' || TOY_GROUPS.has(l.group)) preload(l.file, width);
-    };
-    const id = setTimeout(go, 1500);
+    if (!ready) return;
+    for (const l of Object.values(layers)) if (l.group === 'toybox' || TOY_GROUPS.has(l.group)) preload(l.file, width);
+    void loadToyMotion();
+    const id = setTimeout(() => void loadToyMotion().then((m) => (cancelInvite.current = m.invite(setRattle, opened, () => sound.hover('toybox')))), 4000);
     return () => {
       clearTimeout(id);
       cancelInvite.current();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mood, width]);
+  }, [mood, width, ready]);
 
   // Escape closes the panel and returns focus
   useEffect(() => {
