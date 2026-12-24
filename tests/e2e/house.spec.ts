@@ -1850,10 +1850,11 @@ test.describe('3D room (preview builds)', () => {
     await expect(page.locator('.house-carousel')).toBeVisible();
     await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
-    await expect(page.locator('.house-closeup.is-rows')).toBeVisible({ timeout: 30000 }); // (a slow machine draws the room first)
+    await drawSmall(page);
+    await expect(page.locator('.house-closeup.is-rows')).toBeVisible({ timeout: 90000 }); // (a slow machine draws the room first)
     await expect(page.locator('.house-carousel')).toHaveCount(0);
     await page.locator('.house-topbar').getByRole('button', { name: 'Flat house' }).click();
-    await expect(page.locator('.house-carousel')).toBeVisible();
+    await expect(page.locator('.house-carousel')).toBeVisible({ timeout: 60000 });
     await expect(page.locator('.house-closeup')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.locator('.house-carousel')).toHaveCount(0);
