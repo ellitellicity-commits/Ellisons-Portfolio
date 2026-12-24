@@ -58,9 +58,10 @@ async function begin() {
   if (begun) return;
   if (!m || reducedMotion()) return start();
   m.early();
-  for (let i = 0; !('tv' in html.dataset) && i < 60; i++) await new Promise((r) => setTimeout(r, 50)); // (its picture; 3 s at most)
+  // (its picture; without it, or after 3 s, the menu comes without a puzzle)
+  await Promise.race([m.lay(loading).catch(() => undefined), new Promise((r) => setTimeout(r, 3000))]);
   if (begun) return;
-  m.lay(loading);
+  if (!$('.tv-puzzle.is-laid')) return start();
   if (store.getState().muted || (await m.mayPlay())) return start();
   if (!begun) html.dataset.gate = '';
 }
