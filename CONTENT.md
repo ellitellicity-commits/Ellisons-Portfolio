@@ -514,7 +514,6 @@ No email address or phone number is shown anywhere.
 | `photos.count` | Photo {n} of {total} (under the pile, read out as it changes; new 2026-12-12, **for the owner's OK**) |
 | `sign` (loading) | Ellison's House, 1.3KM Away |
 | `tv.title`, `tv.go` | Ellison's House / Let's go! (the main menu; the owner's words, 2026-12-23, #125) |
-| `tv.leave`, `tv.bye`, `tv.byeHint`, `tv.on` | Leave / Thanks for stopping by! / You can close this tab now. / Turn the TV back on (new 2026-12-23, #125, **for the owner's OK**) |
 | `label.tv`, `mainMenu` | TV · Main menu / Main menu (new 2026-12-23, #125, **for the owner's OK**) |
 | `loading` / `loaded` | Loading / Loaded |
 | `loadFailed` / `tryAgain` | The house didn't load. Here is everything as plain text. / Try again (proposed for #40; owner to approve in the Step 3 PR) |

@@ -810,27 +810,15 @@ function HouseShell() {
           <button type="button" className="tv-button tv-go" id="tv-go">
             {ui['tv.go']}
           </button>
-          <div className="tv-row">
-            <button type="button" className="tv-button" id="tv-sound" aria-pressed="false">
-              {ui['sound.on']}
-            </button>
-            <button type="button" className="tv-button" id="tv-leave">
-              {ui['tv.leave']}
-            </button>
-          </div>
+          <button type="button" className="tv-button" id="tv-sound" aria-pressed="false">
+            {ui['sound.on']}
+          </button>
           <p className="loading-status" role="status" id="loading-status">
             {ui.loading}
           </p>
         </div>
         <div className="progress" aria-hidden="true">
           <div className="progress-line" id="loading-progress"></div>
-        </div>
-        <div className="tv-bye" id="tv-bye" hidden>
-          <p className="tv-thanks">{ui['tv.bye']}</p>
-          <p>{ui['tv.byeHint']}</p>
-          <button type="button" className="tv-button" id="tv-on">
-            {ui['tv.on']}
-          </button>
         </div>
       </div>
       <div id="house-root" hidden></div>

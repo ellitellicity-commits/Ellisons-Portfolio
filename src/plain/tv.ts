@@ -162,17 +162,3 @@ export function fanfare() {
     document.documentElement.dataset.fanfare = 'played';
   });
 }
-/** The set's switch: a square wave that falls away, or comes back. */
-export function click(on: boolean) {
-  const ctx = store.getState().muted ? null : wake();
-  if (!ctx) return;
-  const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime;
-  osc.type = 'square';
-  osc.frequency.setValueAtTime(on ? 220 : 880, t);
-  osc.frequency.exponentialRampToValueAtTime(on ? 880 : 70, t + 0.28);
-  gain.gain.setValueAtTime(0.05, t);
-  gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.32);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start();
-  osc.stop(t + 0.34);
-}
