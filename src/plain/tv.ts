@@ -125,6 +125,7 @@ export function music(on: boolean) {
   const ctx = on || playing ? wake() : null;
   if (!ctx) return;
   if (!on) {
+    if (ctx.state !== 'running') playing?.src.disconnect(); // (never heard: it doesn't start now to fade out)
     playing?.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
     playing?.src.stop(ctx.currentTime + 0.7);
     playing = null;
@@ -140,7 +141,10 @@ export function music(on: boolean) {
     src.connect(gain).connect(ctx.destination);
     src.start();
     playing = { src, gain };
-    document.documentElement.dataset.music = 'on';
+    // (it says so once it can be heard)
+    const heard = () => void (playing?.src === src && ctx.state === 'running' && (document.documentElement.dataset.music = 'on'));
+    ctx.addEventListener('statechange', heard);
+    heard();
   });
 }
 // a tab that is out of sight is silent

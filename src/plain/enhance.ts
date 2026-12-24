@@ -50,11 +50,15 @@ let tv: Promise<typeof import('./tv') | null> | null = null;
 const theTv = () => (tv ??= import('./tv').catch(() => null));
 const html = document.documentElement;
 
-/** The menu's music. Sound is on unless the visitor turned it off (owner, 2026-12-23), but browsers keep a page silent until
- *  its first click or key: the music starts with that one, whatever it is. */
-function setMusic(on: boolean) {
+/** The puzzle is whole (loading.css). */
+const whole = () => Promise.all($('.tv-puzzle')!.getAnimations().map((a) => a.finished)).catch(() => undefined);
+/** The menu's music, once the island is put together. Sound is on unless the visitor turned it off (owner, 2026-12-23), but
+ *  most browsers keep a page silent until its first click or key: it is ready by then, and starts with that one. */
+let asked = false; // by a click or a key
+function setMusic(on: boolean, press = true) {
+  if (press) asked = true;
   if (on) wake(); // inside the press itself, or the browser keeps it silent
-  void theTv().then((m) => m?.music(on && menu.open && !menu.going));
+  void Promise.all([theTv(), on && whole()]).then(([m]) => m?.music(on && menu.open && !menu.going && !store.getState().muted));
 }
 function go() {
   if (!menu.open || menu.going) return;
@@ -111,8 +115,9 @@ function wireMenu() {
     const id = (e.target as Element).closest('button')?.id;
     if (id === 'tv-go') go();
     else if (id === 'tv-sound') {
-      const on = store.getState().muted;
-      store.getState().setMuted(!on);
+      // (nothing heard yet, as the browser wants it: the press is for the sound to start, not to stop)
+      const { muted, setMuted } = store.getState(), on = muted || (!asked && !('music' in html.dataset));
+      setMuted(!on);
       setMusic(on);
     } else if (!menu.going && !store.getState().muted) setMusic(true); // a click on the island itself
   });
@@ -146,6 +151,7 @@ async function enterHouse() {
     menu.open = true;
     root.inert = true; // (it is in place under the menu before it is seen)
     void theTv().then((m) => m?.ready(html.dataset.theme!));
+    setTimeout(() => (html.dataset.tv = ''), 3000); // (its picture is late: no more waiting for it)
     if ('skip' in html.dataset) go(); // pressed before this script was here (boot.ts)
   }
   const stall = setInterval(() => {
@@ -162,7 +168,10 @@ async function enterHouse() {
     menu.loaded = true;
     if (!showing) return focusHouse();
     if (menu.going) void leave();
-    else void theTv().then((m) => m?.warm());
+    else if (!store.getState().muted) {
+      void theTv().then((m) => m?.warm());
+      setMusic(true, false);
+    }
   };
   const fail = () => {
     if (over) return;
