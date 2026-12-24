@@ -50,27 +50,19 @@ let tv: Promise<typeof import('./tv') | null> | null = null;
 const theTv = () => (tv ??= import('./tv').catch(() => null));
 const html = document.documentElement;
 
-/** Everything waits for the first press, because a browser keeps the page silent until then; where the page may play already it
- *  goes on by itself. The puzzle is for the first visit only (owner, 2026-12-24): after that the island is there from the start. */
-const SEEN = 'pf:puzzle';
-const seen = () => {
-  try {
-    return localStorage.getItem(SEEN) === 'seen';
-  } catch {
-    return false; // (private mode: every visit is the first)
-  }
-};
+/** The puzzle (owner, 2026-12-24): it comes every time the site is opened, never on the way back from the room by the TV. Some
+ *  pieces lie there until the first press, because a browser keeps the page silent until then and the pieces are heard; where
+ *  the page may play already, they come by themselves. */
 let begun = 0; // when it started
 async function begin() {
   const m = await theTv(), loading = $('#loading')!;
   if (begun) return;
   if (!m || reducedMotion()) return start();
   m.early();
-  if (seen()) loading.classList.add('is-late');
   // (its picture; without it, or after 3 s, the menu comes without a puzzle)
-  else await Promise.race([m.lay(loading).catch(() => undefined), new Promise((r) => setTimeout(r, 3000))]);
+  await Promise.race([m.lay(loading).catch(() => undefined), new Promise((r) => setTimeout(r, 3000))]);
   if (begun) return;
-  if (!seen() && !$('.tv-puzzle.is-laid')) return start();
+  if (!$('.tv-puzzle.is-laid')) return start();
   if (await m.mayPlay()) return start();
   if (!begun) html.dataset.gate = '';
 }
@@ -81,14 +73,7 @@ function start() {
   delete html.dataset.gate;
   void theTv().then((m) => {
     if (!m || !$('.tv-puzzle.is-laid')) $('#loading')!.classList.add('is-late');
-    else if (!menu.going) {
-      m.play();
-      try {
-        localStorage.setItem(SEEN, 'seen');
-      } catch {
-        /* it comes again next time */
-      }
-    }
+    else if (!menu.going) m.play();
     html.dataset.play = '';
     if (focus) void whole().then(() => menu.open && !menu.going && $('#tv-go')!.focus({ preventScroll: true }));
     setMusic(!store.getState().muted, false);
