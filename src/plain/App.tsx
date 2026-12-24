@@ -810,7 +810,7 @@ function HouseShell() {
           <button type="button" className="tv-button tv-go" id="tv-go">
             {ui['tv.go']}
           </button>
-          <button type="button" className="tv-button" id="tv-sound" aria-pressed="false">
+          <button type="button" className="tv-button" id="tv-sound">
             {ui['sound.on']}
           </button>
           <p className="loading-status" role="status" id="loading-status">
