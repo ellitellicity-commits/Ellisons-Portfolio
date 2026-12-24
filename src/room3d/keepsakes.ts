@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { DOOR } from '../house/door';
 import { CAM_FWD, CAM_POS, type Mood } from './look';
 
-export const KEEPSAKES = ['photo_frame', 'door_folder'];
+export const KEEPSAKES = ['photo_frame', 'door_folder', 'tv'];
 const SWING_MS = 1700, WIDE = THREE.MathUtils.degToRad(3.2), BEATS = 2.5;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How far the folder is turned, `t` ms after it was touched. */

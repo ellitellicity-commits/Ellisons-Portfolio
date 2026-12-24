@@ -94,9 +94,9 @@ for (const s of SOUNDS) {
     const t = s.takes[0]!;
     const lev = join(tmp, `${s.name}.wav`);
     level(join(SRC, t.pack, t.file), lev, TARGET.ambience + (s.gain ?? 0));
-    encode(lev, s.name);
+    encode(lev, s.name, s.kbps);
     files[s.name] = { bus: s.bus, loop: true, files: [s.name] };
-    credits.push({ name: s.name, files: `${s.name}.webm (and .m4a)`, sourceUrl: pack.url, license: pack.license, author: pack.author, changes: s.changes, added: ADDED });
+    credits.push({ name: s.name, files: `${s.name}.webm (and .m4a)`, sourceUrl: pack.url, license: pack.license, author: pack.author, changes: s.changes, added: s.added ?? ADDED });
     for (const m of s.mixedIn ?? []) {
       const mp = PACKS[m.pack];
       credits.push({ name: `${s.name}: ${mp.name.toLowerCase()}`, files: `${s.name}.webm (and .m4a)`, sourceUrl: mp.url, license: mp.license, author: mp.author, changes: m.changes, added: MIXED_ADDED });

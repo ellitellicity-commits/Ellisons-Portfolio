@@ -6,7 +6,7 @@ import { site } from '../../content/site';
 import type { GithubData, GithubFolder, GithubNode, ReadmeInline } from '../content/github-types';
 import type { SectionId, Skill } from '../content/types';
 import { Badge, ExternalLink, LeaveDialog } from '../ui/links';
-import loadingLayout from '../generated/loading-layout.json';
+import tvArt from '../generated/tv-loading.json';
 
 export type GeneratedImage = { id: string; src: string; width: number; height: number };
 
@@ -24,15 +24,6 @@ export type PageProps = {
 };
 
 const ui = site.ui;
-/** The sign reads exactly ui.sign ("Ellison's House, 1.3KM Away") in the two lines the Blender letters
- *  on the rendered panel use (owner, 2026-12-13): "Ellison's House," / "1.3KM Away". */
-const signLines = ((): string[] => {
-  const i = ui.sign!.indexOf(', ');
-  return [ui.sign!.slice(0, i + 1), ui.sign!.slice(i + 2)];
-})();
-/** Falling petals (owner, 2026-12-13): as many as the artboard with the most; src/generated/loading.css
- *  gives each its path from the Blender render and hides the extras on phones. */
-const petalCount = Math.max(loadingLayout.artboards.desktop.petals.length, loadingLayout.artboards.phone.petals.length);
 const title = (id: SectionId) => site.sections.find((s) => s.id === id)!.title;
 const skillById = new Map<string, Skill>(site.skills.map((s) => [s.id, s]));
 
@@ -781,42 +772,56 @@ function Footer({ badges }: { badges: PageProps['badges'] }) {
   );
 }
 
-/** The loading screen (the path to the house) and the house's mount point. Hidden unless the
- *  boot script chose the house: no art downloads for the plain HTML (the layers are CSS
- *  backgrounds). Nothing here is interactive (#40). */
+/** The loading screen (owner, 2026-12-23, #125): the island on the TV in the room, seen from so close that it fills the
+ *  window, with the house's main menu on it; and the house's mount point. Hidden unless the boot script chose the house: no art downloads for the plain
+ *  HTML (the pictures are CSS backgrounds). */
 function HouseShell() {
   return (
     <>
       <div id="loading" className="loading" hidden>
-        <div className="loading-box" aria-hidden="true">
-          {loadingLayout.layers.map((l) => (
-            <Fragment key={l}>
-              {/* petals fall in front of the scene and settle into the swaying grass */}
-              {l === 'foreground' &&
-                Array.from({ length: petalCount }, (_, i) => (
-                  <div key={i} className={`petal pt-${i + 1}`}>
-                    <i />
-                  </div>
+        <div className="tv-picture">
+          <div className="tv-pixels" aria-hidden="true">
+            <div className="tv-sky tv-day" />
+            <div className="tv-sky tv-dusk" />
+            <div className="tv-sky tv-night" />
+            {/* the island comes as a puzzle: puzzle.ts cuts it */}
+            <div className="tv-puzzle" />
+            <div className="tv-petals">
+              {Array.from({ length: tvArt.petals }, (_, n) => (
+                <i key={n} className="tv-petal" />
+              ))}
+            </div>
+            <div className="tv-bird" />
+            <div className="tv-bird is-second" />
+            <div className="tv-lines" />
+          </div>
+          <p className="tv-name">
+            <span className="sr-only">{ui['tv.title']}</span>
+            {ui['tv.title']!.split(' ').map((word) => (
+              <span key={word} className="tv-word" aria-hidden="true">
+                {/* (each letter rides the wave a little after the one before: loading.css) */}
+                {[...word].map((l, i) => (
+                  <span key={i}>{l}</span>
                 ))}
-              <div className={`ll ll-${l}`} />
-            </Fragment>
-          ))}
-          <div className="bird bird-1" />
-          <div className="bird bird-2" />
-        </div>
-        <div className="loading-box">
-          <p className="loading-sign">
-            {signLines.map((line, i) => (
-              <Fragment key={i}>
-                {i > 0 && ' '}
-                <span>{line}</span>
-              </Fragment>
+              </span>
             ))}
           </p>
         </div>
-        <p className="loading-status" role="status" id="loading-status">
-          {ui.loading}
-        </p>
+        {/* the first press, which lets the browser play: the whole window, on every visit (enhance.ts) */}
+        <button type="button" className="tv-start" id="tv-start">
+          <span>{ui['tv.start']}</span>
+        </button>
+        <div className="tv-menu">
+          <button type="button" className="tv-button tv-go" id="tv-go">
+            {ui['tv.go']}
+          </button>
+          <button type="button" className="tv-button" id="tv-sound">
+            {ui['sound.on']}
+          </button>
+          <p className="loading-status" role="status" id="loading-status">
+            {ui.loading}
+          </p>
+        </div>
         <div className="progress" aria-hidden="true">
           <div className="progress-line" id="loading-progress"></div>
         </div>
