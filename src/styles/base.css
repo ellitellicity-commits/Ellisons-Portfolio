@@ -618,6 +618,68 @@ a {
 .photo-story p {
   margin: 0;
 }
+.framed img {
+  display: block;
+  border-radius: 6px;
+}
+.framed-plaque {
+  margin: 14px 0 0;
+  font-weight: 700;
+}
+/* The blueprint (#125): the plan's list and how the house was built. */
+.bp-places {
+  margin: 8px 0 28px;
+  padding-left: 1.5em;
+}
+.bp-places li {
+  padding: 6px 0;
+}
+.bp-where {
+  display: block;
+  color: var(--text-muted);
+}
+.bp-steps {
+  margin: 8px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.bp-steps h4 {
+  margin: 14px 0 2px;
+  font-size: 1.0625rem;
+}
+.bp-steps p {
+  margin: 0;
+}
+.bp-pictures {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 720px) {
+  .bp-pictures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.bp-pictures figure {
+  margin: 0;
+}
+.bp-pictures img {
+  display: block;
+  border-radius: 6px;
+}
+.bp-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 24px 0 0;
+}
+.bp-sheet dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.bp-sheet dd {
+  margin: 0;
+  font-weight: 700;
+}
 .caption {
   font-style: italic;
   color: var(--text-muted);

@@ -44,6 +44,14 @@ Approved 2026-12-04 ([#33](https://github.com/ellitellicity-commits/Portfolio-Fo
 | York University (plaque) | a lion's head medallion on an antiqued field | York University / Provost's Award / Merit-based transfer scholarship / Presented to Ellison Naz / *In recognition of academic merit* (italic) |
 | Algoma University (medal) | a Thunderbird silhouette on an antiqued field | Algoma University / Achievement Award / 80%+ average across 30 credits / Fall/Winter 2025 to 2026 / Earned one term at a time. |
 
+## Framed photo
+
+Approved 2026-12-23 ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)). The words for the framed photo on the right wall, used exactly:
+
+> Where it all began: RetainIQ, the hackathon project that became Runonrise. We were figuring it out as we went, and it led to so many unforgettable moments!
+
+The photo (`thunderhacks-win.jpg`, ThunderHacks 2026) is shown **whole, never cropped** (owner, 2026-12-23: it was a public event). Nobody in it is named, on the page or in its alt text. The brass plate in the room carries the first words, "Where it all began"; the page has all of them.
+
 ## Event photos
 
 Final, approved 2026-12-02 ([#15](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/15)).

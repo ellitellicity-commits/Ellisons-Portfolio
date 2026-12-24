@@ -15,6 +15,8 @@ export type PageProps = {
   badges: { linkedin: string | null; github: string | null; mailbox: string | null };
   /** From the photo pipeline: `src` is the desktop JPEG; `avif` and `jpeg` are width-descriptor srcsets. */
   photos: (GeneratedImage & { file: string; avif: string; jpeg: string })[];
+  /** The framed photo on the wall (#125), from the same pipeline. */
+  framed: (GeneratedImage & { avif: string; jpeg: string }) | null;
   thumbs: GeneratedImage[];
   runonriseMark: string | null;
   /** Preview and dev builds: show placeholder items, marked (production leaves them out). */
@@ -461,6 +463,75 @@ function Photos({ photos }: { photos: PageProps['photos'] }) {
   );
 }
 
+/** The framed photo on the right wall (#125): whole, with the plaque's words under it. */
+function Beginning({ img }: { img: PageProps['framed'] }) {
+  return (
+    <Section id="beginning" keyName="photos">
+      <div className="framed">
+        {img && (
+          <picture>
+            <source type="image/avif" srcSet={img.avif} sizes={PHOTO_SIZES} />
+            <source type="image/jpeg" srcSet={img.jpeg} sizes={PHOTO_SIZES} />
+            <img src={img.src} alt={site.framed.alt} width={img.width} height={img.height} loading="lazy" decoding="async" />
+          </picture>
+        )}
+        <p className="framed-plaque">{site.framed.plaque}</p>
+      </div>
+    </Section>
+  );
+}
+
+/** The blueprint (#125): where everything is in the house, as links to it, and how the house was built. */
+function BlueprintSection() {
+  const b = site.blueprint;
+  return (
+    <Section id="blueprint" keyName="blueprint">
+      <div className="bp-guide">
+        <p className="bp-intro">{b.intro}</p>
+        <h3 className="title">{ui['plan.where']}</h3>
+        <ol className="bp-places">
+          {b.guide.map((g) => (
+            <li key={g.to} data-to={g.to}>
+              {g.to === 'linkedin' ? <ExternalLink href={site.person.links.linkedin}>{site.badges.linkedin.label}</ExternalLink> : <a href={`#${g.to}`}>{title(g.to)}</a>}
+              <span className="bp-where">{g.where}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="bp-built">
+        <h3 className="title">{ui['plan.built']}</h3>
+        <ul className="bp-steps">
+          {b.built.map((s) => (
+            <li key={s.title}>
+              <h4>{s.title}</h4>
+              <p>{s.text}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="bp-pictures">
+          {b.pictures.map((p) => (
+            <figure key={p.id}>
+              <picture>
+                <source type="image/avif" srcSet={`/art/blueprint/${p.id}.avif`} />
+                <img src={`/art/blueprint/${p.id}.webp`} alt={p.alt} width={960} height={600} loading="lazy" decoding="async" />
+              </picture>
+              <Caption text={p.caption} />
+            </figure>
+          ))}
+        </div>
+        <dl className="bp-sheet">
+          {b.sheet.map((x) => (
+            <div key={x.label}>
+              <dt>{x.label}</dt>
+              <dd>{x.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Section>
+  );
+}
+
 function Tree({ node, depth }: { node: GithubNode; depth: number }) {
   if (!node.tabs.length && !node.papers.length) return null;
   return (
@@ -772,9 +843,11 @@ export function PlainPage(props: PageProps) {
           <Achievements />
           <Education />
           <Photos photos={props.photos} />
+          <Beginning img={props.framed} />
           <GitHub github={props.github} badges={props.badges} />
           <Contact />
           <Interests showPlaceholders={Boolean(props.showPlaceholders)} />
+          <BlueprintSection />
         </div>
       </main>
       <Footer badges={props.badges} />
