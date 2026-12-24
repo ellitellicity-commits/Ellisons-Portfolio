@@ -551,8 +551,12 @@ html[data-view='house'] body {
   text-wrap: pretty;
 }
 .is-plate .house-index ul {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2px 18px;
+  --n: 3;
+  --gap: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center; /* (the last row, of two, in the middle) */
+  gap: 2px var(--gap);
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1.5px solid rgb(70 42 10 / 0.45);
@@ -567,8 +571,8 @@ html[data-view='house'] body {
   text-shadow: 0 1px 0 rgb(255 240 200 / 0.75);
   text-align: center;
 }
-.is-plate .house-index .is-wide {
-  grid-column: 1 / -1;
+.is-plate .house-index li {
+  flex: 0 0 calc((100% - var(--gap) * (var(--n) - 1)) / var(--n) - 0.1px);
 }
 .is-plate .house-index a:is(:hover, :focus-visible) {
   background: rgb(255 243 208 / 0.6);
@@ -607,8 +611,9 @@ html[data-view='house'] body {
     padding: 4px 6px;
   }
   .is-plate .house-index ul {
-    grid-template-columns: 1fr 1fr;
-    gap: 0 8px;
+    --n: 2;
+    --gap: 8px;
+    row-gap: 0;
   }
   .is-plate .house-index a {
     min-height: 46px;

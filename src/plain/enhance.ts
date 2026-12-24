@@ -149,6 +149,28 @@ async function toMenu() {
   html.dataset.loading = '';
   $('#tv-go')!.focus({ preventScroll: true });
 }
+/** What the island says to whoever took the resume alone. Its letters fall from the sky, once there is somebody to see it: the
+ *  resume's tab lies over this one first. */
+function say() {
+  if (document.hidden) return addEventListener('visibilitychange', say, { once: true });
+  if (!menu.open || menu.going) return;
+  const words = ui['tv.resumeSaid']!, span = (text = '') => Object.assign(document.createElement('span'), { textContent: text }), whole = span(words);
+  let n = 0;
+  whole.className = 'sr-only';
+  $('#tv-said')!.replaceChildren(
+    whole,
+    ...words.split(' ').flatMap((w) => {
+      const word = span();
+      word.ariaHidden = 'true';
+      for (const l of w) {
+        const letter = span(l);
+        letter.style.setProperty('--n', `${n++}`);
+        word.append(letter);
+      }
+      return [word, ' '];
+    }),
+  );
+}
 function wireMenu() {
   $('#loading')!.addEventListener('click', (e) => {
     if (!menu.open) return;
@@ -158,7 +180,7 @@ function wireMenu() {
       return start();
     }
     if (id === 'tv-go') go();
-    else if (id === 'tv-resume') $('#tv-said')!.textContent = ui['tv.resumeSaid']!; // (it opens by itself, in its own tab; this is what they come back to)
+    else if (id === 'tv-resume') setTimeout(say, 300); // (it opens by itself, in its own tab)
     else if (id === 'tv-sound') {
       // (nothing heard yet, as the browser wants it: the press is for the sound to start, not to stop)
       const { muted, setMuted } = store.getState(), on = muted || (!asked && !('music' in html.dataset));
