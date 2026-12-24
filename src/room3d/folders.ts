@@ -11,7 +11,7 @@
 // Its words are the house's own DOM on its two sheets (src/house/FolderPopup.tsx), once it is open.
 import * as THREE from 'three';
 import { HeroShine } from './hero-shine';
-import { COVER_MS, FLY_MS, FOLDERS, HANGS_W, HERO, HUNG, SIDE_W, floating, held, liftMs } from '../house/folder-place';
+import { COVER_MS, FLY_MS, FOLDERS, HANGS_W, HERO, HUNG, SIDE_W, floating, held, liftMs, hand } from '../house/folder-place';
 
 const RIPPLE_MS = 34, RISE_MS = 620, HOT = 0.1; // one after the other; how long each is on its way; how much nearer
 const FLOAT_M = 0.42; // how far from the eye they float: in front of all the furniture
@@ -161,6 +161,9 @@ export class FolderMotion {
     // (its opening played again, the Runonrise folder shuts first)
     this.t = going ? (this.t > end ? Math.max(end, this.t - dt) : Math.min(end, this.t + dt)) : Math.max(0, this.t - dt * BACK);
     if (!this.t && !going) this.taken = null;
+    hand.out = this.taken?.id ?? '';
+    hand.back = this.t / BACK;
+    hand.open = going && this.sealed && this.t >= end ? hand.out : '';
 
     let out = false;
     for (const f of this.all) {

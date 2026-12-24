@@ -18,6 +18,9 @@ export function sheets(h: Held) {
 }
 /** Coming out of the box, ms (room3d/folders.ts): up, over to the visitor, open. The Runonrise folder is heavier. */
 export const FLY_MS = 620, COVER_MS = 440;
+/** The folder in the visitor's hands, as the room has it now (room3d/folders.ts writes it, the words wait for it): the one
+ *  that is all the way open, the one that is out of the box, and how long that one needs to go back, ms. */
+export const hand = { open: '', out: '', back: 0 };
 export const HERO = 'folder_00_runonrise';
 export const liftMs = (hero: boolean) => (hero ? 550 : 240);
 /** The supplied mark on the Runonrise folder's shut cover, px (build_hero_folder.py, MARK_H). */
