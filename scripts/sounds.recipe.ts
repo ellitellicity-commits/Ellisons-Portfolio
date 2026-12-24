@@ -3,7 +3,7 @@
 // Sources live in art/sounds/src/<pack>/ (gitignored, like the texture sources); all are CC0 but the
 // day's wind chime, which the owner chose (Pixabay Content License; terms in docs/licenses/).
 
-export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle' | 'original-ambience' | 'pixabay-wind-chime' | 'freesound-pencil' | 'original-voice';
+export type Pack = 'kenney-impact-sounds' | 'kenney-interface-sounds' | 'kenney-rpg-audio' | 'kenney-casino-audio' | 'kenney-ui-audio' | 'oga-steam-whistle' | 'original-ambience' | 'pixabay-wind-chime' | 'freesound-pencil' | 'original-voice' | 'vsco-harp';
 
 export const PACKS: Record<Pack, { name: string; url: string; author: string; license: string }> = {
   'kenney-impact-sounds': { name: 'Kenney Impact Sounds', url: 'https://kenney.nl/assets/impact-sounds', author: 'Kenney', license: 'CC0 1.0' },
@@ -19,6 +19,7 @@ export const PACKS: Record<Pack, { name: string; url: string; author: string; li
   // needed (credited anyway), never shipped on its own
   'pixabay-wind-chime': { name: 'Wind chime small', url: 'https://pixabay.com/sound-effects/film-special-effects-wind-chime-small-64660/', author: 'smand (Freesound), via Pixabay', license: 'Pixabay Content License' },
   'freesound-pencil': { name: 'PENCIL ON PAPER - 1 (Freesound)', url: 'https://freesound.org/people/SamuelGremaud/sounds/455253/', author: 'SamuelGremaud', license: 'CC0 1.0' },
+  'vsco-harp': { name: 'VSCO 2: Community Edition, harp', url: 'https://github.com/sgossner/VSCO-2-CE', author: 'Versilian Studios / Sam Gossner, Simon Dalzell (Ivy Audio)', license: 'CC0 1.0' },
   // made-up syllables, synthesized for this site by scripts/synth-voice.py: no words, nobody's voice
   'original-voice': { name: 'Talking objects, made for this site', url: 'https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-voice.py', author: 'Portfolio Forge (synthesized)', license: 'CC0 (owner)' },
 };
@@ -94,6 +95,8 @@ export const SOUNDS: Sound[] = [
   { name: 'hero-folder-lift', bus: 'mech', takes: [rpg('bookOpen', 0.55)], changes: TRIM },
   { name: 'folder-drop', bus: 'mech', takes: [rpg('bookPlace3', 0.15)], changes: TRIM },
   { name: 'gallery-fanout', bus: 'mech', takes: [cas('card-fan-2', 0.3)], changes: TRIM },
+  // the harp as the room appears, if "Sound on" was pressed on the loading screen's TV (owner, 2026-12-23, #125; src/plain/tv.ts)
+  { name: 'harp-welcome', bus: 'mech', gain: 2, added: '2026-12-23', takes: [{ pack: 'vsco-harp', file: 'harp-welcome.wav', dur: 4.5 }], changes: 'recorded single notes put together into one flourish (scripts/make-harp.py): a run up a pentatonic scale and a rolled chord, a little room added; mono' },
   // the pencil that writes the photo stories (owner, 2026-12-22, #94): heard only while it moves (audio.ts, pen)
   { name: 'pencil-writing', bus: 'mech', gain: -5, loop: true, blend: 0.25, added: '2026-12-22', takes: [{ pack: 'freesound-pencil', file: 'pencil-on-paper-1.mp3', start: 2.4, dur: 6, highpass: 450, lowpass: 9500 }], changes: 'six seconds of it, mono, rumble under 450 Hz and hiss over 9.5 kHz cut, end blended into start for a seamless loop, level matched' },
   // the island's ambience (owner, 2026-12-12): loops, outside in full and faintly in the room

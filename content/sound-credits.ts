@@ -292,6 +292,15 @@ export const soundCredits: CreditRow[] = [
     "added": "2026-12-05"
   },
   {
+    "name": "harp-welcome",
+    "files": "harp-welcome.webm (and .m4a)",
+    "sourceUrl": "https://github.com/sgossner/VSCO-2-CE",
+    "license": "CC0 1.0",
+    "author": "Versilian Studios / Sam Gossner, Simon Dalzell (Ivy Audio)",
+    "changes": "from VSCO 2: Community Edition, harp: harp-welcome; recorded single notes put together into one flourish (scripts/make-harp.py): a run up a pentatonic scale and a rolled chord, a little room added; mono",
+    "added": "2026-12-23"
+  },
+  {
     "name": "pencil-writing",
     "files": "pencil-writing.webm (and .m4a)",
     "sourceUrl": "https://freesound.org/people/SamuelGremaud/sounds/455253/",

@@ -156,7 +156,7 @@ for (const s of SOUNDS) {
     fileList = `sprite.webm#${s.name}-1..${takes.length} (and sprite.m4a)`;
   }
   const srcFiles = [...new Set(s.takes.map((t) => t.file.replace(/\.(ogg|wav)$/, '')))].join(', ');
-  credits.push({ name: s.name, files: fileList, sourceUrl: pack.url, license: pack.license, author: pack.author, changes: `from ${pack.name}: ${srcFiles}; ${s.changes}`, added: ADDED });
+  credits.push({ name: s.name, files: fileList, sourceUrl: pack.url, license: pack.license, author: pack.author, changes: `from ${pack.name}: ${srcFiles}; ${s.changes}`, added: s.added ?? ADDED });
   console.log('sound', s.name, s.takes.length);
 }
 
