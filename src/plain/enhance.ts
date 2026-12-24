@@ -51,7 +51,7 @@ const theTv = () => (tv ??= import('./tv').catch(() => null));
 const html = document.documentElement;
 
 /** The puzzle (owner, 2026-12-24): some pieces lie there until the first press, because a browser keeps the page silent until
- *  then and the pieces are heard; with the sound off, or where the page may play already, they come by themselves. */
+ *  then and the pieces are heard; where the page may play already, they come by themselves. */
 let begun = 0; // when it started
 async function begin() {
   const m = await theTv(), loading = $('#loading')!;
@@ -62,7 +62,7 @@ async function begin() {
   await Promise.race([m.lay(loading).catch(() => undefined), new Promise((r) => setTimeout(r, 3000))]);
   if (begun) return;
   if (!$('.tv-puzzle.is-laid')) return start();
-  if (store.getState().muted || (await m.mayPlay())) return start();
+  if (await m.mayPlay()) return start();
   if (!begun) html.dataset.gate = '';
 }
 function start() {
@@ -79,23 +79,23 @@ function start() {
   });
 }
 /** Whole at once, for whoever doesn't want to wait for it. */
-function late() {
+function late(ring = false) {
   begun ||= 1;
   delete html.dataset.gate;
   html.dataset.play = '';
   $('#loading')!.classList.add('is-late');
-  void theTv().then((m) => m?.hush());
+  void theTv().then((m) => (m?.hush(ring), m?.up()));
 }
 
 /** The puzzle is whole (loading.css). */
 const whole = () => Promise.all($('.tv-puzzle')!.getAnimations().map((a) => a.finished)).catch(() => undefined);
-/** The menu's music, once the island is put together. Sound is on unless the visitor turned it off (owner, 2026-12-23), but
+/** The menu's music, from the first press on, low until the island is put together (owner, 2026-12-24). Sound is on unless the visitor turned it off (owner, 2026-12-23), but
  *  most browsers keep a page silent until its first click or key: it is ready by then, and starts with that one. */
 let asked = false; // by a click or a key
 function setMusic(on: boolean, press = true) {
   if (press) asked = true;
   if (on) wake(); // inside the press itself, or the browser keeps it silent
-  void Promise.all([theTv(), on && whole()]).then(([m]) => m?.music(on && menu.open && !menu.going && !store.getState().muted));
+  void theTv().then((m) => m?.music(on && menu.open && !menu.going && !store.getState().muted));
 }
 function go() {
   if (!menu.open || menu.going) return;
@@ -152,7 +152,7 @@ function wireMenu() {
     if (!menu.open) return;
     const id = (e.target as Element).closest('button')?.id;
     if (!begun) {
-      if (!store.getState().muted) setMusic(true); // (inside the press; it waits for the puzzle)
+      if (!store.getState().muted) setMusic(true); // (inside the press, or the browser keeps it silent)
       return start();
     }
     if (id === 'tv-go') go();
@@ -163,7 +163,7 @@ function wireMenu() {
       setMusic(on);
     } else if (!menu.going) {
       // a click on the island itself: during the puzzle (and not the second half of a double click) it has seen enough
-      if (performance.now() - begun > 700) late();
+      if (performance.now() - begun > 700) late(true);
       if (!store.getState().muted) setMusic(true);
     }
   });

@@ -65,48 +65,95 @@ export function play() {
   sounds();
 }
 
-// ---------- what it sounds like: an old arcade's, made here from square waves, so there is nothing to wait for
-let out: GainNode | null = null;
-/** Enough: it is whole already, or the visitor has gone in. */
-export const hush = () => out?.gain.setTargetAtTime(0, out.context.currentTime, 0.02);
+// ---------- what it sounds like: an old arcade's, made here from square waves and noise, so there is nothing to wait for.
+// In the key of the menu's music (E and A major), which plays under it.
+let out: GainNode | null = null, ends = 0;
+/** How long until it is whole, in ms: the music keeps low until then, so the pieces are heard over it. */
+export const left = () => Math.max(0, ends - performance.now());
+/** Enough: the visitor has gone in, or (`ring`) had it made whole at once, which is heard as well. */
+export function hush(ring = false) {
+  const early = left() > 250;
+  ends = 0;
+  if (!out) return;
+  const ctx = out.context as AudioContext;
+  out.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+  out = null;
+  if (ring && early && !store.getState().muted && ctx.state === 'running') tada(instrument(ctx), ctx.currentTime + 0.03);
+}
+type Instrument = ReturnType<typeof instrument>;
+function instrument(ctx: AudioContext) {
+  const gain = ctx.createGain(), even = ctx.createDynamicsCompressor(); // (many at once stay clear, not harsh)
+  gain.gain.value = 0.65;
+  gain.connect(even).connect(ctx.destination);
+  const off = store.subscribe((s) => s.muted && gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02));
+  setTimeout(() => (off(), even.disconnect()), WHOLE + 2500);
+  // noise in steps, as an old console makes it
+  const grit = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate), d = grit.getChannelData(0);
+  for (let i = 0, v = 0; i < d.length; i++) d[i] = v = i % 8 ? v : Math.random() < 0.5 ? -1 : 1;
+  const voice = (src: OscillatorNode | AudioBufferSourceNode, at: number, long: number, loud: number) => {
+    if (at < ctx.currentTime) return;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(loud, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + long);
+    src.connect(g).connect(gain);
+    src.start(at);
+    src.stop(at + long + 0.02);
+  };
+  return {
+    gain,
+    tone(at: number, from: number, to: number, long: number, loud: number) {
+      const o = ctx.createOscillator();
+      o.type = 'square';
+      o.frequency.setValueAtTime(from, at);
+      o.frequency.exponentialRampToValueAtTime(to, at + long);
+      voice(o, at, long, loud);
+    },
+    noise(at: number, rate: number, long: number, loud: number) {
+      const n = ctx.createBufferSource();
+      n.buffer = grit;
+      n.playbackRate.value = rate;
+      voice(n, at, long, loud);
+    },
+  };
+}
+/** Two pieces crash: a crunch, a thump that a small speaker plays too, and three bits that fly off. */
+function crash({ tone, noise }: Instrument, at: number, k: number) {
+  noise(at, 0.9 + (k % 3) * 0.2, 0.24, 0.3);
+  tone(at, 520 - (k % 3) * 60, 85, 0.2, 0.34);
+  [1319, 988, 1661].forEach((f, i) => tone(at + 0.07 + i * 0.055, f * (1 + (k % 2) * 0.12), f * 0.6, 0.05, 0.09));
+}
+/** It is whole: the last piece clicks in, up the chord, and the chord rings. */
+function tada({ tone, noise }: Instrument, at: number) {
+  noise(at, 2, 0.06, 0.25);
+  [440, 554.4, 659.3, 880].forEach((f, i) => tone(at + i * 0.07, f, f, 0.1, 0.2));
+  [440, 659.3, 880, 1108.7].forEach((f) => tone(at + 0.28, f, f, 0.9, 0.12));
+  [1760, 2217.5, 2637].forEach((f, i) => tone(at + 0.36 + i * 0.08, f, f, 0.12, 0.05));
+}
 function sounds() {
   const ctx = store.getState().muted ? null : wake(), t0 = performance.now();
+  ends = t0 + WHOLE;
   if (!ctx) return;
-  const gain = (out = ctx.createGain());
-  gain.gain.value = 0.7;
-  gain.connect(ctx.destination);
-  const off = store.subscribe((s) => s.muted && hush());
-  setTimeout(() => (off(), gain.disconnect()), WHOLE + 1500);
+  const all = instrument(ctx), { tone, noise } = all;
+  out = all.gain;
   // (a browser takes a moment to let it play; the pieces don't wait for that)
   void Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 600))]).then(() => {
     if (ctx.state !== 'running') return;
     const zero = ctx.currentTime - (performance.now() - t0) / 1000;
-    const tone = (ms: number, from: number, to: number, long: number, loud: number) => {
-      const at = zero + ms / 1000;
-      if (at < ctx.currentTime) return;
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'square';
-      o.frequency.setValueAtTime(from, at);
-      o.frequency.exponentialRampToValueAtTime(to, at + long);
-      g.gain.setValueAtTime(loud, at);
-      g.gain.exponentialRampToValueAtTime(0.001, at + long);
-      o.connect(g).connect(gain);
-      o.start(at);
-      o.stop(at + long + 0.02);
-    };
-    tone(40, 220, 880, 0.16, 0.12); // the press itself
-    let k = 0;
+    tone(zero + 0.04, 220, 880, 0.16, 0.16); // the press itself
+    let homes = 0, bumps = 0;
     const steps = [0, 2, 4, 7, 9];
     for (const b of beats) {
-      if (b.what === 'bump') tone(b.t, 210, 55, 0.16, 0.3), tone(b.t, 1200, 300, 0.05, 0.1);
-      else if (b.what === 'wrong') tone(b.t, 233, 220, 0.09, 0.1), tone(b.t + 120, 175, 160, 0.13, 0.1);
+      const at = zero + b.t / 1000;
+      if (b.what === 'bump') crash(all, at, bumps++);
+      else if (b.what === 'wrong') tone(at, 247, 233, 0.1, 0.16), tone(at + 0.12, 185, 165, 0.16, 0.16);
       else {
-        const f = 392 * 2 ** ((steps[k % 5]! + 12 * Math.floor(k / 20)) / 12); // each a step up, higher as it fills
-        tone(b.t, f, f, 0.05, 0.06);
-        k++;
+        const f = 329.6 * 2 ** ((steps[homes % 5]! + 12 * Math.floor(homes / 20)) / 12); // each a step up, higher as it fills
+        noise(at, 2.5, 0.025, 0.12); // (it clicks in)
+        tone(at, f, f, 0.07, 0.1);
+        homes++;
       }
     }
-    [523, 659, 784, 1047].forEach((f, i) => tone(WHOLE - 200 + i * 70, f, f, i === 3 ? 0.25 : 0.08, 0.12));
+    tada(all, zero + WHOLE / 1000);
     document.documentElement.dataset.puzzle = 'heard';
   });
 }

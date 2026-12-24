@@ -41,7 +41,7 @@ export const store = createStore<PfState>((set) => ({
     set({ theme });
   },
   setMuted: (muted) => {
-    save('pf:muted', String(muted));
+    // for this visit only: one that was turned off once opened silent ever after (owner, 2026-12-24)
     html().dataset.muted = String(muted);
     set({ muted });
   },
