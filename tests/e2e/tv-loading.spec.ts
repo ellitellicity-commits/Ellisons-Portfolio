@@ -175,28 +175,29 @@ const strict = (page: Page) =>
     };
   });
 
-test('it waits for the first press, whatever it is, and is heard from that moment on', async ({ page }) => {
+test('it comes by itself; the first press is heard from that moment on, the music once it is whole', async ({ page }) => {
   test.setTimeout(90_000);
   await strict(page);
-  const button = page.locator('#tv-sound'), start = page.getByRole('button', { name: 'Press anywhere to start' });
-  for (const first of ['click', 'key', 'button'] as const) {
+  const button = page.locator('#tv-sound');
+  for (const first of ['click', 'key', 'after'] as const) {
     await page.goto('/?view=house');
-    await expect(start).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('#tv-go')).toBeHidden();
-    await page.waitForTimeout(500);
-    await expect(html(page)).not.toHaveAttribute('data-play', /.*/);
-    await expect(html(page)).not.toHaveAttribute('data-puzzle', /.*/);
-    if (first === 'click') await page.mouse.click(300, 300);
-    else if (first === 'key') await page.keyboard.press('a');
-    else await start.press('Enter');
-    await expect(html(page), first).toHaveAttribute('data-puzzle', 'heard', { timeout: 2000 }); // (the pieces are heard at once)
-    await expect(start).toBeHidden();
-    await expect(html(page), first).toHaveAttribute('data-music', 'on', { timeout: 2000 }); // (and the music under them)
-    await whole(page);
+    await expect(html(page)).toHaveAttribute('data-play', '', { timeout: 15000 }); // (nothing pressed)
+    if (first === 'after') await whole(page);
+    else await page.waitForTimeout(900);
+    await expect(html(page)).not.toHaveAttribute('data-puzzle', /.*/); // (the browser keeps it silent)
+    await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
+    if (first === 'key') await page.keyboard.press('a');
+    else await page.mouse.click(300, 300);
+    if (first !== 'after') {
+      await expect(html(page), first).toHaveAttribute('data-puzzle', 'heard', { timeout: 1500 });
+      await expect(html(page)).not.toHaveAttribute('data-music', /.*/); // not before it is whole
+      await expect(page.locator('.tv-puzzle')).toBeVisible(); // (the press was for the sound)
+      await whole(page);
+    }
+    await expect(html(page), first).toHaveAttribute('data-music', 'on', { timeout: 5000 });
     await expect(button).toHaveText('Sound on');
-    await expect(html(page)).toHaveAttribute('data-loading', ''); // (the press started it, and nothing more)
+    await expect(html(page)).toHaveAttribute('data-loading', ''); // (and nothing more)
   }
-  await expect(page.locator('#tv-go')).toBeFocused(); // by the keyboard: the next one to press
   await button.press('Enter'); // it is heard now: the button turns it off
   await expect(button).toHaveText('Sound off');
   await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
@@ -215,32 +216,14 @@ test('it waits for the first press, whatever it is, and is heard from that momen
   await expect(page.locator('.house-topbar').getByRole('button', { name: 'Sound on' })).toBeVisible();
 });
 
-test('the waiting screen fits every window and passes axe', async ({ page }) => {
-  await strict(page);
-  await page.goto('/?view=house');
-  const start = page.locator('#tv-start');
-  await expect(start).toBeVisible({ timeout: 15000 });
-  for (const [w, h] of [[1920, 1080], [1024, 768], [844, 390], [390, 844], [320, 568]] as const) {
-    await page.setViewportSize({ width: w, height: h });
-    const r = (await start.locator('span').boundingBox())!, all = (await start.boundingBox())!;
-    expect([r.x > 4, r.y > 4, r.x + r.width < w - 4, r.y + r.height < h - 4]).toEqual([true, true, true, true]);
-    expect([Math.round(all.width), Math.round(all.height)]).toEqual([w, h]);
-  }
-  const results = await new AxeBuilder({ page }).include('#loading').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(results.violations.map((v) => v.id)).toEqual([]);
-  await page.keyboard.press('Escape'); // straight in, for whoever is in a hurry
-  await gone(page);
-  await expect(html(page)).not.toHaveAttribute('data-gate', /.*/);
-});
-
 test('the island comes as a puzzle: every piece ends in its place, then the title, the buttons and the music', async ({ page }) => {
-  await strict(page);
   await page.goto('/?view=house');
-  await expect(page.locator('#tv-start')).toBeVisible({ timeout: 15000 });
+  await expect(html(page)).toHaveAttribute('data-play', '', { timeout: 15000 });
   const { pieces, moved, together } = await page.evaluate(() => {
     const all = [...document.querySelectorAll<HTMLElement>('.tv-piece')], moves = all.flatMap((e) => e.getAnimations());
     // how far each is from its own place, turned and all
     const off = () => all.map((e) => { const m = new DOMMatrix(getComputedStyle(e).transform); return Math.hypot(m.e, m.f) + Math.abs(m.b) * 100; });
+    moves.forEach((a) => (a.currentTime = 0));
     const moved = off();
     moves.forEach((a) => (a.currentTime = 4299));
     const together = off();
@@ -250,7 +233,6 @@ test('the island comes as a puzzle: every piece ends in its place, then the titl
   expect(pieces).toBeGreaterThan(30);
   expect(moved).toBeGreaterThan(pieces - 4);
   expect(together).toBeLessThan(1);
-  await page.mouse.click(300, 300);
   await whole(page);
   await expect(page.locator('.tv-puzzle')).toBeHidden();
   await expect(page.locator('.tv-day')).toHaveCSS('opacity', '1');
@@ -280,7 +262,7 @@ test('the music is asked for before the house', async ({ page }) => {
   await ready(page);
   const music = asked.findIndex((u) => u.includes('intro-music')), room = asked.findIndex((u) => u.includes('/art/house2d/'));
   expect(music).toBeGreaterThan(-1);
-  expect(music).toBeLessThan(room); // (it came ten seconds after the press, behind the whole house: owner, 2026-12-24)
+  expect(music).toBeLessThan(room); // (it came ten seconds late, behind the whole house: owner, 2026-12-24)
 });
 
 test('turned off, it stays silent into the room; the next visit opens with the sound on', async ({ page }) => {
