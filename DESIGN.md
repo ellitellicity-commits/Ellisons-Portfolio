@@ -231,7 +231,7 @@ Components use only these variables. The theme switch swaps the values.
 |---|---|---|---|
 | `--bg` | page / 3D UI ground | `room-paneling` | `pastel-cream` |
 | `--bg-pattern` | grooves / plaid band lines | `room-plaid` | `pastel-pink` at 40% |
-| `--surface` | cards, panels, dialogs, hover labels | `room-linen` | `pastel-surface` |
+| `--surface` | cards, panels, dialogs | `room-linen` | `pastel-surface` |
 | `--surface-pressed` | inputs, pressed cards | `room-linen-shade` | `pastel-cream` |
 | `--text` | text on `--bg` | `room-linen` | `pastel-ink` |
 | `--text-muted` | secondary on `--bg` | `room-text-muted` | `pastel-ink-muted` |
@@ -300,6 +300,7 @@ Section keys mark which object a section belongs to (a 6px edge on cards, a dot 
 | Sticker ink on oat / chambray / brass (Lamplit) | 10.76 / 7.52 / 7.32 | AA pass |
 | Sticker ink on yellow / mint / pink (Daylight) | 9.47 / 10.19 / 9.14 | AA pass |
 | Loading screen: cream on `room-paneling-deep` / on `room-plaid` (hover); its focus ring `room-lamp-glow` on the deep panel ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 15.77 / 8.88; 9.36 | AA pass |
+| Wooden signs: carved stain `#240f04` on the darkest wood a word can lie on, Lamplit / Daylight ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125); `scripts/compose-signs.ts` measures it and stops under 4.5) | 5.75 / 7.75:1 | AA pass |
 | "Play the intro again?": `#0B0914` on `#7FD069` / `#E8B84B` / `#62C6F2` / `#FF8A5C` / `#F74B71` | 10.4 / 10.7 / 10.2 / 8.5 / 5.83 | AA pass |
 | Blueprint: chalk `#F3F6FA` / soft chalk `#C9D9EE` / yellow `#FFD166` on blue `#1F4E8C` | 7.67 / 5.80 / 5.76 | AA pass |
 | Blueprint pins: chalk on deep blue `#173C6E` (either way round) / ink `#131C26` on yellow | 10.15 / 11.92 | AA pass |
@@ -585,6 +586,10 @@ Decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 - **Placement:** projected from the object's bounding box top; flips below when it would leave the viewport or overlap the HUD or an open panel; never covers another clickable object's label.
 - **Motion:** fades and rises 4px over 120ms; in reduced motion it simply appears.
 - **The outline in the 3D room** (owner, 2026-12-23: "make sure that highlight goes perfectly around"): it is drawn round the object itself as the camera sees it (`src/room3d/things.ts`, `look.ts`), so it stays on it as the view sways, and what stands in front is never outlined. What is pointed at is the nearest real surface, not the flat house's button; up to 12 px beside a thing still counts for it. The curtains' outline is each panel's own; the window between them means them too.
+- **Buttons and labels are wooden signs** (owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125), [#68](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/68); 2D and 3D alike): oak boards with a carved groove, modelled and rendered in Blender for both lights, their words stained dark into the wood. The words stay real text.
+  - *Placed:* the top bar's boards hang by brass eyes from one walnut rail along the top of the screen; the way back hangs under All sections; the phone's Room settings hang from one another. Names and labels are smaller boards without hooks, never higher than the bar, never over one another.
+  - *Small answers:* a hanging board swings from its hooks and comes to rest (0.95 s, 2 degrees at most); one that stands on its own lifts 2px; pressed, it goes in, with a soft knock when sound is on; one that is on stays let into the wood. A label drops onto its place. Reduced motion: none of these, only the light on the wood.
+  - *Not wood:* what is paper or brass in the room stays so (the folders' own labels, the nameplate index, the panels, the leave dialog).
 - **Decoration has no labels.** Props and pile pieces never show a hover label, cursor change or outline.
 
 ### Theme switch and mute toggle (HUD)
