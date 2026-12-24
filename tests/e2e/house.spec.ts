@@ -8,6 +8,18 @@ async function enter(page: Page, url = '/?view=house') {
   await page.goto(url);
   await expect(page.locator('html')).toHaveAttribute('data-view', 'house');
   await expect(page.locator('.house')).toBeVisible();
+  await skipIsland(page);
+}
+/** Off the loading screen's island, and through the way out of the TV at once (its own tests are in tv-loading.spec.ts). */
+async function skipIsland(page: Page) {
+  await page.evaluate(() => {
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); // Skip
+    const html = document.documentElement;
+    new MutationObserver((_, o) => {
+      if (/out|near/.test(html.dataset.loading ?? '')) dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); // and hurry
+      if (html.dataset.loading === undefined) o.disconnect();
+    }).observe(html, { attributes: true, attributeFilter: ['data-loading'] });
+  });
   await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
 }
 
@@ -44,43 +56,6 @@ async function toDesk(page: Page, part: string) {
   await expect(page.locator('.house-closeup-part').first()).toBeFocused({ timeout: 30000 });
   await el.focus();
   return el;
-}
-
-/** The island of the loading screen, held on screen: the room's renders take their time. */
-async function onTheIsland(page: Page) {
-  await page.route('**/art/house2d/**', async (r) => {
-    await new Promise((s) => setTimeout(s, 8000));
-    await r.continue();
-  });
-  await page.goto('/?view=house');
-  await expect(page.locator('#loading')).toBeVisible();
-  await expect(page.locator('.loading-sign')).toBeVisible();
-}
-
-/** The sign's real text lies unpainted over the rendered Blender letters (owner, 2026-12-13, #65): in
- *  the panel's box, in the same two lines, and the panel stands on the right, beside the path,
- *  fully on screen. */
-async function checkSign(page: Page) {
-  const sign = page.locator('.loading-sign');
-  await expect(sign).toHaveText("Ellison's House, 1.3KM Away");
-  const m = await sign.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return {
-      left: r.left, right: r.right, top: r.top, bottom: r.bottom,
-      color: getComputedStyle(el).color,
-      overflowX: el.scrollWidth - el.clientWidth, overflowY: el.scrollHeight - el.clientHeight,
-      lines: el.querySelectorAll('span').length,
-      vw: innerWidth, vh: innerHeight,
-    };
-  });
-  expect(m.lines).toBe(2);
-  expect(m.color).toBe('rgba(0, 0, 0, 0)'); // the render shows the words; the page's copy is unpainted
-  expect(m.overflowX).toBeLessThanOrEqual(0);
-  expect(m.overflowY).toBeLessThanOrEqual(0);
-  expect(m.left).toBeGreaterThan(m.vw / 2); // right of the path's centre line: beside it, not over it
-  expect(m.right).toBeLessThanOrEqual(m.vw);
-  expect(m.top).toBeGreaterThanOrEqual(0);
-  expect(m.bottom).toBeLessThanOrEqual(m.vh);
 }
 
 /** Every toy out on the rug takes the click at the middle of what is seen of it (#84: the photo
@@ -195,41 +170,6 @@ async function checkPhotoFlight(page: Page) {
 }
 
 test.describe('2D house', () => {
-  test('the loading screen shows the sign, then blurs into the house and focuses the wall sign', async ({ page }) => {
-    // Hold the room's renders back a moment, so the loading screen is on screen long enough to check.
-    await page.route('**/art/house2d/**', async (r) => {
-      await new Promise((s) => setTimeout(s, 1500));
-      await r.continue();
-    });
-    await page.goto('/?view=house');
-    await expect(page.locator('#loading')).toBeVisible();
-    await expect(page.locator('.loading-sign')).toBeVisible();
-    await expect(page.locator('.loading-sign')).toHaveText("Ellison's House, 1.3KM Away");
-    await expect(page.locator('#loading-status')).toHaveAttribute('role', 'status');
-    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
-    await expect(page.locator('#loading-status')).toHaveText('Loaded');
-    await expect(page.locator('#house-title')).toBeFocused();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ellison Naz');
-    // Nothing on the loading screen is interactive, and there is no plain view toggle (#40).
-    await expect(page.locator('#loading a, #loading button')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Plain view' })).toHaveCount(0);
-  });
-
-  test('the loading screen shows again on a return visit, cached or not (owner, 2026-12-14)', async ({ page }) => {
-    await page.goto('/?view=house');
-    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
-    // what an older build left behind for a visitor whose files were cached: it no longer skips
-    await page.evaluate(() => localStorage.setItem('pf:cached:house2d', 'any-build'));
-    await page.route('**/art/house2d/**', async (r) => {
-      await new Promise((s) => setTimeout(s, 1500));
-      await r.continue();
-    });
-    await page.goto('/?view=house');
-    await expect(page.locator('#loading')).toBeVisible();
-    await expect(page.locator('.loading-sign')).toHaveText("Ellison's House, 1.3KM Away");
-    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
-  });
-
   test('the welcome note flies in, goes back on the wall at a touch, and pops out again (#46)', async ({ page }) => {
     await enter(page);
     await expect(page.locator('h1#house-title')).toHaveText('Ellison Naz'); // on the sign, always
@@ -1550,23 +1490,6 @@ test.describe('2D house', () => {
     expect(await page.evaluate(() => localStorage.getItem('pf:view'))).not.toBe('plain'); // Try again retries the house
   });
 
-  test('on the island, the sign stands beside the path and petals fall from the trees (#65)', async ({ page }) => {
-    await onTheIsland(page);
-    await checkSign(page);
-    const petals = page.locator('.petal');
-    expect(await petals.count()).toBeGreaterThan(10);
-    const at = () => page.locator('.pt-1').evaluate((el) => getComputedStyle(el).transform);
-    const first = await at();
-    await page.waitForTimeout(700);
-    expect(await at()).not.toBe(first); // falling, not floating still
-  });
-
-  test('reduced motion: no petals fall on the island', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await onTheIsland(page);
-    await expect(page.locator('.petal').first()).toBeHidden();
-  });
-
   test('the house has no serious or critical axe violations', async ({ page }) => {
     await enter(page);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -1576,16 +1499,6 @@ test.describe('2D house', () => {
 });
 
 test.describe('2D house on phones @phone', () => {
-  for (const [w, h] of [[360, 800], [390, 844]] as const) {
-    test(`at ${w} x ${h}, the sign stands beside the path, its text inside the board (#65) @phone`, async ({ page }) => {
-      await page.setViewportSize({ width: w, height: h });
-      await onTheIsland(page);
-      await checkSign(page);
-      await expect(page.locator('.pt-12')).toBeAttached();
-      expect(await page.locator('.petal:visible').count()).toBe(12);
-    });
-  }
-
   test.describe('toys on the rug', () => {
     test.use({ reducedMotion: 'reduce' });
     test('a tap on the middle of a toy opens that toy, not its neighbour (#84) @phone', async ({ page }) => {
@@ -2104,7 +2017,7 @@ test.describe('3D room (preview builds)', () => {
     await page.goto('/?view=3d');
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
-    await expect(html).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    await skipIsland(page);
     await page.keyboard.press('Escape'); // the welcome note
     type Probes = { __spill?: { active: boolean }; __room3d: { room: { groups: Map<string, { visible: boolean }> } } };
     const light = () =>
@@ -2225,7 +2138,7 @@ test.describe('3D room (preview builds)', () => {
     test.setTimeout(240000);
     await page.goto('/?view=3d');
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
-    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    await skipIsland(page);
     await page.keyboard.press('Escape'); // the welcome note
     type Node = { name: string; position: { x: number; y: number; z: number }; quaternion: { w: number }; getObjectByName: (n: string) => Node };
     type Probes = { __spill: { active: boolean }; __play: object; __room3d: { room: { groups: Map<string, Node & { visible: boolean }> } } };
@@ -2268,7 +2181,7 @@ test.describe('3D room (preview builds)', () => {
     test.setTimeout(240000);
     await page.goto('/?view=3d');
     await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
-    await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+    await skipIsland(page);
     await page.keyboard.press('Escape'); // the welcome note
     type Node = { name: string; visible: boolean; position: { x: number; y: number; z: number }; children: Node[]; getObjectByName: (n: string) => Node };
     type Probes = { __spill: { active: boolean }; __play: object; __room3d: { room: { groups: Map<string, Node & { visible: boolean }> } } };
@@ -2306,7 +2219,7 @@ test.describe('3D room (preview builds)', () => {
       test.setTimeout(240000);
       await page.goto('/?view=3d');
       await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 120000 });
-      await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
+      await skipIsland(page);
       await page.keyboard.press('Escape'); // the welcome note
       type Probes = { __spill: { active: boolean }; __play: { active: boolean; over: boolean }; __room3d: { room: { groups: Map<string, { visible: boolean }> } } };
       // this is about the hand, not the look: without a graphics card the whole room draws at under a

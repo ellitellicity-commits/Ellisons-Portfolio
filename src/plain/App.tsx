@@ -6,7 +6,7 @@ import { site } from '../../content/site';
 import type { GithubData, GithubFolder, GithubNode, ReadmeInline } from '../content/github-types';
 import type { SectionId, Skill } from '../content/types';
 import { Badge, ExternalLink, LeaveDialog } from '../ui/links';
-import loadingLayout from '../generated/loading-layout.json';
+import tvArt from '../generated/tv-loading.json';
 
 export type GeneratedImage = { id: string; src: string; width: number; height: number };
 
@@ -24,15 +24,6 @@ export type PageProps = {
 };
 
 const ui = site.ui;
-/** The sign reads exactly ui.sign ("Ellison's House, 1.3KM Away") in the two lines the Blender letters
- *  on the rendered panel use (owner, 2026-12-13): "Ellison's House," / "1.3KM Away". */
-const signLines = ((): string[] => {
-  const i = ui.sign!.indexOf(', ');
-  return [ui.sign!.slice(0, i + 1), ui.sign!.slice(i + 2)];
-})();
-/** Falling petals (owner, 2026-12-13): as many as the artboard with the most; src/generated/loading.css
- *  gives each its path from the Blender render and hides the extras on phones. */
-const petalCount = Math.max(loadingLayout.artboards.desktop.petals.length, loadingLayout.artboards.phone.petals.length);
 const title = (id: SectionId) => site.sections.find((s) => s.id === id)!.title;
 const skillById = new Map<string, Skill>(site.skills.map((s) => [s.id, s]));
 
@@ -781,42 +772,47 @@ function Footer({ badges }: { badges: PageProps['badges'] }) {
   );
 }
 
-/** The loading screen (the path to the house) and the house's mount point. Hidden unless the
- *  boot script chose the house: no art downloads for the plain HTML (the layers are CSS
- *  backgrounds). Nothing here is interactive (#40). */
+/** The loading screen (owner, 2026-12-23, #125): the island on the TV in the room, seen from so close that it fills the
+ *  window, and the house's mount point. Hidden unless the boot script chose the house: no art downloads for the plain
+ *  HTML (the pictures are CSS backgrounds). */
 function HouseShell() {
+  const [study, work] = [site.person.roleLine.value.split(', ')[0], site.person.roleLine.value.split(', ').slice(1).join(', ')];
   return (
     <>
       <div id="loading" className="loading" hidden>
-        <div className="loading-box" aria-hidden="true">
-          {loadingLayout.layers.map((l) => (
-            <Fragment key={l}>
-              {/* petals fall in front of the scene and settle into the swaying grass */}
-              {l === 'foreground' &&
-                Array.from({ length: petalCount }, (_, i) => (
-                  <div key={i} className={`petal pt-${i + 1}`}>
-                    <i />
-                  </div>
-                ))}
-              <div className={`ll ll-${l}`} />
-            </Fragment>
-          ))}
-          <div className="bird bird-1" />
-          <div className="bird bird-2" />
+        <div className="tv-picture">
+          <div className="tv-pixels" aria-hidden="true">
+            <div className="tv-sky tv-day" />
+            <div className="tv-sky tv-dusk" />
+            <div className="tv-sky tv-night" />
+            <div className="tv-petals">
+              {Array.from({ length: tvArt.petals }, (_, i) => (
+                <i key={i} className="tv-petal" />
+              ))}
+            </div>
+            <div className="tv-bird" />
+            <div className="tv-bird is-second" />
+            <div className="tv-lines" />
+          </div>
+          <div className="tv-words">
+            <p className="tv-name">{site.person.name}</p>
+            <p className="tv-role">
+              <span>{work}</span> <span>{study}</span>
+            </p>
+          </div>
+          <p className="loading-sign">{ui.sign}</p>
         </div>
-        <div className="loading-box">
-          <p className="loading-sign">
-            {signLines.map((line, i) => (
-              <Fragment key={i}>
-                {i > 0 && ' '}
-                <span>{line}</span>
-              </Fragment>
-            ))}
+        <div className="tv-controls">
+          <p className="loading-status" role="status" id="loading-status">
+            {ui.loading}
           </p>
+          <button type="button" className="tv-button" id="tv-sound" aria-pressed="false">
+            {ui['sound.on']}
+          </button>
+          <button type="button" className="tv-button" id="tv-skip">
+            {ui['tv.skip']}
+          </button>
         </div>
-        <p className="loading-status" role="status" id="loading-status">
-          {ui.loading}
-        </p>
         <div className="progress" aria-hidden="true">
           <div className="progress-line" id="loading-progress"></div>
         </div>

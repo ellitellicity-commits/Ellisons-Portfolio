@@ -2,7 +2,7 @@
 // decides the view, the phone flag and the theme, so there is no flash of the wrong view.
 import { decideView } from './route';
 import { HOUSE_SHIPPED } from './flags';
-import { layers, v } from '../generated/loading-layout.json';
+import { v } from '../generated/tv-loading.json';
 
 /** The build id, set by the prerender (scripts/prerender.tsx). */
 /** True on preview and dev builds (scripts/prerender.tsx): ?view=plain is honoured there only. */
@@ -38,17 +38,26 @@ if (__PF_PLAIN_PARAM__) html.dataset.preview = ''; // preview and dev builds: th
 
 // The loading screen (DESIGN.md, Loading screen): shown from the first paint whenever the house is
 // chosen, on every visit, cached or not (owner, 2026-12-14: "it should be for everyone, no matter
-// how many times someone visits"). Its layers are preloaded first, before anything else.
+// how many times someone visits"). Its pictures are preloaded first, before anything else.
 if (route.view === 'house') {
   html.dataset.loading = '';
-  const set = matchMedia('(max-width: 767px)').matches ? 'phone' : 'desktop';
-  for (const l of layers) {
+  // a skip in the first instant, before the page's own script is here to take it (enhance.ts)
+  const early = (e: Event) => {
+    const key = (e as KeyboardEvent).key;
+    if (key ? key === 'Escape' : (e.target as Element).id !== 'tv-sound') html.dataset.skip = '';
+  };
+  addEventListener('click', early);
+  addEventListener('keydown', early);
+  const preload = (href: string, as: string) => {
     const k = document.createElement('link');
     k.rel = 'preload';
-    k.as = 'image';
-    k.type = 'image/avif';
-    k.href = `/art/loading/${set}/${l}.avif?v=${v}`; // the art's fingerprint: never last build's picture
+    k.as = as;
+    k.href = href;
+    if (as === 'font') k.crossOrigin = '';
     k.setAttribute('fetchpriority', 'high');
     document.head.append(k);
-  }
+  };
+  // the art's fingerprint: never last build's picture
+  for (const l of html.dataset.theme === 'daylight' ? ['day'] : ['day', 'dusk', 'night']) preload(`/art/loading/tv/${l}.webp?v=${v}`, 'image');
+  preload('/fonts/forge-arcade.woff2', 'font');
 }

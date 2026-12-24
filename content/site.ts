@@ -459,6 +459,7 @@ const siteData = {
     'carousel.next': 'Next folder',
     sign: "Ellison's House, 1.3KM Away",
     loading: 'Loading',
+    'tv.skip': 'Skip', // the loading screen's TV (#125)
     loaded: 'Loaded',
     loadFailed: "The house didn't load. Plain view has everything.",
     smoother: 'The flat house will run smoother here.',

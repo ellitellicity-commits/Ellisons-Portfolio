@@ -104,6 +104,7 @@ export default function Room3D(props: Room3DProps) {
     <Canvas
       className="room3d-canvas"
       dpr={[1, 2]}
+      resize={{ offsetSize: true }} // its own size, not the one it is seen at while the camera leaves the loading screen's TV (#125)
       gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
       flat
       camera={{ fov: 50, near: 0.02, far: 200, position: CAM_POS.toArray() }}
