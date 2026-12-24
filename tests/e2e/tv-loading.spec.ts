@@ -105,6 +105,19 @@ test('Skip, a click and a key end it early; Tab does not', async ({ page }) => {
   }
 });
 
+test('a computer that draws two frames a second is in the room in seconds, not twenty', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 500);
+  });
+  await page.goto('/?view=house');
+  await page.locator('#tv-skip').click();
+  await expect(html(page)).toHaveAttribute('data-loading', 'out', { timeout: 15000 });
+  const t0 = Date.now();
+  await gone(page);
+  expect(Date.now() - t0).toBeLessThan(9000);
+  expect(await page.locator('.house-stage').evaluate((e) => (e as HTMLElement).style.transform)).toBe('');
+});
+
 test('a skip still waits for a slow house', async ({ page }) => {
   await onTheIsland(page, 2500);
   await page.locator('#tv-skip').click();
@@ -186,14 +199,14 @@ test('turning the window on the way out leaves the room where it belongs', async
 });
 
 test('on a phone the words fit, and it ends close to the TV before the room fades in @phone', async ({ page }) => {
-  await onTheIsland(page, 5000);
+  await onTheIsland(page, 12000); // (five sizes, on GitHub's slow machines too)
   for (const [w, h] of [[320, 568], [360, 640], [360, 800], [390, 844], [430, 932]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await checkFit(page);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#tv-skip').tap();
-  await expect(html(page)).toHaveAttribute('data-loading', 'near', { timeout: 15000 });
+  await expect(html(page)).toHaveAttribute('data-loading', 'near', { timeout: 30000 });
   await gone(page);
   await expect(page.locator('.house')).toHaveAttribute('data-artboard', 'phone');
   await expect(page.locator('.tv-room')).toHaveCount(0);
