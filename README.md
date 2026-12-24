@@ -25,6 +25,7 @@ No need to search the whole house. The folder on the front door is the plan of i
 </p>
 
 ```mermaid
+%%{init: {"themeVariables": {"pie1": "#E8B27A", "pie2": "#9CBCE6", "pie3": "#B9B3F5", "pie4": "#A9C49A", "pie5": "#F2CC6B", "pieSectionTextColor": "#131C26", "pieStrokeColor": "#4A3A30", "pieOuterStrokeColor": "#4A3A30", "pieOpacity": "1"}}}%%
 pie showData title Where the 13 places are
   "Toy box" : 4
   "Desk" : 3
