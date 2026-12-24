@@ -106,6 +106,47 @@ html[data-view='house'] body {
   white-space: nowrap;
   pointer-events: none;
 }
+.house-label.is-invite {
+  animation: house-nod 1.6s ease-in-out infinite;
+}
+/* "start here": the folder on the front door shines, by its own outline, until it has been opened (#125) */
+.house-invite {
+  position: absolute;
+  z-index: 390;
+  pointer-events: none;
+  animation: house-shine 1.6s ease-in-out infinite;
+}
+.house-invite div {
+  height: 100%;
+  filter: drop-shadow(0 0 2px #fff3cf) drop-shadow(0 0 9px #ffcb4d) drop-shadow(0 0 26px #ffa81f);
+}
+.house-invite i {
+  display: block;
+  height: 100%;
+  background: #ffe9b0;
+}
+.btn[data-invite] {
+  animation: house-ask 1.6s ease-in-out infinite;
+}
+@keyframes house-shine {
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes house-nod {
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes house-ask {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px #ffd166, 0 0 26px 8px rgb(255 190 70 / 0.85);
+  }
+  50% {
+    box-shadow: 0 0 0 3px #ffd166, 0 0 10px 2px rgb(255 190 70 / 0.4);
+  }
+}
 .house-label.is-below {
   transform: translate(-50%, 10px);
 }
@@ -1398,4 +1439,14 @@ html[data-room3d-away] .house-objects {
 .house.has-popup .house-left > :nth-child(n + 2),
 .house.has-popup .house-right > :not(:last-child) {
   visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-invite,
+  .house-label.is-invite,
+  .btn[data-invite] {
+    animation: none;
+  }
+  .btn[data-invite] {
+    box-shadow: 0 0 0 3px #ffd166, 0 0 18px 5px rgb(255 190 70 / 0.7);
+  }
 }

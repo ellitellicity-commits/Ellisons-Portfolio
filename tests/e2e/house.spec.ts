@@ -1812,6 +1812,36 @@ test.describe('3D room (preview builds)', () => {
     await expect.poll(() => shows('fine_flask_paper'), slow).toBe(false); // (put away in the next picture the room draws)
   });
 
+  test('in 3D the words wait for their own folder to be open, the last one still on its way back or not', async ({ page }) => {
+    test.setTimeout(240000);
+    await enter(page);
+    await page.keyboard.press('Escape');
+    await page.locator('.house-topbar').getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-room3d', 'on', { timeout: 90000 });
+    await drawSmall(page);
+    await objectButton(page, /^Folder box/).focus();
+    await page.keyboard.press('Enter');
+    const slow = { timeout: 60000 };
+    await expect(page.locator('.house-closeup-part').first()).toBeFocused(slow);
+    for (const id of ['folder_02', 'folder_03', 'folder_05']) {
+      await page.locator(`.house-closeup-part[data-id="${id}"]`).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.fold-popup')).toBeVisible(slow);
+      // how far its cover still is from open (radians), at the moment its words come
+      const left = await page.evaluate(
+        () =>
+          new Promise<number>((done) => {
+            type Node = { rotation: { y: number }; parent: Node };
+            const scene = (window as unknown as { __room3d: { scene: { getObjectByName(n: string): Node } } }).__room3d.scene;
+            const look = () => (document.querySelector('.fold-popup')?.hasAttribute('data-lit') ? done(scene.getObjectByName('open_folder__cover').parent.rotation.y) : requestAnimationFrame(look));
+            look();
+          }),
+      );
+      expect(left, id).toBeLessThan(0.01);
+      await page.keyboard.press('Escape'); // and straight on to the next one
+    }
+  });
+
   test('the folder box stays open from one view to the other, each its own way: the carousel, the floating folders (#100)', async ({ page }) => {
     test.setTimeout(240000);
     await enter(page);
