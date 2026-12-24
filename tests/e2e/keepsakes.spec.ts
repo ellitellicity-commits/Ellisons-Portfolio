@@ -53,6 +53,12 @@ test('the folder on the door opens the blueprint: every place is numbered on it,
   await expect(plan.locator('.bp-steps > li')).toHaveCount(4);
   await expect(plan.locator('.bp-guide')).toBeHidden();
   await expect(plan.locator('.bp-sheet')).toContainText('Interactive portfolio');
+  // this site's own code is linked here, not from a folder in the box; it asks before it leaves
+  await expect(page.locator('#github .title', { hasText: 'Portfolio-Forge' })).toHaveCount(0);
+  await plan.locator('.bp-sheet').getByRole('link', { name: /Portfolio-Forge/ }).click();
+  await expect(page.locator('dialog[open]')).toContainText('github.com/ellitellicity-commits/Portfolio-Forge');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   await axe(page, '.bp-popup');
   await page.keyboard.press('Escape');
   await expect(plan).toHaveCount(0);

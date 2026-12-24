@@ -3,6 +3,7 @@
 // it from the content file (and write it into the page as JSON, like the UI strings) and the
 // unit tests can check it. Labels follow CONTENT.md: "Object · Section".
 import { BLOCKS } from './blocks';
+import { HUNG } from './folder-place';
 import type { SiteContent } from '../content/types';
 import type { GithubData } from '../content/github-types';
 import { repoAnchor } from '../plain/App';
@@ -92,8 +93,8 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
   objects.push({ id: 'desk', label: t('label.desk'), action: { kind: 'section', section: 'education' }, group: 'desk' });
   objects.push({ id: 'folder_box', label: t('label.folderBox'), action: { kind: 'section', section: 'github' }, group: 'folder_box' });
   objects.push({ id: 'folder_00_runonrise', label: t('label.heroFolder'), action: { kind: 'section', section: 'experience', focus: 'runonrise', one: true }, group: 'folder_box', mask: 'folder_00_runonrise' }); // Runonrise alone, not the RA card too (owner, 2026-12-12)
-  github.folders.slice(0, site.github.maxFolders - 1).forEach((f, i) => {
-    const mask = `folder_${String(i + 1).padStart(2, '0')}`;
+  github.folders.slice(0, Math.min(site.github.maxFolders - 1, HUNG.length)).forEach((f, i) => {
+    const mask = HUNG[i]!;
     const name = folderTabs?.[mask] ?? f.name;
     objects.push({ id: mask, group: 'folder_box', mask, label: fill(t('label.folder'), { name }), action: { kind: 'section', section: 'github', focus: repoAnchor(name), one: true } });
   });
@@ -115,8 +116,8 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
 
 /** Folders whose printed tab no longer matches the GitHub order: time to re-print and re-render. */
 export function folderDrift(github: GithubData, folderTabs: Record<string, string>): string[] {
-  return github.folders.slice(0, 11).flatMap((f, i) => {
-    const mask = `folder_${String(i + 1).padStart(2, '0')}`;
+  return github.folders.slice(0, HUNG.length).flatMap((f, i) => {
+    const mask = HUNG[i]!;
     const printed = folderTabs[mask];
     return printed !== undefined && printed !== f.name ? [`${mask}: printed "${printed}", GitHub order says "${f.name}"`] : [];
   });

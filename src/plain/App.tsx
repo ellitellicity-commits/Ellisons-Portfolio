@@ -523,7 +523,7 @@ function BlueprintSection() {
           {b.sheet.map((x) => (
             <div key={x.label}>
               <dt>{x.label}</dt>
-              <dd>{x.value}</dd>
+              <dd>{x.url ? <ExternalLink href={x.url}>{x.value}</ExternalLink> : x.value}</dd>
             </div>
           ))}
         </dl>

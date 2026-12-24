@@ -164,7 +164,7 @@ export type Blueprint = {
   /** Each place in the house: the section it holds (`linkedin`: the profile), and the words that say where it is. */
   guide: { to: SectionId | 'linkedin'; where: string }[];
   /** The drawing's title block, as on a real plan. */
-  sheet: { label: string; value: string }[];
+  sheet: { label: string; value: string; url?: string }[];
   built: { title: string; text: string }[];
   pictures: { id: string; alt: string; caption: string }[];
 };
@@ -202,7 +202,7 @@ export type SiteContent = {
     hidden: string[];
     /** Repos the owner marks as unfinished: their folder shows "COMING SOON!" instead of the README and tree (#33). */
     comingSoon: string[];
-    maxFolders: 12;
+    maxFolders: 11;
     folderStickers: Record<string, SkillId[]>;
     folderBoxStickers: SkillId[];
   };
