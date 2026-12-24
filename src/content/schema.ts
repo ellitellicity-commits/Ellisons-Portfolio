@@ -128,7 +128,7 @@ export const siteSchema = z.object({
   blueprint: z.object({
     intro: z.string().min(1),
     guide: z.array(z.object({ to: z.string().min(1), where: z.string().min(1) })).min(1),
-    sheet: z.array(z.object({ label: z.string().min(1), value: z.string().min(1) })),
+    sheet: z.array(z.object({ label: z.string().min(1), value: z.string().min(1), url: z.string().startsWith('https://').optional() })),
     built: z.array(z.object({ title: z.string().min(1), text: z.string().min(1) })),
     pictures: z.array(z.object({ id: z.string().min(1), alt: z.string().min(10), caption: z.string().min(1) })),
   }),
@@ -139,7 +139,7 @@ export const siteSchema = z.object({
     featured: z.array(z.string()),
     hidden: z.array(z.string()),
     comingSoon: z.array(z.string()),
-    maxFolders: z.literal(12),
+    maxFolders: z.literal(11),
     folderStickers: z.record(z.string(), z.array(z.string())),
     folderBoxStickers: z.array(z.string()),
   }),
