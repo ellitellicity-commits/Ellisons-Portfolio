@@ -51,6 +51,16 @@ test('the folder on the door opens the blueprint: every place is numbered on it,
   await axe(page, '.bp-popup');
   await plan.getByRole('button', { name: 'How the house was built' }).click();
   await expect(plan.locator('.bp-steps > li')).toHaveCount(4);
+  await expect(plan.locator('.bp-steps h4')).toHaveText(['Modelled in Blender', 'The Flat House', 'The 3D Room', 'Under the Floorboards']);
+  // the title in the middle of the sheet, each heading on its line with its words under it (owner, 2026-12-23)
+  const middle = await plan.locator('.headline').evaluate((h) => {
+    const r = document.createRange(), s = h.closest('.bp-sheets')!.getBoundingClientRect();
+    r.selectNodeContents(h);
+    const t = r.getBoundingClientRect();
+    return (t.left + t.right) / 2 - (s.left + s.right) / 2;
+  });
+  expect(Math.abs(middle)).toBeLessThan(10); // (a scrollbar may take some of one side)
+  expect(await plan.locator('.bp-steps h4').evaluateAll((all) => all.every((h) => parseFloat(getComputedStyle(h).borderBottomWidth) >= 1 && h.nextElementSibling!.getBoundingClientRect().top > h.getBoundingClientRect().bottom))).toBe(true);
   await expect(plan.locator('.bp-guide')).toBeHidden();
   await expect(plan.locator('.bp-sheet')).toContainText('Interactive portfolio');
   // this site's own code is linked here, not from a folder in the box; it asks before it leaves
