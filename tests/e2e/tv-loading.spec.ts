@@ -413,3 +413,34 @@ test('on a phone the words fit, and it ends close to the TV before the room fade
   await expect(html(page)).toHaveAttribute('data-loading', '');
   await expect(page.locator('#tv-go')).toBeFocused();
 });
+
+// (owner, 2026-12-24: the intro came up as the plain page, while a new version was taking the old one's place)
+for (const [what, gone_] of [['the house', /\/assets\/main-.*\.js/], ['the styles', /\/assets\/index-.*\.css/], ['the TV', /\/assets\/tv-.*\.js/], ['the page itself', /\/assets\/index-.*\.js/]] as const) {
+  test(`a new version takes this one's place while it opens (${what} gone): it opens again as the new one`, async ({ page }) => {
+    let opened = 0;
+    await page.route(gone_, (r) => (opened < 2 ? r.fulfill({ status: 404, body: '' }) : r.continue()));
+    await page.route((u) => u.pathname === '/', async (r) => {
+      if (r.request().resourceType() !== 'fetch') return opened++, r.continue();
+      const now = await r.fetch();
+      await r.fulfill({ response: now, body: (await now.text()).replace(/\/assets\/index-[^"]+\.js/, '/assets/index-newer.js') });
+    });
+    await page.goto('/?view=house');
+    await expect(html(page)).toHaveAttribute('data-puzzle', 'heard', { timeout: 15000 });
+    expect(opened).toBe(2);
+    await whole(page);
+    await expect(page.locator('.fail-card')).toHaveCount(0);
+  });
+}
+
+test('a file that is gone for good doesn\'t open it again and again: the plain page, once', async ({ page }) => {
+  let opened = 0;
+  await page.route(/\/assets\/main-.*\.js/, (r) => r.fulfill({ status: 404, body: '' }));
+  await page.route((u) => u.pathname === '/', async (r) => {
+    if (r.request().resourceType() !== 'fetch') return opened++, r.continue();
+    await r.fulfill({ contentType: 'text/html', body: 'another version' });
+  });
+  await page.goto('/?view=house');
+  await expect(page.locator('.fail-card')).toBeVisible({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  expect(opened).toBe(2);
+});
