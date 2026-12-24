@@ -462,6 +462,10 @@ const siteData = {
     'tv.start': 'Press anywhere to start',
     'tv.go': "Let's go!",
     mainMenu: 'Main menu',
+    // The resume without the visit (owner, 2026-12-24, #130): the button's words are the owner's, the other two are for the owner's OK
+    'tv.resume': "I'm busy, just the resume",
+    'tv.resumeSaid': "Days and days of work... but sure, here's the resume.",
+    resume: 'Resume (PDF)',
     'label.tv': 'TV · Main menu',
     loaded: 'Loaded',
     loadFailed: "The house didn't load. Plain view has everything.",

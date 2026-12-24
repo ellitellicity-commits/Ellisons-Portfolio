@@ -40,7 +40,7 @@ export const HOUSE_UI_KEYS = [
   'live.allAway',
   // the 3D room (Step 5, #80)
   'lampOn', 'lampOnly', 'lampOff',
-  'see3d', 'flatHouse', 'loading', 'loaded', 'smoother',
+  'resume', 'see3d', 'flatHouse', 'loading', 'loaded', 'smoother',
 ] as const;
 
 export type HouseData = {

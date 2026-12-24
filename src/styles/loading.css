@@ -395,6 +395,34 @@ html[data-gate] .tv-start span {
   cursor: pointer;
   box-shadow: 0 0 0 2px var(--pastel-cream);
 }
+.tv-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(10px, 1.8vh, 18px);
+}
+a.tv-button {
+  text-decoration: none;
+}
+@media (max-width: 345px) {
+  a.tv-button {
+    padding: 0 8px;
+    font-size: 0.6875rem;
+  }
+}
+/* what the island says to whoever took the resume alone: over the buttons, so that none of them moves */
+.loading .tv-said {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  padding: 10px 14px;
+  background: var(--pastel-cream);
+  color: var(--room-paneling-deep);
+  font: 400 0.75rem/1.6 'Forge Arcade', ui-monospace, monospace;
+  text-align: center;
+}
+.tv-said:empty {
+  display: none;
+}
 .tv-button:hover {
   background: var(--room-plaid);
 }

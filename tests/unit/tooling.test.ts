@@ -1,5 +1,6 @@
 // Secret scan, GitHub tree building and the env scripts. Every key-like string here is built at
 // runtime from harmless pieces, so this file passes its own secret scan.
+import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,9 +43,17 @@ describe('secret scan', () => {
     expect(rulesFor('.env.example', 'RESEND_API_KEY=x')).toContain('env-example-value');
     expect(rulesFor('.env.example', 'RESEND_API_KEY=')).toEqual([]);
     expect(blockedPath('content/Ellison_Naz_Resume_NEW.pdf')).toBe('resume-pdf');
+    expect(blockedPath('public/Ellison_James_Naz_Resume.pdf')).toBe('resume-pdf');
+    expect(blockedPath('public/Ellison_Naz_Resume.pdf')).toBeNull();
     expect(blockedPath('scene.blend')).toBe('blend-file');
     expect(blockedPath(`public/photos/${['Ellison', 'ResearchAssistant', '2'].join('_')}.avif`)).toBe('held-back-photo');
     expect(blockedPath('Screenshot 0008-12-02 at 19.02.49.png')).toBe('original-screenshot');
+  });
+
+  it('the public resume is the very file that was checked for a phone number and an email address (#130)', () => {
+    // A PDF's text is packed, so the scan above can't read it. A new version: check it, hidden parts too, then put its sum here.
+    const sum = createHash('sha256').update(readFileSync(join(root, 'public/Ellison_Naz_Resume.pdf'))).digest('hex');
+    expect(sum).toBe('1bc0d2c776bd95104e1170c3b46e54026a15650dc3d9c1c71beb718d92dbb7a7');
   });
 
   it('blocks phone numbers and email addresses in site content only', () => {
