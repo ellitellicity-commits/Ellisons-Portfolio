@@ -137,7 +137,7 @@ Runs only on non-phones, only when deciding whether to offer 3D, and again befor
 
 ### State (zustand)
 
-One store, `src/state/store.ts`, with small slices: `view`, `theme`, `muted`, `openSection`, `toys` (each `inBox | spilling | onRug | dragging`), `boxOpen`, `audioUnlocked`, `gpuTier`, `loading` (`progress`, `status`). Persisted keys: `pf:view`, `pf:theme`, `pf:puzzle` (localStorage; the last is set once the puzzle has been seen); `muted` is for the visit only. The plain view reads only `theme` and `view`.
+One store, `src/state/store.ts`, with small slices: `view`, `theme`, `muted`, `openSection`, `toys` (each `inBox | spilling | onRug | dragging`), `boxOpen`, `audioUnlocked`, `gpuTier`, `loading` (`progress`, `status`). Persisted keys: `pf:view`, `pf:theme` (localStorage); `muted` is for the visit only. The plain view reads only `theme` and `view`.
 
 ## Loading screen flow
 

@@ -194,7 +194,6 @@ test('it waits for the first press, whatever it is, and is heard from that momen
     await expect(html(page)).not.toHaveAttribute('data-music', /.*/); // not before it is whole
     await whole(page);
     await expect(html(page), first).toHaveAttribute('data-music', 'on', { timeout: 5000 });
-    if (first !== 'button') await page.evaluate(() => localStorage.removeItem('pf:puzzle')); // (a first visit again)
     await expect(button).toHaveText('Sound on');
     await expect(html(page)).toHaveAttribute('data-loading', ''); // (the press started it, and nothing more)
   }
@@ -258,21 +257,24 @@ test('the island comes as a puzzle: every piece ends in its place, then the titl
   await expect(page.locator('.tv-day')).toHaveCSS('opacity', '1');
 });
 
-test('the puzzle comes once: on the next visit the island is there, and the first press starts the music', async ({ page }) => {
+test('the puzzle comes every time the site is opened, but the TV in the room leads to the menu alone', async ({ page }) => {
   await strict(page);
-  await page.goto('/?view=house');
   const start = page.locator('#tv-start');
-  await start.click({ timeout: 15000 });
-  await expect(page.locator('.tv-piece')).toHaveCount(38);
-  await whole(page);
-  await page.reload();
-  await expect(start).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('.tv-piece')).toHaveCount(0);
-  await expect(page.locator('.tv-day')).toHaveCSS('opacity', '1'); // (behind it, whole)
-  await start.click();
-  await expect(html(page)).toHaveAttribute('data-music', 'on', { timeout: 2000 });
+  for (const visit of ['first', 'second']) {
+    await page.goto('/?view=house');
+    await start.click({ timeout: 15000 });
+    await expect(html(page), visit).toHaveAttribute('data-puzzle', 'heard');
+    await expect(page.locator('.tv-puzzle')).toBeVisible();
+  }
+  await letsGo(page);
+  await gone(page);
+  await page.keyboard.press('Escape'); // the welcome note
+  await page.locator('.house-objects').getByRole('button', { name: 'TV · Main menu' }).click();
+  await expect(html(page)).toHaveAttribute('data-loading', '', { timeout: 15000 });
   await expect(page.locator('#tv-go')).toBeVisible();
-  await expect(html(page)).not.toHaveAttribute('data-puzzle', /.*/);
+  await expect(start).toBeHidden();
+  await expect(page.locator('.tv-puzzle')).toBeHidden();
+  await expect(html(page)).toHaveAttribute('data-music', 'on');
 });
 
 test('during the puzzle: a click makes it whole at once and stays, Enter goes on into the house', async ({ page }) => {
@@ -284,8 +286,7 @@ test('during the puzzle: a click makes it whole at once and stays, Enter goes on
   await expect(page.locator('#tv-go')).toBeVisible();
   await page.waitForTimeout(500);
   await expect(html(page)).toHaveAttribute('data-loading', '');
-  await page.evaluate(() => localStorage.removeItem('pf:puzzle')); // (a first visit again)
-  await page.reload();
+  await page.goto('/?view=house');
   await expect(html(page)).toHaveAttribute('data-play', '', { timeout: 15000 });
   await page.keyboard.press('Enter');
   await expect(page.locator('.tv-puzzle')).toBeHidden();
