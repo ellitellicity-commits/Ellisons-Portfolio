@@ -121,7 +121,7 @@ html[data-view='house'][data-loading] #loading {
     background-position-x: calc(100% * 8 / 7);
   }
 }
-/* two birds cross the sky */
+/* two birds cross the sky, and come by again */
 .tv-bird {
   position: absolute;
   left: 0;
@@ -132,12 +132,12 @@ html[data-view='house'][data-loading] #loading {
   opacity: 0;
   animation:
     tv-flap 0.5s steps(6) infinite,
-    tv-glide 4.6s steps(120) 0.7s forwards;
+    tv-glide 15s steps(120) 0.7s infinite;
 }
 .tv-bird.is-second {
   animation:
     tv-flap 0.44s steps(6) infinite,
-    tv-glide-back 4.4s steps(110) 1.7s forwards;
+    tv-glide-back 19s steps(110) 1.7s infinite;
 }
 @keyframes tv-flap {
   to {
@@ -149,9 +149,11 @@ html[data-view='house'][data-loading] #loading {
     opacity: 1;
     transform: translate(calc(var(--px) * 62), calc(var(--px) * 86));
   }
-  99% {
+  30% {
     opacity: 1;
+    transform: translate(calc(var(--px) * 196), calc(var(--px) * 60));
   }
+  30.1%,
   100% {
     opacity: 0;
     transform: translate(calc(var(--px) * 196), calc(var(--px) * 60));
@@ -162,9 +164,11 @@ html[data-view='house'][data-loading] #loading {
     opacity: 1;
     transform: translate(calc(var(--px) * 184), calc(var(--px) * 72)) scaleX(-1);
   }
-  99% {
+  24% {
     opacity: 1;
+    transform: translate(calc(var(--px) * 58), calc(var(--px) * 92)) scaleX(-1);
   }
+  24.1%,
   100% {
     opacity: 0;
     transform: translate(calc(var(--px) * 58), calc(var(--px) * 92)) scaleX(-1);
@@ -177,28 +181,18 @@ html[data-view='house'][data-loading] #loading {
     repeating-linear-gradient(to bottom, rgb(5 8 14 / 0.13) 0 1px, transparent 1px 3px);
 }
 
-/* ---------- the words: the name and the role, as a TV shows them ---------- */
-.tv-words {
+/* ---------- the main menu: the title on the picture, and its buttons ---------- */
+.tv-name {
   position: absolute;
   left: 50%;
   top: calc(50% - var(--h) * 0.4);
-  width: min(calc(var(--w) - 24px), 1100px);
-  transform: translateX(-50%);
-  display: grid;
-  justify-items: center;
-  gap: clamp(10px, 1.6vh, 18px);
-  text-align: center;
-}
-.tv-words p,
-.loading .loading-sign,
-.loading .loading-status {
   margin: 0;
   max-width: none;
-}
-.tv-name {
+  transform: translateX(-50%);
   --o: clamp(2px, 0.32vw, 5px);
-  font: 400 clamp(min(1.75rem, 8.2vw), 6vw, 5.25rem) / 1.15 'Forge Arcade', ui-monospace, monospace;
+  font: 400 clamp(1.5rem, 6vw, 5.25rem) / 1.15 'Forge Arcade', ui-monospace, monospace;
   text-transform: uppercase;
+  text-align: center;
   white-space: nowrap;
   color: var(--pastel-cream);
   text-shadow:
@@ -214,22 +208,52 @@ html[data-view='house'][data-loading] #loading {
     var(--o) calc(var(--o) * 2.4) var(--room-paneling-deep),
     calc(var(--o) * -1) calc(var(--o) * 2.4) var(--room-paneling-deep);
 }
-.tv-role {
+.tv-word + .tv-word {
+  margin-left: 0.7em;
+}
+/* a wave runs along the letters: each rides the same sine, a little after the one before */
+.tv-word > span {
+  display: inline-block;
+  animation: tv-wave 1.1s cubic-bezier(0.37, 0, 0.63, 1) calc((var(--i, 0) + var(--from, 0)) * 0.13s - 4s) infinite alternate;
+}
+.tv-word > :nth-child(2) { --i: 1; }
+.tv-word > :nth-child(3) { --i: 2; }
+.tv-word > :nth-child(4) { --i: 3; }
+.tv-word > :nth-child(5) { --i: 4; }
+.tv-word > :nth-child(6) { --i: 5; }
+.tv-word > :nth-child(7) { --i: 6; }
+.tv-word > :nth-child(8) { --i: 7; }
+.tv-word > :nth-child(9) { --i: 8; }
+.tv-word > :nth-child(10) { --i: 9; }
+.tv-word > :nth-child(11) { --i: 10; }
+.tv-word > :nth-child(12) { --i: 11; }
+.tv-word + .tv-word {
+  --from: 10; /* (after "Ellison's" and the space) */
+}
+@keyframes tv-wave {
+  from {
+    transform: translateY(-0.2em);
+  }
+  to {
+    transform: translateY(0.2em);
+  }
+}
+.tv-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(14px, 3.4vh, 34px);
   display: grid;
-  gap: 2px;
-  padding: 10px 18px;
-  background: var(--room-paneling-deep);
-  color: var(--pastel-cream);
-  font: 700 clamp(0.9375rem, 0.75rem + 0.6vw, 1.375rem) / 1.35 'Nunito', system-ui, sans-serif;
+  justify-items: center;
+  gap: clamp(10px, 1.8vh, 18px);
+}
+.loading .tv-menu p,
+.tv-bye p {
+  margin: 0;
+  max-width: calc(100vw - 24px);
 }
 /* where the path leads, as the signpost beside it says */
 .loading .loading-sign {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + var(--h) * 0.5 - clamp(116px, 15vh, 150px));
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(var(--w) - 24px);
   padding: 9px 14px;
   background: var(--sign-panel);
   color: var(--sign-text);
@@ -237,19 +261,9 @@ html[data-view='house'][data-loading] #loading {
   font: 800 clamp(0.9375rem, 0.8rem + 0.4vw, 1.1875rem) / 1.3 'Nunito', system-ui, sans-serif;
   text-align: center;
 }
-
-/* ---------- its buttons ---------- */
-.tv-controls {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 18px;
+.tv-row {
   display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.loading .loading-status {
-  margin-right: auto;
+  gap: 14px;
 }
 .tv-button,
 .loading-status {
@@ -262,6 +276,10 @@ html[data-view='house'][data-loading] #loading {
   background: var(--room-paneling-deep);
   color: var(--pastel-cream);
   font: 400 0.75rem/1.2 'Forge Arcade', ui-monospace, monospace;
+}
+.loading .loading-status {
+  min-height: 24px;
+  padding: 0 10px;
 }
 .tv-button {
   gap: 10px;
@@ -278,6 +296,42 @@ html[data-view='house'][data-loading] #loading {
   outline: 3px solid var(--room-lamp-glow);
   outline-offset: 4px;
 }
+/* the one to press */
+.tv-go {
+  --e: clamp(3px, 0.35vw, 5px);
+  min-height: clamp(54px, 8vh, 76px);
+  margin: var(--e);
+  padding: 0 clamp(22px, 2.6vw, 40px);
+  background: var(--pastel-yellow);
+  color: var(--room-paneling-deep);
+  font-size: clamp(1.125rem, 1rem + 0.9vw, 1.875rem);
+  box-shadow:
+    0 0 0 var(--e) var(--room-paneling-deep),
+    0 calc(var(--e) * 2.4) 0 var(--room-paneling-deep);
+}
+.tv-go:hover {
+  background: var(--pastel-cream);
+}
+.tv-go:focus-visible {
+  outline-offset: calc(var(--e) + 3px);
+}
+/* the house is in: it hops, and the loading line has nothing more to say */
+.loading.is-ready .tv-go:not(:hover, :focus-visible, :active) {
+  animation: tv-hop 1.1s steps(1) infinite;
+}
+@keyframes tv-hop {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.loading.is-ready :is(.loading-status, .progress) {
+  opacity: 0;
+}
+.loading.is-going .tv-go {
+  background: var(--pastel-cream);
+  transform: translateY(var(--e));
+  animation: none;
+}
 /* the set's little light: dark while the sound is off, lit once it is on */
 #tv-sound::before {
   content: '';
@@ -289,6 +343,56 @@ html[data-view='house'][data-loading] #loading {
 #tv-sound[aria-pressed='true']::before {
   background: var(--sign-green);
 }
+
+/* ---------- Leave: the set is switched off ---------- */
+:root .loading.is-off.is-off {
+  background: #07090d;
+}
+.is-off .tv-picture {
+  animation: tv-off 520ms cubic-bezier(0.6, 0, 0.7, 0.4) forwards;
+  transform-origin: 50% 50%;
+}
+@keyframes tv-off {
+  0% {
+    filter: brightness(1);
+  }
+  55% {
+    transform: scale(1, 0.006);
+    filter: brightness(4);
+  }
+  100% {
+    transform: scale(0, 0.003);
+    filter: brightness(6);
+  }
+}
+.is-off :is(.tv-menu, .progress) {
+  visibility: hidden;
+}
+.tv-bye {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  color: var(--pastel-cream);
+  font: 700 1.0625rem/1.4 'Nunito', system-ui, sans-serif;
+  text-align: center;
+  animation: tv-fade 300ms 480ms backwards;
+}
+.tv-thanks {
+  font: 400 clamp(1rem, 0.8rem + 1.4vw, 1.75rem) / 1.5 'Forge Arcade', ui-monospace, monospace;
+}
+@keyframes tv-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* back to the menu where the room has no TV in sight */
+.loading.comes {
+  animation: tv-fade 350ms ease;
+}
+
 .progress {
   position: absolute;
   left: 0;
@@ -328,7 +432,7 @@ html[data-loading='out'] .house-stage {
   transform-origin: 0 0;
   will-change: transform;
 }
-html:is([data-loading='out'], [data-loading='near']) :is(.tv-controls, .progress) {
+html:is([data-loading='out'], [data-loading='near']) :is(.tv-menu, .progress) {
   opacity: 0;
   visibility: hidden;
   transition:
@@ -370,34 +474,41 @@ html[data-loading='near'] .loading.is-in {
 }
 
 @media (max-height: 520px) {
-  .tv-words {
-    top: calc(50% - var(--h) * 0.45);
+  .tv-name {
+    top: calc(50% - var(--h) * 0.42);
   }
   .loading .loading-sign {
-    display: none; /* (a phone on its side: the name and the role have the room) */
+    display: none; /* (a phone on its side: the title and the buttons have the room) */
   }
 }
-@media (max-width: 479px) {
-  .tv-controls {
-    left: 10px;
-    right: 10px;
+/* a narrow window: the title in two lines */
+@media (max-width: 639px) {
+  .tv-name {
+    font-size: min(9.2vw, 3rem);
+    line-height: 1.5;
   }
-  .tv-button,
-  .loading-status {
-    padding: 0 10px;
-    font-size: 0.6875rem;
+  .tv-word {
+    display: block;
+  }
+  .tv-word + .tv-word {
+    margin-left: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   :root .tv-pixels > *,
-  :root .tv-petal {
+  :root .tv-petal,
+  :root .tv-word > span,
+  :root .tv-go,
+  :root .is-off .tv-picture,
+  :root .tv-bye {
     animation: none !important;
   }
   :root[data-theme='lamplit'] .tv-night {
     opacity: 1;
   }
   .tv-bird,
-  .tv-petals {
+  .tv-petals,
+  .is-off .tv-picture {
     display: none;
   }
 }

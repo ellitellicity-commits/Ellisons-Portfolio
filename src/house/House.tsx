@@ -148,7 +148,7 @@ const ONLY_3D: Record<string, LayerEntry> = {
   light_switch: { rect: [0.0207, 0.4261, 0.045, 0.4868], z: 1, group: 'light_switch', state: 'rest', file: '', shape: [0.0207, 0.4329, 0.0386, 0.4261, 0.045, 0.4782, 0.0276, 0.4868] },
 };
 /** On the walls at the sides (#125): not on a phone, and cropped by a narrow window. All sections leads to them always. */
-const WALLS = new Set(['door_folder', 'photo_frame']);
+const WALLS = new Set(['door_folder', 'photo_frame', 'tv']);
 const NEAR_TAP = 24; // px: a tap this close to an object, with nothing closer, counts for it (#50)
 
 /** A button clipped to its object's outline (hit-shapes.ts), never smaller than 44 x 44 px. */
@@ -341,7 +341,19 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   };
   // the island's ambience: night (crickets, owls) or day (birds, breeze, chimes), faint through the
   // window; nothing before the first click (sound.ts)
-  useEffect(() => sound.ambience(mood === 'lamplit' ? 'ambience-night' : 'ambience-day', 0.2), [mood]);
+  // (at the main menu on the TV it is quiet: that has music of its own, src/plain/enhance.ts)
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const home = () => setAway(false);
+    addEventListener('pf:home', home);
+    return () => removeEventListener('pf:home', home);
+  }, []);
+  const toMenu = useCallback(() => {
+    setHot(null);
+    setAway(true);
+    dispatchEvent(new Event('pf:menu'));
+  }, []);
+  useEffect(() => sound.ambience(away ? null : mood === 'lamplit' ? 'ambience-night' : 'ambience-day', away ? 0 : 0.2), [mood, away]);
   const cuFrom = useRef('');
   const [mailSent, setMailSent] = useState(false); // a letter is in the mailbox: its flag stays up
   const onMailSent = useCallback(() => setMailSent(true), []);
@@ -489,6 +501,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       }
       settleNote(); // anything else in the room: the note goes back on the wall first
       if (o.action.kind === 'lamp') return switchLamp();
+      if (o.action.kind === 'menu') return toMenu();
       if (o.action.kind === 'curtains') {
         setDrawn3d((d) => !d);
         sound.play('curtain-draw');
@@ -560,6 +573,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     if (note !== 'up') return;
     // a touch anywhere else pins it back (a touch on the paper does too: its own click)
     const on = (e: PointerEvent) => {
+      if ('loading' in document.documentElement.dataset) return; // ("Let's go!" on the main menu: nobody has seen it yet)
       if (!noteEl.current?.contains(e.target as Node)) settleNote();
     };
     document.addEventListener('pointerdown', on, true);
@@ -859,7 +873,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // Escape closes the panel and returns focus
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || 'loading' in document.documentElement.dataset) return;
       if (document.querySelector('dialog[open]')) return; // the leave dialog handles its own
       if (panel) {
         e.preventDefault();
@@ -1058,6 +1072,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   <button type="button" className="btn btn-house btn-small" aria-pressed={names} onClick={() => setNames(!names)}>
                     {t('showNames')}
                   </button>
+                  {/* (its room has no TV to press) */}
+                  <button type="button" className="btn btn-house btn-small" onClick={() => (setSettingsOpen(false), toMenu())}>
+                    {t('mainMenu')}
+                  </button>
                 </div>
               )}
             </div>
@@ -1125,7 +1143,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </svg>
         {room3d !== 'off' && (
           <Suspense fallback={null}>
-            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ drawn: drawn3d, lamp: lamp3d, lid, hot: hot ?? lean, lean, toysOut, tidying, rattle, panel, closeup, sealed, lap: engine === 'parked' ? 0 : ENGINE_LAP.length * LAP_STEP, atTrack: engine !== 'parked' || asking, toots }} physical={physical.current} onLand={landed} aim={aim} hands={hands} onSound={sound.play}
+            <Room3DLayer mood={mood} t={t} onState={setRoom3d} house={{ away, drawn: drawn3d, lamp: lamp3d, lid, hot: hot ?? lean, lean, toysOut, tidying, rattle, panel, closeup, sealed, lap: engine === 'parked' ? 0 : ENGINE_LAP.length * LAP_STEP, atTrack: engine !== 'parked' || asking, toots }} physical={physical.current} onLand={landed} aim={aim} hands={hands} onSound={sound.play}
               onMoved={(id, at) => setMoved(({ [id]: _, ...m }) => (at ? { ...m, [id]: at } : m))}
               onBoxed={(id) => {
                 sound.play('tidy-thunk');
@@ -1207,7 +1225,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   type="button"
                   className={`house-object${o.mask ? ' is-part' : ''}`}
                   tabIndex={i === current ? 0 : -1}
-                  aria-haspopup={ONLY_3D[o.id] || o.action.kind === 'box' || o.action.kind === 'note' ? undefined : 'dialog'}
+                  aria-haspopup={ONLY_3D[o.id] || o.action.kind === 'menu' || o.action.kind === 'box' || o.action.kind === 'note' ? undefined : 'dialog'}
                   aria-pressed={o.action.kind === 'curtains' ? drawn3d : o.action.kind === 'lamp' ? lamp3d : undefined}
                   aria-expanded={o.action.kind === 'box' ? boxOpen : o.action.kind === 'note' ? false : undefined}
                   style={{ ...(!o.mask && entryOf(o)?.shape ? shapeArea(entryOf(o)!.shape!, sw, sh) : hitArea(r, sw, sh, Boolean(o.mask))), zIndex: stackOf(o) }}

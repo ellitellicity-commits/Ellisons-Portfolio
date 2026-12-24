@@ -5,6 +5,7 @@ import type { HouseObject } from './objects';
 export const HOUSE_UI_KEYS = [
   'allSections',
   'roomSettings',
+  'mainMenu',
   'theme.lamplit',
   'theme.daylight',
   'sound.on',
