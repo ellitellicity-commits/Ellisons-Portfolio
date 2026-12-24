@@ -7,7 +7,7 @@ import type { Manifest } from '../../src/room3d/look';
 const { places, ceiling, drawn } = JSON.parse(readFileSync('public/art/room3d/manifest.json', 'utf8')) as Manifest;
 
 test('what lies in the 3D room dims with the spot it lies on when the curtains are drawn', () => {
-  expect(Object.keys(places).sort()).toEqual(['desk', 'door', 'folder_box', 'rug', 'shelf']);
+  expect(Object.keys(places).sort()).toEqual(['case', 'desk', 'door', 'folder_box', 'front', 'rug', 'shelf', 'wall']);
   for (const p of Object.values(places)) {
     expect(p.drawn.daylight).toBeGreaterThan(0.02);
     expect(p.drawn.daylight).toBeLessThan(0.5);

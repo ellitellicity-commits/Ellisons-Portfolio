@@ -99,7 +99,7 @@ SETS = {
 MOODS = ("on",) if CEILING else ("lamplit", "daylight")
 ONLY_MOODS = set(filter(None, (arg("--moods") or "").split(",")))  # e.g. --moods daylight
 LIGHT_COLLECTIONS = ("LIGHT_lamplit", "LIGHT_daylight", "LIGHT_blockers", "ROOM_outside")
-OCCLUDERS = ()  # the toy pile moves now (#80): not baked in
+OCCLUDERS = ("GLB_keepsakes",)  # Step 6 (#125): they stand still, and throw their shade. (The toy pile moves, #80: not baked in)
 
 # set_mood and the mood tables from build_lighting.py (the same lighting the 2D renders use)
 _src = open(os.path.join(REPO, "art", "scripts", "build_lighting.py")).read()
@@ -419,7 +419,9 @@ def reencode():
 # (Papers kept at full daylight on a desk that had lost 92% of it looked lit from inside: owner, 2026-12-23.)
 PLACES = {"rug": ("shell", r"^rug$", True), "desk": ("props", r"^desk__top$", True),
           "shelf": ("props", r"^trophy_shelf", True), "folder_box": ("props", r"^folder_box", False),
-          "door": ("shell", r"^door__casing$", False)}  # (the switch on the wall beside it)
+          "door": ("shell", r"^door__casing$", False),  # (the switch on the wall beside it)
+          "wall": ("shell", r"^room_enclosure__beadboard_right$", False), "case": ("props", r"^bookcase__top$", True),
+          "front": ("shell", r"^door$", "room")}  # (the side of the door that faces the room)
 
 
 def measure_places():
@@ -428,7 +430,7 @@ def measure_places():
         objs = [o for o in set_objects(name) if re.search(rx, o.get("rt_source", o.name))]
         assert objs, place
         size = SETS[name]["size"]
-        m = br.island_mask(objs, size, layer="UV_lightmap", faces=(lambda o, p: p.normal.z > 0.7) if up else None).ravel()
+        m = br.island_mask(objs, size, layer="UV_lightmap", faces={True: lambda o, p: p.normal.z > 0.7, "room": lambda o, p: p.normal.x > 0.9 and p.area > 0.1}.get(up)).ravel()
 
         def of(prefix, mood):
             return read_exr(os.path.join(OUT, f"{prefix}_{name}_{mood}.exr"))[0][m]
