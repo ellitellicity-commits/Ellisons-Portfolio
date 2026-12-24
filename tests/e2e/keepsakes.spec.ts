@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 async function enter(page: Page) {
   await page.goto('/?view=house');
+  await page.locator('#tv-go').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 20000 });
 }
 const object = (page: Page, name: RegExp) => page.locator('.house-objects').getByRole('button', { name });

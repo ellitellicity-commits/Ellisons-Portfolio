@@ -9,7 +9,13 @@ export default defineConfig({
   reporter: [['list']],
   // GitHub's machines have no graphics card and draw the 3D room in software: the same checks, with more patience
   expect: { timeout: process.env.CI ? 45_000 : 5_000 },
-  use: { baseURL: 'http://localhost:4173', trace: 'off' },
+  use: {
+    baseURL: 'http://localhost:4173',
+    trace: 'off',
+    // a visitor's browser is silent until the first press, and the main menu waits for it: here it may play at once, so the menu
+    // comes by itself; the tests that are about the first press hold the page to the rule themselves (tv-loading.spec.ts)
+    launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+  },
   webServer: {
     command: 'npx tsx scripts/serve.ts',
     url: 'http://localhost:4173/',

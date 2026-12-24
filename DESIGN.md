@@ -286,6 +286,8 @@ Section keys mark which object a section belongs to (a 6px edge on cards, a dot 
 | Pastel ink on orange / yellow / mint / pink | 5.88 / 9.47 / 10.19 / 9.14 | AA pass |
 | Pastel ink on blue | 4.23:1 | **fail**: fill or large text only |
 | Signpost text on sign panel (`sign-text` on `sign-panel`) | 11.59:1 | AA pass |
+| Let's go! (`room-paneling-deep` on `pastel-yellow`) | 11.92:1 | AA pass |
+| Menu buttons (`pastel-cream` on `room-paneling-deep`) | 15.77:1 | AA pass |
 | Signpost arrow on green tab (`sign-arrow` on `sign-green`) | 6.97:1 | non-text pass (≥ 3:1) |
 | Loading label / progress line on linen | 14.27 / 11.98 | AA pass |
 | Ink / ink muted on linen shade (input wells, pressed cards; computed 2026-12-03) | 11.98 / 5.29 | AA pass |
@@ -297,6 +299,7 @@ Section keys mark which object a section belongs to (a 6px edge on cards, a dot 
 | Runonrise obsidian on gold (button) | 12.77:1 | AA pass |
 | Sticker ink on oat / chambray / brass (Lamplit) | 10.76 / 7.52 / 7.32 | AA pass |
 | Sticker ink on yellow / mint / pink (Daylight) | 9.47 / 10.19 / 9.14 | AA pass |
+| Loading screen: cream on `room-paneling-deep` / on `room-plaid` (hover); its focus ring `room-lamp-glow` on the deep panel ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 15.77 / 8.88; 9.36 | AA pass |
 | "Play the intro again?": `#0B0914` on `#7FD069` / `#E8B84B` / `#62C6F2` / `#FF8A5C` / `#F74B71` | 10.4 / 10.7 / 10.2 / 8.5 / 5.83 | AA pass |
 | Blueprint: chalk `#F3F6FA` / soft chalk `#C9D9EE` / yellow `#FFD166` on blue `#1F4E8C` | 7.67 / 5.80 / 5.76 | AA pass |
 | Blueprint pins: chalk on deep blue `#173C6E` (either way round) / ink `#131C26` on yellow | 10.15 / 11.92 | AA pass |
@@ -416,7 +419,7 @@ The house comes in three views (see [the principle](#the-principle-the-visitor-i
 - **No plain view toggle** ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). The only switch is between the 2D house and the 3D room ("See it in 3D" / "Flat house"), where the device allows 3D.
 - **Switching keeps your place.** The open section stays open (`#projects` and so on survive a switch), and focus moves to that section's heading in the new view. With no section open, focus goes to the new view's first heading.
 - **Skip link.** "Skip to all sections" is the first focusable element in the 2D house and the 3D room, visible on focus. It opens the nameplate index (a `<nav aria-label="All sections">` of real links) and moves focus to its first link, so keyboard and screen-reader users bypass the art in one step (WCAG 2.4.1).
-- **Arriving.** Before a house view appears, the visitor sees the loading screen: a fixed, eye-level view of an island path leading to the house, which dissolves into the room when loading ends. It shows on every visit, first or fiftieth (owner, 2026-12-14; see Components, Loading screen).
+- **Arriving.** Before a house view appears, the visitor sees the loading screen: an island path leading to the house, on the TV in the room, which the camera draws back from when loading ends. It shows on every visit, first or fiftieth (owner, 2026-12-14; see Components, Loading screen).
 
 ### 2D house (built first)
 
@@ -586,7 +589,7 @@ Decided in [#8](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/
 
 ### Theme switch and mute toggle (HUD)
 - **Theme switch:** a two-option segmented control, "Lamplit" / "Daylight", `aria-pressed` on each, persisted. The click sound is a light chain tick when sound is on.
-- **Mute toggle:** a button with a drawn speaker glyph and visible text ("Sound on" / "Sound off"), `aria-pressed`, persisted (`localStorage: pf:muted`). Visible from the first frame, before audio is unlocked. Default: sound on, but nothing plays until the first click.
+- **Mute toggle:** a button with a drawn speaker glyph and visible text ("Sound on" / "Sound off"), `aria-pressed`. Turned off, it stays off for that visit; every visit opens with the sound on (owner, 2026-12-24). Visible from the first frame, before audio is unlocked. Default: sound on, but nothing plays until the first click.
 
 ### Leave dialog (GitHub, LinkedIn, any external link)
 - Native `<dialog>`, `lg` radius, `--surface`. **Title: "Leave the site?"** for every destination, with a capital L (owner, 2026-12-10). Under it, the destination line that was the old per-destination title ("Open Ellison's GitHub?", "Ride over to LinkedIn?", "Open the Runonrise website?", "Open RetainIQ's original deployment?"), then the full destination URL in Mono and "Opens in a new tab. The room will wait for you."
@@ -615,6 +618,19 @@ Rules:
 
 ### Loading screen: the path to the house
 
+**Changed (owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)): the loading screen is the TV in the room.** "A short commercial break": the island below is what the TV on the bookcase shows, as **2D pixel art**, seen from so close that it fills the window. Where this and the older text under it differ, this wins.
+
+- **The picture:** the scene's own Blender render brought down to 256 x 192 pixels in 40 colours (`scripts/compose-tv-loading.ts`; nothing is drawn by hand), a set's thin lines over it. Two birds cross, and come by again, and petals fall, a pixel at a time. In **Lamplit** the sun sets on the way (day, dusk, night, in beats) and the lamps come on, so it ends on the evening the room opens in; in **Daylight** it stays day.
+- **It comes as a puzzle** (owner, 2026-12-24): 38 jigsaw pieces cut from the picture itself, of every size and shape (from a single block to a long L, crosses and steps; round, square, pointed, dovetailed and flat tabs: `src/plain/puzzle-cut.ts`). Ten lie at the edges of a dark table under **Press anywhere to start** (the whole window is that button). At the press they fly in from all sides: six pairs **bump** into each other, with a burst of square pixels, and are thrown apart; ten land **in each other's place**, shake, and slowly find the right one. After 4.3 s it is whole, the cuts fade, and the title, the sunset, the buttons and the music come (`src/plain/puzzle-plan.ts`, one plan for the picture and the sound). A click during it makes it whole at once; Let's go! (Enter, Space or Escape) goes on into the house, and Escape does so from the first screen. It waits for the press only because a browser keeps the page silent until then: where the page may play already, it comes by itself. **It comes every time the site is opened** (owner, 2026-12-24); the TV in the room leads to the main menu alone. Back from the room, and with reduced motion, it is whole already.
+- **It is the house's main menu** (owner, 2026-12-23, evening). The words are real text: the title **"Ellison's House"** in Forge Arcade, its letters riding one wave (a sine, 1.1 s up or down, each letter 0.13 s after the one before; two lines in a narrow window). No description under the title ("just looks like a slap on"), and no sign over the picture (owner, 2026-12-24); the small signpost by the path is part of the art.
+- **Time:** it stays until the visitor presses **Let's go!**, the one big yellow button (or Enter, Space or Escape; Tab, Shift, the arrows and a click elsewhere never leave). Pressed while the house is still loading, it goes as soon as the house is in. Once the house is in, the button hops and the loading line goes.
+- **Sound:** on by default (owner, 2026-12-23). Browsers keep a page silent until its first click or key, so the first press starts the puzzle, and the menu's **arcade music** (a loop) fades in when it is together (owner, 2026-12-24: "the music should be playing after the puzzles pieces come together"). The pieces sound in the music's key (square waves and stepped noise made on the spot, nothing to download): a **crash** for a bump (a crunch, a thump, three bits flying off), two low notes for a wrong place, a click and a step up for each piece that is home, and a **ta-da** when it is whole, also when a click makes it whole at once. The music is downloaded before anything of the house (it came last, and ten seconds late on a real connection); it fades out on the way to the room, and the room's own ambience is quiet while the menu is up. The button says **Sound on** or **Sound off**, as the room's does, with a small light; every visit opens with **Sound on**, and turning it off lasts for that visit (owner, 2026-12-24). **Let's go!** plays an **8-bit power-up fanfare**, 5 seconds, whose last chord lands as the room does; muted, or not downloaded in time: silence, never late.
+- **Back to the menu:** the TV in the room is an object, "TV · Main menu", in the flat house and the 3D room: the camera goes into it the way it came out, and Let's go! comes back to it. The phone's room has no TV, so its Room settings have a **Main menu** button. The 3D room rests while the menu is over it.
+- **No Leave button** (owner, 2026-12-23): browsers don't let a page close a tab the visitor opened, so it could not do what it says.
+- **The way out:** the camera draws back from the glass for 2.1 seconds, turning as it goes, until the TV stands on the bookcase and the room is where it always is; then the room's own buttons fade in. It ends on the real room exactly (`src/plain/tv.ts`, `warp.ts`; the corner round the TV is rendered 2.5 times as sharp, `art/scripts/render_tv_closeup.py`). In a tall window, whose room leaves the bookcase out, it ends close to the TV and the room fades in. A click or a key on the way hurries it.
+- **Reduced motion:** the last picture and the title, still, and a 300 ms crossfade both ways. If the corner round the TV has not arrived, the old blur into the house.
+- **Budget:** the pictures ≤ 150 KB together (100 KB as built, a third of the layers they replace); the corner round the TV ≤ 190 KB, fetched after them; the music about 350 KB and then the fanfare, about 60 KB, before the house's own files.
+
 Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (the checkerboard-rug loader, percentages, "Unpacking the toy box", the 8-second message).
 
 **When it shows.** Whenever a house view is loading and its files are not already cached: arriving in the 2D house, and loading the 3D room (including switching to it from the flat house). Never for the plain view, which is plain HTML. *Changed (owner, 2026-12-14: "it should be for everyone, no matter how many times someone visits"):* it shows **on every visit**, cached or not; it was skipped when the service worker already held the build's files. The cache still makes a return visit's files load faster; the 4-second minimum below keeps the scene on screen either way. No minimum display time and no artificial delay: it lasts exactly as long as real loading. *Changed (owner, 2026-12-12: "the cut scene BARELY lasts a second, which is a problem"):* it now stays **at least 4 seconds** (long enough to see the birds cross and the grass sway), its progress line fills over that time rather than jumping, a click or a key skips the rest once loading is done, and the blur into the room takes 1 s. A skip is not an audio unlock.
@@ -636,11 +652,11 @@ Owner brief, 2026-12-02. This **replaces every earlier loading screen idea** (th
 
 **Transition.** The moment real loading finishes, the scene **blurs and dissolves into the house**: the loading layer goes from `filter: blur(0)` to `blur(12px)` and from opacity 1 to 0 over 700ms while the room fades in beneath it. **No "Come in" button**; nothing to click. Focus then moves to the house's first heading (the wall sign).
 
-**Sound.** The loading screen is **silent**. Clicks on it don't unlock audio: the audio-unlock listener is attached only once the house is showing, so **the first click inside the house** is the unlock gesture and starts sound.
+**Sound.** The loading screen is silent unless its **Sound on** button is pressed ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125), above). Any other click on it doesn't unlock audio: without that button, **the first click inside the house** is the unlock gesture and starts sound.
 
-**Controls and accessibility.** Nothing on the loading screen is interactive ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40): no Plain view link). It lasts only as long as real loading, and the failure card below takes over if loading stalls. The sign text is real text that screen readers can read; the art is decorative (`alt=""`, `aria-hidden` on the canvas or layers).
+**Controls and accessibility.** Two buttons, **Sound on** and **Skip** ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125), above), each at least 44 px high with a visible focus ring; no Plain view link ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). The failure card below takes over if loading stalls. The name, the role and the sign are real text that screen readers can read; the art is decorative (`aria-hidden`).
 
-**Failure state.** If a required file fails to load, or progress doesn't move for 15 seconds, the line and label are replaced by a `--surface` card announced with `role="alert"`: **"The house didn't load. Here is everything as plain text."** (proposed for [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40); owner to approve in the Step 3 PR), with **Try again** (primary, reloads the house). The loading layer then fades out and the plain HTML underneath is revealed, so the content is always reachable. When the 3D room fails, a second button, **Flat house**, goes to the 2D house instead.
+**A new version while it opens.** If a file is gone because a newer version of the site has taken this one's place, the page opens again by itself, once, as the new one (2026-12-24; `src/boot/boot.ts`): no failure card, no plain page. **Failure state.** If a required file fails to load, or progress doesn't move for 15 seconds, the line and label are replaced by a `--surface` card announced with `role="alert"`: **"The house didn't load. Here is everything as plain text."** (proposed for [#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40); owner to approve in the Step 3 PR), with **Try again** (primary, reloads the house). The loading layer then fades out and the plain HTML underneath is revealed, so the content is always reachable. When the 3D room fails, a second button, **Flat house**, goes to the 2D house instead.
 
 **Reduced motion.** A single **static still**: no birds, no sway, no falling petals. A simple **crossfade** (opacity only, 300ms, no blur) into the house.
 
@@ -1297,7 +1313,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 ### Do:
 - **Do** treat the 2D house and the 3D room as the same house: same objects, same places, same toys, sounds and sections.
 - **Do** keep **All sections** and the mute toggle visible on every house screen, including panels and dialogs.
-- **Do** keep the loading screen a fixed, eye-level view of the path and the house: never aerial, never a moving camera, no countdown, no "Come in" button, no sound.
+- **Do** keep the loading screen an eye-level view of the path and the house, on the TV in the room: never aerial, no countdown, no "Come in" button, and no sound unless **Sound on** is pressed ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)).
 - **Do** build the 2D house first, the plain view alongside it, and the 3D room second.
 - **Do** use `room-lamp` / `pastel-orange` for one primary action per view only.
 - **Do** model every object in Blender for this project, bevel every edge (about 3% of the smallest dimension, 3 segments), and scale toys ×1.25.
@@ -1344,7 +1360,7 @@ The 2D house and the 3D room share this whole system and the same files. In the 
 - **Hover labels:** shown on hover, keyboard focus and tap. The same text is the object's accessible name.
 - **Screen readers:** in the 3D room, a visually hidden DOM list mirrors the clickable objects (in the 2D house the objects are already DOM buttons) (`role="list"`, each a button with name and section, e.g. "Building blocks, Projects, 5 projects"). Opening an object moves focus to the panel heading. A polite live region announces state ("Toy box open. 9 toys on the rug.", "All toys put away."). The decorative pile and props are not exposed.
 - **Headings:** real text in the server HTML; letter spans, when present, are `aria-hidden` with a screen-reader copy of the word.
-- **Loading screen:** a polite "Loading" status, the sign as real text, an `alert` on failure (with Try again), nothing else focusable (see Components, Loading screen).
+- **Loading screen:** a polite "Loading" status; the name, role and sign as real text; **Sound on** and **Skip** as the only buttons; an `alert` on failure, with Try again (see Components, Loading screen).
 - **Reduced motion** (`prefers-reduced-motion: reduce`): loading screen is a static still with a plain crossfade; spill skipped (toys on their pads), no throws, no camera dolly, no lid swing (lid simply open), static pile, no letter animation, panels fade 150ms, gallery prints unrotated. Sound still works after the first click.
 - **No sound dependency:** every audio cue has a visual counterpart; the plain view is silent.
 - **Touch targets:** at least 44 × 44 px for every control and every clickable object in the 2D house; clickable 3D objects get invisible hit volumes at least 44 px on screen (trophies, paper stacks and stickers included).
@@ -1398,7 +1414,7 @@ The room, furniture, props and pile are split into several GLBs. **Revised by th
 - **Runtime guard:** if average frame rate stays under 45 fps for 3s, step down one tier automatically (drei `PerformanceMonitor`) and say so in a small HUD note. Below tier 1, offer the flat house: "The flat house will run smoother here."
 - **Idle cost** (built 2026-12-23, `src/room3d/pace.ts`): the room is drawn only when its picture changes, and once a second at rest; pause entirely when the tab is hidden.
 - **What made it choppy** (owner, 2026-12-23): clear glass (the marbles, the folder box's front) was drawn with `transmission`, which draws the whole room a second time in every frame: 17.4 ms a frame of the 16.7 there are, on an M4 at 2880 x 1800. Never use it: `plainGlass` (`look.ts`) makes such glass simply see-through (7.2 ms). The ceiling light and the curtains cost no more than the rest. On a machine that still falls behind, the picture gets a little smaller while things move, and is in full again at rest.
-- **Loading screen** (2D house and 3D room): loads before everything else. 2D / phone version ≤ 120 KB (phones ≤ 70 KB); 3D scene version ≤ 450 KB on top of the renderer core. Skipped entirely when everything is cached. See Components, Loading screen.
+- **Loading screen:** loads before everything else: the island's pictures ≤ 150 KB together, the corner round the TV ≤ 190 KB after them. See Components, Loading screen.
 
 ## Honesty, Privacy and Credits
 

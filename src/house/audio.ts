@@ -4,6 +4,7 @@
 // collisions (2D landings now, 3D physics later). Mute stops loops at once.
 import soundMap from '../generated/sound-map.json';
 import { store } from '../state/store';
+import { wake } from './ctx';
 
 type SpriteEntry = { bus: Bus; spread?: number; takes: [number, number][] };
 type FileEntry = { bus: Bus; spread?: number; loop?: boolean; files: string[] };
@@ -18,7 +19,7 @@ export function hoverSound(id: string): string[] {
   if (id === 'nameplate') return ['nameplate-tick'];
   if (id.startsWith('block_')) return ['block-clunk'];
   if (id.startsWith('flask_')) return ['flask-blup'];
-  if (id === 'controller') return ['controller-click'];
+  if (id === 'controller' || id === 'tv') return ['controller-click'];
   if (id === 'mailbox') return ['mailbox-tap'];
   if (id === 'photo_prints') return ['prints-shuffle'];
   if (id === 'bridge') return ['bridge-clickclack'];
@@ -32,8 +33,7 @@ export function hoverSound(id: string): string[] {
 }
 
 export function createEngine() {
-  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new Ctx();
+  const ctx = wake()!;
   const ext = new Audio().canPlayType('audio/webm; codecs="opus"') ? 'webm' : 'm4a';
   const master = ctx.createGain();
   master.connect(ctx.destination);

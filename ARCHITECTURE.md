@@ -137,11 +137,13 @@ Runs only on non-phones, only when deciding whether to offer 3D, and again befor
 
 ### State (zustand)
 
-One store, `src/state/store.ts`, with small slices: `view`, `theme`, `muted`, `openSection`, `toys` (each `inBox | spilling | onRug | dragging`), `boxOpen`, `audioUnlocked`, `gpuTier`, `loading` (`progress`, `status`). Persisted keys: `pf:view`, `pf:theme`, `pf:muted` (localStorage). The plain view reads only `theme` and `view`.
+One store, `src/state/store.ts`, with small slices: `view`, `theme`, `muted`, `openSection`, `toys` (each `inBox | spilling | onRug | dragging`), `boxOpen`, `audioUnlocked`, `gpuTier`, `loading` (`progress`, `status`). Persisted keys: `pf:view`, `pf:theme` (localStorage); `muted` is for the visit only. The plain view reads only `theme` and `view`.
 
 ## Loading screen flow
 
 Exactly as DESIGN.md, Components, Loading screen.
+
+*Changed ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125), 2026-12-23): the loading screen is the TV in the room.* The boot script preloads `/art/loading/tv/{day,dusk,night}.webp` (Daylight: only `day`) and the pixel font. `enhance.ts` runs the menu (it waits for Let's go!; `pf:menu` from the house opens it again, `pf:home` tells the house it is back), and imports `src/plain/tv.ts`, which fetches the corner of the room round the TV, draws the camera back (one 3 x 3 warp, `warp.ts`, moves the picture, the corner and the real `.house-stage`, and is no warp at the end) does the same backwards from the TV in the room, and plays the menu's music and the fanfare. `html[data-loading]` is empty while the island shows, `out` (or `near`, in a tall window) on the way out, and gone when the room is in. The one `AudioContext` is made by the first press that asks for sound (`src/house/ctx.ts`), so the loading screen and the house share it. In the list below, steps 3, 4, 6 and 8 and the 2D budget in step 11 are the older ones.
 
 1. **When:** whenever a house view (2D house or 3D room) is loading and its files are not cached. Never for the plain view.
 2. **Cached check:** once the house is in, the page hands the service worker the files the visit used; it keeps them in a cache named by build id (`pf-house2d-<build>`; `pf-room3d-<build>` in Step 5) so the next visit loads them from the cache. *Changed (owner, 2026-12-14: "it should be for everyone, no matter how many times someone visits"):* the loading screen is **never skipped**; it used to be when the page had written `pf:cached:<view> = <build>` and the boot script found it equal to the current build id. If a cached file later fails, the failure state still applies.
@@ -178,12 +180,12 @@ Model (from DESIGN.md): **box = the GitHub account, folder = a repo, tabs = fold
 
 ## Audio engine
 
-`src/audio/` is shared by the 2D house and the 3D room. The plain view and the loading screen are silent.
+`src/audio/` is shared by the 2D house and the 3D room. The plain view is silent, and so is the loading screen until the visitor's first click or key, and for the rest of the visit if they turn the sound off ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125): the main menu's music, and a fanfare on Let's go!).
 
-- **Unlock:** no `AudioContext`, no audio download and no sound until the **first click, tap or key press inside the house**. The listener is attached only once the house is showing, so clicks on the loading screen never unlock.
+- **Unlock:** no `AudioContext`, no audio download and no sound until the **first click, tap or key press inside the house**. The listener is attached only once the house is showing. The one exception is the loading screen's **Sound on** button ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)).
 - **Loading:** after unlock, fetch the hover and collision sprite (Opus in WebM, AAC `.m4a` fallback chosen by `canPlayType`), decode into one `AudioBuffer`, slice by a JSON map. Mechanism sounds (lid, mailbox, train, folders) are separate files fetched on first use. Phones get a smaller sprite (≤ 150 KB).
 - **Buses:** `master 0.7` → `ui 0.5`, `collisions 0.6`, `pile 0.25`, `mechanisms 0.8`, each a `GainNode`. One volume slider in the HUD popover.
-- **Mute toggle:** visible from the first frame, before unlock. Muted sets master gain to 0 (and skips scheduling); persisted in `pf:muted`.
+- **Mute toggle:** visible from the first frame, before unlock. Muted sets master gain to 0 (and skips scheduling); not persisted: every visit opens with the sound on (owner, 2026-12-24).
 - **Hover, focus and tap equivalents:** `pointerenter` (after 80 ms), keyboard `focus`, and touch `pointerdown` all call the same `playHover(objectId)`. Every sound pairs with a visual change.
 - **Throttling:** the same object re-triggers no sooner than 350 ms; at most 4 hover sounds per second across all objects.
 - **Voice cap:** 12 voices total, 6 collisions, 3 pile. When full, the quietest (then oldest) voice is cut with a 10 ms fade.
@@ -276,7 +278,7 @@ From DESIGN.md, with the 2D art budget restated for Blender renders.
 | Plain view JS | ≤ 10 KB gz; works with no JS; LCP ≤ 2.0 s on a mid-range phone over 4G |
 | Heading font | Latin subset ≈ 35 KB, preloaded; all fonts WOFF2 subsets, `font-display: swap` |
 | Boot script (inline) | ≤ 2 KB |
-| Loading screen, 2D/phone | ≤ 340 KB desktop, ≤ 300 KB phone (layers + bird sheet, full 1920 × 1080; #63), ≤ 3 KB JS |
+| Loading screen | the island's pictures ≤ 150 KB; the corner round the TV ≤ 190 KB, after them; ≤ 3 KB JS (#125) |
 | 2D house JS | ≤ 90 KB gz (house layer, choreography, audio engine; raised from 80 KB for Step 5's motions, owner 2026-12-17, #82) |
 | **2D house art, first view** (background plate, fixed objects, closed toy box, one mood) | **≤ 400 KB desktop, ≤ 260 KB phone** (AVIF), approved in [#18](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/18); phone raised from 220 KB for lighter compression, and desktop served at 2560 and 1920 wide, never below 1920 × 1080 (owner, 2026-12-12, [#63](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/63)) |
 | 2D house art, streamed after | toys + state renders ≤ 250 KB desktop, ≤ 150 KB phone; the other mood only on theme switch |
@@ -372,7 +374,7 @@ Each step is its own stage with one issue. It may use several PRs, each on its o
 | **3. 2D house art + release** | **phone test first:** render the toy box, the rug and two toys, view them on a real phone, check load time and look; if too heavy or off, switch to a simpler stylized render (flatter shading, fewer shadows) from the same models. Then render the 2D layers, layout JSON, toy glyphs, sticker art and loading layers from the P0 models; the 2D house layer, choreography, audio engine and sounds, loading screen, service worker | **The 2D house** as the default landing on every device (phones in portrait). No visible plain view; the plain HTML stays underneath ([#40](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/40)). |
 | **4. The Blueprint: remaining Blender assets (P1)** | realtime versions: colliders, decimated meshes, lightmap bakes, GLB exports, KTX2, pile instance transforms, the 3D loading scene | Nothing visible yet; optimized GLBs committed behind the 3D flag. |
 | **5. Bringing Items to Life: 3D room** ([#80](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/80)) | r3f scene, Rapier physics, GPU tiers, hover labels and mirror list, a focus shot per object (the camera moves to the object's own framed angle), 3D loading scene, and the 2D motions moved here on 2026-12-16. Built one object at a time; after each, the owner sees how it acts and approves it before the next (owner, 2026-12-17) | **"See it in 3D"** on capable laptops, desktops and tablets. Never phones. |
-| **6. The Icing on the Cake** ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | three PRs: the folder with the blueprint, the framed photo and the TV; the loading screen on that TV, with a harp as the room appears; wooden buttons and labels | all of it, in both views |
+| **6. The Icing on the Cake** ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | three PRs: the folder with the blueprint, the framed photo and the TV; the loading screen on that TV, which is also the main menu; wooden buttons and labels | all of it, in both views |
 
 ## Stage 2 cross-check: contradictions and resolutions
 

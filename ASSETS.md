@@ -259,6 +259,8 @@ Blender glTF 2.0 exporter, per `GLB_*` collection (`art/scripts/export_glb.py` d
 
 ### Render passes for the loading scene (P0)
 
+*Since [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125) the loading screen shows this scene as pixel art on the room's TV:* `Blender -b scene.blend --scene House2D --python art/scripts/render_tv_closeup.py -- --mood lamplit` (and `daylight`), then `npx tsx scripts/compose-tv-loading.ts`. The full-size layers below stay the source of both; `public/art/loading/desktop` and `phone` are no longer loaded.
+
 `art/scripts/render_loading.py`, in the `Loading` scene (open the file with `--scene Loading`: headless, only the active scene is evaluated). Static layers cut holes where nearer static layers cover them (holdouts); the moving layer (swaying grass) never cuts holes in the layers behind, and the sky is whole. `scripts/compose-loading.ts` makes both artboards, the bird and petal sheets and `src/generated/loading-layout.json` (sign panel corners, falling petals' paths). **As built (#41):** only the grass and flowers sway and the petals drift, so every static layer is flattened into one `back` image and only `foreground` and `petals_air` stay separate (ten alpha layers of this lacy scene came to about 600 KB; flattened, desktop is 106 KB of 120 and phone 62 KB of 70). Reduced motion simply stops the motion, so no separate still is served:
 - One master render at 3840 × 2160 per layer (so the central 9:16 crop is 1215 × 2160), transparent film per layer: sky + sun + clouds; sea band and far island; house and its rise; back trees; front trees left; front trees right; path and verges; foreground grass and flowers; signpost (blank panel).
 - Bird sprite sheet: 6 frames, transparent.
@@ -304,6 +306,8 @@ Every sound in the house. **Sources** (decided in [#21](https://github.com/ellit
 | `sticker-tk` | hover/focus/tap a sticker; also with the laptop | 60 ms | 3 | soft vinyl press |
 | `laptop-tap` | hover/focus/tap the laptop (with `sticker-tk`) | 80 ms | 2 | soft plastic tap |
 | `toggle-paper-tick` | click See it in 3D / Flat house (the plain view toggle is gone, #40) | 50 ms | 1 | light paper tick (only when sound is on) |
+| `intro-music` | the main menu on the TV, from the first click or key, unless muted ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 53 s, a loop | 1 | "Flowerbed Fields [Loop]" by Zane Little Music (CC0), one full pass; fades out on the way to the room |
+| `intro-powerup` | Let's go! on the main menu, unless muted ([#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | 5.1 s | 1 | an original 8-bit power-up fanfare (`scripts/synth-powerup.py`); its last chord lands with the camera |
 | `theme-chain-tick` | click the theme switch | 60 ms | 1 | light chain tick |
 
 ### Mechanisms (mechanism bus, synced to animation)
