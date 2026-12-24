@@ -456,7 +456,6 @@ const siteData = {
     // New 2026-12-12 (#50), for the owner's OK: the folder carousel's arrows (their accessible names).
     'carousel.prev': 'Previous folder',
     'carousel.next': 'Next folder',
-    sign: "Ellison's House, 1.3KM Away",
     loading: 'Loading',
     // The TV's main menu (owner, 2026-12-23, #125): the title and "Let's go!" are the owner's; the rest is new, for the owner's OK
     'tv.title': "Ellison's House",
