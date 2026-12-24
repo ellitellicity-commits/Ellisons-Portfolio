@@ -50,8 +50,8 @@ let tv: Promise<typeof import('./tv') | null> | null = null;
 const theTv = () => (tv ??= import('./tv').catch(() => null));
 const html = document.documentElement;
 
-/** The puzzle (owner, 2026-12-24): some pieces lie there until the first press, because a browser keeps the page silent until
- *  then and the pieces are heard; where the page may play already, they come by themselves. */
+/** The puzzle (owner, 2026-12-24): it comes by itself as soon as its pieces are cut, and the music when it is whole. A browser
+ *  that keeps the page silent until its first press lets the pieces be heard from that press on. */
 let begun = 0; // when it started
 async function begin() {
   const m = await theTv(), loading = $('#loading')!;
@@ -60,42 +60,35 @@ async function begin() {
   m.early();
   // (its picture; without it, or after 3 s, the menu comes without a puzzle)
   await Promise.race([m.lay(loading).catch(() => undefined), new Promise((r) => setTimeout(r, 3000))]);
-  if (begun) return;
-  if (!$('.tv-puzzle.is-laid')) return start();
-  if (await m.mayPlay()) return start();
-  if (!begun) html.dataset.gate = '';
+  start();
 }
 function start() {
   if (begun) return;
   begun = performance.now();
-  const focus = document.activeElement?.id === 'tv-start';
-  delete html.dataset.gate;
   void theTv().then((m) => {
     if (!m || !$('.tv-puzzle.is-laid')) $('#loading')!.classList.add('is-late');
     else if (!menu.going) m.play();
     html.dataset.play = '';
-    if (focus) void whole().then(() => menu.open && !menu.going && $('#tv-go')!.focus({ preventScroll: true }));
     setMusic(!store.getState().muted, false);
   });
 }
 /** Whole at once, for whoever doesn't want to wait for it. */
 function late(ring = false) {
   begun ||= 1;
-  delete html.dataset.gate;
   html.dataset.play = '';
   $('#loading')!.classList.add('is-late');
-  void theTv().then((m) => (m?.hush(ring), m?.up()));
+  void theTv().then((m) => m?.hush(ring));
 }
 
 /** The puzzle is whole (loading.css). */
 const whole = () => Promise.all($('.tv-puzzle')!.getAnimations().map((a) => a.finished)).catch(() => undefined);
-/** The menu's music, from the first press on, low until the island is put together (owner, 2026-12-24). Sound is on unless the visitor turned it off (owner, 2026-12-23), but
+/** The menu's music, once the island is put together (owner, 2026-12-24). Sound is on unless the visitor turned it off (owner, 2026-12-23), but
  *  most browsers keep a page silent until its first click or key: it is ready by then, and starts with that one. */
-let asked = false; // by a click or a key
+let asked = false, joined = 0; // by a click or a key, and when
 function setMusic(on: boolean, press = true) {
   if (press) asked = true;
   if (on) wake(); // inside the press itself, or the browser keeps it silent
-  void theTv().then((m) => m?.music(on && menu.open && !menu.going && !store.getState().muted));
+  void Promise.all([theTv(), on && whole()]).then(([m]) => m?.music(on && menu.open && !menu.going && !store.getState().muted));
 }
 function go() {
   if (!menu.open || menu.going) return;
@@ -151,10 +144,6 @@ function wireMenu() {
   $('#loading')!.addEventListener('click', (e) => {
     if (!menu.open) return;
     const id = (e.target as Element).closest('button')?.id;
-    if (!begun) {
-      if (!store.getState().muted) setMusic(true); // (inside the press, or the browser keeps it silent)
-      return start();
-    }
     if (id === 'tv-go') go();
     else if (id === 'tv-sound') {
       // (nothing heard yet, as the browser wants it: the press is for the sound to start, not to stop)
@@ -162,9 +151,13 @@ function wireMenu() {
       setMuted(!on);
       setMusic(on);
     } else if (!menu.going) {
-      // a click on the island itself: during the puzzle (and not the second half of a double click) it has seen enough
-      if (performance.now() - begun > 700) late(true);
+      // a click on the island itself: the first lets the pieces be heard, if they weren't; the next (and not the second half
+      // of a double click) has seen enough
       if (!store.getState().muted) setMusic(true);
+      void theTv().then((m) => {
+        if (m?.join()) joined = performance.now();
+        else if (begun && performance.now() - joined > 700) late(true);
+      });
     }
   });
   const paint = () => void ($('#tv-sound')!.textContent = ui[store.getState().muted ? 'sound.off' : 'sound.on']!);
@@ -172,13 +165,11 @@ function wireMenu() {
   paint();
   addEventListener('keydown', (e) => {
     if (!menu.open || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!begun && e.key !== 'Escape') {
-      if (/^(Tab|Shift)$/.test(e.key) || (e.target as Element).id === 'tv-start') return; // (on the way to the button; the button's own)
-      if (!store.getState().muted) setMusic(true);
-      e.preventDefault();
-      return start();
+    if (!/^(Enter| |Escape)$/.test(e.key)) {
+      if (menu.going || store.getState().muted) return;
+      setMusic(true);
+      return void theTv().then((m) => m?.join());
     }
-    if (!/^(Enter| |Escape)$/.test(e.key)) return void (menu.going || store.getState().muted || setMusic(true));
     if (e.key !== 'Escape' && (e.target as Element).closest?.('button')) return; // (that button's own)
     go();
   });
