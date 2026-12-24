@@ -442,7 +442,7 @@ Held back (never in the repo, the build or this file's data): two photos named i
 
 `thunderhacks-win.jpg`, uncropped, on the wall above the bookcase; its own section, "Where it all began". The plaque is the owner's, word for word in docs/content-notes.md, and the build checks it. Nobody in the photo is named, in the alt text either.
 
-## The blueprint (owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125))
+## The Blueprint (owner, 2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125))
 
 `content/blueprint.ts`: where each section is in the house, how the house was built, the title block and three pictures. The build checks that every place on it is a section (or LinkedIn) and that no section is left out.
 

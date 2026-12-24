@@ -77,7 +77,7 @@ const siteData = {
     { id: 'github', title: 'GitHub' },
     { id: 'contact', title: 'Contact' },
     { id: 'interests', title: 'Interests' },
-    { id: 'blueprint', title: 'The blueprint' }, // the Portfolio Forge folder on the door (#125)
+    { id: 'blueprint', title: 'The Blueprint' }, // the Portfolio Forge folder on the door (#125)
   ],
 
   projects: [
@@ -503,7 +503,7 @@ const siteData = {
     'photos.prev': 'Previous photo', // new 2026-12-12, for the owner's OK
     'photos.count': 'Photo {n} of {total}', // new 2026-12-12, for the owner's OK
     'label.welcomeNote': 'Welcome note · Read it', // new 2026-12-12 (#46), for the owner's OK
-    'label.doorFolder': 'Portfolio Forge folder · The blueprint', // these two new 2026-12-23 (#125), for the owner's OK
+    'label.doorFolder': 'Portfolio Forge folder · The Blueprint', // these two new 2026-12-23 (#125), for the owner's OK
     'label.framedPhoto': 'Framed photo · Where it all began',
     // the blueprint (#125): drafts for the owner's OK
     'plan.where': 'Where everything is',

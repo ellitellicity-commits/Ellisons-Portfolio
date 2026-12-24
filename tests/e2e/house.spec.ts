@@ -966,7 +966,7 @@ test.describe('2D house', () => {
     await page.keyboard.press('Enter');
     const index = page.getByRole('dialog', { name: 'All sections' });
     await expect(index).toBeVisible();
-    await expect(index.getByRole('link', { name: 'The blueprint', exact: true })).toBeFocused(); // it says where all the others are (#125)
+    await expect(index.getByRole('link', { name: 'The Blueprint', exact: true })).toBeFocused(); // it says where all the others are (#125)
     await expect(index.getByRole('link')).toHaveCount(await page.locator('#main section[id]').count());
     await page.keyboard.press('Escape');
     await expect(index).toHaveCount(0);

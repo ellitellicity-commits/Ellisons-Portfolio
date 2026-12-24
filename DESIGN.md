@@ -678,7 +678,7 @@ The same object opens the same section in the 2D house and the 3D room. In the p
 | Curtains (2026-12-22, #101) | the window's linen curtains, 3D room only | fixed, clickable | drawn over the window or opened again: the room's light changes with them. The front door is no longer an object |
 | Ceiling light (2026-12-23, #101) | the switch left of the front door, 3D room only | fixed, clickable | the round lamp on the ceiling, on or off |
 | Contact | mailbox | fixed, clickable | letter form |
-| The blueprint (2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | the Portfolio Forge folder on the front door | fixed, clickable | where everything is, and how the house was built. First in the index |
+| The Blueprint (2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | the Portfolio Forge folder on the front door | fixed, clickable | where everything is, and how the house was built. First in the index |
 | Where it all began (2026-12-23, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)) | the framed photo above the bookcase | fixed, clickable | the RetainIQ photo, whole, and its plaque |
 
 ### Signature component: the toy-by-toy spec
