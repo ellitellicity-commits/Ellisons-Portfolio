@@ -104,36 +104,21 @@ async function toMenu() {
   html.dataset.loading = '';
   $('#tv-go')!.focus({ preventScroll: true });
 }
-/** Leave: the TV is switched off with a thank you, then the tab closes, where the browser lets a page do that (only a tab
- *  that has shown nothing else); elsewhere the words say it can be closed. */
-let closes = 0;
-function power(on: boolean) {
-  clearTimeout(closes);
-  $('#loading')!.classList.toggle('is-off', !on);
-  $('#tv-bye')!.hidden = on;
-  for (const s of ['.tv-menu', '.tv-picture']) $(s)!.inert = !on;
-  $(on ? '#tv-leave' : '#tv-on')!.focus({ preventScroll: true });
-  if (!on) closes = window.setTimeout(() => window.close(), 2600);
-  void theTv().then((m) => (m?.click(on), m?.music(on && $('#tv-sound')!.getAttribute('aria-pressed') === 'true')));
-}
 function wireMenu() {
   $('#loading')!.addEventListener('click', (e) => {
     if (!menu.open) return;
     const id = (e.target as Element).closest('button')?.id;
     if (id === 'tv-go') go();
-    else if (id === 'tv-leave') power(false);
-    else if (id === 'tv-on') power(true);
     else if (id === 'tv-sound') {
       const on = $('#tv-sound')!.getAttribute('aria-pressed') !== 'true';
       store.getState().setMuted(!on);
       setMusic(on);
-    } else if (!menu.going && !store.getState().muted && $('#tv-bye')!.hidden) setMusic(true); // a click on the island itself: its music
+    } else if (!menu.going && !store.getState().muted) setMusic(true); // a click on the island itself: its music
   });
   addEventListener('keydown', (e) => {
     if (!menu.open || e.ctrlKey || e.metaKey || e.altKey || !/^(Enter| |Escape)$/.test(e.key)) return;
     if (e.key !== 'Escape' && (e.target as Element).closest?.('button')) return; // (that button's own)
-    if ($('#tv-bye')!.hidden) go();
-    else power(true);
+    go();
   });
   addEventListener('pf:menu', () => void toMenu());
 }
