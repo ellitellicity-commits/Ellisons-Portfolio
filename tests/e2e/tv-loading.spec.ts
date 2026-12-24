@@ -21,7 +21,7 @@ async function onTheIsland(page: Page, ms = 6000) {
 async function checkFit(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   const said = await page.evaluate(() => {
-    const parts = ['.tv-name', '.loading-sign', '#loading-status', '#tv-go', '#tv-sound', '#tv-leave'].map((s) => [s, document.querySelector<HTMLElement>(s)!] as const).filter(([, el]) => getComputedStyle(el).display !== 'none');
+    const parts = ['.tv-name', '.loading-sign', '#loading-status', '#tv-go', '#tv-sound'].map((s) => [s, document.querySelector<HTMLElement>(s)!] as const).filter(([, el]) => getComputedStyle(el).display !== 'none');
     const bad: string[] = [];
     const rects = parts.map(([s, el]) => {
       const r = el.getBoundingClientRect(), text = document.createRange();
@@ -40,14 +40,14 @@ async function checkFit(page: Page) {
   expect(said).toEqual([]);
 }
 
-test('the island shows the title, the sign and three buttons, on every size of window', async ({ page }) => {
+test('the island shows the title, the sign and two buttons, on every size of window', async ({ page }) => {
   await onTheIsland(page, 20000);
   await expect(page.locator('.tv-name .sr-only')).toHaveText("Ellison's House");
   expect(await page.locator('.tv-word').allTextContents()).toEqual(["Ellison's", 'House']);
   await expect(page.locator('#loading')).not.toContainText('Co-Founder'); // no description under it (owner, 2026-12-23)
   await expect(page.locator('.loading-sign')).toHaveText(SIGN);
   await expect(page.locator('#loading-status')).toHaveAttribute('role', 'status');
-  await expect(page.locator('#loading a:visible, #loading button:visible')).toHaveCount(3);
+  await expect(page.locator('#loading a:visible, #loading button:visible')).toHaveCount(2);
   for (const [w, h] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 768], [820, 1180], [700, 700], [844, 390], [667, 375]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await checkFit(page);
@@ -189,25 +189,6 @@ test('muted, nothing plays and nothing is fetched', async ({ page }) => {
   await gone(page);
   expect(asked).toEqual([]);
   await expect(html(page)).not.toHaveAttribute('data-fanfare', /.*/);
-});
-
-test('Leave switches the TV off with a thank you and tries to close the tab; it can be turned back on', async ({ page }) => {
-  await page.addInitScript(() => (window.close = () => void document.documentElement.setAttribute('data-closed', '')));
-  await page.goto('/?view=house');
-  await ready(page);
-  await page.locator('#tv-leave').click();
-  await expect(page.locator('#tv-bye')).toContainText('Thanks for stopping by!');
-  await expect(page.locator('#tv-on')).toBeFocused();
-  await expect(page.locator('#tv-go')).toBeHidden();
-  await expect(html(page)).toHaveAttribute('data-closed', '', { timeout: 6000 });
-  await page.waitForTimeout(400);
-  const results = await new AxeBuilder({ page }).include('#loading').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(results.violations.map((v) => v.id)).toEqual([]);
-  await page.locator('#tv-on').click();
-  await expect(page.locator('#tv-bye')).toBeHidden();
-  await expect(page.locator('#tv-leave')).toBeFocused();
-  await letsGo(page);
-  await gone(page);
 });
 
 test('the TV in the room leads back to the menu, and the menu back to the TV', async ({ page }) => {

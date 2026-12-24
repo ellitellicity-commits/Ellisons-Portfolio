@@ -288,7 +288,6 @@ Section keys mark which object a section belongs to (a 6px edge on cards, a dot 
 | Signpost text on sign panel (`sign-text` on `sign-panel`) | 11.59:1 | AA pass |
 | Let's go! (`room-paneling-deep` on `pastel-yellow`) | 11.92:1 | AA pass |
 | Menu buttons (`pastel-cream` on `room-paneling-deep`) | 15.77:1 | AA pass |
-| The TV switched off (`pastel-cream` on `#07090d`) | 18.28:1 | AA pass |
 | Signpost arrow on green tab (`sign-arrow` on `sign-green`) | 6.97:1 | non-text pass (≥ 3:1) |
 | Loading label / progress line on linen | 14.27 / 11.98 | AA pass |
 | Ink / ink muted on linen shade (input wells, pressed cards; computed 2026-12-03) | 11.98 / 5.29 | AA pass |
@@ -631,7 +630,7 @@ Rules:
 - **Time:** it stays until the visitor presses **Let's go!**, the one big yellow button (or Enter, Space or Escape; Tab, Shift, the arrows and a click elsewhere never leave). Pressed while the house is still loading, it goes as soon as the house is in. Once the house is in, the button hops and the loading line goes.
 - **Sound:** none before the first click. **Sound on** (a button, `aria-pressed`), or a click on the island itself unless the visitor has muted the site, starts the menu's **arcade music** (a loop); it fades out on the way to the room, and the room's own ambience is quiet while the menu is up. **Let's go!** plays an **8-bit power-up fanfare**, 5 seconds, whose last chord lands as the room does; muted, or not downloaded in time: silence, never late.
 - **Back to the menu:** the TV in the room is an object, "TV · Main menu", in the flat house and the 3D room: the camera goes into it the way it came out, and Let's go! comes back to it. The phone's room has no TV, so its Room settings have a **Main menu** button. The 3D room rests while the menu is over it.
-- **Leave** (a button): the picture shrinks to a line and a dot as an old set's does, "Thanks for stopping by!", and the tab closes itself where the browser allows that. Browsers refuse it for a tab the visitor opened, so the screen also says "You can close this tab now." and offers "Turn the TV back on".
+- **No Leave button** (owner, 2026-12-23): browsers don't let a page close a tab the visitor opened, so it could not do what it says.
 - **The way out:** the camera draws back from the glass for 2.1 seconds, turning as it goes, until the TV stands on the bookcase and the room is where it always is; then the room's own buttons fade in. It ends on the real room exactly (`src/plain/tv.ts`, `warp.ts`; the corner round the TV is rendered 2.5 times as sharp, `art/scripts/render_tv_closeup.py`). In a tall window, whose room leaves the bookcase out, it ends close to the TV and the room fades in. A click or a key on the way hurries it.
 - **Reduced motion:** the last picture and the title, still, and a 300 ms crossfade both ways. If the corner round the TV has not arrived, the old blur into the house.
 - **Budget:** the pictures ≤ 150 KB together (100 KB as built, a third of the layers they replace); the corner round the TV ≤ 190 KB, fetched after them; the fanfare about 60 KB, after the house is in and only if not muted; the music about 350 KB, only if asked for.
