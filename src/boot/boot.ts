@@ -41,13 +41,10 @@ if (__PF_PLAIN_PARAM__) html.dataset.preview = ''; // preview and dev builds: th
 // how many times someone visits"). Its pictures are preloaded first, before anything else.
 if (route.view === 'house') {
   html.dataset.loading = '';
-  // "Let's go!" in the first instant, before the page's own script is here to take it (enhance.ts)
-  const early = (e: Event) => {
-    const key = (e as KeyboardEvent).key, id = (e.target as Element).id;
-    if (key ? /^(Escape|Enter| )$/.test(key) && !/^tv-/.test(id) : id === 'tv-go') html.dataset.skip = '';
-  };
-  addEventListener('click', early);
-  addEventListener('keydown', early);
+  // Escape in the first instant, before the page's own script is here to take it (enhance.ts)
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') html.dataset.skip = '';
+  });
   const preload = (href: string, as: string) => {
     const k = document.createElement('link');
     k.rel = 'preload';
@@ -61,7 +58,7 @@ if (route.view === 'house') {
   // the art's fingerprint: never last build's picture
   for (const l of html.dataset.theme === 'daylight' ? ['day'] : ['day', 'dusk', 'night']) {
     const k = preload(`/art/loading/tv/${l}.webp?v=${v}`, 'image');
-    if (l === 'day') k.onload = k.onerror = () => (html.dataset.tv = ''); // the puzzle starts once there is a picture on it
+    if (l === 'day') k.onload = k.onerror = () => (html.dataset.tv = ''); // no puzzle before there is a picture on it
   }
   preload('/fonts/forge-arcade.woff2', 'font');
 }
