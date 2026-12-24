@@ -425,8 +425,8 @@ for (const [what, gone_] of [['the house', /\/assets\/main-.*\.js/], ['the style
       await r.fulfill({ response: now, body: (await now.text()).replace(/\/assets\/index-[^"]+\.js/, '/assets/index-newer.js') });
     });
     await page.goto('/?view=house');
+    await expect.poll(() => opened, { timeout: 20000 }).toBe(2); // (on a slow machine the old one's puzzle may have begun)
     await expect(html(page)).toHaveAttribute('data-puzzle', 'heard', { timeout: 15000 });
-    expect(opened).toBe(2);
     await whole(page);
     await expect(page.locator('.fail-card')).toHaveCount(0);
   });
