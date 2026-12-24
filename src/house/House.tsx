@@ -166,6 +166,20 @@ function shapeArea(shape: number[], sw: number, sh: number) {
   return { left, top, width: w, height: h, clipPath: clip };
 }
 
+/** The folder on the front door as it is drawn (traced from its render), the same in both views: its button is wider. */
+const DOOR = [0.1017, 0.2766, 0.1084, 0.2766, 0.1111, 0.2822, 0.1435, 0.2772, 0.1447, 0.2885, 0.1478, 0.2916, 0.1545, 0.3866, 0.1322, 0.396, 0.1006, 0.4091, 0.0951, 0.4091, 0.0826, 0.2853, 0.0857, 0.2785];
+/** Light round an object's outline, and none on the object itself. */
+function Shine({ area: { clipPath = 'polygon(0 0)', ...at } }: { area: ReturnType<typeof shapeArea> }) {
+  const pts = clipPath.slice(8, -1), far = 'calc(100% + 90px)';
+  return (
+    <div className="house-invite" aria-hidden="true" style={{ ...at, clipPath: `polygon(evenodd, -90px -90px, ${far} -90px, ${far} ${far}, -90px ${far}, -90px -90px, ${pts}, ${pts.split(',')[0]}, -90px -90px)` }}>
+      <div>
+        <i style={{ clipPath }} />
+      </div>
+    </div>
+  );
+}
+
 type ImgProps = { file: string; width: number; className: string; rect: Rect; z?: number; group?: string; onDone?: (file: string, ok: boolean) => void; onReady?: () => void };
 
 /** One group's layer. A new state's picture loads and decodes out of sight while the current one
@@ -1010,6 +1024,11 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   };
   // the plan of the house, and the framed photo (#125)
   const planOpen = panel?.kind === 'section' && panel.section === 'blueprint', frameOpen = panel?.kind === 'section' && panel.section === 'beginning';
+  // the folder on the door shines until it has been opened once in this visit, so nobody has to search for where to start
+  // (owner, 2026-12-24); a phone's room has no door in it, so there All sections does
+  const [invited, setInvited] = useState(true);
+  useEffect(() => (planOpen ? () => setInvited(false) : undefined), [planOpen]);
+  const invite = invited && !panel && !closeup && !carousel && !names, door = data.objects.find((o) => o.id === 'door_folder');
   const projectOf = (id: string) => {
     const a = data.objects.find((o) => o.id === id)?.action;
     return (a?.kind === 'section' && a.focus) || '';
@@ -1047,6 +1066,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           <button
             type="button"
             className="btn btn-house btn-small"
+            data-invite={(invite && artboard === 'phone') || undefined}
             onClick={(e) => {
               opener.current = e.currentTarget;
               setPanel({ kind: 'index' });
@@ -1314,6 +1334,16 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} min={104 - stage.top} />
           </Suspense>
         )}
+        {invite && door && entryOf(door)?.shape && artboard !== 'phone' && (
+          <>
+            <Shine area={shapeArea(DOOR, sw, sh)} />
+            {hotObject !== door && anchorOf(door) && (
+              <div className="house-label is-invite" aria-hidden="true" style={{ left: anchorOf(door)![0] * sw, top: anchorOf(door)![1] * sh }}>
+                {t('plan.start')}
+              </div>
+            )}
+          </>
+        )}
         {hotObject && hotAnchor && !closeup && !carousel && (
           <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: `max(${hotAnchor[1] * sh}px, var(--label-top))` }}>
             {labelOf(hotObject)}
@@ -1342,7 +1372,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       {/* the mailbox speaks for its own section, and the laptop shows its own on its screen (#100); the others are in the panel, for now */}
       {folderOpen && (
         <Suspense fallback={null}>
-          <FolderPopup t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} hero={panel?.kind === 'section' && panel.by === HERO} onSeal={setSealed} sounds={sailSounds} />
+          <FolderPopup key={folderOpen} id={panel?.kind === 'section' ? panel.by : ''} t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} hero={panel?.kind === 'section' && panel.by === HERO} onSeal={setSealed} sounds={sailSounds} />
         </Suspense>
       )}
       {sails && (
@@ -1408,7 +1438,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       )}
       {planOpen && (
         <Suspense fallback={null}>
-          <BlueprintPopup t={t} title={labelOf(data.objects.find((o) => o.id === 'door_folder') ?? data.objects[0]!)} onGo={go} onClose={closePanel} />
+          <BlueprintPopup tour={invited} t={t} title={labelOf(data.objects.find((o) => o.id === 'door_folder') ?? data.objects[0]!)} onGo={go} onClose={closePanel} />
         </Suspense>
       )}
       {frameOpen && (

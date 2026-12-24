@@ -56,8 +56,12 @@ if (route.view === 'house') {
     if (as === 'font') k.crossOrigin = '';
     k.setAttribute('fetchpriority', 'high');
     document.head.append(k);
+    return k;
   };
   // the art's fingerprint: never last build's picture
-  for (const l of html.dataset.theme === 'daylight' ? ['day'] : ['day', 'dusk', 'night']) preload(`/art/loading/tv/${l}.webp?v=${v}`, 'image');
+  for (const l of html.dataset.theme === 'daylight' ? ['day'] : ['day', 'dusk', 'night']) {
+    const k = preload(`/art/loading/tv/${l}.webp?v=${v}`, 'image');
+    if (l === 'day') k.onload = k.onerror = () => (html.dataset.tv = ''); // the puzzle starts once there is a picture on it
+  }
   preload('/fonts/forge-arcade.woff2', 'font');
 }

@@ -5,9 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const art = JSON.parse(readFileSync('src/generated/tv-loading.json', 'utf8')) as { region: number[] };
-const SIGN = "Ellison's House, 1.3KM Away";
 const html = (page: Page) => page.locator('html');
 const gone = (page: Page) => expect(html(page)).not.toHaveAttribute('data-loading', /.*/, { timeout: 30000 });
+/** The puzzle is put together, and what comes after it is there. */
+const whole = (page: Page) => expect(page.locator('.tv-menu')).toHaveCSS('opacity', '1', { timeout: 15000 });
 /** On the island, and kept there: the room's pictures take `ms`. */
 async function onTheIsland(page: Page, ms = 6000) {
   await page.route('**/art/house2d/**', async (r) => {
@@ -16,12 +17,13 @@ async function onTheIsland(page: Page, ms = 6000) {
   });
   await page.goto('/?view=house');
   await expect(page.locator('#loading')).toBeVisible();
+  await whole(page);
 }
 /** Every word and button on it is whole, inside the window, and none lies on another. */
 async function checkFit(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   const said = await page.evaluate(() => {
-    const parts = ['.tv-name', '.loading-sign', '#loading-status', '#tv-go', '#tv-sound'].map((s) => [s, document.querySelector<HTMLElement>(s)!] as const).filter(([, el]) => getComputedStyle(el).display !== 'none');
+    const parts = ['.tv-name', '#loading-status', '#tv-go', '#tv-sound'].map((s) => [s, document.querySelector<HTMLElement>(s)!] as const).filter(([, el]) => getComputedStyle(el).display !== 'none');
     const bad: string[] = [];
     const rects = parts.map(([s, el]) => {
       const r = el.getBoundingClientRect(), text = document.createRange();
@@ -40,12 +42,12 @@ async function checkFit(page: Page) {
   expect(said).toEqual([]);
 }
 
-test('the island shows the title, the sign and two buttons, on every size of window', async ({ page }) => {
+test('the island shows the title and two buttons, no sign over it, on every size of window', async ({ page }) => {
   await onTheIsland(page, 20000);
   await expect(page.locator('.tv-name .sr-only')).toHaveText("Ellison's House");
   expect(await page.locator('.tv-word').allTextContents()).toEqual(["Ellison's", 'House']);
   await expect(page.locator('#loading')).not.toContainText('Co-Founder'); // no description under it (owner, 2026-12-23)
-  await expect(page.locator('.loading-sign')).toHaveText(SIGN);
+  await expect(page.locator('#loading')).not.toContainText('1.3KM'); // (owner, 2026-12-24)
   await expect(page.locator('#loading-status')).toHaveAttribute('role', 'status');
   await expect(page.locator('#loading a:visible, #loading button:visible')).toHaveCount(2);
   for (const [w, h] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 768], [820, 1180], [700, 700], [844, 390], [667, 375]] as const) {
@@ -58,7 +60,10 @@ test('the island shows the title, the sign and two buttons, on every size of win
 
 /** "Let's go!", once it is there to be pressed. */
 const letsGo = (page: Page) => page.locator('#tv-go').click();
-const ready = (page: Page) => expect(page.locator('#loading')).toHaveClass(/is-ready/, { timeout: 30000 });
+const ready = async (page: Page) => {
+  await expect(page.locator('#loading')).toHaveClass(/is-ready/, { timeout: 30000 });
+  await whole(page);
+};
 
 test('it stays for as long as the visitor likes, and only the button or a key for it leaves', async ({ page }) => {
   await page.goto('/?view=house');
@@ -96,8 +101,6 @@ test('the letters of the title ride one wave', async ({ page }) => {
 });
 
 test("Let's go! draws back out of the TV and stops on the real room exactly; the house starts at its sign", async ({ page }) => {
-  const music: string[] = [];
-  page.on('request', (r) => r.url().includes('intro-music') && music.push(r.url()));
   await page.goto('/?view=house');
   await ready(page);
   // where the corner round the TV lies in each frame of the way out
@@ -129,8 +132,7 @@ test("Let's go! draws back out of the TV and stops on the real room exactly; the
   [l + x0 * w, t + y0 * h, l + x1 * w, t + y1 * h].forEach((v, i) => expect(Math.abs(seen.at(-1)![i]! - v)).toBeLessThan(0.6));
   expect(seen[0]![2]! - seen[0]![0]!).toBeGreaterThan(seen.at(-1)![2]! - seen.at(-1)![0]!); // from close by
   await expect(page.locator('.tv-room')).toHaveCount(0);
-  expect(music).toEqual([]); // nobody asked for the music: it is not fetched
-  await expect(html(page)).toHaveAttribute('data-fanfare', 'played'); // but the press itself is heard
+  await expect(html(page)).toHaveAttribute('data-fanfare', 'played');
 });
 
 test('a computer that draws two frames a second is in the room in seconds, not twenty', async ({ page }) => {
@@ -147,26 +149,47 @@ test('a computer that draws two frames a second is in the room in seconds, not t
 });
 
 test('pressed early, it still waits for a slow house', async ({ page }) => {
-  await onTheIsland(page, 2500);
+  await onTheIsland(page, 8000);
   await letsGo(page);
   await page.waitForTimeout(800);
   await expect(html(page)).toHaveAttribute('data-loading', '');
   await gone(page);
 });
 
-test('sound is on from the start: the first click or key starts the music, the button turns it off and on, and the fanfare plays once', async ({ page }) => {
+/** Browsers let a page make no sound before the visitor's first press. The one these tests run in does, so the page is held
+ *  to it here (the tests' own looks at the page would count as a press, so only real ones do). */
+const strict = (page: Page) =>
+  page.addInitScript(() => {
+    let pressed = false;
+    for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => (pressed = true), true);
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real {
+      constructor() {
+        super();
+        if (!pressed) void this.suspend();
+      }
+      override resume() {
+        return pressed ? super.resume() : new Promise<void>(() => {});
+      }
+    };
+  });
+
+test('sound is on from the start: whatever the first press is, the music starts with it, and never before', async ({ page }) => {
+  await strict(page);
   const button = page.locator('#tv-sound');
-  for (const first of ['click', 'key'] as const) {
+  for (const first of ['click', 'key', 'button'] as const) {
     await page.goto('/?view=house');
     await ready(page);
     await expect(button).toHaveText('Sound on');
-    await expect(html(page)).not.toHaveAttribute('data-music', /.*/); // (browsers keep a page silent until then)
+    await page.waitForTimeout(500);
+    await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
     if (first === 'click') await page.mouse.click(300, 300);
-    else await page.keyboard.press('Tab');
-    await expect(html(page)).toHaveAttribute('data-music', 'on');
+    else if (first === 'key') await page.keyboard.press('Tab');
+    else await button.click(); // (owner, 2026-12-24: "doesn't start on the first try": this used to turn it off)
+    await expect(html(page), first).toHaveAttribute('data-music', 'on', { timeout: 2000 });
+    await expect(button).toHaveText('Sound on');
   }
-  await button.focus();
-  await page.keyboard.press('Enter');
+  await button.press('Enter'); // it is heard now: the button turns it off
   await expect(button).toHaveText('Sound off');
   await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
   expect(await page.evaluate(() => localStorage.getItem('pf:muted'))).toBe('true');
@@ -183,6 +206,43 @@ test('sound is on from the start: the first click or key starts the music, the b
   await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
   await gone(page);
   await expect(page.locator('.house-topbar').getByRole('button', { name: 'Sound on' })).toBeVisible();
+});
+
+test('the island comes as a puzzle: 48 pieces find their places, then the title, the buttons and the music', async ({ page }) => {
+  await page.goto('/?view=house');
+  const { pieces, apart, together, whole: at } = await page.evaluate(() => {
+    // each piece, at the start and at the end: where it is, against the place it belongs in
+    const all = [...document.querySelectorAll<HTMLElement>('.tv-piece')], box = document.querySelector('.tv-puzzle')!.getBoundingClientRect();
+    const px = box.width / 256;
+    const off = () => all.map((e, i) => {
+      const r = e.getBoundingClientRect();
+      return Math.hypot((r.left + r.right) / 2 - (box.left + ((i % 8) * 32 + 16) * px), (r.top + r.bottom) / 2 - (box.top + (Math.floor(i / 8) * 32 + 16) * px));
+    });
+    const moves = all.flatMap((e) => e.getAnimations());
+    const set = (t: number) => moves.forEach((a) => (a.pause(), (a.currentTime = t)));
+    set(0);
+    const apart = off();
+    set(2500);
+    const together = off();
+    moves.forEach((a) => a.finish());
+    return { pieces: all.length, apart: Math.min(...apart), together: Math.max(...together), whole: getComputedStyle(document.querySelector('.loading')!).getPropertyValue('--whole').trim() };
+  });
+  expect(pieces).toBe(48);
+  expect(apart).toBeGreaterThan(60);
+  expect(together).toBeLessThan(1);
+  expect(at).toBe('2.5s'); // (every piece is home by then: together, above)
+  await whole(page);
+  await expect(page.locator('.tv-puzzle')).toBeHidden();
+  await expect(page.locator('.tv-day')).toHaveCSS('opacity', '1');
+});
+
+test("Let's go in the middle of the puzzle: it is whole at once, and the way out as ever", async ({ page }) => {
+  await page.goto('/?view=house');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.tv-puzzle')).toBeHidden();
+  await gone(page);
+  await expect(page.locator('#house-title')).toBeFocused();
 });
 
 test('muted, nothing plays and nothing is fetched', async ({ page }) => {
@@ -247,7 +307,9 @@ test('it shows again on every visit, and with reduced motion it is a still that 
   page.on('request', (r) => asked.push(r.url()));
   for (const visit of [1, 2]) {
     await page.goto('/?view=house');
-    await expect(page.locator('.loading-sign'), `visit ${visit}`).toHaveText(SIGN);
+    await expect(page.locator('#tv-go'), `visit ${visit}`).toBeVisible();
+    await expect(page.locator('.tv-puzzle')).toBeHidden();
+    await expect(page.locator('.tv-day')).toHaveCSS('opacity', '1');
     await expect(page.locator('.tv-night')).toHaveCSS('opacity', '1');
     await expect(page.locator('.tv-petals')).toBeHidden();
     expect(await page.evaluate(() => document.querySelector('#loading')!.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation).length)).toBe(0);

@@ -456,7 +456,6 @@ const siteData = {
     // New 2026-12-12 (#50), for the owner's OK: the folder carousel's arrows (their accessible names).
     'carousel.prev': 'Previous folder',
     'carousel.next': 'Next folder',
-    sign: "Ellison's House, 1.3KM Away",
     loading: 'Loading',
     // The TV's main menu (owner, 2026-12-23, #125): the title and "Let's go!" are the owner's; the rest is new, for the owner's OK
     'tv.title': "Ellison's House",
@@ -510,6 +509,7 @@ const siteData = {
     'label.doorFolder': 'Portfolio Forge folder · The Blueprint', // these two new 2026-12-23 (#125), for the owner's OK
     'label.framedPhoto': 'Framed photo · Where it all began',
     // the blueprint (#125): drafts for the owner's OK
+    'plan.start': 'Start here · The Blueprint', // over the shining folder on the door (owner's idea, 2026-12-24; wording for their OK)
     'plan.where': 'Where everything is',
     'plan.built': 'How the house was built',
     'plan.found': '{n} of {total} found',
