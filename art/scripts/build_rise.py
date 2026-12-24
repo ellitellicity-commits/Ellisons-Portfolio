@@ -107,6 +107,18 @@ def face(bm, eyes, mouth, look):
             ball(bm, q, (0.054 * small, 0.078 * small, 0.022), "dark", turn)
             q, _ = skin(a + look[0] + 0.05, 0.728 + look[1], 0.046)
             ball(bm, q, (0.019, 0.019, 0.010), "white", turn, 14)
+        elif eyes in ("joy", "squeeze"):  # (the title's: read from far, so drawn bolder)
+            wide, tall = 0.25, 0.095
+            if eyes == "joy":
+                line = [(a + wide * (2 * t - 1), 0.66 + tall * math.sqrt(max(0, 1 - (2 * t - 1) ** 2))) for t in (i / 14 for i in range(15))]
+            else:  # > <
+                line = [(a + s * wide * 0.85, 0.765), (a - s * wide * 0.75, 0.70), (a + s * wide * 0.85, 0.635)]
+                line = [(u[0] + (w[0] - u[0]) * i / 6, u[1] + (w[1] - u[1]) * i / 6) for u, w in zip(line, line[1:]) for i in range(7)]
+            pts = [skin(u, z, 0.014)[0] for u, z in line]
+            for u, w in zip(pts, pts[1:]):
+                if (w - u).length > 1e-5:
+                    tube(bm, u, (u + w) / 2, w, 0.027, 0.027, "white", 12, 2)
+            ball(bm, pts[0], (0.027,) * 3, "white", n=12)
         else:  # shut, for joy
             pts = [skin(a + 0.2 * (t - 0.5) * 2 * 0.9, 0.665 + 0.085 * (1 - (2 * t - 1) ** 2), 0.012)[0] for t in (i / 12 for i in range(13))]
             for u, w in zip(pts, pts[1:]):
@@ -115,7 +127,7 @@ def face(bm, eyes, mouth, look):
     if mouth in ("hm", "oh"):
         patch(bm, oval(0.0 if mouth == "oh" else -0.09, 0.545, *((0.085, 0.05) if mouth == "oh" else (0.075, 0.017))), 0.006, "dark")
         return
-    w, d = (0.23, 0.115) if mouth == "wide" else (0.17, 0.075)
+    w, d = {"wide": (0.23, 0.115), "laugh": (0.30, 0.165)}.get(mouth, (0.17, 0.075))
     top = 0.575
     edge = [(-w + 2 * w * i / 12, top + 0.012 * (2 * i / 12 - 1) ** 2) for i in range(13)] + [(w * math.cos(g), top - d * math.sin(g)) for g in (math.pi * i / 16 for i in range(1, 16))]
     patch(bm, edge, 0.006, "dark")
@@ -183,6 +195,11 @@ POSES |= {
     "sit_wave": sit(hand=((0.55, 0.10, 1.05), REST), roll=-0.05, foot=KICK, mouth="wide"),
     "sit_cheer": sit(hand=((0.50, 0.06, 1.12), (0.50, 0.06, 1.12)), foot=KICK[::-1], mouth="wide", eyes="shut", sweep=0.2),
 }
+# the title's (owner, 2026-12-24): hanging from a letter by its right hand and waving with its left; and a jump like an X
+POSES |= {
+    "hang": dict(foot=((0.24, 0.10, 0.10, 0.50), (0.02, 0.02, 0.75, 0.16)), hand=((0.62, 0.14, 1.12), (0.68, 0.05, 1.137)), up=0.0, lean=-0.04, roll=-0.24, yaw=0, sweep=0.55, mouth="laugh", eyes="joy", grip=1, wave=0),
+    "star": dict(foot=((0.12, 0.10, 0.15, 0.50), (0.12, 0.10, 0.15, -0.50)), hand=((0.75, 0.12, 0.80), (0.75, 0.12, 0.80)), up=0.10, lean=0.14, yaw=0, sweep=0.1, mouth="laugh", eyes="squeeze", push=True),
+}
 for name, p in POSES.items():
     bm = bmesh.new()
     rows = []
@@ -192,25 +209,43 @@ for name, p in POSES.items():
     grid(bm, rows, "body", True)
     for r in (rows[0], rows[-1]):
         bm.faces.new([bm.verts.new(q) for q in r]).material_index = 0
-    patch(bm, oval(0, 0.345, 0.62, 0.135), 0.004, "belly", 0.012)
+    patch(bm, oval(0, 0.345, 0.62, 0.135) if p.get("mouth") != "laugh" else oval(0, 0.29, 0.62, 0.11), 0.004, "belly", 0.012)  # (below a laugh)
     face(bm, p.get("eyes", "open"), p.get("mouth", "smile"), p.get("look", (0.03, 0.0)))
     crest(bm, p["sweep"], 0.13)
     lean = Matrix.Translation((0, 0, p["up"])) @ Matrix.Translation((0, 0, 0.2)) @ Matrix.Rotation(p.get("roll", 0), 4, "Y") @ Matrix.Rotation(p["lean"], 4, "X") @ Matrix.Translation((0, 0, -0.2))
     bm.transform(lean)
     for i, s in enumerate((1, -1)):
-        fwd, z, pitch = p["foot"][i]
-        hip, foot = lean @ V((0.15 * s, 0, 0.24)), V((0.17 * s, -fwd, z))
+        fwd, z, pitch, *aside = p["foot"][i]
+        hip, foot = lean @ V((0.15 * s, 0, 0.24)), V((aside[0] if aside else 0.17 * s, -fwd, z))
         ankle = foot + Euler((pitch, 0, 0)).to_matrix() @ V((0, 0.03, 0.06))
         knee = (hip + ankle) / 2 + V((0.02 * s, -0.10 if abs(fwd) > 0.1 or pitch > 0.5 else -0.02, 0.03))
         if p.get("seat"):  # over the edge, and down
             knee = V((0.17 * s, -fwd - 0.06, 0.14))
         tube(bm, hip, knee, ankle, 0.075, 0.055, "body")
-        shoe(bm, foot, pitch, 0.10 * s)
+        shoe(bm, foot, pitch, 0.5 * s if p.get("push") else 0.10 * s)
         out, hf, hz = p["hand"][i]
         sh, hand = lean @ V((0.31 * s, 0, 0.55)), V((out * s, -hf, hz + p["up"]))
         elbow = (sh + hand) / 2 + V((0.10 * s, 0.04, -0.07))
         tube(bm, sh, elbow, hand, 0.062, 0.05, "body")
-        ball(bm, hand, (0.076, 0.076, 0.076), "body")
+        if p.get("grip") == i:  # holding on: the palm on top of the edge, three short fingers over the front of it (as many as it waves with)
+            ball(bm, hand, (0.10, 0.085, 0.066), "body")
+            for k in (-1, 0, 1):
+                x = hand.x + k * 0.066
+                tube(bm, V((x, hand.y - 0.03, hand.z + 0.005)), V((x, hand.y - 0.19, hand.z + 0.035)), V((x + k * 0.008, hand.y - 0.165, hand.z - (0.072 if k else 0.088))), 0.042, 0.040, "body", 14)
+        elif p.get("push"):  # shoving to the side: the palm flat, the fingers spread
+            ball(bm, hand, (0.055, 0.085, 0.09), "body")
+            for k in range(4):
+                g = math.radians(-20 + 48 * k)
+                tip = hand + V((0.03 * s, -0.135 * math.cos(g), 0.135 * math.sin(g)))
+                tube(bm, hand, (hand + tip) / 2 + V((0.02 * s, 0, 0)), tip, 0.036, 0.029, "body", 12)
+        elif p.get("wave") == i:  # an open hand, palm to us
+            ball(bm, hand, (0.082, 0.05, 0.082), "body")
+            for g, long in ((-58, 0.125), (-6, 0.155), (24, 0.165), (54, 0.15)):
+                g = math.radians(g + 12) * s
+                tip = hand + V((math.sin(g), -0.12, math.cos(g))) * long
+                tube(bm, hand, (hand + tip) / 2, tip, 0.036, 0.031, "body", 12)
+        else:
+            ball(bm, hand, (0.076, 0.076, 0.076), "body")
     bm.transform(Matrix.Rotation(math.radians(p["yaw"]), 4, "Z"))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(f"folderbox__rr_rise_{name}")

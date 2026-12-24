@@ -299,3 +299,14 @@ test.describe('credits', () => {
     await expect(page.getByText('Every 3D model and every 2D house render is original, modelled in Blender for this site.')).toBeVisible();
   });
 });
+
+test('the thumbnail of a shared link is there, at the size it is said to be (owner, 2026-12-24)', async ({ page, request }) => {
+  const file = await request.get('/thumbnail.jpg');
+  expect([file.status(), file.headers()['content-type']]).toEqual([200, 'image/jpeg']);
+  expect((await file.body()).length).toBeLessThan(300_000); // (some apps show none that is larger)
+  await page.goto('/thumbnail.jpg');
+  expect(await page.locator('img').evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1200, 630]);
+  await page.goto('/?view=plain');
+  const said = page.locator('meta[property="og:image"]'); // (only where the site knows its own address: SITE_URL)
+  if (await said.count()) await expect(said).toHaveAttribute('content', /^https:\/\/[^/]+\/thumbnail\.jpg$/);
+});
