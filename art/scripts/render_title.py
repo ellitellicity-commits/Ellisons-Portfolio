@@ -3,17 +3,20 @@ oak wood, "in Bagel Fat One, with Pelari as the mascot, hanging on those words")
 
     /Applications/Blender.app/Contents/MacOS/Blender -b scene.blend --scene Room --python art/scripts/render_title.py [-- --samples 96 --only thumb|readme]
 
-thumb: two lines, Pelari hanging from the last S of ELLISON'S by its right hand and waving with its left. readme: one line,
-Pelari jumping like an X between the two words. The letters are the font's own shapes with depth and round edges, in the
+thumb: two lines, Pelari hanging on to the last S of ELLISON'S, its fingers over the edge and the S giving under the weight,
+waving with its left. readme: one line, Pelari bursting through between the two words: the S and the P shoved over, cracked
+and chipped, splinters flying. The letters are the font's own shapes with depth and round edges, in the
 signs' oak (build_signs.py) on a walnut back; Pelari is build_rise.py's. On a clear ground.
 Reads the scene, never saves it. -> art/exports/title/{thumb,readme}.png; scripts/compose-title.ts makes the files from them.
 """
 import math
 import os
+import random
 import sys
 
+import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ROOT = "/Users/eldigardonaz/Portfolio-Forge"
 OUT = f"{ROOT}/art/exports/title"
@@ -28,8 +31,21 @@ p.inputs["Base Color"].links[0].from_node.inputs[7].default_value = (1.0, 0.74, 
 p.inputs["Roughness"].default_value = 0.42
 
 
+def wood(name, tint):
+    m = OAK.copy()
+    m.name = name
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].links[0].from_node.inputs[7].default_value = (*tint, 1)
+    b.inputs["Roughness"].default_value = 0.8
+    return m
+
+
+RAW, DEEP = wood("title_raw", (1.0, 0.92, 0.74)), wood("title_deep", (0.42, 0.25, 0.13))  # fresh wood where it broke; down in a crack
+
+
 def word(text, at, cut):
-    """The word in oak on its walnut back, facing -y. cut: where in the tree it is cut from."""
+    """The word in oak on its walnut back, facing -y: one (oak, walnut) pair a letter, each about its own middle, left to
+    right. cut: where in the tree it is cut from."""
     made = []
     for back in (False, True):
         c = bpy.data.curves.new("title_text", "FONT")
@@ -41,15 +57,130 @@ def word(text, at, cut):
         bpy.context.view_layer.update()
         me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
         bpy.data.objects.remove(o)
-        for v in me.vertices:  # stood up; the grain is laid out from the mesh's own origin
-            v.co = Vector((v.co.x + cut, (0.15 if back else 0) - v.co.z, v.co.y))
-        me.materials.clear()
-        me.materials.append(WALNUT if back else OAK)
-        m = bpy.data.objects.new("title_word", me)
-        m.location = Vector(at) - Vector((cut, 0, 0))
-        sc.collection.objects.link(m)
-        made.append(m)
-    return made
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        todo, parts = set(bm.verts), []
+        while todo:
+            group, edge = set(), [todo.pop()]
+            while edge:
+                v = edge.pop()
+                group.add(v)
+                for e in v.link_edges:
+                    w = e.other_vert(v)
+                    if w in todo:
+                        todo.discard(w)
+                        edge.append(w)
+            parts.append(group)
+        parts.sort(key=lambda g: min(v.co.x for v in g) + max(v.co.x for v in g))
+        letters = []
+        for g in parts:
+            keep = bm.copy()
+            idx = {v.index for v in g}
+            keep.verts.ensure_lookup_table()
+            bmesh.ops.delete(keep, geom=[v for v in keep.verts if v.index not in idx], context="VERTS")
+            for v in keep.verts:  # stood up; the grain is laid out from the mesh's own origin
+                v.co = Vector((v.co.x + cut, (0.15 if back else 0) - v.co.z, v.co.y))
+            bmesh.ops.recalc_face_normals(keep, faces=keep.faces)
+            out = bpy.data.meshes.new("title_letter")
+            keep.to_mesh(out)
+            keep.free()
+            out.materials.append(WALNUT if back else OAK)
+            m = bpy.data.objects.new("title_letter", out)
+            m.matrix_world = Matrix.Translation(Vector(at) - Vector((cut, 0, 0)))
+            sc.collection.objects.link(m)
+            letters.append(m)
+        bm.free()
+        made.append(letters)
+    return [list(pair) for pair in zip(*made)]
+
+
+def middle(o):
+    ps = [o.matrix_world @ v.co for v in o.data.vertices]
+    return Vector([(min(q[k] for q in ps) + max(q[k] for q in ps)) / 2 for k in range(3)])
+
+
+def knock(pair, turn=0.0, swing=0.0, by=(0, 0, 0)):
+    """The letter is moved about its middle: turn (degrees, clockwise as seen), swing (its left edge to us), and pushed."""
+    m = middle(pair[0])
+    for o in pair:
+        o.matrix_world = Matrix.Translation(m + Vector(by)) @ Matrix.Rotation(math.radians(turn), 4, "Y") @ Matrix.Rotation(math.radians(swing), 4, "Z") @ Matrix.Translation(-m) @ o.matrix_world
+
+
+def prism(edge, y0, y1, mat):
+    """A flat outline (x, z) given depth: a cutter, or a splinter."""
+    bm = bmesh.new()
+    f = bm.faces.new([bm.verts.new((x, y0, z)) for x, z in edge])
+    top = bmesh.ops.extrude_face_region(bm, geom=[f])
+    bmesh.ops.translate(bm, verts=[v for v in top["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0, y1 - y0, 0))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("title_cut")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    o = bpy.data.objects.new("title_cut", me)
+    sc.collection.objects.link(o)
+    return o
+
+
+def carve(o, cutters):
+    for c in cutters:
+        b = o.modifiers.new("cut", "BOOLEAN")
+        b.object, b.operation, b.solver, b.material_mode = c, "DIFFERENCE", "EXACT", "TRANSFER"
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    o.modifiers.clear()
+    o.data = me
+
+
+def crack(line, wide):
+    """A jagged line (x, z), widest where it starts, cut into the front of a letter."""
+    left, right = [], []
+    for i, q in enumerate(line):
+        a, b = Vector(line[max(0, i - 1)]), Vector(line[min(len(line) - 1, i + 1)])
+        d = (b - a).normalized()
+        w = wide * (1 - i / (len(line) - 1)) / 2 + 0.002
+        left.append((q[0] - d.y * w, q[1] + d.x * w))
+        right.append((q[0] + d.y * w, q[1] - d.x * w))
+    return prism(left + right[::-1], -0.4, -0.035, DEEP)
+
+
+def batter(pair, side, rnd):
+    """Pelari came through past this letter: bites out of the edge on its side (side: +1 the letter's right), cracks running in from them."""
+    o = pair[0]
+    ps = [o.matrix_world @ v.co for v in o.data.vertices]
+    x1 = max(q.x * side for q in ps) * side
+    z0, z1 = min(q.z for q in ps), max(q.z for q in ps)
+    h = z1 - z0
+    bites, cracks = [], []
+    for at, size in ((0.80, 0.068), (0.52, 0.05), (0.20, 0.06)):
+        near = [q for q in ps if abs(q.z - (z0 + at * h)) < 0.05 * h]
+        x = max(q.x * side for q in near) * side
+        c = Vector((x + side * size * 0.25, z0 + at * h))
+        bites.append(prism([(c.x + math.cos(g) * size * k, c.y + math.sin(g) * size * k) for g, k in ((math.tau * i / 11, 1.15 if i % 2 else 0.62 + rnd.random() * 0.3) for i in range(11))], -0.4, 0.4, RAW))
+        line, q = [], Vector((x + side * 0.02, z0 + at * h))
+        slope = rnd.uniform(-0.35, 0.35)
+        for i in range(7):
+            line.append((q.x, q.y))
+            q = q + Vector((-side * rnd.uniform(0.035, 0.06), slope * 0.05 + (0.045 if i % 2 else -0.045) * rnd.uniform(0.6, 1.2)))
+        cracks.append(crack(line, 0.034))
+    carve(o, bites + cracks)
+    carve(pair[1], bites)
+    for c in bites + cracks:
+        bpy.data.objects.remove(c)
+
+
+def splinters(rnd, n, inner, outer, z, tall):
+    """Chips and slivers of the letters on their way out."""
+    out = []
+    for i in range(n):
+        side = 1 if i % 2 else -1
+        long, thin = rnd.uniform(0.07, 0.21), rnd.uniform(0.025, 0.06)
+        o = prism([(-long / 2, -thin * 0.2), (-long * 0.1, -thin / 2), (long / 2, 0), (long * 0.05, thin / 2), (-long * 0.4, thin * 0.35)], -thin * 0.4, thin * 0.4, RAW if i % 3 else OAK)
+        x, up = rnd.uniform(inner, outer), rnd.uniform(-tall, tall)
+        o.matrix_world = Matrix.Translation((side * x, rnd.uniform(-0.75, -0.25), z + up)) @ Matrix.Rotation(math.atan2(up, side * x) * -1 + rnd.uniform(-0.5, 0.5), 4, "Y") @ Matrix.Rotation(rnd.uniform(-0.8, 0.8), 4, "X")
+        out.append(o)
+    return out
 
 
 def pelari(pose, at, size):
@@ -94,16 +225,37 @@ try:
 except Exception as e:  # noqa: BLE001  (the CPU does it too)
     print("GPU not used:", e)
 
+
+
+def thumb():
+    a, b = word("ELLISON\u2019S", (0, 0, 0.50), 3.1), word("PORTFOLIO", (0, 0, -0.52), 17.3)
+    knock(a[-1], turn=7, by=(0.03, 0, -0.01))  # the S gives a little under the weight
+    return [o for pair in a + b for o in pair] + pelari("hang", (2.74, 0.0, 0.08), 0.95)
+
+
+def readme():
+    rnd = random.Random(7)
+    a, b = word("ELLISON\u2019S", (-3.13, 0, 0), 3.1), word("PORTFOLIO", (3.22, 0, 0), 17.3)
+    batter(a[-1], 1, rnd)
+    batter(b[0], -1, rnd)
+    knock(a[-1], turn=-12, swing=-11, by=(0.0, -0.05, 0.03))  # shoved over, away from Pelari
+    knock(b[0], turn=11, swing=-10, by=(0.0, -0.05, 0.03))
+    it = pelari("star", (0, -0.30, -0.52), 1.28)
+    it[0].visible_shadow = False  # (it would lie on the P, and the name is to be read first)
+    return [o for pair in a + b for o in pair] + it + splinters(rnd, 26, 0.62, 1.12, 0.35, 0.72)
+
+
 SHOTS = {
-    "thumb": (lambda: word("ELLISON\u2019S", (0, 0, 0.50), 3.1) + word("PORTFOLIO", (0, 0, -0.52), 17.3) + pelari("hang", (2.52, -0.14, -0.13), 0.95), (0.36, 0.42), 6.5, (2400, 1260)),
-    "readme": (lambda: word("ELLISON\u2019S", (-3.15, 0, 0), 3.1) + word("PORTFOLIO", (3.15, 0, 0), 17.3) + pelari("star", (0, -0.2, -0.32), 0.98), (0, 0.42), 12.6, (2400, 500)),
+    "thumb": (thumb, (0.42, 0.42), 6.5, (2400, 1260)),
+    "readme": (readme, (0.04, 0.42), 12.6, (2400, 500)),
 }
 for name, (make, (x, z), wide, size) in SHOTS.items():
     if arg("--only", name) != name:
         continue
     things = make()
     cam.location, cam.data.ortho_scale = (x, -12, z), wide
-    (r.resolution_x, r.resolution_y), r.filepath = size, f"{OUT}/{name}.png"
+    k = float(arg("--scale", "1"))
+    (r.resolution_x, r.resolution_y), r.filepath = (int(q * k) for q in size), f"{OUT}/{name}.png"
     bpy.ops.render.render(write_still=True, scene=sc.name)
     for o in things:
         bpy.data.objects.remove(o)
