@@ -128,10 +128,6 @@
   padding-inline: 12px;
   text-align: center;
 }
-.tp-nav .btn[aria-current] {
-  background: #7a4f0c;
-  color: #fff;
-}
 /* the shelf behind it, out of focus */
 .house.has-panel[data-trophy] :is(.house-art, .house-sign, .house-closeup-art, .house-closeup-frame) {
   filter: blur(7px) brightness(0.55);
