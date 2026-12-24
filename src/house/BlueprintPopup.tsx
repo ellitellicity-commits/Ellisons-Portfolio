@@ -9,6 +9,8 @@ import { sound } from './sound';
 import './blueprint.css';
 
 type Props = {
+  /** the first time in a visit: the places light up one after the other, on the plan and in the list */
+  tour: boolean;
   t: (key: string) => string;
   title: string;
   onGo: (place: string) => void;
@@ -19,13 +21,14 @@ const PINS = plan.pins as unknown as Record<string, [number, number]>;
 /** The place whose row has the keyboard's focus: it stays marked when the pointer goes. */
 const focused = () => document.activeElement?.closest<HTMLElement>('.bp-places > li')?.dataset.to ?? null;
 
-export default function BlueprintPopup({ t, title, onGo, onClose }: Props) {
+export default function BlueprintPopup({ tour, t, title, onGo, onClose }: Props) {
   const slot = useRef<HTMLDivElement>(null);
   const [places, setPlaces] = useState<string[]>([]);
   const [hot, setHot] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'where' | 'built'>('where');
   const [found] = useState(foundSoFar);
   const go = useRef(onGo);
+  const round = useRef(0); // the tour's timer
   go.current = onGo;
 
   useLayoutEffect(() => {
@@ -55,7 +58,10 @@ export default function BlueprintPopup({ t, title, onGo, onClose }: Props) {
       go.current(to);
     };
     let mine: string | null = null;
-    const point = (e: Event) => setHot((mine = placeOf(e)));
+    const point = (e: Event) => {
+      if (placeOf(e)) clearInterval(round.current); // (the visitor is choosing already)
+      setHot((mine = placeOf(e)));
+    };
     // (the mouse gone straight from the list onto a number: the number is told first, and stays lit)
     const off = () => setHot((h) => (h === mine ? focused() : h));
     at.addEventListener('click', click);
@@ -83,6 +89,27 @@ export default function BlueprintPopup({ t, title, onGo, onClose }: Props) {
     for (const li of slot.current?.querySelectorAll<HTMLElement>('.bp-places > li') ?? []) li.toggleAttribute('data-hot', li.dataset.to === hot);
   }, [hot]);
   useEffect(() => void sound.play('envelope-fold'), []);
+  useEffect(() => {
+    if (!tour || !places.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let i = -10; // (the numbers are put on the plan first)
+    const stop = () => clearInterval(round.current);
+    const touch = () => {
+      stop();
+      if (i >= 0) setHot(null);
+    };
+    round.current = window.setInterval(() => {
+      if (++i >= 0) setHot(places[i] ?? null);
+      if (i >= places.length) stop();
+    }, 180);
+    addEventListener('pointerdown', touch, true);
+    addEventListener('keydown', touch, true);
+    return () => {
+      stop();
+      removeEventListener('pointerdown', touch, true);
+      removeEventListener('keydown', touch, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [places]);
 
   const n = places.filter((p) => found.includes(p)).length;
   return (
@@ -122,6 +149,7 @@ export default function BlueprintPopup({ t, title, onGo, onClose }: Props) {
                 data-found={found.includes(p) || undefined}
                 style={{ left: `${PINS[p][0] * 100}%`, top: `${PINS[p][1] * 100}%`, animationDelay: `${700 + i * 55}ms` }}
                 onPointerEnter={() => {
+                  clearInterval(round.current);
                   setHot(p);
                   sound.hover(p);
                 }}

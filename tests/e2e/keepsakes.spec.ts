@@ -220,3 +220,60 @@ test('on a phone both open from All sections @phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Put it back' }).tap();
   await expect(page.locator('.fr-popup')).toHaveCount(0);
 });
+
+test('the folder on the door shines until it is opened, and the plan shows its places round once', async ({ page }) => {
+  await enter(page);
+  const shine = page.locator('.house-invite'), start = page.locator('.house-label.is-invite');
+  await expect(shine).toBeVisible();
+  await expect(start).toHaveText('Start here · The Blueprint');
+  const [light, folder] = [await shine.boundingBox(), await object(page, /^Portfolio Forge folder/).boundingBox()];
+  expect(light!.x).toBeGreaterThanOrEqual(folder!.x - 1);
+  expect(light!.x + light!.width).toBeLessThanOrEqual(folder!.x + folder!.width + 1);
+  await object(page, /^Portfolio Forge folder/).click();
+  await page.mouse.move(5, 895);
+  // every place lights up, one after the other, on the plan and in the list
+  const seen = await page.evaluate(
+    () =>
+      new Promise<string[]>((done) => {
+        const all = new Set<string>();
+        const t0 = performance.now();
+        const look = () => {
+          const pin = document.querySelector('.bp-pin[data-hot]'), row = document.querySelector('.bp-places > li[data-hot]');
+          if (pin && row) all.add(pin.textContent!);
+          if (all.size === 13 && !pin) done([...all]);
+          else if (performance.now() - t0 > 15000) done([...all, 'too late']);
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
+  expect(seen).toEqual(Array.from({ length: 13 }, (_, i) => String(i + 1)));
+  await page.keyboard.press('Escape');
+  await expect(shine).toHaveCount(0);
+  await object(page, /^Portfolio Forge folder/).click(); // the second time there is no tour
+  await page.mouse.move(5, 895);
+  await page.waitForTimeout(2600);
+  await expect(page.locator('.bp-pin[data-hot]')).toHaveCount(0);
+});
+
+test('a choice stops the tour, and with reduced motion there is none, nor any pulsing', async ({ page }) => {
+  await enter(page);
+  await object(page, /^Portfolio Forge folder/).click();
+  await expect(page.locator('.bp-pin[data-hot]')).toHaveCount(1, { timeout: 6000 });
+  await page.locator('.bp-places > li').nth(11).hover();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.bp-pin[data-hot]')).toHaveText('12');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page);
+  await expect(page.locator('.house-invite')).toHaveCSS('animation-name', 'none');
+  await object(page, /^Portfolio Forge folder/).click();
+  await page.mouse.move(5, 895);
+  await page.waitForTimeout(2600);
+  await expect(page.locator('.bp-pin[data-hot]')).toHaveCount(0);
+});
+
+test('on a phone, whose room has no door, All sections is what shines @phone', async ({ page }) => {
+  await enter(page);
+  await expect(page.locator('.house-invite')).toHaveCount(0);
+  await expect(page.locator('.house-topbar [data-invite]')).toHaveText('All sections');
+});

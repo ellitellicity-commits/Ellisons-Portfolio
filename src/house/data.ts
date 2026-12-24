@@ -14,7 +14,7 @@ export const HOUSE_UI_KEYS = [
   'mail.hello', 'mail.write', 'mail.writing', 'mail.again', 'mail.fields', 'mail.typo', 'mail.note.name', 'mail.note.email', 'mail.note.typo', 'mail.note.message', 'mail.full', 'mail.failed',
   'papers.pick', 'papers.list', 'papers.next', 'papers.count',
   'project.golazo', 'project.all',
-  'plan.where', 'plan.built', 'plan.found', 'plan.all', 'plan.tick',
+  'plan.start', 'plan.where', 'plan.built', 'plan.found', 'plan.all', 'plan.tick',
   'intro.again', 'tape.pause',
   'label.pelari', 'pelari.1', 'pelari.2', 'pelari.3',
   'flask.more', 'flask.again', 'flask.wake', 'flask.paper.1', 'flask.paper.2', 'flask.paper.3', 'flask.ra.1', 'flask.ra.2', 'flask.ra.3', 'flask.ra.4',
