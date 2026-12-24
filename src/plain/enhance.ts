@@ -180,8 +180,10 @@ function wireMenu() {
       return start();
     }
     if (id === 'tv-go') go();
-    else if (id === 'tv-resume') setTimeout(say, 300); // (it opens by itself, in its own tab)
-    else if (id === 'tv-sound') {
+    else if (id === 'tv-resume') {
+      $('#tv-said')!.replaceChildren();
+      setTimeout(say, 300); // (the resume opens by itself, in its own tab)
+    } else if (id === 'tv-sound') {
       // (nothing heard yet, as the browser wants it: the press is for the sound to start, not to stop)
       const { muted, setMuted } = store.getState(), on = muted || (!asked && !('music' in html.dataset));
       setMuted(!on);

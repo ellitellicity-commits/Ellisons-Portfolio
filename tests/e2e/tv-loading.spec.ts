@@ -27,7 +27,7 @@ async function checkFit(page: Page) {
     const bad: string[] = [];
     const rects = parts.map(([s, el]) => {
       const r = el.getBoundingClientRect(), text = document.createRange();
-      const words = [...el.querySelectorAll('.tv-word')]; // (the title's; before them stands what a screen reader says)
+      const words = [...el.querySelectorAll('.tv-word, .sr-only ~ span')]; // (the title's and the island's; before them stands what a screen reader says)
       if (words.length) text.setStartBefore(words[0]!), text.setEndAfter(words.at(-1)!);
       else text.selectNodeContents(el);
       const t = text.getBoundingClientRect();
