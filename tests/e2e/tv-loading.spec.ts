@@ -66,7 +66,10 @@ test('"I\'m busy, just the resume" opens it in its own tab, no question asked, a
     const [tab] = await Promise.all([context.waitForEvent('page'), how === 'click' ? button.click() : button.press('Enter')]);
     await tab.close();
     await expect(page.locator('#leave-dialog')).toBeHidden();
-    await expect(said).toHaveText("Days and days of work... but sure, here's the resume.");
+    await expect(said.locator('.sr-only')).toHaveText("Days and days of work... but sure, here's the resume.");
+    await expect(said).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)'); // (no box round it: owner, 2026-12-24)
+    expect(await said.evaluate((e) => e.getAnimations({ subtree: true }).length)).toBeGreaterThan(30); // (letter by letter)
+    await said.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)));
     await expect(html(page)).toHaveAttribute('data-loading', ''); // (still on the island)
     await expect(page.locator('#loading')).not.toHaveClass(/is-going/);
   }
@@ -76,6 +79,15 @@ test('"I\'m busy, just the resume" opens it in its own tab, no question asked, a
   }
   const results = await new AxeBuilder({ page }).include('#loading').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
+  // the resume's tab lies over the island: the letters wait until the visitor is back
+  await said.evaluate((e) => e.replaceChildren());
+  const hide = (hidden: boolean) => page.evaluate((h) => (Object.defineProperty(document, 'hidden', { value: h, configurable: true }), void document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))), hidden);
+  await hide(true);
+  await (await Promise.all([context.waitForEvent('page'), button.click()]))[0].close();
+  await page.waitForTimeout(800);
+  await expect(said).toBeHidden();
+  await hide(false);
+  await expect(said).toBeVisible();
   const file = await page.request.get((await button.getAttribute('href'))!);
   expect(file.status()).toBe(200);
   expect(file.headers()['content-type']).toBe('application/pdf');

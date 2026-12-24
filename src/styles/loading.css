@@ -317,6 +317,9 @@ html[data-gate] .tv-start span {
   text-transform: uppercase;
   text-align: center;
   white-space: nowrap;
+}
+.tv-name,
+.tv-said {
   color: var(--pastel-cream);
   text-shadow:
     var(--o) 0 var(--room-paneling-deep),
@@ -410,15 +413,44 @@ a.tv-button {
     font-size: 0.6875rem;
   }
 }
-/* what the island says to whoever took the resume alone: over the buttons, so that none of them moves */
+/* what the island says to whoever took the resume alone: the title's own letters, over the buttons, so that none of them
+   moves. They fall out of the sky one after the other and bounce (owner, 2026-12-24) */
 .loading .tv-said {
+  --o: 2px;
   position: absolute;
-  bottom: calc(100% + 14px);
-  padding: 10px 14px;
-  background: var(--pastel-cream);
-  color: var(--room-paneling-deep);
-  font: 400 0.75rem/1.6 'Forge Arcade', ui-monospace, monospace;
+  bottom: calc(100% + 16px);
+  font: 400 clamp(0.8125rem, 1.35vw, 1.75rem) / 1.7 'Forge Arcade', ui-monospace, monospace;
   text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.tv-said span span {
+  display: inline-block;
+  animation: tv-drop 0.8s calc(var(--n) * 28ms) backwards;
+}
+.tv-said > span:not(.sr-only) {
+  display: inline-block; /* (a word stays in one piece) */
+}
+@keyframes tv-drop {
+  0% {
+    transform: translateY(-100vh);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.7);
+  }
+  58% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  72% {
+    transform: translateY(-0.8em);
+    animation-timing-function: ease-in;
+  }
+  86% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  93% {
+    transform: translateY(-0.2em);
+  }
 }
 .tv-said:empty {
   display: none;
@@ -596,6 +628,7 @@ html[data-loading='near'] .loading.is-in {
   :root .tv-menu,
   :root .tv-petal,
   :root .tv-word > span,
+  :root .tv-said span,
   :root .tv-go {
     animation: none !important;
   }
