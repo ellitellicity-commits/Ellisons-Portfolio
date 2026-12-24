@@ -5,6 +5,7 @@
 import art from '../generated/tv-loading.json';
 import { wake } from '../house/ctx';
 import { store } from '../state/store';
+export { hush, lay, play } from './puzzle';
 import { box, cornersAt, css, landing, through, warp } from './warp';
 
 const MS = 2100;
@@ -108,15 +109,27 @@ async function move(loading: HTMLElement, root: HTMLElement, theme: string, out:
 const ext = () => (new Audio().canPlayType('audio/webm; codecs="opus"') ? 'webm' : 'm4a');
 const files = new Map<string, Promise<ArrayBuffer | null>>(), buffers = new Map<string, Promise<AudioBuffer | null>>();
 const file = (name: string) => {
-  if (!files.has(name)) files.set(name, fetch(`/audio/${name}.${ext()}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+  if (!files.has(name)) files.set(name, fetch(`/audio/${name}.${ext()}`, { priority: 'high' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
   return files.get(name)!;
 };
 const buffer = (name: string, ctx: AudioContext) => {
   if (!buffers.has(name)) buffers.set(name, file(name).then((b) => b && ctx.decodeAudioData(b)).catch(() => null));
   return buffers.get(name)!;
 };
-/** The fanfare's file, once the house is in: it is short, and has to be there at the press. */
-export const warm = () => void (store.getState().muted || file('intro-powerup'));
+/** The menu's sounds before anything of the house: they were asked for after it, and on a real connection the music came ten
+ *  seconds after the press (owner, 2026-12-24). */
+export function early() {
+  if (store.getState().muted) return;
+  void file('intro-music').then(() => file('intro-powerup'));
+  const ctx = wake();
+  if (ctx) void buffer('intro-music', ctx); // (made ready to play as well, which takes a moment)
+}
+/** Whether the browser lets the page be heard without a press (most don't, before the first). */
+export async function mayPlay() {
+  const ctx = wake();
+  for (let i = 0; ctx && ctx.state !== 'running' && i < 6; i++) await new Promise((r) => setTimeout(r, 50));
+  return !ctx || ctx.state === 'running';
+}
 
 const LOOP = (32 * 4 * 60) / 145; // s: 32 bars at 145 beats a minute, exactly; what the file has after that is padding
 let playing: { src: AudioBufferSourceNode; gain: GainNode } | null = null, wanted = false;
