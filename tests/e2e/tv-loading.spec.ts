@@ -191,9 +191,8 @@ test('it waits for the first press, whatever it is, and is heard from that momen
     else await start.press('Enter');
     await expect(html(page), first).toHaveAttribute('data-puzzle', 'heard', { timeout: 2000 }); // (the pieces are heard at once)
     await expect(start).toBeHidden();
-    await expect(html(page)).not.toHaveAttribute('data-music', /.*/); // not before it is whole
+    await expect(html(page), first).toHaveAttribute('data-music', 'on', { timeout: 2000 }); // (and the music under them)
     await whole(page);
-    await expect(html(page), first).toHaveAttribute('data-music', 'on', { timeout: 5000 });
     await expect(button).toHaveText('Sound on');
     await expect(html(page)).toHaveAttribute('data-loading', ''); // (the press started it, and nothing more)
   }
@@ -201,7 +200,6 @@ test('it waits for the first press, whatever it is, and is heard from that momen
   await button.press('Enter'); // it is heard now: the button turns it off
   await expect(button).toHaveText('Sound off');
   await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
-  expect(await page.evaluate(() => localStorage.getItem('pf:muted'))).toBe('true');
   await page.mouse.click(300, 300); // the visitor chose silence: a click on the island doesn't undo it
   await page.waitForTimeout(300);
   await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
@@ -285,17 +283,20 @@ test('the music is asked for before the house', async ({ page }) => {
   expect(music).toBeLessThan(room); // (it came ten seconds after the press, behind the whole house: owner, 2026-12-24)
 });
 
-test('muted, nothing plays and nothing is fetched', async ({ page }) => {
-  const asked: string[] = [];
-  page.on('request', (r) => r.url().includes('/audio/intro') && asked.push(r.url()));
-  await page.addInitScript(() => localStorage.setItem('pf:muted', 'true'));
-  await strict(page);
-  await page.goto('/?view=house'); // (nothing to hear, so nothing to press first)
-  await expect(page.locator('#tv-sound')).toHaveText('Sound off');
+test('turned off, it stays silent into the room; the next visit opens with the sound on', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pf:muted', 'true')); // (kept by an earlier version: it no longer counts)
+  await page.goto('/?view=house');
+  await expect(page.locator('#tv-sound')).toHaveText('Sound on');
+  await whole(page);
+  await expect(html(page)).toHaveAttribute('data-music', 'on');
+  await page.locator('#tv-sound').click();
+  await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
   await letsGo(page);
   await gone(page);
-  expect(asked).toEqual([]);
+  await expect(page.locator('.house-topbar').getByRole('button', { name: 'Sound off' })).toBeVisible();
   await expect(html(page)).not.toHaveAttribute('data-fanfare', /.*/);
+  await page.reload();
+  await expect(page.locator('#tv-sound')).toHaveText('Sound on');
 });
 
 test('the TV in the room leads back to the menu, and the menu back to the TV', async ({ page }) => {
