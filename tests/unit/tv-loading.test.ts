@@ -48,9 +48,11 @@ test('where the TV is in the window the move ends on the real room, else close t
   }
 });
 
-test('the loading screen stays light, and its harp is here with its credit', () => {
+test('the loading screen stays light, and its music and fanfare are here with their credits', () => {
   const size = (f: string) => statSync(`public/art/loading/tv/${f}.webp`).size;
   expect(['day', 'dusk', 'night', 'birds', 'petals'].reduce((n, f) => n + size(f), 0)).toBeLessThan(150 * 1024);
-  for (const e of ['webm', 'm4a']) expect(existsSync(`public/audio/harp-welcome.${e}`)).toBe(true);
-  expect(readFileSync('content/sound-credits.ts', 'utf8')).toContain('"name": "harp-welcome"');
+  for (const n of ['intro-music', 'intro-powerup']) {
+    for (const e of ['webm', 'm4a']) expect(existsSync(`public/audio/${n}.${e}`)).toBe(true);
+    expect(readFileSync('content/sound-credits.ts', 'utf8')).toContain(`"name": "${n}"`);
+  }
 });

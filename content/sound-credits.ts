@@ -292,12 +292,21 @@ export const soundCredits: CreditRow[] = [
     "added": "2026-12-05"
   },
   {
-    "name": "harp-welcome",
-    "files": "harp-welcome.webm (and .m4a)",
-    "sourceUrl": "https://github.com/sgossner/VSCO-2-CE",
+    "name": "intro-music",
+    "files": "intro-music.webm (and .m4a)",
+    "sourceUrl": "https://opengameart.org/content/flowerbed-fields-loop",
     "license": "CC0 1.0",
-    "author": "Versilian Studios / Sam Gossner, Simon Dalzell (Ivy Audio)",
-    "changes": "from VSCO 2: Community Edition, harp: harp-welcome; recorded single notes put together into one flourish (scripts/make-harp.py): a run up a pentatonic scale and a rolled chord, a little room added; mono",
+    "author": "Zane Little Music",
+    "changes": "one full pass of its two (32 bars), mono, level matched; a seamless loop",
+    "added": "2026-12-23"
+  },
+  {
+    "name": "intro-powerup",
+    "files": "intro-powerup.webm (and .m4a)",
+    "sourceUrl": "https://github.com/ellitellicity-commits/Portfolio-Forge/blob/main/scripts/synth-powerup.py",
+    "license": "CC0 (owner)",
+    "author": "Portfolio Forge (synthesized)",
+    "changes": "from Arcade fanfare, made for this site: intro-powerup; an original fanfare, synthesized (scripts/synth-powerup.py); mono, level matched",
     "added": "2026-12-23"
   },
   {
