@@ -327,16 +327,16 @@ html[data-view='house'][data-loading] #loading {
   transform: translateY(var(--e));
   animation: none;
 }
-/* the set's little light: dark while the sound is off, lit once it is on */
+/* the set's little light: lit while the sound is on, dark once it is turned off */
 #tv-sound::before {
   content: '';
   width: 10px;
   height: 10px;
-  background: var(--room-ink-muted);
+  background: var(--sign-green);
   box-shadow: 0 0 0 2px var(--pastel-cream);
 }
-#tv-sound[aria-pressed='true']::before {
-  background: var(--sign-green);
+html[data-muted='true'] #tv-sound::before {
+  background: var(--room-ink-muted);
 }
 
 @keyframes tv-fade {
