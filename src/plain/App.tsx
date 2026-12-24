@@ -784,7 +784,7 @@ function HouseShell() {
             <div className="tv-sky tv-day" />
             <div className="tv-sky tv-dusk" />
             <div className="tv-sky tv-night" />
-            {/* the island comes as a puzzle: 8 x 6 pieces that find their places (loading.css) */}
+            {/* the island comes as a puzzle: 8 x 6 pieces that find their places (puzzle.ts) */}
             <div className="tv-puzzle">
               {Array.from({ length: 48 }, (_, n) => (
                 <i key={n} className="tv-piece" />
@@ -811,6 +811,10 @@ function HouseShell() {
             ))}
           </p>
         </div>
+        {/* the first press, which lets the browser play: the whole window (enhance.ts) */}
+        <button type="button" className="tv-start" id="tv-start">
+          <span>{ui['tv.start']}</span>
+        </button>
         <div className="tv-menu">
           <button type="button" className="tv-button tv-go" id="tv-go">
             {ui['tv.go']}
