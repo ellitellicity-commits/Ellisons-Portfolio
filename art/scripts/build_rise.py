@@ -183,6 +183,11 @@ POSES |= {
     "sit_wave": sit(hand=((0.55, 0.10, 1.05), REST), roll=-0.05, foot=KICK, mouth="wide"),
     "sit_cheer": sit(hand=((0.50, 0.06, 1.12), (0.50, 0.06, 1.12)), foot=KICK[::-1], mouth="wide", eyes="shut", sweep=0.2),
 }
+# the title's (owner, 2026-12-24): hanging from a letter by its right hand and waving with its left; and a jump like an X
+POSES |= {
+    "hang": dict(foot=((0.20, 0.06, 0.15), (-0.14, 0.10, 0.85)), hand=((0.60, 0.10, 1.02), (0.36, 0.02, 1.30)), up=0.0, lean=0.0, roll=0.26, yaw=-8, sweep=0.35, mouth="wide", look=(-0.02, 0.0)),
+    "star": dict(foot=((0.06, 0.13, 0.25), (0.06, 0.13, 0.25)), hand=((0.66, 0.06, 1.04), (0.66, 0.06, 1.04)), up=0.10, lean=-0.05, yaw=0, sweep=0.15, mouth="wide", apart=0.47, splay=0.55),
+}
 for name, p in POSES.items():
     bm = bmesh.new()
     rows = []
@@ -199,13 +204,13 @@ for name, p in POSES.items():
     bm.transform(lean)
     for i, s in enumerate((1, -1)):
         fwd, z, pitch = p["foot"][i]
-        hip, foot = lean @ V((0.15 * s, 0, 0.24)), V((0.17 * s, -fwd, z))
+        hip, foot = lean @ V((0.15 * s, 0, 0.24)), V((p.get("apart", 0.17) * s, -fwd, z))
         ankle = foot + Euler((pitch, 0, 0)).to_matrix() @ V((0, 0.03, 0.06))
         knee = (hip + ankle) / 2 + V((0.02 * s, -0.10 if abs(fwd) > 0.1 or pitch > 0.5 else -0.02, 0.03))
         if p.get("seat"):  # over the edge, and down
             knee = V((0.17 * s, -fwd - 0.06, 0.14))
         tube(bm, hip, knee, ankle, 0.075, 0.055, "body")
-        shoe(bm, foot, pitch, 0.10 * s)
+        shoe(bm, foot, pitch, p.get("splay", 0.10) * s)
         out, hf, hz = p["hand"][i]
         sh, hand = lean @ V((0.31 * s, 0, 0.55)), V((out * s, -hf, hz + p["up"]))
         elbow = (sh + hand) / 2 + V((0.10 * s, 0.04, -0.07))
