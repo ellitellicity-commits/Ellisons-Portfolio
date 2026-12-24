@@ -43,15 +43,104 @@ function focusAfterSwitch(view: View) {
 }
 
 let houseLoaded = false;
-/** The island on the TV stays at least this long (owner, 2026-12-23, #125: about six seconds, and it can be skipped):
- *  long enough for the sun to set. Skip, a click or a key ends it as soon as the house is in. */
-const MIN_SHOW = 6000;
+/** The TV's main menu (owner, 2026-12-23, #125: "let the intro last for an indeterminate amount of time"): open from the first
+ *  paint until "Let's go!", and again whenever the TV in the room is pressed. */
+const menu = { open: false, loaded: false, going: false, /** what was pressed in the room to get here */ from: null as HTMLElement | null };
+let tv: Promise<typeof import('./tv') | null> | null = null;
+const theTv = () => (tv ??= import('./tv').catch(() => null));
+const html = document.documentElement;
 
-/** Into the house: the loading screen (if the boot script showed it) lasts as long as real loading
- *  (the house's code, then the first view's images), and at least MIN_SHOW; then the camera draws back out of the TV
- *  into the room (tv.ts). */
+function setMusic(on: boolean) {
+  $('#tv-sound')!.setAttribute('aria-pressed', String(on));
+  if (on) wake(); // inside the press itself, or the browser keeps it silent
+  void theTv().then((m) => m?.music(on && menu.open && !menu.going));
+}
+function go() {
+  if (!menu.open || menu.going) return;
+  menu.going = true;
+  if (!store.getState().muted) wake();
+  $('#loading')!.classList.add('is-late', 'is-going');
+  if (menu.loaded) void leave(); // (else as soon as the house is in)
+}
+/** Out of the TV into the room; with reduced motion one fades into the other. */
+async function leave() {
+  const loading = $('#loading')!, root = $('#house-root')!, m = await theTv();
+  let ms = 300;
+  menu.open = false;
+  m?.music(false);
+  m?.fanfare();
+  dispatchEvent(new Event('pf:home'));
+  if (reducedMotion()) {
+    loading.classList.add('leaving-reduced');
+  } else if (await m?.pullBack(loading, root).catch(() => false)) {
+    ms = html.dataset.loading === 'near' ? 1150 : 350;
+    loading.classList.add('is-in');
+  } else {
+    loading.classList.add('leaving');
+    ms = 1000;
+  }
+  setTimeout(() => {
+    delete html.dataset.loading;
+    loading.classList.remove('leaving', 'leaving-reduced', 'is-in', 'is-late', 'is-going');
+    m?.tidy(loading);
+    root.inert = false;
+    if (menu.from?.isConnected) menu.from.focus({ preventScroll: true });
+    else focusHouse();
+  }, ms);
+}
+/** From the room back into the TV. */
+async function toMenu() {
+  if (menu.open || 'loading' in html.dataset) return;
+  const loading = $('#loading')!, root = $('#house-root')!;
+  Object.assign(menu, { open: true, going: false, from: document.activeElement });
+  root.inert = true;
+  loading.classList.add('is-late');
+  setMusic(!store.getState().muted);
+  const m = await theTv();
+  if (reducedMotion() || !(await m?.pushIn(loading, root, html.dataset.theme!).catch(() => false))) {
+    loading.classList.add('comes');
+    setTimeout(() => loading.classList.remove('comes'), 400);
+  }
+  html.dataset.loading = '';
+  $('#tv-go')!.focus({ preventScroll: true });
+}
+/** Leave: the TV is switched off with a thank you, then the tab closes, where the browser lets a page do that (only a tab
+ *  that has shown nothing else); elsewhere the words say it can be closed. */
+let closes = 0;
+function power(on: boolean) {
+  clearTimeout(closes);
+  $('#loading')!.classList.toggle('is-off', !on);
+  $('#tv-bye')!.hidden = on;
+  for (const s of ['.tv-menu', '.tv-picture']) $(s)!.inert = !on;
+  $(on ? '#tv-leave' : '#tv-on')!.focus({ preventScroll: true });
+  if (!on) closes = window.setTimeout(() => window.close(), 2600);
+  void theTv().then((m) => (m?.click(on), m?.music(on && $('#tv-sound')!.getAttribute('aria-pressed') === 'true')));
+}
+function wireMenu() {
+  $('#loading')!.addEventListener('click', (e) => {
+    if (!menu.open) return;
+    const id = (e.target as Element).closest('button')?.id;
+    if (id === 'tv-go') go();
+    else if (id === 'tv-leave') power(false);
+    else if (id === 'tv-on') power(true);
+    else if (id === 'tv-sound') {
+      const on = $('#tv-sound')!.getAttribute('aria-pressed') !== 'true';
+      store.getState().setMuted(!on);
+      setMusic(on);
+    } else if (!menu.going && !store.getState().muted && $('#tv-bye')!.hidden) setMusic(true); // a click on the island itself: its music
+  });
+  addEventListener('keydown', (e) => {
+    if (!menu.open || e.ctrlKey || e.metaKey || e.altKey || !/^(Enter| |Escape)$/.test(e.key)) return;
+    if (e.key !== 'Escape' && (e.target as Element).closest?.('button')) return; // (that button's own)
+    if ($('#tv-bye')!.hidden) go();
+    else power(true);
+  });
+  addEventListener('pf:menu', () => void toMenu());
+}
+
+/** Into the house: the menu shows while the house's code and the first view's images load, and for as long as the visitor
+ *  likes after that; then the camera draws back out of the TV into the room (tv.ts). */
 async function enterHouse() {
-  const html = document.documentElement;
   const loading = $('#loading')!;
   const line = $('#loading-progress');
   const status = $('#loading-status');
@@ -59,98 +148,38 @@ async function enterHouse() {
   const showing = 'loading' in html.dataset;
   let lastMove = Date.now();
   let over = false;
-  // the line shows real progress, but fills no faster than the scene's minimum time
-  let real = 0;
-  let skipped = false;
-  const shownFor = () => (skipped ? 1 : Math.min(1, performance.now() / MIN_SHOW));
-  const draw = () => {
-    if (line) line.style.transform = `scaleX(${Math.max(0.04, Math.min(real, shownFor())).toFixed(3)})`;
-  };
   const progress = (f: number) => {
-    real = Math.min(1, f);
-    draw();
+    if (line) line.style.transform = `scaleX(${Math.max(0.04, Math.min(1, f)).toFixed(3)})`;
     lastMove = Date.now();
   };
-  const tick = () => {
-    draw();
-    if (showing && !over) requestAnimationFrame(tick);
-  };
-  if (showing) requestAnimationFrame(tick);
-  const skip = (e: Event) => {
-    const key = e instanceof KeyboardEvent ? e.key : 'Enter';
-    if (/^(Enter| )$/.test(key) && (e.target as Element | null)?.closest?.('#tv-sound')) return; // (that one is for the sound)
-    if (e instanceof KeyboardEvent && (/^(Tab|Shift|Control|Alt|Meta|CapsLock|Arrow\w+)$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey)) return;
-    skipped = true;
-    loading.classList.add('is-late');
-    draw();
-  };
-  if ('skip' in html.dataset) {
-    skipped = true; // before this script was here (boot.ts)
-    loading.classList.add('is-late');
-  }
-  // the way out of the TV, and the harp: fetched while the island shows
-  const tv = showing ? import('./tv').catch(() => null) : null;
   if (showing) {
-    void tv!.then((m) => !reducedMotion() && m?.ready(html.dataset.theme!));
-    loading.addEventListener('click', skip);
-    addEventListener('keydown', skip);
-    $('#tv-sound')?.addEventListener('click', (e) => {
-      const b = e.currentTarget as HTMLElement, on = b.getAttribute('aria-pressed') !== 'true';
-      b.setAttribute('aria-pressed', String(on));
-      if (on) wake(); // inside the press itself, or the browser keeps it silent
-      store.getState().setMuted(!on);
-      if (on) void tv!.then((m) => m?.tune());
-    });
+    menu.open = true;
+    root.inert = true; // (it is in place under the menu before it is seen)
+    void theTv().then((m) => m?.ready(html.dataset.theme!));
+    if ('skip' in html.dataset) go(); // pressed before this script was here (boot.ts)
   }
   const stall = setInterval(() => {
     if (Date.now() - lastMove > 15000) fail(); // progress hasn't moved for 15 s
   }, 1000);
   const done = () => {
-    // loaded: wait out the rest of the scene's minimum time (or a skip), then go in
-    if (showing && !over && shownFor() < 1) {
-      real = 1;
-      setTimeout(done, 100);
-      return;
-    }
     if (over) return;
     over = true;
-    removeEventListener('keydown', skip);
-    loading.removeEventListener('click', skip);
     clearInterval(stall);
     progress(1);
     if (status) status.textContent = ui.loaded!;
+    loading.classList.add('is-ready');
     keepHouse();
+    menu.loaded = true;
     if (!showing) return focusHouse();
-    void leave();
-  };
-  /** Out of the TV into the room; with reduced motion one fades into the other. */
-  const leave = async () => {
-    const m = await tv;
-    let ms = 300;
-    loading.classList.add('is-late');
-    if (reducedMotion()) {
-      m?.playHarp();
-      loading.classList.add('leaving-reduced');
-    } else if (await m?.pullBack(loading, root, () => m.playHarp()).catch(() => false)) {
-      ms = html.dataset.loading === 'near' ? 1150 : 350;
-      loading.classList.add('is-in');
-    } else {
-      m?.playHarp();
-      loading.classList.add('leaving');
-      ms = 1000;
-    }
-    setTimeout(() => {
-      delete html.dataset.loading;
-      loading.classList.remove('leaving', 'leaving-reduced', 'is-in', 'is-late');
-      loading.querySelector('.tv-room')?.remove();
-      loading.querySelector('.tv-picture')?.removeAttribute('style');
-      focusHouse();
-    }, ms);
+    if (menu.going) void leave();
+    else void theTv().then((m) => m?.warm());
   };
   const fail = () => {
     if (over) return;
     over = true;
     clearInterval(stall);
+    menu.open = root.inert = false;
+    void tv?.then((m) => m?.music(false));
     failOver(loading, root);
   };
   if (showing) progress(0.04);
@@ -245,6 +274,7 @@ if (bench) {
   delete document.documentElement.dataset.loading;
   void import('../house/main').then((m) => m.mountBench(bench)); // through the house's chunk, as the 3D room loads
 } else if (store.getState().view === 'house' && $('#loading')) void enterHouse();
+if ($('#loading')) wireMenu();
 
 // ---------- Leave dialog ----------
 document.addEventListener('click', (e) => {

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function enter(page: Page) {
   await page.goto('/?view=house');
   await page.locator('.house').waitFor();
-  await page.locator('#tv-skip').click();
+  await page.locator('#tv-go').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-loading', /.*/, { timeout: 30000 });
   await page.keyboard.press('Escape'); // the welcome note
 }

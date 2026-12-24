@@ -773,10 +773,9 @@ function Footer({ badges }: { badges: PageProps['badges'] }) {
 }
 
 /** The loading screen (owner, 2026-12-23, #125): the island on the TV in the room, seen from so close that it fills the
- *  window, and the house's mount point. Hidden unless the boot script chose the house: no art downloads for the plain
+ *  window, with the house's main menu on it; and the house's mount point. Hidden unless the boot script chose the house: no art downloads for the plain
  *  HTML (the pictures are CSS backgrounds). */
 function HouseShell() {
-  const [study, work] = [site.person.roleLine.value.split(', ')[0], site.person.roleLine.value.split(', ').slice(1).join(', ')];
   return (
     <>
       <div id="loading" className="loading" hidden>
@@ -786,35 +785,52 @@ function HouseShell() {
             <div className="tv-sky tv-dusk" />
             <div className="tv-sky tv-night" />
             <div className="tv-petals">
-              {Array.from({ length: tvArt.petals }, (_, i) => (
-                <i key={i} className="tv-petal" />
+              {Array.from({ length: tvArt.petals }, (_, n) => (
+                <i key={n} className="tv-petal" />
               ))}
             </div>
             <div className="tv-bird" />
             <div className="tv-bird is-second" />
             <div className="tv-lines" />
           </div>
-          <div className="tv-words">
-            <p className="tv-name">{site.person.name}</p>
-            <p className="tv-role">
-              <span>{work}</span> <span>{study}</span>
-            </p>
-          </div>
-          <p className="loading-sign">{ui.sign}</p>
+          <p className="tv-name">
+            <span className="sr-only">{ui['tv.title']}</span>
+            {ui['tv.title']!.split(' ').map((word) => (
+              <span key={word} className="tv-word" aria-hidden="true">
+                {/* (each letter rides the wave a little after the one before: loading.css) */}
+                {[...word].map((l, i) => (
+                  <span key={i}>{l}</span>
+                ))}
+              </span>
+            ))}
+          </p>
         </div>
-        <div className="tv-controls">
+        <div className="tv-menu">
+          <p className="loading-sign">{ui.sign}</p>
+          <button type="button" className="tv-button tv-go" id="tv-go">
+            {ui['tv.go']}
+          </button>
+          <div className="tv-row">
+            <button type="button" className="tv-button" id="tv-sound" aria-pressed="false">
+              {ui['sound.on']}
+            </button>
+            <button type="button" className="tv-button" id="tv-leave">
+              {ui['tv.leave']}
+            </button>
+          </div>
           <p className="loading-status" role="status" id="loading-status">
             {ui.loading}
           </p>
-          <button type="button" className="tv-button" id="tv-sound" aria-pressed="false">
-            {ui['sound.on']}
-          </button>
-          <button type="button" className="tv-button" id="tv-skip">
-            {ui['tv.skip']}
-          </button>
         </div>
         <div className="progress" aria-hidden="true">
           <div className="progress-line" id="loading-progress"></div>
+        </div>
+        <div className="tv-bye" id="tv-bye" hidden>
+          <p className="tv-thanks">{ui['tv.bye']}</p>
+          <p>{ui['tv.byeHint']}</p>
+          <button type="button" className="tv-button" id="tv-on">
+            {ui['tv.on']}
+          </button>
         </div>
       </div>
       <div id="house-root" hidden></div>

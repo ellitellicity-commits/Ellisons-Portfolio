@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RINGS } from '../../src/house/block-intro';
-import { BOX, CRITTER, critterAt, EVERY_MS, HOME, NODS_AT, tips, type Rounds } from '../../src/house/critter';
+import { BOX, cries, CRITTER, critterAt, EVERY_MS, HOME, NODS_AT, tips, type Rounds } from '../../src/house/critter';
 
 const first: Rounds = { rings: RINGS, stop: null };
 const poses = (from: number, to: number, r: Rounds) => {
@@ -45,5 +45,17 @@ describe("PomodoroCritter's critter, on its block", () => {
       expect(y).toBeLessThan(1);
       was = c;
     }
+  });
+
+  it('screams as it goes and huffs its way up again, once each round, whatever the pace of the frames; still when it sleeps', () => {
+    for (const step of [7, 16.7, 100, 480]) {
+      const heard: [string, string][] = [];
+      for (let u = 0; u < first.rings! + 8000; u += step) for (const n of cries(u - step, u, first)) heard.push([n, critterAt(u, first).pose.replace(/_\d$/, '')]);
+      expect(heard.map(([n]) => n)).toEqual(['critter-wail', 'critter-climb']);
+      if (step < 50) expect(heard.map(([, p]) => p)).toEqual(['jolt', 'hang']); // (a breath before it slides; as it pulls itself up)
+    }
+    const calm = { rings: null, stop: 0 };
+    for (let u = 0; u < 40000; u += 16) expect(cries(u - 16, u, calm)).toEqual([]);
+    for (const n of ['critter-wail', 'critter-climb']) for (const x of ['webm', 'm4a']) expect(existsSync(`public/audio/${n}.${x}`)).toBe(true);
   });
 });

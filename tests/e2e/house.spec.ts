@@ -360,6 +360,8 @@ test.describe('2D house', () => {
     await expect(again).toHaveCount(0); // not while it plays
     await expect(again).toBeVisible({ timeout: 15000 });
     await expect(block).not.toHaveAttribute('data-playing', 'true');
+    // each in a colour of its own (owner, 2026-12-23)
+    const colour = () => again.evaluate((b) => getComputedStyle(b).backgroundColor), seen = new Set([await colour()]);
     await again.click();
     await expect(block).toHaveAttribute('data-playing', 'true');
     await expect(again).toHaveCount(0);
@@ -367,6 +369,7 @@ test.describe('2D house', () => {
     // another block plays its own; back at the first, that is not played a third time by itself
     await block.getByRole('button', { name: 'V.A.U.L.T' }).click();
     await expect(again).toBeVisible({ timeout: 15000 });
+    seen.add(await colour());
     await block.getByRole('button', { name: 'Golazo26' }).click();
     await expect(again).toBeVisible({ timeout: 2500 });
     await page.keyboard.press('Escape');
@@ -385,6 +388,8 @@ test.describe('2D house', () => {
     await expect(sails).toHaveCount(0, { timeout: 8000 });
     await expect(page.locator('.house-panel')).toHaveCount(0); // back where it was asked for
     await expect(again).toBeVisible();
+    seen.add(await colour());
+    expect(seen.size).toBe(3);
     await page.keyboard.press('ArrowRight'); // the other folders have no intro
     await expect(again).toHaveCount(0);
   });
@@ -1756,6 +1761,7 @@ test.describe('3D room (preview builds)', () => {
     await pelari.click(slow);
     await expect(popup.locator('.pelari-says')).not.toBeEmpty(slow);
     await expect(popup.getByRole('link', { name: /Visit Runonrise/ })).toBeVisible();
+    await expect(popup.locator('.card-runonrise .rr-again').getByRole('button', { name: 'Play the intro again?' })).toBeVisible(); // inside it, on its left page (owner, 2026-12-23)
     await settled(popup);
     const heroAxe = await new AxeBuilder({ page }).include('.fold-popup').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(heroAxe.violations).toEqual([]);

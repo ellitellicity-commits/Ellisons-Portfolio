@@ -128,6 +128,7 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
       {items[index]?.id === HERO && !busy && !sailing && !sailsDue() && (
         <Replay
           t={t}
+          of={HERO}
           className="is-count"
           onClick={() => {
             const card = cards.current[index]!;

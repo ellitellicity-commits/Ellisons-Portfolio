@@ -19,7 +19,7 @@ export function hoverSound(id: string): string[] {
   if (id === 'nameplate') return ['nameplate-tick'];
   if (id.startsWith('block_')) return ['block-clunk'];
   if (id.startsWith('flask_')) return ['flask-blup'];
-  if (id === 'controller') return ['controller-click'];
+  if (id === 'controller' || id === 'tv') return ['controller-click'];
   if (id === 'mailbox') return ['mailbox-tap'];
   if (id === 'photo_prints') return ['prints-shuffle'];
   if (id === 'bridge') return ['bridge-clickclack'];
@@ -212,6 +212,7 @@ export function createEngine() {
   return {
     play,
     stop,
+    ready: (names: string[]) => names.forEach((n) => map.files[n]?.files.forEach(load)),
     pen,
     ambience(name: string | null, level: number) {
       want = { name, level };
