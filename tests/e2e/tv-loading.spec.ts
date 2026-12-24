@@ -154,22 +154,27 @@ test('pressed early, it still waits for a slow house', async ({ page }) => {
   await gone(page);
 });
 
-test('Sound on, by the keyboard: it does not leave, the music plays until the room, and the fanfare once', async ({ page }) => {
-  await page.addInitScript(() => localStorage.getItem('pf:muted') ?? localStorage.setItem('pf:muted', 'true'));
-  await page.goto('/?view=house');
-  await ready(page);
-  await page.mouse.click(300, 300); // the visitor chose silence: a click on the island doesn't undo it
-  await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
+test('sound is on from the start: the first click or key starts the music, the button turns it off and on, and the fanfare plays once', async ({ page }) => {
   const button = page.locator('#tv-sound');
+  for (const first of ['click', 'key'] as const) {
+    await page.goto('/?view=house');
+    await ready(page);
+    await expect(button).toHaveText('Sound on');
+    await expect(html(page)).not.toHaveAttribute('data-music', /.*/); // (browsers keep a page silent until then)
+    if (first === 'click') await page.mouse.click(300, 300);
+    else await page.keyboard.press('Tab');
+    await expect(html(page)).toHaveAttribute('data-music', 'on');
+  }
   await button.focus();
   await page.keyboard.press('Enter');
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(html(page)).toHaveAttribute('data-music', 'on');
-  expect(await page.evaluate(() => localStorage.getItem('pf:muted'))).toBe('false');
-  await page.keyboard.press('Space'); // off again, and on
-  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(button).toHaveText('Sound off');
   await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
-  await page.keyboard.press('Space');
+  expect(await page.evaluate(() => localStorage.getItem('pf:muted'))).toBe('true');
+  await page.mouse.click(300, 300); // the visitor chose silence: a click on the island doesn't undo it
+  await page.waitForTimeout(300);
+  await expect(html(page)).not.toHaveAttribute('data-music', /.*/);
+  await button.press('Space');
+  await expect(button).toHaveText('Sound on');
   await expect(html(page)).toHaveAttribute('data-music', 'on');
   await expect(html(page)).toHaveAttribute('data-loading', '');
   await expect(html(page)).not.toHaveAttribute('data-fanfare', /.*/); // not before the press
@@ -185,6 +190,7 @@ test('muted, nothing plays and nothing is fetched', async ({ page }) => {
   page.on('request', (r) => r.url().includes('/audio/intro') && asked.push(r.url()));
   await page.addInitScript(() => localStorage.setItem('pf:muted', 'true'));
   await page.goto('/?view=house');
+  await expect(page.locator('#tv-sound')).toHaveText('Sound off');
   await letsGo(page);
   await gone(page);
   expect(asked).toEqual([]);
