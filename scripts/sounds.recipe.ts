@@ -115,7 +115,7 @@ export const SOUNDS: Sound[] = [
 
   // the talking objects (owner, 2026-12-22, #100): one syllable at a time, each speaker at its own pitch (voice.ts)
   // PomodoroCritter's critter falls off its block, and climbs back (owner, 2026-12-23, #125; critter.ts, block-intro.ts)
-  { name: 'critter-wail', bus: 'mech', kbps: 48, gain: -2, added: '2026-12-23', takes: [{ pack: 'original-voice', file: 'critter-wail.wav', dur: 1.3 }], changes: 'synthesized (scripts/synth-critter.py): a small held scream; mono, level matched' },
+  { name: 'critter-wail', bus: 'mech', kbps: 64, gain: -2, added: '2026-12-23', takes: [{ pack: 'original-voice', file: 'critter-wail.wav', dur: 1.3 }], changes: 'synthesized (scripts/synth-critter.py): a small held scream; mono, level matched' },
   { name: 'critter-climb', bus: 'mech', kbps: 48, gain: -3, added: '2026-12-23', takes: [{ pack: 'original-voice', file: 'critter-climb.wav', dur: 2.95 }], changes: 'synthesized (scripts/synth-critter.py): little huffs, a slip and a ta-da, in time with its climb; mono, level matched' },
   { name: 'voice', bus: 'mech', gain: -5, spread: 0.05, added: '2026-12-22', takes: [1, 2, 3, 4, 5, 6, 7, 8].map((i): Take => ({ pack: 'original-voice', file: `syllable-${i}.wav`, dur: 0.13, lowpass: 5200 })), changes: 'synthesized; softened, faded out, mono, level matched' },
 
