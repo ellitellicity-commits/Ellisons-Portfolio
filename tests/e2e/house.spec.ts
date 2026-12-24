@@ -1498,6 +1498,7 @@ test.describe('2D house', () => {
 
   test('the house has no serious or critical axe violations', async ({ page }) => {
     await enter(page);
+    await expect(page.locator('.house-topbar')).toHaveCSS('opacity', '1'); // (it fades in: half there, its contrast is half too)
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
