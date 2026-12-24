@@ -784,12 +784,8 @@ function HouseShell() {
             <div className="tv-sky tv-day" />
             <div className="tv-sky tv-dusk" />
             <div className="tv-sky tv-night" />
-            {/* the island comes as a puzzle: 8 x 6 pieces that find their places (puzzle.ts) */}
-            <div className="tv-puzzle">
-              {Array.from({ length: 48 }, (_, n) => (
-                <i key={n} className="tv-piece" />
-              ))}
-            </div>
+            {/* the island comes as a puzzle: puzzle.ts cuts it */}
+            <div className="tv-puzzle" />
             <div className="tv-petals">
               {Array.from({ length: tvArt.petals }, (_, n) => (
                 <i key={n} className="tv-petal" />
