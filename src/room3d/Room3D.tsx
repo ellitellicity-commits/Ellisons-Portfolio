@@ -382,6 +382,7 @@ function Scene({ mood, house, debug, onProgress, onReady, onError, onLand, onPhy
     papers?.update(ms);
     laptop?.update(ms);
     keepsakes?.update(ms);
+    keepsakes?.follow(camera as THREE.PerspectiveCamera, gl.domElement);
     mailbox?.update(ms, house.focus === 'mailbox');
     haze?.update(ms);
     for (const h of inHand) h.update(ms, camera as THREE.PerspectiveCamera, gl.domElement);
