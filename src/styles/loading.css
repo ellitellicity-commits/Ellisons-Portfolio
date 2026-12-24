@@ -82,7 +82,7 @@ html[data-view='house'][data-loading] #loading {
   opacity: 1;
   transition: opacity 0.35s steps(5);
 }
-/* ---------- it is put together first, like a puzzle (owner, 2026-12-24): 8 x 6 pieces of 32 x 32 of the island's pixels, on
+/* ---------- it is put together first, like a puzzle (owner, 2026-12-24): pieces of every size and shape (src/plain/puzzle-cut.ts), on
    a dark table, fly in at the first press (src/plain/puzzle-plan.ts has their ways); then the cuts go, and everything else begins ---------- */
 .loading {
   --whole: 4.3s; /* the puzzle is whole (WHOLE in puzzle-plan.ts) */
@@ -106,49 +106,9 @@ html[data-view='house'][data-loading] #loading {
   animation: tv-on 1ms var(--whole) forwards;
 }
 .tv-piece {
-  --c: 0;
-  --r: 0;
   position: absolute;
-  left: calc(var(--px) * (32 * var(--c) - 8));
-  top: calc(var(--px) * (32 * var(--r) - 8));
-  width: calc(var(--px) * 48);
-  height: calc(var(--px) * 48);
-  background: #f4e4c4; /* the card it is cut from */
-  clip-path: polygon(16.67% 16.67%, 43.75% 16.67%, 43.75% 20.83%, 39.58% 20.83%, 39.58% 22.92%, 37.5% 22.92%, 37.5% 29.17%, 41.67% 29.17%, 41.67% 31.25%, 58.33% 31.25%, 58.33% 29.17%, 62.5% 29.17%, 62.5% 22.92%, 60.42% 22.92%, 60.42% 20.83%, 56.25% 20.83%, 56.25% 16.67%, 83.33% 16.67%, 83.33% 43.75%, 87.5% 43.75%, 87.5% 39.58%, 89.58% 39.58%, 89.58% 37.5%, 95.83% 37.5%, 95.83% 41.67%, 97.92% 41.67%, 97.92% 58.33%, 95.83% 58.33%, 95.83% 62.5%, 89.58% 62.5%, 89.58% 60.42%, 87.5% 60.42%, 87.5% 56.25%, 83.33% 56.25%, 83.33% 83.33%, 56.25% 83.33%, 56.25% 79.17%, 60.42% 79.17%, 60.42% 77.08%, 62.5% 77.08%, 62.5% 70.83%, 58.33% 70.83%, 58.33% 68.75%, 41.67% 68.75%, 41.67% 70.83%, 37.5% 70.83%, 37.5% 77.08%, 39.58% 77.08%, 39.58% 79.17%, 43.75% 79.17%, 43.75% 83.33%, 16.67% 83.33%, 16.67% 56.25%, 12.5% 56.25%, 12.5% 60.42%, 10.42% 60.42%, 10.42% 62.5%, 4.17% 62.5%, 4.17% 58.33%, 2.08% 58.33%, 2.08% 41.67%, 4.17% 41.67%, 4.17% 37.5%, 10.42% 37.5%, 10.42% 39.58%, 12.5% 39.58%, 12.5% 43.75%, 16.67% 43.75%);
-}
-.tv-piece:nth-child(16n + 2),
-.tv-piece:nth-child(16n + 4),
-.tv-piece:nth-child(16n + 6),
-.tv-piece:nth-child(16n + 8),
-.tv-piece:nth-child(16n + 9),
-.tv-piece:nth-child(16n + 11),
-.tv-piece:nth-child(16n + 13),
-.tv-piece:nth-child(16n + 15) {
-  clip-path: polygon(16.67% 16.67%, 43.75% 16.67%, 43.75% 12.5%, 39.58% 12.5%, 39.58% 10.42%, 37.5% 10.42%, 37.5% 4.17%, 41.67% 4.17%, 41.67% 2.08%, 58.33% 2.08%, 58.33% 4.17%, 62.5% 4.17%, 62.5% 10.42%, 60.42% 10.42%, 60.42% 12.5%, 56.25% 12.5%, 56.25% 16.67%, 83.33% 16.67%, 83.33% 43.75%, 79.17% 43.75%, 79.17% 39.58%, 77.08% 39.58%, 77.08% 37.5%, 70.83% 37.5%, 70.83% 41.67%, 68.75% 41.67%, 68.75% 58.33%, 70.83% 58.33%, 70.83% 62.5%, 77.08% 62.5%, 77.08% 60.42%, 79.17% 60.42%, 79.17% 56.25%, 83.33% 56.25%, 83.33% 83.33%, 56.25% 83.33%, 56.25% 87.5%, 60.42% 87.5%, 60.42% 89.58%, 62.5% 89.58%, 62.5% 95.83%, 58.33% 95.83%, 58.33% 97.92%, 41.67% 97.92%, 41.67% 95.83%, 37.5% 95.83%, 37.5% 89.58%, 39.58% 89.58%, 39.58% 87.5%, 43.75% 87.5%, 43.75% 83.33%, 16.67% 83.33%, 16.67% 56.25%, 20.83% 56.25%, 20.83% 60.42%, 22.92% 60.42%, 22.92% 62.5%, 29.17% 62.5%, 29.17% 58.33%, 31.25% 58.33%, 31.25% 41.67%, 29.17% 41.67%, 29.17% 37.5%, 22.92% 37.5%, 22.92% 39.58%, 20.83% 39.58%, 20.83% 43.75%, 16.67% 43.75%);
-}
-.tv-piece::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  clip-path: inherit;
-  transform: scale(0.955);
-  background-size: calc(var(--px) * 256) calc(var(--px) * 192);
-  background-position: calc(var(--px) * (8 - 32 * var(--c))) calc(var(--px) * (8 - 32 * var(--r)));
-  background-repeat: no-repeat;
   image-rendering: pixelated;
 }
-.tv-piece:nth-child(8n + 2) { --c: 1; }
-.tv-piece:nth-child(8n + 3) { --c: 2; }
-.tv-piece:nth-child(8n + 4) { --c: 3; }
-.tv-piece:nth-child(8n + 5) { --c: 4; }
-.tv-piece:nth-child(8n + 6) { --c: 5; }
-.tv-piece:nth-child(8n + 7) { --c: 6; }
-.tv-piece:nth-child(8n + 8) { --c: 7; }
-.tv-piece:nth-child(n + 9) { --r: 1; }
-.tv-piece:nth-child(n + 17) { --r: 2; }
-.tv-piece:nth-child(n + 25) { --r: 3; }
-.tv-piece:nth-child(n + 33) { --r: 4; }
-.tv-piece:nth-child(n + 41) { --r: 5; }
 .tv-petals {
   animation: tv-fade 0.6s calc(var(--whole) + 0.3s) backwards;
 }

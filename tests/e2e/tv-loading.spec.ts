@@ -240,19 +240,17 @@ test('the island comes as a puzzle: every piece ends in its place, then the titl
   await page.goto('/?view=house');
   await expect(page.locator('#tv-start')).toBeVisible({ timeout: 15000 });
   const { pieces, moved, together } = await page.evaluate(() => {
-    const all = [...document.querySelectorAll<HTMLElement>('.tv-piece')], box = document.querySelector('.tv-puzzle')!.getBoundingClientRect(), px = box.width / 256;
-    const off = () => all.map((e, i) => {
-      const r = e.getBoundingClientRect();
-      return Math.hypot((r.left + r.right) / 2 - (box.left + ((i % 8) * 32 + 16) * px), (r.top + r.bottom) / 2 - (box.top + (Math.floor(i / 8) * 32 + 16) * px));
-    });
-    const moves = all.flatMap((e) => e.getAnimations()), moved = off();
+    const all = [...document.querySelectorAll<HTMLElement>('.tv-piece')], moves = all.flatMap((e) => e.getAnimations());
+    // how far each is from its own place, turned and all
+    const off = () => all.map((e) => { const m = new DOMMatrix(getComputedStyle(e).transform); return Math.hypot(m.e, m.f) + Math.abs(m.b) * 100; });
+    const moved = off();
     moves.forEach((a) => (a.currentTime = 4299));
     const together = off();
     moves.forEach((a) => (a.currentTime = 0));
     return { pieces: all.length, moved: moved.filter((d) => d > 60).length, together: Math.max(...together) };
   });
-  expect(pieces).toBe(48);
-  expect(moved).toBeGreaterThan(40);
+  expect(pieces).toBeGreaterThan(30);
+  expect(moved).toBeGreaterThan(pieces - 4);
   expect(together).toBeLessThan(1);
   await page.mouse.click(300, 300);
   await whole(page);
