@@ -95,6 +95,7 @@ export default function CloseUp({ file, width, parts: flat, objects, sw, sh, lef
   const inside = (r: number[], q: number[]) => r !== q && r[0]! >= q[0]! && r[1]! >= q[1]! && r[2]! <= q[2]! && r[3]! <= q[3]!;
 
   useEffect(() => {
+    if (open) return; // (a link led here: its popup is up already, and has the focus)
     // (opened from the box itself, not from one of its parts: the first one)
     const el = (focusId && list.current?.querySelector<HTMLButtonElement>(`[data-id="${focusId}"]`)) || list.current?.querySelector('button');
     el?.focus({ preventScroll: true });

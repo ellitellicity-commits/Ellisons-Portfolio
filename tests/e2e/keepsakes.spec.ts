@@ -65,7 +65,7 @@ test('the folder on the door opens the blueprint: every place is numbered on it,
   await expect(plan.locator('.bp-guide')).toBeHidden();
   await expect(plan.locator('.bp-sheet')).toContainText('Interactive portfolio');
   // this site's own code is linked here, not from a folder in the box; it asks before it leaves
-  await expect(page.locator('#github .title', { hasText: 'Portfolio-Forge' })).toHaveCount(0);
+  await expect(page.locator('#github .title', { hasText: /Portfolio-Forge|Ellisons-Portfolio/ })).toHaveCount(0);
   await plan.locator('.bp-sheet').getByRole('link', { name: /Portfolio-Forge/ }).click();
   await expect(page.locator('dialog[open]')).toContainText('github.com/ellitellicity-commits/Portfolio-Forge');
   await page.keyboard.press('Escape');
@@ -116,6 +116,8 @@ test('a place on the blueprint is gone to by its own object, never the old panel
   await expect(page.locator('#runonrise')).toBeInViewport({ timeout: 25000 });
   await expect(page.locator('.house-carousel')).toHaveCount(1);
   await expect(page.locator('.fl-popup')).toHaveCount(0);
+  await expect(page.locator('.fold-popup')).toBeVisible();
+  await expect(old).toHaveCount(0);
 });
 
 test('a press on the way to a place calls it off; under reduced motion it is there at once; a phone gets there too', async ({ page }) => {

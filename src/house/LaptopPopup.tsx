@@ -76,14 +76,14 @@ export default function LaptopPopup({ t, label, glass, focusId, onClose }: { t: 
     <div ref={root} className={placed ? 'lap-popup is-placed' : 'lap-popup'} style={style} role="dialog" aria-label={label} tabIndex={-1} data-lit={lit || undefined} data-held={held || undefined} data-playing={playing || undefined} data-played={played || undefined}>
       <div className="lap-top">
         <span className="lap-dots" aria-hidden="true"><i /><i /><i /></span>
-        <button type="button" className="lap-close" onClick={onClose}>
+        <button type="button" className="btn btn-house btn-small lap-close" onClick={onClose}>
           {t('backToRoom')}
         </button>
       </div>
       <div className="lap-desk">
         {lit ? <LaptopScreen /> : <div className="lap-editor" />}
         <div ref={slot} className="lap-words">
-          <button type="button" className="lap-close lap-hold" aria-pressed={held} onClick={() => setHeld(!held)}>{t('tape.pause')}</button>
+          <button type="button" className="btn btn-house btn-small lap-close lap-hold" aria-pressed={held} onClick={() => setHeld(!held)}>{t('tape.pause')}</button>
         </div>
         <PlantGame t={t} onPlaying={onPlaying} />
       </div>

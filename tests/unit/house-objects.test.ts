@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { site } from '../../content/site';
 import snapshot from '../../content/github.snapshot.json';
 import type { GithubData } from '../../src/content/github-types';
-import { houseObjects } from '../../src/house/objects';
+import { folderDrift, houseObjects } from '../../src/house/objects';
 
 const objects = houseObjects(site, snapshot as GithubData);
 
@@ -44,6 +44,15 @@ describe('house objects', () => {
     expect(folders.map((f) => f.id)).not.toContain('folder_04');
     expect(objects.filter((o) => /Portfolio-Forge/.test(o.label))).toEqual([]);
     for (const f of folders) expect(f.mask).toBe(f.id);
+  });
+
+  it('opens each folder on the repo printed on it, whatever the order on GitHub, and leaves out one whose repo is gone (2026-12-25)', () => {
+    const names = (snapshot as GithubData).folders.map((f) => f.name), tabs = { folder_01: names[2]!, folder_02: 'gone', folder_03: names[0]! };
+    const of = Object.fromEntries(houseObjects(site, snapshot as GithubData, tabs).map((o) => [o.id, o]));
+    expect(of.folder_01?.label).toContain(names[2]);
+    expect(of.folder_02).toBeUndefined();
+    expect(of.folder_03?.label).toContain(names[0]);
+    expect(folderDrift(snapshot as GithubData, tabs)).toEqual(['folder_02: printed "gone", which GitHub no longer has']);
   });
 });
 

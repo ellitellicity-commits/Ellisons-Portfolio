@@ -3,6 +3,13 @@
 export const SIDE_W = 0.27, SIDE_H = 0.31, TAB_H = 0.02, SHEET_W = 0.238, SHEET_H = 0.284;
 const TOP = 74, REST = 14; // px kept free above it (the top bar) and below
 
+/** The flat house's picture of it (art/scripts/render_open_folders.py), metres, its middle this much over the hinge's. */
+export const BOOK = { w: 0.58, h: 0.35, mid: 0.01 };
+
+/** On which of its two pictures: the book, or one side of it, upright, where two sheets do not fit. */
+export const openArt = (id: string, placed = sheets(held(innerWidth, innerHeight)).files.width >= READABLE) =>
+  `/art/house2d/folders-open/${id}${placed ? '' : '-tall'}.webp?v=${__ART_V__}`;
+
 export type Held = { /** px in one metre */ px: number; /** the hinge's middle, px from the window's top left */ x: number; y: number };
 
 /** As large as the window lets it be. */

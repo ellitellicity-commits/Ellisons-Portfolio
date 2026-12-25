@@ -8,7 +8,7 @@
 // Loaded on demand. Back to the room (or Escape, with the house's other keys) goes back.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { HouseObject } from './objects';
-import { HERO } from './folder-place';
+import { HERO, openArt } from './folder-place';
 import Pelari from './Pelari';
 import Replay from './Replay';
 import { sailsDue } from './sails-due';
@@ -51,9 +51,15 @@ export default function FolderCarousel({ items, dir, startId, label, back, prev,
   };
 
   useEffect(() => {
-    cards.current[index]?.focus({ preventScroll: true });
+    if (!busy) cards.current[index]?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // the picture of the one in front, open, so that it is there when it is asked for
+  const front = items[index]?.id ?? HERO;
+  useEffect(() => {
+    new Image().src = openArt(front);
+  }, [front]);
 
   const onKey = (e: KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
