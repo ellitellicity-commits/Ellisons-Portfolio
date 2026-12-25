@@ -485,6 +485,10 @@ html[data-view='house'] body {
 }
 .is-plate .house-index {
   padding: 4px 26px 8px;
+  animation: pf-hands-off 420ms; /* on its way up a press began on one name and ended on another (2026-12-25): the plate itself takes it */
+}
+@keyframes pf-hands-off {
+  0%, 99% { pointer-events: none; }
 }
 .is-plate .headline {
   margin: 0;
@@ -564,6 +568,9 @@ html[data-view='house'] body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .is-plate .house-index {
+    animation: none;
+  }
   .house-panel.is-plate {
     animation: pf-fade-in 150ms ease-out;
   }

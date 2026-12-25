@@ -120,6 +120,24 @@ test('a place on the blueprint is gone to by its own object, never the old panel
   await expect(old).toHaveCount(0);
 });
 
+test('All sections takes no press while it is on its way up, and stays open for the next one (2026-12-25)', async ({ page }) => {
+  await enter(page);
+  await page.locator('.house-topbar').getByRole('button', { name: 'All sections' }).click();
+  const plate = page.locator('.house-panel.is-plate'), first = plate.getByRole('link', { name: 'The Blueprint', exact: true });
+  // held half way: a press there would begin on one name and end on another
+  await plate.evaluate((el) => el.getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = 210; }));
+  for (const link of await plate.getByRole('link').all()) {
+    const b = (await link.boundingBox())!;
+    const at = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.className, [b.x + b.width / 2, b.y + b.height / 2]);
+    expect(at).toContain('is-plate'); // the plate, not a name, nor the room behind it (which would open the nearest thing)
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  }
+  await expect(page.locator('.house [role=dialog], dialog[open]')).toHaveCount(1);
+  await plate.evaluate((el) => el.getAnimations({ subtree: true }).forEach((a) => a.finish()));
+  await first.click();
+  await expect(page.locator('.bp-popup')).toBeVisible({ timeout: 15000 });
+});
+
 test('a press on the way to a place calls it off; under reduced motion it is there at once; a phone gets there too', async ({ page }) => {
   test.setTimeout(90_000);
   await enter(page);
