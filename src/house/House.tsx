@@ -1168,7 +1168,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         className="house-stage"
         ref={stageEl}
         data-miss={(room3d === 'on' && !hot) || undefined}
-        style={{ left: stage.left, top: stage.top, width: sw, height: sh, '--label-top': `${104 - stage.top}px` } as React.CSSProperties}
+        style={{ left: stage.left, top: stage.top, width: sw, height: sh, '--label-top': `${104 - stage.top}px`, '--low': `${Math.max(0, stage.top + sh - window.innerHeight)}px`, '--far': `${Math.max(0, stage.left + sw - vw)}px` } as React.CSSProperties}
         onPointerDown={onAim}
         onPointerMove={onAim}
         onPointerLeave={() => aim.current && point(null)}

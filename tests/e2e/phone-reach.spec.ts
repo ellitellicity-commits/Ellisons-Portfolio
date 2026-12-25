@@ -68,6 +68,18 @@ test('on a phone everything in the room is in reach: 44 px, on the screen, and a
   }
 });
 
+test('Tidy up is whole on the screen at any size, wherever the room ends (owner, 2026-12-25)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page);
+  await object(page, /^Toy box/).click();
+  const tidy = page.locator('.house-tidy').getByRole('button', { name: 'Tidy up' });
+  for (const [width, height] of [[320, 568], [360, 560], [375, 553], [390, 664], [430, 932], [600, 960], [768, 1024], [820, 1180], [844, 390], [1280, 720]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(tidy, `${width} x ${height}`).toBeInViewport({ ratio: 1 });
+    await tidy.click({ trial: true });
+  }
+});
+
 test('names on a phone: none over another with every toy out, and the one in hand stays on the screen (owner, 2026-12-25)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 745 });
