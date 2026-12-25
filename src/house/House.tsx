@@ -16,7 +16,7 @@ import type { HouseData } from './data';
 import type { TrophyId } from './trophy-held';
 import type { HouseObject } from './objects';
 import { DEFAULT_STATE, safeRect, TOY_GROUPS, WIDTHS, type Artboard, type ArtboardName, type LayerEntry, type Mood, type Rect } from './layout';
-import { quadMatrix, type Pt } from './quad';
+import { flatMatrix, type Pt } from './quad';
 import type { Rug } from './photo-flight';
 import { DOOR } from './door';
 import { find } from './found';
@@ -1168,7 +1168,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         className="house-stage"
         ref={stageEl}
         data-miss={(room3d === 'on' && !hot) || undefined}
-        style={{ left: stage.left, top: stage.top, width: sw, height: sh, '--label-top': `${104 - stage.top}px` } as React.CSSProperties}
+        style={{ left: stage.left, top: stage.top, width: sw, height: sh, '--label-top': `${104 - stage.top}px`, '--low': `${Math.max(0, stage.top + sh - window.innerHeight)}px`, '--far': `${Math.max(0, stage.left + sw - vw)}px` } as React.CSSProperties}
         onPointerDown={onAim}
         onPointerMove={onAim}
         onPointerLeave={() => aim.current && point(null)}
@@ -1248,7 +1248,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
         {/* the name: real text laid on the rendered sign board above the bed (owner, 2026-12-12: part of
             the room, not stuck on it). The board is blank in the render; the type fills half its height. */}
-        <div className={`house-sign${carousel ? ' is-blurred' : ''}`} style={{ width: SIGN_W, height: SIGN_H, transform: quadMatrix(SIGN_W, SIGN_H, sign) }}>
+        <div className={`house-sign${carousel ? ' is-blurred' : ''}`} style={{ width: SIGN_W, height: SIGN_H, transform: flatMatrix(SIGN_W, SIGN_H, sign) }}>
           <h1 className="house-sign-name" id="house-title" tabIndex={-1} style={{ fontSize: Math.round(SIGN_H * 0.5) }}>
             {data.name}
           </h1>
