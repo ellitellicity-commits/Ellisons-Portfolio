@@ -16,6 +16,7 @@
  * has moved, so its neighbours' margins have too).
  * --desk: only the desk as one object (owner, 2026-12-23): its shape, its button and its hover outline, from
  * `render_2d.py --only desk`. It is a part of the plate, so it has no picture of its own.
+ * --phone: only that artboard (its camera was moved: art/scripts/render-phone-2d.sh).
  * --only <id>,<id>: the outlines of just these layers, added to the committed ones (new things in the room, #125).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -154,7 +155,7 @@ async function trimToys(raw: string, [W, H]: [number, number], rects: Record<str
   }
 }
 
-for (const artboard of ['desktop', 'phone'] as const) {
+for (const artboard of process.argv.includes('--phone') ? (['phone'] as const) : (['desktop', 'phone'] as const)) {
   const raw = join('art/exports/house2d/raw', artboard, 'lamplit');
   const layoutPath = `src/generated/house2d-layout-${artboard}.json`;
   if (!existsSync(join(raw, 'manifest.json')) || !existsSync(layoutPath)) {

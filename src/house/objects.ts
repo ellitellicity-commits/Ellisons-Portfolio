@@ -11,7 +11,7 @@ import { repoAnchor } from '../plain/App';
 export type HouseAction =
   | { kind: 'box' } // the toy box body: opens the lid and spills the toys
   | { kind: 'index' } // the nameplate: the full section index
-  | { kind: 'section'; section: string; focus?: string; one?: boolean } // opens a panel (focus: an element id inside it; one: only that item, with See all)
+  | { kind: 'section'; section: string; focus?: string } // opens its popup (focus: an element id inside it)
   | { kind: 'leave'; url: string; title: string } // the bridge: the leave dialog
   | { kind: 'note' } // the welcome note on the wall: pops it out (#46)
   | { kind: 'menu' } // the TV: back to the main menu it shows (owner, 2026-12-23, #125)
@@ -60,11 +60,11 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
     objects.push({
       id: objectId, toy: true, group: objectId,
       label: fill(t('label.block'), { title: p.title }),
-      action: { kind: 'section', section: 'projects', focus: `project-${p.id}`, one: true },
+      action: { kind: 'section', section: 'projects', focus: `project-${p.id}` },
     });
   }
   objects.push({ id: 'flask_paper', toy: true, group: 'flask_paper', label: t('label.flaskPaper'), action: { kind: 'section', section: 'research' } });
-  objects.push({ id: 'flask_ra', toy: true, group: 'flask_ra', label: t('label.flaskRa'), action: { kind: 'section', section: 'experience', focus: 'research-assistant', one: true } }); // its own card, in Experience (owner, 2026-12-12)
+  objects.push({ id: 'flask_ra', toy: true, group: 'flask_ra', label: t('label.flaskRa'), action: { kind: 'section', section: 'experience', focus: 'research-assistant' } }); // its own card, in Experience (owner, 2026-12-12)
   objects.push({ id: 'controller', toy: true, group: 'controller', label: fill(t('label.controller'), { section: title('hackathons') }), action: { kind: 'section', section: 'hackathons' } });
   objects.push({ id: 'photo_prints', toy: true, group: 'photo_prints', label: t('label.prints'), action: { kind: 'section', section: 'photos' } });
 
@@ -93,19 +93,19 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
   // its stickers are each a button of their own (House.tsx, `inRoom`).
   objects.push({ id: 'desk', label: t('label.desk'), action: { kind: 'section', section: 'education' }, group: 'desk' });
   objects.push({ id: 'folder_box', label: t('label.folderBox'), action: { kind: 'section', section: 'github' }, group: 'folder_box' });
-  objects.push({ id: 'folder_00_runonrise', label: t('label.heroFolder'), action: { kind: 'section', section: 'experience', focus: 'runonrise', one: true }, group: 'folder_box', mask: 'folder_00_runonrise' }); // Runonrise alone, not the RA card too (owner, 2026-12-12)
-  github.folders.slice(0, Math.min(site.github.maxFolders - 1, HUNG.length)).forEach((f, i) => {
-    const mask = HUNG[i]!;
-    const name = folderTabs?.[mask] ?? f.name;
-    objects.push({ id: mask, group: 'folder_box', mask, label: fill(t('label.folder'), { name }), action: { kind: 'section', section: 'github', focus: repoAnchor(name), one: true } });
+  objects.push({ id: 'folder_00_runonrise', label: t('label.heroFolder'), action: { kind: 'section', section: 'experience', focus: 'runonrise' }, group: 'folder_box', mask: 'folder_00_runonrise' }); // Runonrise alone, not the RA card too (owner, 2026-12-12)
+  HUNG.slice(0, site.github.maxFolders - 1).forEach((mask, i) => {
+    const name = folderTabs?.[mask] ?? github.folders[i]?.name;
+    if (!name || !github.folders.some((f) => f.name === name)) return; // (its repo is gone: it would open empty)
+    objects.push({ id: mask, group: 'folder_box', mask, label: fill(t('label.folder'), { name }), action: { kind: 'section', section: 'github', focus: repoAnchor(name) } });
   });
   objects.push({ id: 'mailbox', label: t('label.mailbox'), action: { kind: 'section', section: 'contact' }, group: 'mailbox' });
   objects.push({
     id: 'bridge', label: t('label.bridge'), group: 'bridge',
     action: { kind: 'leave', url: site.person.links.linkedin, title: t('leave.title.linkedin') },
   });
-  // Step 6 (#125): the plan of the house on the front door, and the framed photo. (A phone's room shows neither wall: there
-  // they are reached from All sections.)
+  // Step 6 (#125): the plan of the house on the front door, and the framed photo. (A phone's picture ends
+  // before the door: there the plan is reached from All sections.)
   objects.push({ id: 'door_folder', label: t('label.doorFolder'), action: { kind: 'section', section: 'blueprint' }, group: 'door_folder' });
   objects.push({ id: 'photo_frame', label: t('label.framedPhoto'), action: { kind: 'section', section: 'beginning' }, group: 'photo_frame' });
   objects.push({ id: 'tv', label: t('label.tv'), action: { kind: 'menu' }, group: 'tv' });
@@ -116,11 +116,10 @@ export function houseObjects(site: SiteContent, github: GithubData, folderTabs?:
   return objects;
 }
 
-/** Folders whose printed tab no longer matches the GitHub order: time to re-print and re-render. */
+/** Folders whose printed repo is no longer on GitHub: time to re-print and re-render. */
 export function folderDrift(github: GithubData, folderTabs: Record<string, string>): string[] {
-  return github.folders.slice(0, HUNG.length).flatMap((f, i) => {
-    const mask = HUNG[i]!;
+  return HUNG.flatMap((mask) => {
     const printed = folderTabs[mask];
-    return printed !== undefined && printed !== f.name ? [`${mask}: printed "${printed}", GitHub order says "${f.name}"`] : [];
+    return printed !== undefined && !github.folders.some((f) => f.name === printed) ? [`${mask}: printed "${printed}", which GitHub no longer has`] : [];
   });
 }

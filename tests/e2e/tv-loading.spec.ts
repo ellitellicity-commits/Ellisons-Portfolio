@@ -444,7 +444,7 @@ test('on a phone the words fit, and it ends close to the TV before the room fade
   // its room has no TV to press: the way back is in the room's settings
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Room settings' }).tap();
-  await page.getByRole('button', { name: 'Main menu' }).tap();
+  await page.getByRole('button', { name: 'Main menu', exact: true }).tap();
   await expect(html(page)).toHaveAttribute('data-loading', '');
   await expect(page.locator('#tv-go')).toBeFocused();
 });

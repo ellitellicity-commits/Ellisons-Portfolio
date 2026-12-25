@@ -151,13 +151,34 @@
   .pelari.is-over .pelari-says {
     right: 44px;
     bottom: 0;
-    width: min(270px, 27vw);
+    width: min(330px, 34vw);
   }
   .pelari.is-over .pelari-bubble::after {
     right: -17px;
     bottom: 14px;
     border-color: transparent;
     border-left-color: #fffaf0;
+  }
+}
+/* lower still (a phone on its side): at its other side, where no board hangs that low */
+@media (max-height: 450px) and (orientation: landscape) {
+  .pelari.is-over .pelari-says {
+    right: auto;
+    left: 44px;
+    bottom: -24px;
+    width: min(330px, 34vw);
+    justify-content: flex-start;
+  }
+  .pelari.is-over .pelari-bubble::after {
+    right: auto;
+    left: -17px;
+    border-left-color: transparent;
+    border-right-color: #fffaf0;
+  }
+}
+@media (max-height: 490px) and (orientation: portrait) {
+  .pelari.is-over {
+    display: none;
   }
 }
 @keyframes pf-pelari-hop {

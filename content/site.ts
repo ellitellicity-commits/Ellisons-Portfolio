@@ -386,7 +386,8 @@ const siteData = {
 
   github: {
     featured: ['V.A.U.L.T', 'Golazo26', 'GraphTCR-Mamba-Manuscript'],
-    hidden: ['ellitellicity-commits', 'Portfolio-Forge'], // this site's own hangs on the front door instead (owner, 2026-12-23, #125)
+    // (the last two are one repo, renamed on GitHub 2026-12-24)
+    hidden: ['ellitellicity-commits', 'Portfolio-Forge', 'Ellisons-Portfolio'], // this site's own hangs on the front door instead (owner, 2026-12-23, #125)
     // Unfinished repos (owner, 2026-12-04, #33): their folders show "COMING SOON!".
     comingSoon: ['Ironhold', 'Quiltify'],
     maxFolders: 11,
@@ -446,7 +447,6 @@ const siteData = {
     lampOff: 'Turn off the light',
     putBack: 'Put it back',
     backToRoom: 'Back to the room',
-    seeAll: 'See all', // approved 2026-12-12 (#50): a block or folder opens its own card alone
     readNote: 'Read the welcome note',
     // Approved by the owner as written, 2026-12-11 (#46).
     hideNote: 'Hide note',

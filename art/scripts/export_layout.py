@@ -14,9 +14,15 @@ Everything is projected through CAM_house2d_<artboard> and given as fractions of
 - pads: each toy's landing pad (its rest position on the rug) and the toy box mouth
 - engine_path: the bridge engine's path, from the curve bridge__engine_path
 - folder_tabs: the repo name printed on each hanging folder's tab
+
+  ... --python art/scripts/export_layout.py -- --view phone [--new tv__rest,photo_frame__rest]
+
+That camera was moved (the phone's, owner, 2026-12-25): only its artboard is worked out again and put into the committed
+layout, which keeps what it has beside it (close-ups, outlines) and leaves out what it left out (#82).
 """
 import json
 import os
+import sys
 
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
@@ -91,8 +97,11 @@ def hinge(cam, name):
     return proj(cam, o.matrix_world.translation)
 
 
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+VIEW = argv[argv.index("--view") + 1] if "--view" in argv else None
+NEW = argv[argv.index("--new") + 1].split(",") if "--new" in argv else []
 layout = {"generated_by": "art/scripts/export_layout.py", "artboards": {}}
-for artboard in ("desktop", "phone"):
+for artboard in (VIEW,) if VIEW else ("desktop", "phone"):
     cam = bpy.data.objects[f"CAM_house2d_{artboard}"]
     sc.camera = cam
     w, h = (int(v) for v in cam["render_size"])
@@ -145,6 +154,21 @@ for artboard in ("desktop", "phone"):
     pts = pts[::4] + ([pts[-1]] if (len(pts) - 1) % 4 else [])
     ab["engine_path"] = [proj(cam, p) for p in pts]
     layout["artboards"][artboard] = ab
+
+if VIEW:
+    path = OUT.replace(".json", f"-{VIEW}.json")
+    was, now = json.load(open(path)), layout["artboards"][VIEW]
+    for mood, had in was["layers"].items():
+        fresh = now["layers"][mood]
+        kept = {k: {f: fresh[k][f] for f in had[k] if f in fresh[k]} for k in had if k in fresh}
+        kept.update({k: {f: fresh[k][f] for f in ("rect", "z", "cov")} for k in NEW})
+        kept.update({k: had[k] for k in had if k not in fresh})  # (the desk: scripts/hit-shapes.ts --desk)
+        was["layers"][mood] = kept
+    for k in ("quads", "pivots", "labels", "pads", "engine_path"):
+        was[k] = now[k]
+    json.dump(was, open(path, "w"), separators=(",", ":"), ensure_ascii=False)
+    print("wrote", path, {m: len(v) for m, v in was["layers"].items()})
+    raise SystemExit
 
 # The repo names printed on the folder tabs in the renders: the house names each folder by what
 # the visitor sees, and the build warns when the GitHub order has moved on (re-print and re-render).

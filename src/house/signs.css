@@ -1,13 +1,16 @@
 /* The house's buttons and labels as wooden signs (owner, 2026-12-23, #125, #68): oak boards with their words carved and
    stained dark, the ones at the top hung by brass eyes from one walnut rail. Modelled in Blender (art/scripts/
-   build_signs.py); the pictures' addresses are in src/generated/signs.css. The words are real text. */
-.house {
+   build_signs.py); the pictures' addresses are in src/generated/signs.css. The words are real text. Every button of the
+   house is one (owner, 2026-12-25), the letter's and "Leave the site?"'s too; what is part of a thing itself is not: a game's
+   own buttons, the lines of a list on paper, the numbers on the plan. */
+.house,
+.leave-dialog {
   --sign-stain: #240f04;
   --sign-lit: rgb(255 236 206 / 0.6); /* the light on a carved letter's lower edge */
   --sign-drop: 0 7px 12px rgb(8 12 18 / 0.36), 0 2px 3px rgb(8 12 18 / 0.3);
 }
 .btn-house,
-.house-panel-bar .btn,
+:is(.mb-letter, .leave-actions) .btn,
 .house-theme,
 .house-label,
 .house-closeup-name,
@@ -26,10 +29,10 @@
     0 -1px 0 rgb(43 21 8 / 0.25);
   box-shadow: var(--sign-drop);
 }
-:where(.btn-house, .house-panel-bar .btn) {
+:where(.btn-house, :is(.mb-letter, .leave-actions) .btn) {
   position: relative; /* (unless it has a place of its own: the way back, the folders' arrows) */
 }
-:is(.btn-house, .house-panel-bar .btn) {
+:is(.btn-house, :is(.mb-letter, .leave-actions) .btn) {
   isolation: isolate; /* the light on the wood stays under the words */
   font-weight: 800;
 }
@@ -45,7 +48,7 @@
   border-image-source: var(--board-s);
 }
 /* what lies over it on hover and while pressed: light, then shade (the wood itself stays) */
-:is(.btn-house, .house-panel-bar .btn)::after {
+:is(.btn-house, :is(.mb-letter, .leave-actions) .btn)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -57,11 +60,31 @@
   mix-blend-mode: soft-light;
   transition: opacity 0.18s ease;
 }
-:is(.btn-house, .house-panel-bar .btn):hover {
+:is(.btn-house, :is(.mb-letter, .leave-actions) .btn):hover {
   background: var(--wood);
 }
-:is(.btn-house, .house-panel-bar .btn):hover::after {
+:is(.btn-house, :is(.mb-letter, .leave-actions) .btn):hover::after {
   opacity: 0.75;
+}
+/* "Leave the site?": a sheet of paper on a board of the same oak (owner, 2026-12-25) */
+.leave-dialog {
+  padding: 13px;
+  border-radius: 12px;
+  border-image: var(--board-l) 24 fill / 14px;
+  border-style: solid;
+  border-width: 0;
+  background: var(--wood);
+  box-shadow: 0 22px 50px rgb(8 6 10 / 0.55);
+}
+.leave-dialog form {
+  padding: 20px 22px 22px;
+  border-radius: 5px;
+  background: #fffaf0;
+  box-shadow: 0 1px 4px rgb(43 21 8 / 0.6);
+}
+.leave-dialog,
+.mb-letter {
+  --focus: var(--focus-on-surface);
 }
 /* on: let into the wood, like the light that is chosen beside it */
 .btn-house:is([aria-pressed='true'], [aria-expanded='true'], [aria-current='true'])::after {
@@ -72,7 +95,7 @@
     inset 0 2px 5px rgb(43 21 8 / 0.55),
     inset 0 -1px 0 rgb(255 243 220 / 0.7);
 }
-:is(.btn-house, .house-panel-bar .btn, .house-theme .seg):focus-visible {
+:is(.btn-house, :is(.mb-letter, .leave-actions) .btn, .house-theme .seg):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px #14181f; /* between the board and the ring: seen on a pale wall and a dark one */
@@ -209,7 +232,7 @@
   .btn-house:hover:not(.house-topbar *, .house-panel-bar *, .house-closeup-back, :disabled) {
     transform: translateY(-2px);
   }
-  .house :is(.btn-house, .house-panel-bar .btn):active {
+  .house :is(.btn-house, :is(.mb-letter, .leave-actions) .btn):active {
     animation: none;
     transform: translateY(2px) scale(0.98);
     transition-duration: 0.05s;
@@ -226,7 +249,7 @@
     }
   }
 }
-:is(.btn-house, .house-panel-bar .btn):active::after {
+:is(.btn-house, :is(.mb-letter, .leave-actions) .btn):active::after {
   opacity: 1;
   background: rgb(43 21 8 / 0.12);
   mix-blend-mode: normal;

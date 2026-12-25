@@ -12,6 +12,7 @@ import { readmeBlocks } from './readme-blocks';
 const root = resolve(import.meta.dirname, '..');
 const OUT = resolve(root, 'src/generated/github.json');
 const SNAPSHOT = resolve(root, 'content/github.snapshot.json');
+const LAYOUT = resolve(root, 'src/generated/house2d-layout.json'); // the names printed on the folders' tabs
 const API = 'https://api.github.com';
 const login = site.meta.githubLogin;
 const MAX_TABS = 24;
@@ -104,9 +105,15 @@ async function fetchLive(): Promise<GithubData> {
   const featured = site.github.featured
     .map((n) => visible.find((r) => r.name === n))
     .filter((r): r is Repo => Boolean(r));
+  // Those with a folder in the box come first: a newer repo waits until the box is printed again, or it would take the place
+  // of one whose folder is there and would then open empty (2026-12-25).
+  const hung = existsSync(LAYOUT) ? Object.values((JSON.parse(readFileSync(LAYOUT, 'utf8')) as { folder_tabs?: Record<string, string> }).folder_tabs ?? {}) : [];
+  const inBox = (r: Repo) => Number(hung.includes(r.name));
   const rest = visible
     .filter((r) => !site.github.featured.includes(r.name))
-    .sort((a, b) => b.pushed_at.localeCompare(a.pushed_at));
+    .sort((a, b) => inBox(b) - inBox(a) || b.pushed_at.localeCompare(a.pushed_at));
+  const waiting = visible.filter((r) => hung.length > 0 && !inBox(r)).map((r) => r.name);
+  if (waiting.length > 0) console.warn(`warning: no folder in the box yet for ${waiting.join(', ')}.`);
   const chosen = [...featured, ...rest].slice(0, site.github.maxFolders - 1); // the hero takes one slot
 
   const folders: GithubFolder[] = [];

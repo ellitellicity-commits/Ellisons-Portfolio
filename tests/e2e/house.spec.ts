@@ -200,7 +200,7 @@ test.describe('2D house', () => {
     await enter(page);
     await objectButton(page, /^Toy box/).click();
     await objectButton(page, /^Research Assistant flask/).click();
-    const panel = page.locator('.house-panel'), talk = page.locator('.fl-popup');
+    const panel = page.locator('.fold-popup'), talk = page.locator('.fl-popup');
     await expect(talk.locator('#research-assistant')).toBeVisible(); // (in its own popup: #100)
     await expect(talk.locator('#runonrise')).toHaveCount(0);
     await page.keyboard.press('Escape');
@@ -208,7 +208,8 @@ test.describe('2D house', () => {
     await objectButton(page, /^Folder box/).click();
     await page.locator('.house-carousel-card[aria-current="true"]').click(); // Runonrise, the first folder
     await expect(panel.locator('#runonrise')).toBeVisible();
-    await expect(panel.locator('#research-assistant')).toBeHidden();
+    await expect(panel.locator('#research-assistant')).toHaveCount(0);
+    await expect(page.locator('.house-panel')).toHaveCount(0); // no beige panel at the side (owner, 2026-12-25)
   });
 
   test('the arrow keys still move after a click on empty space (owner, 2026-12-12)', async ({ page }) => {
@@ -313,7 +314,7 @@ test.describe('2D house', () => {
 
   test('the sails bring the Runonrise folder its mark once per visit; any key skips them; then its card opens (#80, #100)', async ({ page }) => {
     await enter(page);
-    const card = page.locator('.house-carousel-card[aria-current="true"]'), sails = page.locator('.sails'), panel = page.locator('.house-panel');
+    const card = page.locator('.house-carousel-card[aria-current="true"]'), sails = page.locator('.sails'), panel = page.locator('.fold-popup');
     await objectButton(page, /^Folder box/).click();
     while (!(await card.textContent())!.includes('Runonrise')) await page.keyboard.press('ArrowLeft');
     await page.waitForTimeout(500); // the carousel comes to rest
@@ -360,8 +361,9 @@ test.describe('2D house', () => {
     await expect(again).toHaveCount(0); // not while it plays
     await expect(again).toBeVisible({ timeout: 15000 });
     await expect(block).not.toHaveAttribute('data-playing', 'true');
-    // each in a colour of its own (owner, 2026-12-23)
-    const colour = () => again.evaluate((b) => getComputedStyle(b).backgroundColor), seen = new Set([await colour()]);
+    // a wooden board, as every button (owner, 2026-12-25)
+    const wooden = () => expect(again).toHaveCSS('border-image-source', /\/art\/signs\//);
+    await wooden();
     await again.click();
     await expect(block).toHaveAttribute('data-playing', 'true');
     await expect(again).toHaveCount(0);
@@ -369,7 +371,7 @@ test.describe('2D house', () => {
     // another block plays its own; back at the first, that is not played a third time by itself
     await block.getByRole('button', { name: 'V.A.U.L.T' }).click();
     await expect(again).toBeVisible({ timeout: 15000 });
-    seen.add(await colour());
+    await wooden();
     await block.getByRole('button', { name: 'Golazo26' }).click();
     await expect(again).toBeVisible({ timeout: 2500 });
     await page.keyboard.press('Escape');
@@ -381,15 +383,14 @@ test.describe('2D house', () => {
     await page.locator('.house-carousel-card.is-hero').click();
     await expect(sails).toHaveAttribute('data-on', 'true');
     await page.keyboard.press('x');
-    await expect(page.locator('.house-panel .card-runonrise .title')).toBeVisible();
+    await expect(page.locator('.fold-popup .card-runonrise .title')).toBeVisible();
     await page.keyboard.press('Escape');
     await again.click();
     await expect(sails).toHaveAttribute('data-on', 'true');
     await expect(sails).toHaveCount(0, { timeout: 8000 });
-    await expect(page.locator('.house-panel')).toHaveCount(0); // back where it was asked for
+    await expect(page.locator('.fold-popup')).toHaveCount(0); // back where it was asked for
     await expect(again).toBeVisible();
-    seen.add(await colour());
-    expect(seen.size).toBe(3);
+    await wooden();
     await page.keyboard.press('ArrowRight'); // the other folders have no intro
     await expect(again).toHaveCount(0);
   });
@@ -438,7 +439,7 @@ test.describe('2D house', () => {
     const card = page.locator('.house-carousel-card[aria-current="true"]');
     while (!(await card.textContent())!.includes('Runonrise')) await page.keyboard.press('ArrowLeft');
     await card.click();
-    await expect(page.locator('.house-panel .card-runonrise .title')).toBeVisible();
+    await expect(page.locator('.fold-popup .card-runonrise .title')).toBeVisible();
     await expect(page.locator('.sails')).toHaveCount(0);
   });
 
@@ -480,10 +481,11 @@ test.describe('2D house', () => {
     const size = await box2.boundingBox();
     expect(Math.min(size!.width, size!.height)).toBeGreaterThanOrEqual(44);
     await box2.click();
-    const panel = page.locator('.house-panel');
-    await expect(panel.locator('.folders > li:visible')).toHaveCount(1);
-    await expect(panel.locator('.folders > li:visible .title')).toHaveText('Golazo26');
-    await page.keyboard.press('Escape'); // the panel closes: back on the folder
+    const panel = page.locator('.fold-popup');
+    await expect(panel.locator('li.folder')).toHaveCount(1);
+    await expect(panel.locator('li.folder .title')).toHaveText('Golazo26');
+    await expect(page.locator('.house-panel')).toHaveCount(0);
+    await page.keyboard.press('Escape'); // it goes back: back on the folder
     await expect(panel).toHaveCount(0);
     await expect(middle).toBeFocused();
     await page.keyboard.press('Escape'); // the carousel closes: back on the folder box
@@ -1224,7 +1226,11 @@ test.describe('2D house', () => {
     await page.locator('.bl-nav').getByRole('button', { name: 'Golazo26' }).click();
     await page.locator('.bl-page').getByRole('link', { name: 'See its folder' }).click();
     await expect(page.locator('.bl-popup')).toHaveCount(0);
-    await expect(page.locator('.house-panel #github [data-only]')).toContainText(/golazo/i);
+    await expect(page.locator('.fold-popup li.folder .title')).toHaveText('Golazo26');
+    await page.keyboard.press('Escape'); // back in the box, that folder in front
+    await expect(page.locator('.fold-popup')).toHaveCount(0);
+    await expect(page.locator('.house-carousel-card[aria-current="true"]')).toBeFocused();
+    await expect(page.locator('.house-carousel-card[aria-current="true"]')).toContainText('Golazo26');
   });
 
   test('a toy keeps its place and its shape in every frame, in both lights (#80)', async ({ page }) => {

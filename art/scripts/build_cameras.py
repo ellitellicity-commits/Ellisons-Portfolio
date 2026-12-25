@@ -68,12 +68,13 @@ d.rotation_euler = (math.radians(75.1254), 0, math.radians(2.3196))
 d.data.clip_end = 1000.0
 d["render_size"] = (2560, 1600)
 
-# Phone: "option 2" (centred on the toy box, rug and toys in the lower half, wall sign, trophy
-# shelf, desk, folder box, mailbox and bridge all in frame), now seen from inside the room.
-p = camera("CAM_house2d_phone", lens=19.0)
-p.location = (1.62, -0.45, 2.38)
-p.rotation_euler = (math.radians(46.9749), 0, 0)
-p.data.shift_y = 0.07
+# Phone: from the front corner, high up, looking across the room (owner, 2026-12-25: "instead of moving objects, we change the
+# camera angle"): the TV and the framed photo on the right wall are in view, and the open toy box hides neither flask.
+# Before, it was centred on the toy box (option 2, #41), and showed neither the TV nor the paper flask.
+p = camera("CAM_house2d_phone", lens=17.58)
+p.location = (2.3, -1.7, 2.2)
+p.rotation_euler = (math.radians(46), 0, math.radians(-24))
+p.data.shift_x, p.data.shift_y = -0.252, 0.12
 p.data.clip_end = 1000.0
 p["render_size"] = (1080, 1920)
 

@@ -56,7 +56,7 @@ const NameTags = lazy(() => import('./NameTags'));
 const See3D = lazy(() => import('./See3D'));
 const Room3DLayer = lazy(() => import('../room3d/Room3DLayer'));
 
-type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; one?: boolean; by: string };
+type Panel = { kind: 'index' } | { kind: 'section'; section: string; focus?: string; by: string };
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const announce = (text: string) => {
@@ -72,14 +72,16 @@ const INSET = { top: 68, side: 8, bottom: 8 };
  * Where the artboard goes on screen. It covers the whole screen like a photo (no bars), unless that
  * would crop part of the safe area (every clickable object and the wall sign, safeRect): then it
  * shrinks just enough to keep the safe area in view, and the blurred room fills the rest. It is
- * centred on the safe area, never leaving a gap at an edge it could cover.
+ * centred on the safe area, never leaving a gap at an edge it could cover. On a phone it goes to the very sides (the
+ * outlines have their own margin), and what a tall one has left over is behind the hanging boards first, not under the floor.
  */
 export function fitStage(size: [number, number], safe: Rect, vw: number, vh: number) {
   const [w, h] = size;
+  const phone = h > w, side = phone ? 2 : INSET.side;
   const cover = Math.max(vw / w, vh / h);
   const contain = Math.min(vw / w, vh / h);
   const fitSafe = Math.min(
-    (vw - 2 * INSET.side) / ((safe[2] - safe[0]) * w),
+    (vw - 2 * side) / ((safe[2] - safe[0]) * w),
     (vh - INSET.top - INSET.bottom) / ((safe[3] - safe[1]) * h),
   );
   const scale = Math.max(contain, Math.min(cover, fitSafe));
@@ -90,8 +92,8 @@ export function fitStage(size: [number, number], safe: Rect, vw: number, vh: num
     return Math.min(0, Math.max(view - size, target - center * size));
   };
   const cx = (safe[0] + safe[2]) / 2, cy = (safe[1] + safe[3]) / 2;
-  const left = place(vw, W, cx, INSET.side, INSET.side);
-  const top = place(vh, H, cy, INSET.top, INSET.bottom);
+  const left = place(vw, W, cx, side, side);
+  const top = phone && H < vh ? Math.max((vh - H) / 2, Math.min(vh - H, INSET.top)) : place(vh, H, cy, INSET.top, INSET.bottom);
   return { width: W, height: H, left, top };
 }
 
@@ -148,7 +150,7 @@ const ONLY_3D: Record<string, LayerEntry> = {
   curtains: { rect: [0.2473, 0.0526, 0.3466, 0.622], z: 1, group: 'curtains', state: 'rest', file: '', shape: [0.2473, 0.0526, 0.3292, 0.1078, 0.3466, 0.521, 0.2822, 0.622] },
   light_switch: { rect: [0.0207, 0.4261, 0.045, 0.4868], z: 1, group: 'light_switch', state: 'rest', file: '', shape: [0.0207, 0.4329, 0.0386, 0.4261, 0.045, 0.4782, 0.0276, 0.4868] },
 };
-/** On the walls at the sides (#125): not on a phone, and cropped by a narrow window. All sections leads to them always. */
+/** On the walls at the sides (#125): cropped by a narrow window. All sections leads to them always. */
 const WALLS = new Set(['door_folder', 'photo_frame', 'tv']);
 const NEAR_TAP = 24; // px: a tap this close to an object, with nothing closer, counts for it (#50)
 
@@ -549,7 +551,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       opener.current = from;
       if (a.kind === 'index') setPanel({ kind: 'index' });
       else if (a.kind === 'section') {
-        setPanel({ kind: 'section', section: a.section, focus: a.focus, one: a.one, by: o.id });
+        setPanel({ kind: 'section', section: a.section, focus: a.focus, by: o.id });
         for (const [n, delay] of opensWith(o.id)) sound.play(n, { delay });
       }
       else if (a.kind === 'leave') ride(a.url, from);
@@ -600,6 +602,15 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     requestAnimationFrame(() => buttons.current.get(cuFrom.current)?.focus());
   }, []);
 
+  /** What a folder or a thing on the desk is in comes up with it, so that its own popup has its place. */
+  function behind(o: HouseObject) {
+    const car = room3d !== 'on' && carouselOf(o.id), cu = car ? undefined : cuOf(o.id);
+    if ((car ? carousel : closeup === cu) || (!car && cu !== 'desk' && cu !== 'folder_box')) return;
+    cuFrom.current = car || cu!;
+    setCarousel(car ? o.id : null);
+    setCloseup(cu ?? null);
+  }
+
   /** A section from the index or the blueprint, brought up by its own object, the way a click on it does (trip.ts). */
   const openNow = useRef(open);
   openNow.current = open;
@@ -614,7 +625,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
       return ride(o.action.url, opener.current);
     }
     const a = o?.action.kind === 'section' ? o.action : undefined;
-    const direct = () => setPanel({ kind: 'section', section: id, focus: a?.focus, one: a?.one, by: o?.id ?? 'index' });
+    const direct = () => {
+      if (o) behind(o);
+      setPanel({ kind: 'section', section: id, focus: a?.focus, by: o?.id ?? 'index' });
+    };
     // what it is in, and what is open now
     const shown = carousel ? carouselOf(carousel) : closeup, out = toysOut.includes(o?.group ?? '');
     const within = o && (o.toy ? (out ? undefined : 'toybox') : (room3d !== 'on' && carouselOf(o.id)) || cuOf(o.id));
@@ -646,7 +660,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     setPanel(null);
     const back = opener.current;
     opener.current = null;
-    requestAnimationFrame(() => back?.focus());
+    // (a folder a link led to: the focus goes to that folder)
+    requestAnimationFrame(() => (back?.isConnected ? back : document.querySelector<HTMLElement>('.house-carousel-card[aria-current]'))?.focus());
   }, [panel]);
 
   // ---------------------------------------------------------- choreography
@@ -1000,6 +1015,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   }, [swings]);
   const hotAnchor = hotObject ? anchorOf(hotObject) : null;
   const [sw, sh] = [stage.width, stage.height];
+  // the mailbox up close has a picture of its own: on a phone it fills the screen, wherever the room is
+  const m = artboard === 'phone' ? Math.max(window.innerWidth, (window.innerHeight * 9) / 16) : 0;
+  const mail = m ? { left: (window.innerWidth - m) / 2, top: (window.innerHeight - (m * 16) / 9) / 2, sw: m, sh: (m * 16) / 9 } : { left: stage.left, top: stage.top, sw, sh };
   const toPx = (q: readonly Pt[]) => q.map(([x, y]) => [x * sw, y * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt];
   const sign = toPx(ab.quads.wall_sign);
   const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -1014,6 +1032,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const toyCount = toysOut.length;
   // the toy box's label says what a click does now: open it, or close it
   const labelOf = (o: HouseObject) => (o.id === 'toybox' && boxOpen ? t('label.toyboxClose') : o.label);
+  // its name stays on the screen: a thing near the edge (the phone's TV) has it moved in (about 8 px a letter)
+  const hotW = Math.min(vw - 16, (hotObject ? labelOf(hotObject).length : 0) * 8 + 28);
+  const hotX = hotAnchor && Math.min(Math.max(hotAnchor[0] * sw, hotW / 2 + 8 - stage.left), vw - stage.left - hotW / 2 - 8);
 
 
   useEffect(() => {
@@ -1024,8 +1045,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
 
   // the laptop on the desk is open: its screen, where the view shows it (large enough to read), is its popup's place
   const laptopOpen = closeup === 'desk' && panel?.kind === 'section' && (panel.by === 'desk_laptop' || Boolean(panel.by?.startsWith('sticker_')));
-  // a repo's folder is out of the box, in the 3D room: its words lie on its own sheets
-  const folderOpen = room3d === 'on' && closeup === 'folder_box' && panel?.kind === 'section' && (panel.section === 'github' || panel.by === HERO) && panel.focus;
+  // a folder is out of the box: its words lie on its own sheets
+  const folderOpen = panel?.kind === 'section' && (panel.section === 'github' || panel.by === HERO) && panel.focus;
   const sailSounds = { onSail: () => sound.play('sail-fwip'), onLand: () => sound.play('hero-folder-thump') };
   const mailOpen = panel?.kind === 'section' && panel.section === 'contact';
   // a flask is up in front of the visitor, talking
@@ -1049,7 +1070,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   // the plan of the house, and the framed photo (#125)
   const planOpen = panel?.kind === 'section' && panel.section === 'blueprint', frameOpen = panel?.kind === 'section' && panel.section === 'beginning';
   // the folder on the door shines until it has been opened once in this visit, so nobody has to search for where to start
-  // (owner, 2026-12-24); a phone's room has no door in it, so there All sections does
+  // (owner, 2026-12-24); a phone's picture has no door in it, so there All sections does
   const [invited, setInvited] = useState(true);
   useEffect(() => (planOpen ? () => setInvited(false) : undefined), [planOpen]);
   const invite = invited && !panel && !closeup && !carousel && !names, door = data.objects.find((o) => o.id === 'door_folder');
@@ -1063,8 +1084,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
     const o = to && !e.defaultPrevented && data.objects.find((x) => x.action.kind === 'section' && x.action.focus === to);
     if (!o || o.action.kind !== 'section') return;
     e.preventDefault();
-    opener.current = buttons.current.get(o.id) ?? opener.current;
-    setPanel({ kind: 'section', section: o.action.section, focus: to, one: true, by: o.id });
+    opener.current = buttons.current.get(o.id) ?? (carouselOf(o.id) ? null : opener.current);
+    behind(o);
+    setPanel({ kind: 'section', section: o.action.section, focus: to, by: o.id });
   };
   const display = ab?.closeups?.desk?.screen;
   const glassW = display ? (display[1]![0]! - display[0]![0]!) * sw : 0;
@@ -1116,7 +1138,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
                   <button type="button" className="btn btn-house btn-small" aria-pressed={names} onClick={() => setNames(!names)}>
                     {t('showNames')}
                   </button>
-                  {/* (its room has no TV to press) */}
+                  {/* (as the TV in the room does) */}
                   <button type="button" className="btn btn-house btn-small" onClick={() => (setSettingsOpen(false), toMenu())}>
                     {t('mainMenu')}
                   </button>
@@ -1355,7 +1377,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
         {names && !closeup && !carousel && (
           <Suspense fallback={null}>
-            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} min={104 - stage.top} />
+            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} min={104 - stage.top}
+              hot={hotAnchor && { x: hotX!, y: Math.max(hotAnchor[1] * sh, 104 - stage.top), w: hotW, below: labelBelow(hotObject!) }} />
           </Suspense>
         )}
         {invite && door && entryOf(door)?.shape && artboard !== 'phone' && (
@@ -1370,7 +1393,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           </>
         )}
         {hotObject && hotAnchor && !closeup && !carousel && (
-          <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: `max(${hotAnchor[1] * sh}px, var(--label-top))` }}>
+          <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotX!, top: `max(${hotAnchor[1] * sh}px, var(--label-top))` }}>
             {labelOf(hotObject)}
           </div>
         )}
@@ -1394,10 +1417,10 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         </div>
       )}
 
-      {/* the mailbox speaks for its own section, and the laptop shows its own on its screen (#100); the others are in the panel, for now */}
+      {/* each thing speaks for its own section (#100), in both views and on every screen; only All sections and the photos' gallery are the house's own */}
       {folderOpen && (
         <Suspense fallback={null}>
-          <FolderPopup key={folderOpen} id={panel?.kind === 'section' ? panel.by : ''} t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} hero={panel?.kind === 'section' && panel.by === HERO} onSeal={setSealed} sounds={sailSounds} />
+          <FolderPopup key={folderOpen} id={panel?.kind === 'section' ? panel.by : ''} t={t} label={labelOf(data.objects.find((o) => panel?.kind === 'section' && o.id === panel.by) ?? data.objects[0]!)} entryId={folderOpen} vw={vw} vh={typeof window === 'undefined' ? 0 : window.innerHeight} onClose={closePanel} flat={room3d !== 'on'} hero={panel?.kind === 'section' && panel.by === HERO} onSeal={setSealed} sounds={sailSounds} />
         </Suspense>
       )}
       {sails && (
@@ -1433,7 +1456,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
             all={BLOCKS.map(([b]) => ({ id: b, name: (data.objects.find((o) => o.id === b)?.label ?? '').replace(/ block · .*/, '') }))}
             onGo={(next) => {
               opener.current = buttons.current.get(next) ?? opener.current; // (closed, the focus is on the one last seen)
-              setPanel({ kind: 'section', section: 'projects', focus: projectOf(next), one: true, by: next });
+              setPanel({ kind: 'section', section: 'projects', focus: projectOf(next), by: next });
             }}
             onClose={closePanel}
           />
@@ -1504,7 +1527,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           <MailboxPopup
             t={t}
             label={labelOf(data.objects.find((o) => o.id === 'mailbox') ?? data.objects[0]!)}
-            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/${artboard}/mailbox`, width, places: ab.mail, left: stage.left, top: stage.top, sw, sh }}
+            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/${artboard}/mailbox`, width, places: ab.mail, ...mail }}
             onSent={onMailSent}
             onClose={closePanel}
           />
@@ -1558,30 +1581,16 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
   const slot = useRef<HTMLDivElement>(null);
   const indexFirst = useRef<HTMLAnchorElement>(null);
   const sectionId = panel.kind === 'section' ? panel.section : null;
-  const focusId = panel.kind === 'section' ? panel.focus : undefined;
-  // a project block or a folder opens its own card alone; See all shows the whole section (#50)
-  const [all, setAll] = useState(false);
-  const one = panel.kind === 'section' && panel.one && !all;
 
   // The real prerendered section moves into the panel while it is open, then goes home.
   useLayoutEffect(() => {
     if (!sectionId || !slot.current) return;
     const node = document.getElementById(sectionId);
     if (!node) return;
-    setAll(false);
     const home = document.createComment(`pf:${sectionId}`);
     node.before(home);
     slot.current.append(node);
     node.focus({ preventScroll: true });
-    if (focusId) {
-      const target = document.getElementById(focusId);
-      if (target) {
-        target.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
-        target.dataset.highlight = 'true';
-        target.dataset.only = '';
-        setTimeout(() => delete target.dataset.highlight, 2400);
-      }
-    }
     // the photos lift off the rug, one at a time, each with its story (owner, 2026-12-22, #94), loaded on demand
     let putBack: (() => void) | null = null;
     let closed = false;
@@ -1592,16 +1601,10 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
     return () => {
       closed = true;
       putBack?.();
-      if (focusId) delete document.getElementById(focusId)?.dataset.only;
       home.replaceWith(node);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sectionId, focusId]);
-
-  // See all: the rest comes back, and the card that was open stays in view
-  useEffect(() => {
-    if (all && focusId) document.getElementById(focusId)?.scrollIntoView({ block: 'start' });
-  }, [all, focusId]);
+  }, [sectionId]);
 
   useEffect(() => {
     if (panel.kind === 'index') indexFirst.current?.focus();
@@ -1611,12 +1614,7 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
   return (
     <div className={sectionId === 'photos' ? 'house-panel is-gallery' : sectionId ? 'house-panel' : 'house-panel is-plate'} role="dialog" aria-labelledby={labelledBy}>
       <div className="house-panel-bar">
-        {one && (
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => setAll(true)}>
-            {t('seeAll')}
-          </button>
-        )}
-        <button type="button" className={`btn btn-small ${panel.kind === 'index' ? 'btn-house' : 'btn-secondary'}`} onClick={onClose}>
+        <button type="button" className="btn btn-house btn-small" onClick={onClose}>
           {t('backToRoom')}
         </button>
       </div>
@@ -1652,9 +1650,7 @@ function PanelView({ panel, data, t, rug, onLift, onClose, onChoose }: {
           </nav>
         </div>
       ) : (
-        <>
-          <div className="house-panel-body" ref={slot} data-one={one || undefined} />
-        </>
+        <div className="house-panel-body" ref={slot} />
       )}
     </div>
   );

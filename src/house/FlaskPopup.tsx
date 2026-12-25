@@ -188,7 +188,7 @@ export default function FlaskPopup({ id, t, label, vw, vh, art, onClose }: Flask
             {words.slice(0, shown)}
             <span className="mb-unsaid">{words.slice(shown)}</span>
           </p>
-          <button ref={more} type="button" className="btn mb-write" onClick={next} aria-describedby="fl-said">
+          <button ref={more} type="button" className="btn btn-house mb-write" onClick={next} aria-describedby="fl-said">
             {t(!last ? 'flask.more' : sleepy ? 'flask.wake' : 'flask.again')}
           </button>
         </div>

@@ -19,7 +19,6 @@ export const HOUSE_UI_KEYS = [
   'intro.again', 'tape.pause',
   'label.pelari', 'pelari.1', 'pelari.2', 'pelari.3',
   'flask.more', 'flask.again', 'flask.wake', 'flask.paper.1', 'flask.paper.2', 'flask.paper.3', 'flask.ra.1', 'flask.ra.2', 'flask.ra.3', 'flask.ra.4',
-  'seeAll',
   'label.toyboxClose',
   'showNames',
   'showNote',

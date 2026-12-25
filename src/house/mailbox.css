@@ -92,15 +92,7 @@
   margin-top: 14px;
   min-height: 48px;
   padding: 0 24px;
-  border: 0;
-  border-radius: 14px;
-  background: #3a55a8;
-  color: #fff;
-  font: 800 1.125rem/1 var(--font-body, Nunito, system-ui, sans-serif);
-  cursor: pointer;
-}
-.mb-write:hover {
-  background: #2f4690;
+  font-size: 1.125rem;
 }
 .mb-write:focus-visible {
   outline: 3px solid #1c2233;
@@ -122,14 +114,6 @@
 }
 .mb-letter .muted {
   color: var(--ink);
-}
-.mb-letter .letter .btn-secondary {
-  border-color: transparent;
-  background: #3a55a8;
-  color: #fff;
-}
-.mb-letter .letter .btn-secondary:hover {
-  background: #2f4690;
 }
 .mb-letter .field {
   align-content: start; /* (a note beside it never stretches a box) */

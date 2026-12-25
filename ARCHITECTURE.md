@@ -164,8 +164,8 @@ Model (from DESIGN.md): **box = the GitHub account, folder = a repo, tabs = fold
 **Fetched at build time** by `scripts/fetch-github.ts` (runs in `prebuild`, on Vercel and locally):
 
 1. `GET /users/ellitellicity-commits`, then `GET /users/{u}/repos?type=owner&sort=pushed&per_page=100`.
-2. Keep public, non-fork, non-archived repos; drop the `hidden` list from the content file (the profile README repo).
-3. Order: the hero, then the content file's `featured` list (V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript), then the rest by last push, this site's own left out (it hangs on the front door, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)). Max 11 folders.
+2. Keep public, non-fork, non-archived repos; drop the `hidden` list from the content file (the profile README repo, and this site's own under both its names).
+3. Order: the hero, then the content file's `featured` list (V.A.U.L.T, Golazo26, GraphTCR-Mamba-Manuscript), then the rest by last push, those whose name is printed on a folder in the box first (a newer repo waits, with a warning in the build, until the box is printed again: 2026-12-25), this site's own left out (it hangs on the front door, [#125](https://github.com/ellitellicity-commits/Portfolio-Forge/issues/125)). Max 11 folders.
 4. Per repo: `GET /repos/{o}/{r}` (default branch), `GET /repos/{o}/{r}/git/trees/{branch}?recursive=1`, `GET /repos/{o}/{r}/languages`, `GET /repos/{o}/{r}/readme` (excerpt: markdown stripped to plain text, ≤ 280 characters).
 5. Build the tree: tabs (directories) to 3 levels, ≤ 24 tabs and ≤ 40 papers per level, `truncated` when limits cut. Safety filters drop `.env*`, `*.pem`, `*.key`, `id_*`, `*secret*`. File contents are never fetched.
 6. Sticker check: warn (never drop) when a folder's sticker has no matching language or dependency in that repo.
@@ -354,7 +354,7 @@ Portfolio-Forge/
 
 1. Plain view with JavaScript off: every section present, links real, mailbox form posts.
 2. Default landing: 2D house (once it ships), no plain view toggle, "Skip to all sections" first in tab order.
-3. All sections opens the index; a section opened from it shows in a panel, and Escape returns focus to where it was.
+3. All sections opens the index; a section opened from it is shown by its own object's popup, and Escape returns focus to where it was.
 4. Phone viewport (390 × 844): lands in the 2D house, no 3D offered, **no 3D, GLB or KTX2 request**.
 5. `?view=3d` on a phone falls back to the 2D house.
 6. No audio request before the first click inside the house.

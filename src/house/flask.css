@@ -91,12 +91,6 @@
 .fl-popup .mb-bubble::before {
   border-right-color: var(--yarn);
 }
-.fl-popup .mb-write {
-  background: var(--yarn);
-}
-.fl-popup .mb-write:hover {
-  background: color-mix(in srgb, var(--yarn) 84%, #000);
-}
 .fl-page {
   flex: 0 1 auto;
   min-height: 0;

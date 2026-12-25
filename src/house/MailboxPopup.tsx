@@ -233,7 +233,7 @@ export default function MailboxPopup({ t, label, art, onSent, onClose }: Mailbox
             <span className="mb-unsaid">{line.slice(shown)}</span>
           </p>
           {step === 'hello' && (
-            <button ref={start} type="button" className="btn mb-write" aria-describedby="mb-said" onClick={() => {
+            <button ref={start} type="button" className="btn btn-house mb-write" aria-describedby="mb-said" onClick={() => {
               say(t('mail.writing'), 'rest');
               write();
             }}>
