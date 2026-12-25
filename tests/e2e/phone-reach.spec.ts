@@ -68,6 +68,37 @@ test('on a phone everything in the room is in reach: 44 px, on the screen, and a
   }
 });
 
+test('names on a phone: none over another with every toy out, and the one in hand stays on the screen (owner, 2026-12-25)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 745 });
+  await enter(page);
+  await object(page, /^Toy box/).click();
+  await expect(object(page, /^Controller/)).toBeAttached();
+  await page.getByRole('button', { name: 'Room settings' }).click();
+  await page.getByRole('button', { name: 'Show names' }).click();
+  await page.keyboard.press('Escape');
+  const boards = page.locator('.house-label');
+  await expect(boards.nth(12)).toBeVisible();
+  const wrong = () => boards.evaluateAll((els) => {
+    const r = els.map((e) => ({ t: e.textContent, b: e.getBoundingClientRect() }));
+    return r.flatMap((p, i) => [
+      ...(p.b.left < 0 || p.b.right > innerWidth ? [`${p.t}: off the screen`] : []),
+      ...r.slice(i + 1).filter((q) => Math.min(p.b.right, q.b.right) - Math.max(p.b.left, q.b.left) > 1 && Math.min(p.b.bottom, q.b.bottom) - Math.max(p.b.top, q.b.top) > 1).map((q) => `${p.t} / ${q.t}`),
+    ]);
+  });
+  for (const [width, height] of [[320, 568], [360, 640], [375, 553], [390, 745], [430, 932]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.mouse.move(width / 2, height - 6); // (the floor: the thing under a mouse shows its own name)
+    await page.waitForTimeout(300);
+    expect(await wrong(), `${width} x ${height}`).toEqual([]);
+    for (const name of [/^TV/, /^Framed photo/, /^Mailbox/, /^Desk/]) {
+      await object(page, name).focus();
+      await expect(page.locator('.house-label:not(.is-name)')).toHaveText(name);
+      expect(await wrong(), `${width} x ${height}, ${name}`).toEqual([]);
+    }
+  }
+});
+
 for (const [what, width, height] of [['a phone', 390, 745], ['a computer', 1280, 800]] as const)
   test(`${what}: every folder and Experience open the same folder, never the old panel (owner, 2026-12-25)`, async ({ page }) => {
     test.setTimeout(90_000);

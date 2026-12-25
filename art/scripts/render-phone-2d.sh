@@ -18,6 +18,7 @@ if [ "$1" != --layout ]; then
   done
 fi
 "$BLENDER" -b scene.blend --scene House2D --python art/scripts/export_layout.py -- --view phone --new tv__rest,photo_frame__rest 2>&1 | grep -E "^wrote|Error|Traceback"
+"$BLENDER" -b scene.blend --scene House2D --python art/scripts/export_print_quads.py -- --artboard phone 2>&1 | grep -E "^QUADS|Error|Traceback" | cut -c1-80
 npx tsx scripts/layout-frames.ts
 npx tsx scripts/hit-shapes.ts --phone --only "$OUTLINED"
 npx tsx scripts/hit-shapes.ts --phone --toys --again

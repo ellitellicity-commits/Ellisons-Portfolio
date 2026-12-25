@@ -1015,6 +1015,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   }, [swings]);
   const hotAnchor = hotObject ? anchorOf(hotObject) : null;
   const [sw, sh] = [stage.width, stage.height];
+  // the mailbox up close has a picture of its own: on a phone it fills the screen, wherever the room is
+  const m = artboard === 'phone' ? Math.max(window.innerWidth, (window.innerHeight * 9) / 16) : 0;
+  const mail = m ? { left: (window.innerWidth - m) / 2, top: (window.innerHeight - (m * 16) / 9) / 2, sw: m, sh: (m * 16) / 9 } : { left: stage.left, top: stage.top, sw, sh };
   const toPx = (q: readonly Pt[]) => q.map(([x, y]) => [x * sw, y * sh] as Pt) as unknown as [Pt, Pt, Pt, Pt];
   const sign = toPx(ab.quads.wall_sign);
   const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -1029,6 +1032,9 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
   const toyCount = toysOut.length;
   // the toy box's label says what a click does now: open it, or close it
   const labelOf = (o: HouseObject) => (o.id === 'toybox' && boxOpen ? t('label.toyboxClose') : o.label);
+  // its name stays on the screen: a thing near the edge (the phone's TV) has it moved in (about 8 px a letter)
+  const hotW = Math.min(vw - 16, (hotObject ? labelOf(hotObject).length : 0) * 8 + 28);
+  const hotX = hotAnchor && Math.min(Math.max(hotAnchor[0] * sw, hotW / 2 + 8 - stage.left), vw - stage.left - hotW / 2 - 8);
 
 
   useEffect(() => {
@@ -1371,7 +1377,8 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
         )}
         {names && !closeup && !carousel && (
           <Suspense fallback={null}>
-            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} min={104 - stage.top} />
+            <NameTags objects={objects.filter((o) => !o.mask && o.id !== hotObject?.id)} anchorOf={anchorOf} labelOf={labelOf} labelBelow={labelBelow} sw={sw} sh={sh} left={stage.left} vw={vw} min={104 - stage.top}
+              hot={hotAnchor && { x: hotX!, y: Math.max(hotAnchor[1] * sh, 104 - stage.top), w: hotW, below: labelBelow(hotObject!) }} />
           </Suspense>
         )}
         {invite && door && entryOf(door)?.shape && artboard !== 'phone' && (
@@ -1386,7 +1393,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           </>
         )}
         {hotObject && hotAnchor && !closeup && !carousel && (
-          <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotAnchor[0] * sw, top: `max(${hotAnchor[1] * sh}px, var(--label-top))` }}>
+          <div className={labelBelow(hotObject) ? 'house-label is-below' : 'house-label'} aria-hidden="true" style={{ left: hotX!, top: `max(${hotAnchor[1] * sh}px, var(--label-top))` }}>
             {labelOf(hotObject)}
           </div>
         )}
@@ -1520,7 +1527,7 @@ export function House({ data, artboard, ab, hooks }: { data: HouseData; artboard
           <MailboxPopup
             t={t}
             label={labelOf(data.objects.find((o) => o.id === 'mailbox') ?? data.objects[0]!)}
-            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/${artboard}/mailbox`, width, places: ab.mail, left: stage.left, top: stage.top, sw, sh }}
+            art={room3d === 'on' ? undefined : { base: `/art/house2d/${mood}/${artboard}/mailbox`, width, places: ab.mail, ...mail }}
             onSent={onMailSent}
             onClose={closePanel}
           />
