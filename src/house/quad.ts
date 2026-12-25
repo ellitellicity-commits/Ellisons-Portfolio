@@ -17,6 +17,17 @@ export function quadMatrix(w: number, h: number, q: readonly [Pt, Pt, Pt, Pt]): 
   return `matrix3d(${m.map((v) => +v.toFixed(8)).join(',')})`;
 }
 
+/**
+ * The same place without the perspective: exact in the middle, a few per cent out at the ends. Safari's engine can draw words
+ * that lie still in a matrix3d as if it had none, off their board (the phone's sign, 2026-12-25); a flat matrix it draws right.
+ */
+export function flatMatrix(w: number, h: number, q: readonly [Pt, Pt, Pt, Pt]): string {
+  const [a, d, , g, b, e, , k, , , , , c, f] = quadMatrix(w, h, q).slice(9, -1).split(',').map(Number) as number[];
+  const u = w / 2, v = h / 2, W = g! * u + k! * v + 1, x = (a! * u + b! * v + c!) / W, y = (d! * u + e! * v + f!) / W;
+  const m = [(a! - x * g!) / W, (d! - y * g!) / W, (b! - x * k!) / W, (e! - y * k!) / W] as const;
+  return `matrix(${[...m, x - m[0] * u - m[2] * v, y - m[1] * u - m[3] * v].map((n) => +n.toFixed(5)).join(',')})`;
+}
+
 /** Applies the matrix to a point, for tests. */
 export function project(w: number, h: number, q: readonly [Pt, Pt, Pt, Pt], x: number, y: number): Pt {
   const n = quadMatrix(w, h, q).slice(9, -1).split(',').map(Number) as number[];
