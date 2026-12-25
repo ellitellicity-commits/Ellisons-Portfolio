@@ -72,14 +72,16 @@ const INSET = { top: 68, side: 8, bottom: 8 };
  * Where the artboard goes on screen. It covers the whole screen like a photo (no bars), unless that
  * would crop part of the safe area (every clickable object and the wall sign, safeRect): then it
  * shrinks just enough to keep the safe area in view, and the blurred room fills the rest. It is
- * centred on the safe area, never leaving a gap at an edge it could cover.
+ * centred on the safe area, never leaving a gap at an edge it could cover. On a phone it goes to the very sides (the
+ * outlines have their own margin), and what a tall one has left over is behind the hanging boards first, not under the floor.
  */
 export function fitStage(size: [number, number], safe: Rect, vw: number, vh: number) {
   const [w, h] = size;
+  const phone = h > w, side = phone ? 2 : INSET.side;
   const cover = Math.max(vw / w, vh / h);
   const contain = Math.min(vw / w, vh / h);
   const fitSafe = Math.min(
-    (vw - 2 * INSET.side) / ((safe[2] - safe[0]) * w),
+    (vw - 2 * side) / ((safe[2] - safe[0]) * w),
     (vh - INSET.top - INSET.bottom) / ((safe[3] - safe[1]) * h),
   );
   const scale = Math.max(contain, Math.min(cover, fitSafe));
@@ -90,8 +92,8 @@ export function fitStage(size: [number, number], safe: Rect, vw: number, vh: num
     return Math.min(0, Math.max(view - size, target - center * size));
   };
   const cx = (safe[0] + safe[2]) / 2, cy = (safe[1] + safe[3]) / 2;
-  const left = place(vw, W, cx, INSET.side, INSET.side);
-  const top = place(vh, H, cy, INSET.top, INSET.bottom);
+  const left = place(vw, W, cx, side, side);
+  const top = phone && H < vh ? Math.max((vh - H) / 2, Math.min(vh - H, INSET.top)) : place(vh, H, cy, INSET.top, INSET.bottom);
   return { width: W, height: H, left, top };
 }
 

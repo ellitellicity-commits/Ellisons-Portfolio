@@ -88,8 +88,9 @@ try:
     prefs.compute_device_type = "METAL"
     prefs.get_devices()
     for d in prefs.devices:
-        d.use = True
+        d.use = d.type != "CPU"  # the graphics card alone: the processor beside it made it no faster, and the Mac slow
     sc.cycles.device = "GPU"
+    sc.render.use_persistent_data = True  # the room stays loaded from one picture to the next (2026-12-25)
 except Exception as e:  # CPU is fine, only slower
     print("GPU not used:", e)
 
